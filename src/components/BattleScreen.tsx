@@ -7,9 +7,16 @@ import {
   resolveZMoveForMove,
   resolveZMoveForSet,
 } from '../data/pokemonData';
-import { doesMoveMakeContact, protectsFromContactEffects } from '../data/moves';
+import {
+  ALL_MOVES,
+  canHitSemiInvulnerable,
+  doesMoveMakeContact,
+  getTwoTurnMoveConfig,
+  protectsFromContactEffects,
+  TwoTurnSemiInvulnerable,
+} from '../data/moves';
 import { calculateStats, canPokemonMegaEvolve, getTypeEffectiveness, isMegaStoneItem, isZCrystalItem, TYPE_COLORS } from '../data/typeChart';
-import { calculateShowdownDamage } from '../utils/battleCalc';
+import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage } from '../utils/battleCalc';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { BERRY_MAP } from '../utils/berries';
 import { sound } from '../utils/audio';
@@ -31,7 +38,7 @@ import {
 } from '../utils/battleBackgrounds';
 import { TrainerThrowCanvas } from './TrainerThrowCanvas';
 import { type ActiveVfxEffect, PvpMoveVfx } from './PvpMoveVfx';
-import { ChevronLeft, Sparkles, Zap, RefreshCw, Backpack, Shield, Flame, Snowflake, Swords, Settings, ArrowLeft, Footprints } from 'lucide-react';
+import { ChevronLeft, Sparkles, Zap, RefreshCw, Backpack, Shield, Flame, Snowflake, Swords, Settings, ArrowLeft, Footprints, Sun, CloudRain, Wind } from 'lucide-react';
 import { AudioControlButton } from './AudioControlButton';
 import { ItemIcon } from './ItemIcon';
 import { OptionsModal } from './OptionsModal';
@@ -126,6 +133,7 @@ interface GroundedSpriteProps {
   morphFlash?: boolean;
   lunge?: 'player' | 'enemy' | null;
   faintAnim?: boolean;
+  semiInvulnerable?: TwoTurnSemiInvulnerable | null;
 }
 
 export const GroundedBattleSprite: React.FC<GroundedSpriteProps> = ({
@@ -143,6 +151,7 @@ export const GroundedBattleSprite: React.FC<GroundedSpriteProps> = ({
   morphFlash = false,
   lunge = null,
   faintAnim = false,
+  semiInvulnerable = null,
 }) => {
   const [activeSrc, setActiveSrc] = useState(src);
   const [metrics, setMetrics] = useState<SpriteTrimMetrics | null>(() => getCachedSpriteMetrics(src) ?? null);
@@ -297,10 +306,19 @@ export const GroundedBattleSprite: React.FC<GroundedSpriteProps> = ({
   const bottomFrac = useExactMetrics ? metrics!.bottomFrac : (isAnimatedGif ? 0.92 : 0.9);
   const hoverClass = speciesScale < 0.65 ? '-translate-y-2' : '-translate-y-3';
 
+  const semiInvulnClass =
+    semiInvulnerable === 'air'
+      ? '-translate-y-7 opacity-40'
+      : semiInvulnerable === 'ground' || semiInvulnerable === 'water'
+      ? 'translate-y-4 opacity-35'
+      : semiInvulnerable === 'shadow'
+      ? 'opacity-20 brightness-75'
+      : '';
+
   return (
     <div
       style={{ width: `${boxSize}px`, height: `${boxSize}px` }}
-      className={`relative pointer-events-none select-none ${
+      className={`relative pointer-events-none select-none transition-all duration-300 ${semiInvulnClass} ${
         lunge === 'player' ? 'animate-lunge-player' : lunge === 'enemy' ? 'animate-lunge-enemy' : ''
       }`}
     >
@@ -447,6 +465,7 @@ export const BattleScreen: React.FC<Props> = ({
   );
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [victorySummary, setVictorySummary] = useState<BattleVictorySummary | null>(null);
+  const isQuickWildVictory = battle.mode === 'wild' || battle.mode === 'horde';
   const [bagCursor, setBagCursor] = useState(0);
   const [switchCursor, setSwitchCursor] = useState(0);
 
@@ -545,6 +564,51 @@ export const BattleScreen: React.FC<Props> = ({
   const enemyKingsShieldRef = useRef(false);
   const playerFlinchRef = useRef(false);
   const enemyFlinchRef = useRef(false);
+
+  const [pveWeather, setPveWeather] = useState<BattleWeatherKind>('none');
+  const [pveWeatherTurns, setPveWeatherTurns] = useState(0);
+  const pveWeatherRef = useRef<BattleWeatherKind>('none');
+  const pveWeatherTurnsRef = useRef(0);
+  const setWeatherState = (w: BattleWeatherKind, turns = 0) => {
+    pveWeatherRef.current = w;
+    pveWeatherTurnsRef.current = w === 'none' ? 0 : turns;
+    setPveWeather(w);
+    setPveWeatherTurns(w === 'none' ? 0 : turns);
+  };
+
+  const [pveTerrain, setPveTerrain] = useState<BattleTerrainKind>('none');
+  const [pveTerrainTurns, setPveTerrainTurns] = useState(0);
+  const pveTerrainRef = useRef<BattleTerrainKind>('none');
+  const pveTerrainTurnsRef = useRef(0);
+  const setTerrainState = (t: BattleTerrainKind, turns = 0) => {
+    pveTerrainRef.current = t;
+    pveTerrainTurnsRef.current = t === 'none' ? 0 : turns;
+    setPveTerrain(t);
+    setPveTerrainTurns(t === 'none' ? 0 : turns);
+  };
+
+  interface PveChargingState {
+    uid: string;
+    move: Move;
+    moveIndex: number;
+    baseMoveId?: string;
+    semiInvulnerable: TwoTurnSemiInvulnerable | null;
+  }
+  const [playerChargingState, setPlayerChargingState] = useState<PveChargingState | null>(null);
+  const playerChargingRef = useRef<PveChargingState | null>(null);
+  const setPlayerCharging = (next: PveChargingState | null) => {
+    playerChargingRef.current = next;
+    setPlayerChargingState(next);
+  };
+
+  const [enemyChargingUid, setEnemyChargingUid] = useState<string | null>(null);
+  const [enemyChargingSemi, setEnemyChargingSemi] = useState<TwoTurnSemiInvulnerable | null>(null);
+  const enemyChargingRef = useRef<PveChargingState | null>(null);
+  const setEnemyCharging = (next: PveChargingState | null) => {
+    enemyChargingRef.current = next;
+    setEnemyChargingUid(next?.uid ?? null);
+    setEnemyChargingSemi(next?.semiInvulnerable ?? null);
+  };
 
   const timersRef = useRef<number[]>([]);
   const schedule = (fn: () => void, ms: number) => {
@@ -663,6 +727,77 @@ export const BattleScreen: React.FC<Props> = ({
   };
   const isRemovableItem = (item?: string) => Boolean(item && !isMegaStoneItem(item) && !isZCrystalItem(item));
 
+  const isMonGrounded = (
+    mon: PokemonInstance,
+    megaActive: boolean,
+    typesOverride?: PokemonInstance['types']
+  ): boolean => {
+    const effTypes = typesOverride || mon.types;
+    const ab = getEffectiveAbility(mon, megaActive);
+    if (effTypes.includes('Flying') || /levitate/i.test(ab) || /air balloon/i.test(mon.heldItem || '')) {
+      return false;
+    }
+    return true;
+  };
+
+  const getEffectiveWeather = (): BattleWeatherKind => {
+    const pCur = partyRef.current[activeIdxRef.current];
+    const eCur = enemiesRef.current[enemyIdxRef.current];
+    const pAb = pCur ? getEffectiveAbility(pCur, isMegaRef.current) : '';
+    const eAb = eCur?.ability || '';
+    if (/(air lock|cloud nine)/i.test(pAb) || /(air lock|cloud nine)/i.test(eAb)) {
+      return 'none';
+    }
+    return pveWeatherRef.current;
+  };
+
+  const applyEntryAbility = (mon: PokemonInstance | undefined, megaActive: boolean) => {
+    if (!mon || mon.stats.hp <= 0) return;
+    const ab = getEffectiveAbility(mon, megaActive);
+    if (/drought/i.test(ab)) {
+      setWeatherState('sun', 5);
+      pushLog(`☀️ Drought de ${mon.name} invocou Sol Intenso!`);
+    } else if (/drizzle/i.test(ab)) {
+      setWeatherState('rain', 5);
+      pushLog(`🌧️ Drizzle de ${mon.name} invocou Chuva Intensa!`);
+    } else if (/sand stream/i.test(ab)) {
+      setWeatherState('sand', 5);
+      pushLog(`🏜️ Sand Stream de ${mon.name} invocou Tempestade de Areia!`);
+    } else if (/electric surge/i.test(ab)) {
+      setTerrainState('electric', 5);
+      pushLog(`⚡ Electric Surge de ${mon.name} eletrificou o campo!`);
+    } else if (/psychic surge/i.test(ab)) {
+      setTerrainState('psychic', 5);
+      pushLog(`🔮 Psychic Surge de ${mon.name} criou um Campo Psíquico!`);
+    } else if (/grassy surge/i.test(ab)) {
+      setTerrainState('grassy', 5);
+      pushLog(`🌿 Grassy Surge de ${mon.name} cobriu o campo de grama!`);
+    } else if (/misty surge/i.test(ab)) {
+      setTerrainState('misty', 5);
+      pushLog(`✨ Misty Surge de ${mon.name} criou Névoa Feérica!`);
+    } else if (/(air lock|cloud nine)/i.test(ab)) {
+      pushLog(`🌬️ ${ab} de ${mon.name} neutralizou os efeitos climáticos!`);
+    }
+  };
+
+  const mountEntryInitRef = useRef(false);
+  useEffect(() => {
+    if (mountEntryInitRef.current) return;
+    mountEntryInitRef.current = true;
+    const pInit = partyRef.current[activeIdxRef.current];
+    const eInit = enemiesRef.current[enemyIdxRef.current];
+    if (pInit && eInit) {
+      const pFirst = pInit.stats.spe >= eInit.stats.spe;
+      if (pFirst) {
+        applyEntryAbility(pInit, isMegaRef.current);
+        applyEntryAbility(eInit, false);
+      } else {
+        applyEntryAbility(eInit, false);
+        applyEntryAbility(pInit, isMegaRef.current);
+      }
+    }
+  }, []);
+
   const computeDamage = (
     attacker: PokemonInstance,
     defender: PokemonInstance,
@@ -673,7 +808,8 @@ export const BattleScreen: React.FC<Props> = ({
     defenderMega = false,
     attackerTypesOverride?: PokemonInstance['types'],
     defenderTypesOverride?: PokemonInstance['types'],
-    isSpreadMultipleTargets = false
+    isSpreadMultipleTargets = false,
+    semiInvulnerableTarget: TwoTurnSemiInvulnerable | null = null
   ) => {
     const atkAbility = getEffectiveAbility(attacker, attackerMega);
     const defAbility = getEffectiveAbility(defender, defenderMega);
@@ -692,7 +828,14 @@ export const BattleScreen: React.FC<Props> = ({
       };
     }
     const noGuard = /no guard/i.test(atkAbility) || /no guard/i.test(defAbility);
-    if (!move.isZMove && !noGuard && move.accuracy < 100 && Math.random() * 100 > move.accuracy) {
+    const effWeather = getEffectiveWeather();
+    let effectiveAcc = move.accuracy;
+    if (!move.isZMove) {
+      const moveKey = (move.id || move.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (effWeather === 'rain' && (moveKey === 'thunder' || moveKey === 'hurricane')) effectiveAcc = 100;
+      else if (effWeather === 'sun' && (moveKey === 'thunder' || moveKey === 'hurricane')) effectiveAcc = 50;
+    }
+    if (!move.isZMove && !noGuard && effectiveAcc < 100 && Math.random() * 100 > effectiveAcc) {
       return {
         damage: 0,
         eff: 1,
@@ -758,10 +901,15 @@ export const BattleScreen: React.FC<Props> = ({
         effectiveSpe: defSpeEff,
       },
       move,
+      weather: effWeather,
+      terrain: pveTerrainRef.current,
+      attackerGrounded: isMonGrounded(attacker, attackerMega, atkTypes),
+      defenderGrounded: isMonGrounded(defender, defenderMega, defTypes),
       isZMove: Boolean(move.isZMove),
       isSpreadMultipleTargets,
       ateBoost,
       effectiveMoveType,
+      semiInvulnerableTarget,
     });
 
     return {
@@ -778,12 +926,24 @@ export const BattleScreen: React.FC<Props> = ({
   };
 
   const pickBestEnemyMove = (attacker: PokemonInstance, target: PokemonInstance): Move => {
+    if (enemyChargingRef.current && enemyChargingRef.current.uid === attacker.uid) {
+      return enemyChargingRef.current.move;
+    }
     const eMoves = attacker.moves.length > 0 ? attacker.moves : [];
+    const effWeather = getEffectiveWeather();
     let best = eMoves[0];
     let bestScore = -1;
     for (const m of eMoves) {
       if (m.category === 'status') {
-        const sScore = m.effect === 'heal' && attacker.stats.hp < attacker.stats.maxHp * 0.45 ? 110 : 25;
+        let sScore = 25;
+        if (m.effect === 'heal' && attacker.stats.hp < attacker.stats.maxHp * 0.45) sScore = 110;
+        else if (m.effect === 'weather_sun') sScore = effWeather === 'sun' ? 5 : 90;
+        else if (m.effect === 'weather_rain') sScore = effWeather === 'rain' ? 5 : 90;
+        else if (m.effect === 'weather_sand') sScore = effWeather === 'sand' ? 5 : 90;
+        else if (m.effect === 'electric_terrain') sScore = pveTerrainRef.current === 'electric' ? 5 : 85;
+        else if (m.effect === 'psychic_terrain') sScore = pveTerrainRef.current === 'psychic' ? 5 : 85;
+        else if (m.effect === 'grassy_terrain') sScore = pveTerrainRef.current === 'grassy' ? 5 : 85;
+        else if (m.effect === 'misty_terrain') sScore = pveTerrainRef.current === 'misty' ? 5 : 85;
         if (sScore > bestScore) {
           bestScore = sScore;
           best = m;
@@ -791,7 +951,22 @@ export const BattleScreen: React.FC<Props> = ({
         continue;
       }
       const eff = getTypeEffectiveness(m.type, target.types);
-      const score = m.power * eff * (attacker.types.includes(m.type) ? 1.4 : 1);
+      let effectivePow = m.power;
+      const key = (m.id || m.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const twoTurn = getTwoTurnMoveConfig(m);
+      const hasHerb = /power herb/i.test(attacker.heldItem || '');
+      if ((key === 'solarbeam' || key === 'solarblade') && (effWeather === 'rain' || effWeather === 'sand')) {
+        effectivePow *= 0.5;
+      }
+      if (
+        twoTurn &&
+        !hasHerb &&
+        !(twoTurn.sunInstant && effWeather === 'sun') &&
+        !(twoTurn.rainInstant && effWeather === 'rain')
+      ) {
+        effectivePow *= 0.55;
+      }
+      const score = effectivePow * eff * (attacker.types.includes(m.type) ? 1.4 : 1);
       if (score > bestScore) {
         bestScore = score;
         best = m;
@@ -812,6 +987,7 @@ export const BattleScreen: React.FC<Props> = ({
   });
 
   const handlePlayerFaintTransition = (updatedParty: PokemonInstance[], faintedName: string) => {
+    setPlayerCharging(null);
     setPlayerFainting(true);
     const nextAlive = updatedParty.findIndex((pk) => pk.stats.hp > 0);
     if (nextAlive === -1) {
@@ -834,6 +1010,10 @@ export const BattleScreen: React.FC<Props> = ({
   };
 
   const handleEnemyFaintTransition = (updatedEnemies: PokemonInstance[], faintedIdx: number, faintedName: string) => {
+    const faintedMon = updatedEnemies[faintedIdx];
+    if (faintedMon && enemyChargingRef.current?.uid === faintedMon.uid) {
+      setEnemyCharging(null);
+    }
     const allDefeated = updatedEnemies.every((en) => en.stats.hp <= 0);
     setFaintingEnemyIdx(faintedIdx);
     if (allDefeated) {
@@ -844,11 +1024,21 @@ export const BattleScreen: React.FC<Props> = ({
         setFaintingEnemyIdx(null);
         const summary = onBattleVictory(battle, updatedEnemies, Boolean(onCloseVictory));
         if (summary && onCloseVictory) {
-          setVictorySummary(summary);
+          const rewardParts = [
+            `+${summary.totalExp.toLocaleString()} EXP`,
+            `+$${summary.rewardMoney.toLocaleString()}`,
+          ];
+          if (summary.droppedItems && summary.droppedItems.length > 0) {
+            rewardParts.push(
+              `🎁 ${summary.droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ')}`
+            );
+          }
+          pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
           summary.notifications.forEach((n) => pushLog(n));
+          setVictorySummary(summary);
           setBusy(false);
         }
-      }, 950);
+      }, isQuickWildVictory ? 550 : 950);
     } else {
       sound.playCatchSuccess();
       pushLog(`${faintedName} foi derrotado! Escolha o próximo alvo.`);
@@ -863,6 +1053,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemyStagesRef.current = zeroStages;
           setEnemyStages(zeroStages);
           enemyFlinchRef.current = false;
+          applyEntryAbility(updatedEnemies[nextLivingIdx], false);
         }
         setBusy(false);
       }, 820);
@@ -880,7 +1071,10 @@ export const BattleScreen: React.FC<Props> = ({
     let playerDied = false;
     let enemyDied = false;
 
-    const pAbility = getEffectiveAbility(p, isMegaRef.current);
+    const pAbility = p ? getEffectiveAbility(p, isMegaRef.current) : '';
+    const effWeather = getEffectiveWeather();
+    const curTerrain = pveTerrainRef.current;
+
     if (p && p.stats.hp > 0 && (p.status === 'burn' || p.status === 'poison') && !/magic guard/i.test(pAbility)) {
       const dot = Math.max(1, Math.floor(p.stats.maxHp / (p.status === 'burn' ? 16 : 8)));
       const dotStatus = p.status;
@@ -946,9 +1140,131 @@ export const BattleScreen: React.FC<Props> = ({
       delay += 760;
     }
 
+    // Weather & Grassy Terrain End-of-Turn effects
+    if (effWeather === 'sand') {
+      const sp = p ? POKEMON_SPECIES.find((s) => s.id === p.speciesId) : undefined;
+      const pTypes = isMegaRef.current && sp?.megaTypes ? sp.megaTypes : p?.types || [];
+      const pImmuneSand =
+        pTypes.includes('Rock') ||
+        pTypes.includes('Ground') ||
+        pTypes.includes('Steel') ||
+        /(magic guard|overcoat|sand veil|sand rush|sand force)/i.test(pAbility) ||
+        playerChargingRef.current?.uid === p?.uid;
+      if (p && p.stats.hp > 0 && !pImmuneSand) {
+        const chip = Math.max(1, Math.floor(p.stats.maxHp / 16));
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const latestP = partyRef.current[pIdx];
+          if (!latestP || latestP.stats.hp <= 0) return;
+          const nextHp = Math.max(0, latestP.stats.hp - chip);
+          const nextP = partyRef.current.map((pk, i) =>
+            i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk
+          );
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          sound.playHit();
+          pushLog(`🏜️ ${latestP.name} sofreu ${chip} de dano da Tempestade de Areia!`);
+          if (nextHp <= 0) {
+            playerDied = true;
+            handlePlayerFaintTransition(nextP, latestP.name);
+          }
+        }, delay + 120);
+        delay += 420;
+      }
+
+      const eAb = e?.ability || '';
+      const eImmuneSand =
+        !e ||
+        e.types.includes('Rock') ||
+        e.types.includes('Ground') ||
+        e.types.includes('Steel') ||
+        /(magic guard|overcoat|sand veil|sand rush|sand force)/i.test(eAb) ||
+        enemyChargingRef.current?.uid === e.uid;
+      if (e && e.stats.hp > 0 && !eImmuneSand) {
+        const chip = Math.max(1, Math.floor(e.stats.maxHp / 16));
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const latestE = enemiesRef.current[eIdx];
+          if (!latestE || latestE.stats.hp <= 0) return;
+          const nextHp = Math.max(0, latestE.stats.hp - chip);
+          const nextE = enemiesRef.current.map((en, i) =>
+            i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en
+          );
+          enemiesRef.current = nextE;
+          setEnemies(nextE);
+          sound.playHit();
+          pushLog(`🏜️ ${latestE.name} sofreu ${chip} de dano da Tempestade de Areia!`);
+          if (nextHp <= 0) {
+            enemyDied = true;
+            handleEnemyFaintTransition(nextE, eIdx, latestE.name);
+          }
+        }, delay + 120);
+        delay += 420;
+      }
+    }
+
+    if (curTerrain === 'grassy') {
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const latestP = partyRef.current[pIdx];
+        const pSp = latestP ? POKEMON_SPECIES.find((s) => s.id === latestP.speciesId) : undefined;
+        const pTypes = isMegaRef.current && pSp?.megaTypes ? pSp.megaTypes : latestP?.types;
+        if (latestP && latestP.stats.hp > 0 && latestP.stats.hp < latestP.stats.maxHp && isMonGrounded(latestP, isMegaRef.current, pTypes) && !playerChargingRef.current?.semiInvulnerable) {
+          const heal = Math.max(1, Math.floor(latestP.stats.maxHp / 16));
+          const nextP = partyRef.current.map((pk, i) =>
+            i === pIdx ? { ...pk, stats: { ...pk.stats, hp: Math.min(pk.stats.maxHp, pk.stats.hp + heal) } } : pk
+          );
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          pushLog(`🌿 ${latestP.name} recuperou ${heal} HP pelo Grassy Terrain!`);
+        }
+        const latestE = enemiesRef.current[eIdx];
+        if (latestE && latestE.stats.hp > 0 && latestE.stats.hp < latestE.stats.maxHp && isMonGrounded(latestE, false) && !(enemyChargingRef.current?.uid === latestE.uid && enemyChargingRef.current?.semiInvulnerable)) {
+          const heal = Math.max(1, Math.floor(latestE.stats.maxHp / 16));
+          const nextE = enemiesRef.current.map((en, i) =>
+            i === eIdx ? { ...en, stats: { ...en.stats, hp: Math.min(en.stats.maxHp, en.stats.hp + heal) } } : en
+          );
+          enemiesRef.current = nextE;
+          setEnemies(nextE);
+          pushLog(`🌿 ${latestE.name} recuperou ${heal} HP pelo Grassy Terrain!`);
+        }
+      }, delay + 80);
+      delay += 260;
+    }
+
+    // Decrement weather and terrain turn counters
+    schedule(() => {
+      if (playerDied || enemyDied) return;
+      if (pveWeatherRef.current !== 'none') {
+        const nextWT = pveWeatherTurnsRef.current - 1;
+        if (nextWT <= 0) {
+          const ended = pveWeatherRef.current;
+          setWeatherState('none', 0);
+          pushLog(
+            ended === 'sun'
+              ? '☀️ O Sol voltou ao normal.'
+              : ended === 'rain'
+              ? '🌧️ A chuva parou.'
+              : '🏜️ A tempestade de areia cessou.'
+          );
+        } else {
+          setWeatherState(pveWeatherRef.current, nextWT);
+        }
+      }
+      if (pveTerrainRef.current !== 'none') {
+        const nextTT = pveTerrainTurnsRef.current - 1;
+        if (nextTT <= 0) {
+          setTerrainState('none', 0);
+          pushLog('✨ O terreno da arena voltou ao normal.');
+        } else {
+          setTerrainState(pveTerrainRef.current, nextTT);
+        }
+      }
+    }, delay + 40);
+
     schedule(() => {
       onComplete(!playerDied && !enemyDied);
-    }, delay);
+    }, delay + 60);
   };
 
   const executeEnemyAttack = (onDone: (playerSurvived: boolean, delayNextMs?: number) => void) => {
@@ -962,16 +1278,25 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
-    if (enemyFlinchRef.current) {
+    const chargedMon = enemyChargingRef.current
+      ? livingEnemies.find((e) => e.uid === enemyChargingRef.current!.uid)
+      : undefined;
+    if (enemyChargingRef.current && !chargedMon) {
+      setEnemyCharging(null);
+    }
+
+    const attackingEnemy =
+      chargedMon || livingEnemies[Math.floor(Math.random() * livingEnemies.length)];
+    const atkIndex = enemiesRef.current.findIndex((item) => item.uid === attackingEnemy.uid);
+    const isResolvingChargeTurn = Boolean(chargedMon);
+
+    if (enemyFlinchRef.current && (isResolvingChargeTurn || atkIndex === enemyIdxRef.current)) {
       enemyFlinchRef.current = false;
-      const flinchMon = enemiesRef.current[enemyIdxRef.current] || livingEnemies[0];
-      pushLog(`${flinchMon.name} recuou e não conseguiu atacar!`);
+      if (isResolvingChargeTurn) setEnemyCharging(null);
+      pushLog(`${attackingEnemy.name} recuou e não conseguiu atacar!`);
       onDone(true, 620);
       return;
     }
-
-    const attackingEnemy = livingEnemies[Math.floor(Math.random() * livingEnemies.length)];
-    const atkIndex = enemiesRef.current.findIndex((item) => item.uid === attackingEnemy.uid);
 
     if (attackingEnemy.status === 'sleep') {
       if (Math.random() < 0.4) {
@@ -982,6 +1307,7 @@ export const BattleScreen: React.FC<Props> = ({
         enemiesRef.current = woke;
         pushLog(`${attackingEnemy.name} acordou!`);
       } else {
+        if (isResolvingChargeTurn) setEnemyCharging(null);
         setPveVfx({
           id: ++pveVfxIdRef.current,
           attackerSide: 'opp',
@@ -995,7 +1321,11 @@ export const BattleScreen: React.FC<Props> = ({
       }
     }
 
-    const bestMove = pickBestEnemyMove(attackingEnemy, p);
+    const bestMove =
+      isResolvingChargeTurn && enemyChargingRef.current
+        ? enemyChargingRef.current.move
+        : pickBestEnemyMove(attackingEnemy, p);
+    if (isResolvingChargeTurn) setEnemyCharging(null);
     if (!bestMove) {
       onDone(true, 0);
       return;
@@ -1036,7 +1366,53 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
-    // Enemy Heal / Buff / Protect
+    // 2-Turn Move Check (Turn 1 charging / Weather instant / Power Herb)
+    const twoTurnCfg = getTwoTurnMoveConfig(bestMove);
+    let workingEnemy = enemiesRef.current.find((en) => en.uid === attackingEnemy.uid) || attackingEnemy;
+    if (!isResolvingChargeTurn && twoTurnCfg) {
+      if (twoTurnCfg.chargeBoost) {
+        const nextSt = applyStageChange(enemyStagesRef.current, twoTurnCfg.chargeBoost);
+        enemyStagesRef.current = nextSt;
+        setEnemyStages(nextSt);
+      }
+      const effWeather = getEffectiveWeather();
+      const weatherInstant = Boolean(
+        (twoTurnCfg.sunInstant && effWeather === 'sun') || (twoTurnCfg.rainInstant && effWeather === 'rain')
+      );
+      const hasPowerHerb = /power herb/i.test(workingEnemy.heldItem || '');
+      if (!weatherInstant && !hasPowerHerb) {
+        const mIdx = workingEnemy.moves.findIndex((m) => m.id === bestMove.id);
+        setEnemyCharging({
+          uid: workingEnemy.uid,
+          move: bestMove,
+          moveIndex: mIdx,
+          semiInvulnerable: twoTurnCfg.semiInvulnerable,
+        });
+        sound.playShiny();
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'opp',
+          targetSide: 'opp',
+          event: { kind: twoTurnCfg.chargeBoost ? 'buff' : 'status', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${workingEnemy.name} ${twoTurnCfg.chargeMsg}`);
+        onDone(true, 780);
+        return;
+      } else if (hasPowerHerb && !weatherInstant) {
+        const updatedE = enemiesRef.current.map((en) =>
+          en.uid === workingEnemy.uid ? { ...en, heldItem: undefined } : en
+        );
+        enemiesRef.current = updatedE;
+        setEnemies(updatedE);
+        workingEnemy = { ...workingEnemy, heldItem: undefined };
+        pushLog(`🌿 ${workingEnemy.name} consumiu seu Power Herb para ativar ${bestMove.name} em 1 turno!`);
+      } else {
+        pushLog(`${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} permitiu ${bestMove.name} instantâneo!`);
+      }
+    }
+
+    // Enemy Heal / Buff / Protect / Weather / Terrain
     if (bestMove.effect === 'heal') {
       sound.playHeal();
       setPveVfx({
@@ -1045,16 +1421,16 @@ export const BattleScreen: React.FC<Props> = ({
         targetSide: 'opp',
         event: { kind: 'heal', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type, moveCategory: 'status' },
       });
-      const healAmt = Math.floor(attackingEnemy.stats.maxHp * 0.5);
+      const healAmt = Math.floor(workingEnemy.stats.maxHp * 0.5);
       schedule(() => {
         const updated = enemiesRef.current.map((en) =>
-          en.uid === attackingEnemy.uid
+          en.uid === workingEnemy.uid
             ? { ...en, stats: { ...en.stats, hp: Math.min(en.stats.maxHp, en.stats.hp + healAmt) } }
             : en
         );
         enemiesRef.current = updated;
         setEnemies(updated);
-        pushLog(`${attackingEnemy.name} usou ${bestMove.name} e recuperou ${healAmt} HP!`);
+        pushLog(`${workingEnemy.name} usou ${bestMove.name} e recuperou ${healAmt} HP!`);
       }, 280);
       schedule(() => setPveVfx(null), 700);
       onDone(true, 800);
@@ -1071,7 +1447,51 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${attackingEnemy.name} ativou ${bestMove.name}!`);
+      pushLog(`${workingEnemy.name} ativou ${bestMove.name}!`);
+      onDone(true, 760);
+      return;
+    }
+
+    if (bestMove.effect === 'weather_sun' || bestMove.effect === 'weather_rain' || bestMove.effect === 'weather_sand') {
+      const nextW: BattleWeatherKind = bestMove.effect === 'weather_sun' ? 'sun' : bestMove.effect === 'weather_rain' ? 'rain' : 'sand';
+      setWeatherState(nextW, 5);
+      sound.playShiny();
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'opp',
+        targetSide: 'opp',
+        event: { kind: 'status', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
+      });
+      schedule(() => setPveVfx(null), 700);
+      pushLog(`${workingEnemy.name} usou ${bestMove.name}!`);
+      onDone(true, 760);
+      return;
+    }
+
+    if (
+      bestMove.effect === 'electric_terrain' ||
+      bestMove.effect === 'psychic_terrain' ||
+      bestMove.effect === 'grassy_terrain' ||
+      bestMove.effect === 'misty_terrain'
+    ) {
+      const nextT: BattleTerrainKind =
+        bestMove.effect === 'electric_terrain'
+          ? 'electric'
+          : bestMove.effect === 'psychic_terrain'
+          ? 'psychic'
+          : bestMove.effect === 'grassy_terrain'
+          ? 'grassy'
+          : 'misty';
+      setTerrainState(nextT, 5);
+      sound.playShiny();
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'opp',
+        targetSide: 'opp',
+        event: { kind: 'status', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
+      });
+      schedule(() => setPveVfx(null), 700);
+      pushLog(`${workingEnemy.name} usou ${bestMove.name}!`);
       onDone(true, 760);
       return;
     }
@@ -1101,7 +1521,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'buff', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${attackingEnemy.name} usou ${bestMove.name}! Atributos elevados!`);
+      pushLog(`${workingEnemy.name} usou ${bestMove.name}! Atributos elevados!`);
       onDone(true, 760);
       return;
     }
@@ -1109,10 +1529,44 @@ export const BattleScreen: React.FC<Props> = ({
     const curPlayerSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
     const defTypes = isMegaRef.current && curPlayerSp?.megaTypes ? curPlayerSp.megaTypes : p.types;
     const defAbility = getEffectiveAbility(p, isMegaRef.current);
-    const atkAbility = attackingEnemy.ability || '';
+    const atkAbility = workingEnemy.ability || '';
+
+    const playerInvuln =
+      playerChargingRef.current && playerChargingRef.current.uid === p.uid
+        ? playerChargingRef.current.semiInvulnerable
+        : null;
+    if (!canHitSemiInvulnerable(bestMove, playerInvuln, atkAbility, defAbility)) {
+      pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
+      if (atkIndex !== -1) {
+        setEnemyLungeIdx(atkIndex);
+        schedule(() => setEnemyLungeIdx(null), 320);
+      }
+      if (bestMove.effect === 'crash') {
+        const crashDmg = Math.max(1, Math.floor(workingEnemy.stats.maxHp * 0.5));
+        schedule(() => {
+          const nextHp = Math.max(0, workingEnemy.stats.hp - crashDmg);
+          const updatedE = enemiesRef.current.map((en) =>
+            en.uid === workingEnemy.uid ? { ...en, stats: { ...en.stats, hp: nextHp } } : en
+          );
+          enemiesRef.current = updatedE;
+          setEnemies(updatedE);
+          pushLog(`${workingEnemy.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
+          if (nextHp <= 0 && atkIndex !== -1) {
+            handleEnemyFaintTransition(updatedE, atkIndex, workingEnemy.name);
+            onDone(false, 1200);
+          }
+        }, 400);
+      }
+      onDone(true, 880);
+      return;
+    }
 
     // Check player Protect / King's Shield
-    if (playerProtectRef.current) {
+    if (playerProtectRef.current && twoTurnCfg?.bypassProtect) {
+      playerProtectRef.current = false;
+      playerKingsShieldRef.current = false;
+      pushLog(`👻 ${bestMove.name} atravessou a proteção de ${p.name}!`);
+    } else if (playerProtectRef.current) {
       setPveVfx({
         id: ++pveVfxIdRef.current,
         attackerSide: 'me',
@@ -1124,22 +1578,22 @@ export const BattleScreen: React.FC<Props> = ({
       if (
         playerKingsShieldRef.current &&
         doesMoveMakeContact(bestMove, atkAbility) &&
-        !protectsFromContactEffects(atkAbility, attackingEnemy.heldItem)
+        !protectsFromContactEffects(atkAbility, workingEnemy.heldItem)
       ) {
         const dropped = applyStageChange(enemyStagesRef.current, { atk: -2 });
         enemyStagesRef.current = dropped;
         setEnemyStages(dropped);
-        pushLog(`O Ataque de ${attackingEnemy.name} caiu drasticamente por causa do King's Shield!`);
+        pushLog(`O Ataque de ${workingEnemy.name} caiu drasticamente por causa do King's Shield!`);
       }
       if (bestMove.effect === 'crash') {
-        const crashDmg = Math.max(1, Math.floor(attackingEnemy.stats.maxHp * 0.5));
+        const crashDmg = Math.max(1, Math.floor(workingEnemy.stats.maxHp * 0.5));
         schedule(() => {
           const updatedE = enemiesRef.current.map((en) =>
-            en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: Math.max(0, en.stats.hp - crashDmg) } } : en
+            en.uid === workingEnemy.uid ? { ...en, stats: { ...en.stats, hp: Math.max(0, en.stats.hp - crashDmg) } } : en
           );
           enemiesRef.current = updatedE;
           setEnemies(updatedE);
-          pushLog(`${attackingEnemy.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
+          pushLog(`${workingEnemy.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
         }, 360);
       }
       onDone(true, 820);
@@ -1157,7 +1611,7 @@ export const BattleScreen: React.FC<Props> = ({
       consumedResistBerry,
       moveType: resolvedMoveType,
     } = computeDamage(
-      attackingEnemy,
+      workingEnemy,
       p,
       bestMove,
       enemyStagesRef.current,
@@ -1165,7 +1619,9 @@ export const BattleScreen: React.FC<Props> = ({
       false,
       isMegaRef.current,
       undefined,
-      defTypes
+      defTypes,
+      false,
+      playerInvuln
     );
 
     if (missed) {
@@ -1476,17 +1932,21 @@ export const BattleScreen: React.FC<Props> = ({
   ) => {
     const curParty = partyRef.current;
     const pIdx = activeIdxRef.current;
-    const p = curParty[pIdx];
+    let p = curParty[pIdx];
     const eIdx = enemyIdxRef.current;
     const e = enemiesRef.current[eIdx];
 
     if (!p || p.stats.hp <= 0 || !e || e.stats.hp <= 0) {
+      setPlayerCharging(null);
       onDone(true, 0);
       return;
     }
 
+    const isResolvingChargeTurn = Boolean(playerChargingRef.current && playerChargingRef.current.uid === p.uid);
+
     if (playerFlinchRef.current) {
       playerFlinchRef.current = false;
+      if (isResolvingChargeTurn) setPlayerCharging(null);
       pushLog(`${p.name} recuou e não conseguiu atacar!`);
       onDone(true, 620);
       return;
@@ -1497,8 +1957,10 @@ export const BattleScreen: React.FC<Props> = ({
         const woke = curParty.map((pk, i) => (i === pIdx ? { ...pk, status: 'none' as const } : pk));
         partyRef.current = woke;
         onUpdateParty(woke);
+        p = woke[pIdx];
         pushLog(`${p.name} acordou!`);
       } else {
+        if (isResolvingChargeTurn) setPlayerCharging(null);
         setPveVfx({
           id: ++pveVfxIdRef.current,
           attackerSide: 'me',
@@ -1517,8 +1979,10 @@ export const BattleScreen: React.FC<Props> = ({
         const thawed = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, status: 'none' as const } : pk));
         partyRef.current = thawed;
         onUpdateParty(thawed);
+        p = thawed[pIdx];
         pushLog(`${p.name} descongelou!`);
       } else {
+        if (isResolvingChargeTurn) setPlayerCharging(null);
         setPveVfx({
           id: ++pveVfxIdRef.current,
           attackerSide: 'me',
@@ -1533,6 +1997,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     if (p.status === 'paralyze' && Math.random() < 0.25) {
+      if (isResolvingChargeTurn) setPlayerCharging(null);
       setPveVfx({
         id: ++pveVfxIdRef.current,
         attackerSide: 'me',
@@ -1543,6 +2008,10 @@ export const BattleScreen: React.FC<Props> = ({
       pushLog(`${p.name} está paralisado e falhou o golpe!`);
       onDone(true, 720);
       return;
+    }
+
+    if (isResolvingChargeTurn) {
+      setPlayerCharging(null);
     }
 
     const zIntroMs = move.isZMove ? 900 : 0;
@@ -1568,7 +2037,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     const ppTargetId = move.isZMove ? baseMoveId : move.id;
-    if (ppTargetId) {
+    if (!isResolvingChargeTurn && ppTargetId && ppTargetId !== 'struggle') {
       const ppParty = partyRef.current.map((pk, idx) =>
         idx === pIdx
           ? {
@@ -1579,6 +2048,54 @@ export const BattleScreen: React.FC<Props> = ({
       );
       partyRef.current = ppParty;
       onUpdateParty(ppParty);
+      p = ppParty[pIdx];
+    }
+
+    // 2-Turn Move Check (Turn 1 charging / Weather instant / Power Herb)
+    const twoTurnCfg = !move.isZMove ? getTwoTurnMoveConfig(move) : null;
+    if (!isResolvingChargeTurn && twoTurnCfg) {
+      if (twoTurnCfg.chargeBoost) {
+        const nextSt = applyStageChange(playerStagesRef.current, twoTurnCfg.chargeBoost);
+        playerStagesRef.current = nextSt;
+        setPlayerStages(nextSt);
+      }
+      const effWeather = getEffectiveWeather();
+      const weatherInstant = Boolean(
+        (twoTurnCfg.sunInstant && effWeather === 'sun') || (twoTurnCfg.rainInstant && effWeather === 'rain')
+      );
+      const hasPowerHerb = /power herb/i.test(p.heldItem || '');
+      if (!weatherInstant && !hasPowerHerb) {
+        const mIdx = p.moves.findIndex((m) => m.id === move.id);
+        setPlayerCharging({
+          uid: p.uid,
+          move,
+          moveIndex: mIdx >= 0 ? mIdx : 0,
+          baseMoveId,
+          semiInvulnerable: twoTurnCfg.semiInvulnerable,
+        });
+        setCommandView('fight');
+        sound.playShiny();
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'me',
+          targetSide: 'me',
+          event: { kind: twoTurnCfg.chargeBoost ? 'buff' : 'status', side: 'p1', targetSide: 'p1', moveId: move.id, moveName: move.name, moveType: move.type },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${p.name} ${twoTurnCfg.chargeMsg}`);
+        onDone(true, 780);
+        return;
+      } else if (hasPowerHerb && !weatherInstant) {
+        const consumedParty = partyRef.current.map((pk, idx) =>
+          idx === pIdx ? { ...pk, heldItem: undefined } : pk
+        );
+        partyRef.current = consumedParty;
+        onUpdateParty(consumedParty);
+        p = consumedParty[pIdx];
+        pushLog(`🌿 ${p.name} consumiu seu Power Herb para ativar ${move.name} em 1 turno!`);
+      } else {
+        pushLog(`${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} liberou ${move.name} instantaneamente!`);
+      }
     }
 
     if (move.effect === 'protect' || move.effect === 'king_shield') {
@@ -1589,6 +2106,56 @@ export const BattleScreen: React.FC<Props> = ({
         attackerSide: 'me',
         targetSide: 'me',
         event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveId: move.id, moveName: move.name, moveType: move.type },
+      });
+      schedule(() => setPveVfx(null), 700);
+      pushLog(`${p.name} ativou ${move.name}!`);
+      onDone(true, 780);
+      return;
+    }
+
+    if (move.effect === 'weather_sun' || move.effect === 'weather_rain' || move.effect === 'weather_sand') {
+      const nextW: BattleWeatherKind = move.effect === 'weather_sun' ? 'sun' : move.effect === 'weather_rain' ? 'rain' : 'sand';
+      setWeatherState(nextW, 5);
+      sound.playShiny();
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'me',
+        targetSide: 'me',
+        event: { kind: 'status', side: 'p1', targetSide: 'p1', moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status' },
+      });
+      schedule(() => setPveVfx(null), 700);
+      pushLog(
+        nextW === 'sun'
+          ? `${p.name} usou ${move.name}! ☀️ O Sol ficou intenso!`
+          : nextW === 'rain'
+          ? `${p.name} usou ${move.name}! 🌧️ Começou a chover forte!`
+          : `${p.name} usou ${move.name}! 🏜️ Uma tempestade de areia começou!`
+      );
+      onDone(true, 780);
+      return;
+    }
+
+    if (
+      move.effect === 'electric_terrain' ||
+      move.effect === 'psychic_terrain' ||
+      move.effect === 'grassy_terrain' ||
+      move.effect === 'misty_terrain'
+    ) {
+      const nextT: BattleTerrainKind =
+        move.effect === 'electric_terrain'
+          ? 'electric'
+          : move.effect === 'psychic_terrain'
+          ? 'psychic'
+          : move.effect === 'grassy_terrain'
+          ? 'grassy'
+          : 'misty';
+      setTerrainState(nextT, 5);
+      sound.playShiny();
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'me',
+        targetSide: 'me',
+        event: { kind: 'status', side: 'p1', targetSide: 'p1', moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status' },
       });
       schedule(() => setPveVfx(null), 700);
       pushLog(`${p.name} ativou ${move.name}!`);
@@ -1648,7 +2215,20 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    const curPlayerSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
+    const atkTypes = isMegaRef.current && curPlayerSp?.megaTypes ? curPlayerSp.megaTypes : p.types;
+    const atkAbility = getEffectiveAbility(p, isMegaRef.current);
+
     if (move.category === 'status' && move.effect && ['burn', 'paralyze', 'sleep', 'poison', 'freeze'].includes(move.effect)) {
+      const targetInvuln =
+        enemyChargingRef.current && enemyChargingRef.current.uid === e.uid
+          ? enemyChargingRef.current.semiInvulnerable
+          : null;
+      if (!canHitSemiInvulnerable(move, targetInvuln, atkAbility, e.ability)) {
+        pushLog(`${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
+        onDone(true, 760);
+        return;
+      }
       if (Math.random() * 100 > move.accuracy) {
         pushLog(`${p.name} usou ${move.name}, mas o golpe falhou!`);
         onDone(true, 700);
@@ -1692,9 +2272,6 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
-    const curPlayerSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
-    const atkTypes = isMegaRef.current && curPlayerSp?.megaTypes ? curPlayerSp.megaTypes : p.types;
-    const atkAbility = getEffectiveAbility(p, isMegaRef.current);
     const livingEnemiesCount = enemiesRef.current.filter((en) => en.stats.hp > 0).length;
     const isAoE = Boolean(move.isSpread && livingEnemiesCount > 1);
     const impactDelay = move.isZMove ? 500 : 350;
@@ -1733,6 +2310,13 @@ export const BattleScreen: React.FC<Props> = ({
 
           const updatedEnemies = enemiesRef.current.map((item) => {
             if (item.stats.hp <= 0) return item;
+            const itemInvuln =
+              enemyChargingRef.current && enemyChargingRef.current.uid === item.uid
+                ? enemyChargingRef.current.semiInvulnerable
+                : null;
+            if (!canHitSemiInvulnerable(move, itemInvuln, atkAbility, item.ability)) {
+              return item;
+            }
             const res = computeDamage(
               p,
               item,
@@ -1743,7 +2327,8 @@ export const BattleScreen: React.FC<Props> = ({
               false,
               atkTypes,
               undefined,
-              true
+              true,
+              itemInvuln
             );
             if (res.missed) return item;
             const actual = Math.min(item.stats.hp, res.damage);
@@ -1771,10 +2356,30 @@ export const BattleScreen: React.FC<Props> = ({
 
           const allDefeated = updatedEnemies.every((en) => en.stats.hp <= 0);
           if (allDefeated) {
+            setEnemyCharging(null);
             sound.playBadge();
             pushLog('Vitória! Toda a horda foi derrotada!');
-            schedule(() => onBattleVictory(battle, updatedEnemies), 1150);
-            onDone(false, 1150);
+            const defeatDelay = isQuickWildVictory ? 650 : 1150;
+            schedule(() => {
+              setPveVfx(null);
+              const summary = onBattleVictory(battle, updatedEnemies, Boolean(onCloseVictory));
+              if (summary && onCloseVictory) {
+                const rewardParts = [
+                  `+${summary.totalExp.toLocaleString()} EXP`,
+                  `+$${summary.rewardMoney.toLocaleString()}`,
+                ];
+                if (summary.droppedItems && summary.droppedItems.length > 0) {
+                  rewardParts.push(
+                    `🎁 ${summary.droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ')}`
+                  );
+                }
+                pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
+                summary.notifications.forEach((n) => pushLog(n));
+                setVictorySummary(summary);
+                setBusy(false);
+              }
+            }, defeatDelay);
+            onDone(false, defeatDelay);
             return;
           }
           if (updatedEnemies[eIdx]?.stats.hp <= 0) {
@@ -1791,8 +2396,37 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
-    // Single target Protect check
-    if (enemyProtectRef.current && !move.isZMove) {
+    // Single target Semi-Invulnerable check
+    const enemyInvuln =
+      enemyChargingRef.current && enemyChargingRef.current.uid === e.uid
+        ? enemyChargingRef.current.semiInvulnerable
+        : null;
+    if (!canHitSemiInvulnerable(move, enemyInvuln, atkAbility, e.ability)) {
+      pushLog(`${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
+      setPlayerLunge(true);
+      schedule(() => setPlayerLunge(false), 320);
+      if (move.effect === 'crash') {
+        const crashDmg = Math.max(1, Math.floor(p.stats.maxHp * 0.5));
+        schedule(() => {
+          const nextHp = Math.max(0, p.stats.hp - crashDmg);
+          const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          sound.playHit();
+          pushLog(`${p.name} errou o golpe e sofreu ${crashDmg} de dano!`);
+          if (nextHp <= 0) handlePlayerFaintTransition(nextP, p.name);
+        }, 400);
+      }
+      onDone(true, 880);
+      return;
+    }
+
+    // Single target Protect check (Phantom Force / Shadow Force & Z-Moves break Protect)
+    if (enemyProtectRef.current && !move.isZMove && twoTurnCfg?.bypassProtect) {
+      enemyProtectRef.current = false;
+      enemyKingsShieldRef.current = false;
+      pushLog(`👻 ${move.name} atravessou a proteção de ${e.name}!`);
+    } else if (enemyProtectRef.current && !move.isZMove) {
       setPveVfx({
         id: ++pveVfxIdRef.current,
         attackerSide: 'opp',
@@ -1845,7 +2479,10 @@ export const BattleScreen: React.FC<Props> = ({
       enemyStagesRef.current,
       isMegaRef.current,
       false,
-      atkTypes
+      atkTypes,
+      undefined,
+      false,
+      enemyInvuln
     );
 
     if (missed) {
@@ -2141,7 +2778,14 @@ export const BattleScreen: React.FC<Props> = ({
           schedule(() => {
             const latestP = partyRef.current[pIdx];
             if (latestP && latestP.stats.hp > 0) {
-              const recoilDmg = hasRecoil ? Math.max(1, Math.floor(actualDamage * (move.id === 'wildcharge' ? 0.25 : 0.33))) : 0;
+              const recoilDmg = hasRecoil
+                ? Math.max(
+                    1,
+                    move.id === 'struggle'
+                      ? Math.floor(latestP.stats.maxHp / 4)
+                      : Math.floor(actualDamage * (move.id === 'wildcharge' ? 0.25 : 0.33))
+                  )
+                : 0;
               const orbDmg = hasLifeOrbRecoil ? Math.max(1, Math.floor(latestP.stats.maxHp / 10)) : 0;
               const totalSelf = recoilDmg + orbDmg;
               const nextPHp = Math.max(0, latestP.stats.hp - totalSelf);
@@ -2183,12 +2827,17 @@ export const BattleScreen: React.FC<Props> = ({
 
   const handleUseMove = (move: Move, baseMoveId?: string) => {
     if (busy || victorySummary || enemy.stats.hp <= 0 || player.stats.hp <= 0) return;
-    if (!move.isZMove && move.pp <= 0) {
+    const isPlayerTurn2 = Boolean(playerChargingRef.current && playerChargingRef.current.uid === player.uid);
+    if (isPlayerTurn2 && move.id !== playerChargingRef.current!.move.id) {
+      pushLog(`${player.name} precisa finalizar ${playerChargingRef.current!.move.name}!`);
+      return;
+    }
+    if (!isPlayerTurn2 && !move.isZMove && move.id !== 'struggle' && move.pp <= 0) {
       pushLog(`${move.name} está sem PP!`);
       return;
     }
     setZArmed(false);
-    if (battle.mode !== 'pvp') setCommandView('root');
+    if (!isPlayerTurn2 && battle.mode !== 'pvp') setCommandView('root');
     setBusy(true);
     playerProtectRef.current = false;
     playerKingsShieldRef.current = false;
@@ -2253,7 +2902,7 @@ export const BattleScreen: React.FC<Props> = ({
   };
 
   const handleMega = () => {
-    if (!canMega || busy) return;
+    if (!canMega || busy || playerChargingRef.current) return;
     setBusy(true);
     sound.playShiny();
     setPlayerMegaMorph(true);
@@ -2273,6 +2922,7 @@ export const BattleScreen: React.FC<Props> = ({
     schedule(() => {
       setIsMega(true);
       isMegaRef.current = true;
+      applyEntryAbility(partyRef.current[activeIdxRef.current], true);
     }, 520);
     schedule(() => {
       setPlayerMegaMorph(false);
@@ -2452,12 +3102,14 @@ export const BattleScreen: React.FC<Props> = ({
   const isArenaPvP = battle.mode === 'pvp' || battle.mode === 'gym';
   const stageVisualReady = arenaBgLoaded || arenaImgError;
 
+  const isChargingTurn2 = Boolean(playerChargingState && playerChargingState.uid === player.uid && player.stats.hp > 0);
+  const allMovesOutOfPp = player.moves.length === 0 || player.moves.every((m) => m.pp <= 0);
   const alivePartyCount = party.filter((p) => p.stats.hp > 0).length;
   const playerHpPct = Math.round((player.stats.hp / Math.max(1, player.stats.maxHp)) * 100);
   const isMultiOnField = battle.mode === 'horde' || Boolean(battle.isDouble);
   const enemySpeciesMeta = POKEMON_SPECIES.find((s) => s.id === enemy.speciesId);
   const playerStatusUi = getStatusUi(player.status);
-  const canFleeBattle = battle.mode === 'wild' || battle.mode === 'horde';
+  const canFleeBattle = (battle.mode === 'wild' || battle.mode === 'horde') && !isChargingTurn2;
 
   const bagBallItems = (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'boss')
     ? inventory.filter((i) => i.category === 'ball' && i.count > 0)
@@ -2477,6 +3129,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (!pk || pk.stats.hp <= 0 || idx === activeIdx) return;
     sound.playClick();
     setPveVfx(null);
+    setPlayerCharging(null);
     setActiveIdx(idx);
     activeIdxRef.current = idx;
     setIsMega(false);
@@ -2491,6 +3144,7 @@ export const BattleScreen: React.FC<Props> = ({
     setShowSwitch(false);
     if (battle.mode !== 'pvp') setCommandView('root');
     pushLog(`Vai, ${pk.name}!`);
+    applyEntryAbility(pk, false);
     if (!forcedSwitch) {
       setBusy(true);
       schedule(() => {
@@ -2516,12 +3170,14 @@ export const BattleScreen: React.FC<Props> = ({
   }, [showBag]);
 
   useEffect(() => {
-    if (!victorySummary || !onCloseVictory || !settings.autoConfirmVictory) return;
+    if (!victorySummary || !onCloseVictory) return;
+    if (!isQuickWildVictory && !settings.autoConfirmVictory) return;
+    const delayMs = isQuickWildVictory ? 850 : 2400;
     const t = window.setTimeout(() => {
       onCloseVictory();
-    }, 2400);
+    }, delayMs);
     return () => clearTimeout(t);
-  }, [victorySummary, onCloseVictory, settings.autoConfirmVictory]);
+  }, [victorySummary, onCloseVictory, settings.autoConfirmVictory, isQuickWildVictory]);
 
   const battleKeyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   battleKeyHandlerRef.current = (e: KeyboardEvent) => {
@@ -2616,7 +3272,7 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
-    if (commandView === 'root') {
+    if (commandView === 'root' && !isChargingTurn2) {
       if (matchesHotkey(e.key, hk.slot1)) {
         e.preventDefault();
         sound.playClick();
@@ -2660,6 +3316,18 @@ export const BattleScreen: React.FC<Props> = ({
 
     // Fight submenu
     const triggerMoveSlot = (slotIdx: number) => {
+      if (isChargingTurn2) {
+        const charged = playerChargingRef.current!;
+        if (slotIdx !== charged.moveIndex) return;
+        sound.playClick();
+        handleUseMove(charged.move, charged.baseMoveId);
+        return;
+      }
+      if (allMovesOutOfPp && slotIdx === 0) {
+        sound.playClick();
+        handleUseMove(ALL_MOVES.struggle);
+        return;
+      }
       const mv = player.moves[slotIdx];
       if (!mv || mv.pp <= 0) {
         if (mv) {
@@ -2707,6 +3375,7 @@ export const BattleScreen: React.FC<Props> = ({
       e.preventDefault();
       triggerMoveSlot(3);
     } else if (matchesHotkey(e.key, hk.back)) {
+      if (isChargingTurn2) return;
       e.preventDefault();
       sound.playClick();
       if (zArmed) {
@@ -2714,11 +3383,11 @@ export const BattleScreen: React.FC<Props> = ({
       } else if (battle.mode !== 'pvp') {
         setCommandView('root');
       }
-    } else if (matchesHotkey(e.key, hk.zMove) && canZMove) {
+    } else if (matchesHotkey(e.key, hk.zMove) && canZMove && !isChargingTurn2) {
       e.preventDefault();
       sound.playClick();
       setZArmed((v) => !v);
-    } else if (matchesHotkey(e.key, hk.mega) && canMega) {
+    } else if (matchesHotkey(e.key, hk.mega) && canMega && !isChargingTurn2) {
       e.preventDefault();
       handleMega();
     }
@@ -3119,6 +3788,49 @@ export const BattleScreen: React.FC<Props> = ({
             </div>
           )}
 
+          {/* Weather & Terrain Field Badges */}
+          {(pveWeather !== 'none' || pveTerrain !== 'none') && (
+            <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5 pointer-events-none">
+              {pveWeather !== 'none' && (
+                <span
+                  className={`px-2 py-1 rounded-lg border text-[10px] font-mono font-bold flex items-center gap-1 shadow backdrop-blur-sm ${
+                    pveWeather === 'sun'
+                      ? 'bg-amber-500/25 border-amber-300/70 text-amber-200'
+                      : pveWeather === 'rain'
+                      ? 'bg-sky-500/25 border-sky-300/70 text-sky-200'
+                      : 'bg-yellow-700/35 border-amber-500/60 text-amber-100'
+                  }`}
+                >
+                  {pveWeather === 'sun' ? (
+                    <Sun className="w-3 h-3" />
+                  ) : pveWeather === 'rain' ? (
+                    <CloudRain className="w-3 h-3" />
+                  ) : (
+                    <Wind className="w-3 h-3" />
+                  )}
+                  <span>
+                    {pveWeather === 'sun' ? 'SOL' : pveWeather === 'rain' ? 'CHUVA' : 'AREIA'} ({pveWeatherTurns}t)
+                  </span>
+                </span>
+              )}
+              {pveTerrain !== 'none' && (
+                <span className="px-2 py-1 rounded-lg border bg-emerald-500/20 border-emerald-300/60 text-emerald-200 text-[10px] font-mono font-bold flex items-center gap-1 shadow backdrop-blur-sm">
+                  <Sparkles className="w-3 h-3" />
+                  <span>
+                    {pveTerrain === 'electric'
+                      ? 'ELECTRIC TERRAIN'
+                      : pveTerrain === 'psychic'
+                      ? 'PSYCHIC TERRAIN'
+                      : pveTerrain === 'grassy'
+                      ? 'GRASSY TERRAIN'
+                      : 'MISTY TERRAIN'}{' '}
+                    ({pveTerrainTurns}t)
+                  </span>
+                </span>
+              )}
+            </div>
+          )}
+
           {/* FAR-RIGHT ARENA GROUND: Opponent Pokémon on 3D Perspective Platforms */}
           {(isMultiOnField ? enemies : [enemy]).map((eItem, vi) => {
             const i = isMultiOnField ? vi : enemyIdx;
@@ -3213,6 +3925,7 @@ export const BattleScreen: React.FC<Props> = ({
                       hitFlash={!isDead && ((enemyHitFlash && enemyIdx === i) || enemyHitFlashAll)}
                       lunge={enemyLungeIdx === i ? 'enemy' : null}
                       faintAnim={faintingEnemyIdx === i}
+                      semiInvulnerable={enemyChargingUid === eItem.uid ? enemyChargingSemi : null}
                     />
                   )}
                 </div>
@@ -3262,6 +3975,7 @@ export const BattleScreen: React.FC<Props> = ({
                       morphFlash={playerMegaMorph}
                       lunge={playerLunge ? 'player' : null}
                       faintAnim={playerFainting}
+                      semiInvulnerable={isChargingTurn2 ? playerChargingState?.semiInvulnerable : null}
                     />
                   </div>
 
@@ -3366,23 +4080,25 @@ export const BattleScreen: React.FC<Props> = ({
                   </div>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  sound.playClick();
-                  onCloseVictory();
-                }}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shrink-0 cursor-pointer transition shadow-lg"
-              >
-                <span>Continuar</span>
-                {settings.showHotkeyHints && (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-950/70 border border-white/25 text-[10px] font-mono">
-                    {formatKeyLabel(settings.battleHotkeys.back)} / ESPAÇO
-                  </span>
-                )}
-              </button>
+              {!isQuickWildVictory && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    onCloseVictory();
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shrink-0 cursor-pointer transition shadow-lg"
+                >
+                  <span>Continuar</span>
+                  {settings.showHotkeyHints && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-950/70 border border-white/25 text-[10px] font-mono">
+                      {formatKeyLabel(settings.battleHotkeys.back)} / ESPAÇO
+                    </span>
+                  )}
+                </button>
+              )}
             </div>
-          ) : commandView === 'root' && battle.mode !== 'pvp' ? (
+          ) : commandView === 'root' && battle.mode !== 'pvp' && !isChargingTurn2 ? (
             <div className="flex flex-col gap-1.5">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {/* [1] Battle / Lutar */}
@@ -3522,7 +4238,15 @@ export const BattleScreen: React.FC<Props> = ({
             </div>
           ) : (
             <div className="flex flex-col gap-1.5">
-              {zArmed && canZMove && (
+              {isChargingTurn2 && playerChargingState && (
+                <div className="px-3 py-1 rounded-xl bg-sky-500/15 border border-sky-400/60 text-xs font-semibold text-sky-200 flex items-center justify-between gap-2">
+                  <span className="truncate flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    Turno 2: clique em <strong className="text-amber-300">{playerChargingState.move.name}</strong> para disparar!
+                  </span>
+                </div>
+              )}
+              {zArmed && canZMove && !isChargingTurn2 && (
                 <div className="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-400/50 text-xs font-semibold text-amber-200 flex items-center justify-between gap-2">
                   <span className="truncate flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
@@ -3545,128 +4269,172 @@ export const BattleScreen: React.FC<Props> = ({
               )}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
                 <div className="lg:col-span-9 grid grid-cols-2 gap-2">
-                  {player.moves.map((move, idx) => {
-                    const isZMode = Boolean(zArmed && canZMove);
-                    const zCompat = isZMode
-                      ? isMoveCompatibleWithZCrystal(player.heldItem, move, player.moves)
-                      : true;
-                    const zCardMove = isZMode
-                      ? resolveZMoveForMove(
-                          player.heldItem,
-                          move,
-                          activePlayerTypes,
-                          move.category === 'physical'
-                            ? true
-                            : move.category === 'special'
-                            ? false
-                            : effPlayerStats.atk >= effPlayerStats.spa
-                        )
-                      : move;
-                    const shownMove = isZMode && zCompat ? zCardMove : move;
-                    const eff = shownMove.category === 'status' ? 1 : getTypeEffectiveness(shownMove.type, enemy.types);
-                    const effLabel = !settings.showTypeEffectiveness
-                      ? ''
-                      : eff >= 2
-                      ? `${eff}x SUPER`
-                      : eff > 0 && eff < 1
-                      ? `${eff}x RESISTE`
-                      : eff === 0
-                      ? '0x IMUNE'
-                      : '';
-                    const typeColor = TYPE_COLORS[shownMove.type] || '#64748b';
-                    const isZIncompatible = isZMode && !zCompat;
-                    const slotHotkeys = [
-                      settings.battleHotkeys.slot1,
-                      settings.battleHotkeys.slot2,
-                      settings.battleHotkeys.slot3,
-                      settings.battleHotkeys.slot4,
-                    ];
-                    const boundKey = slotHotkeys[idx];
-                    return (
-                      <button
-                        key={move.id}
-                        onClick={() => {
-                          sound.playClick();
-                          if (isZMode && zCompat) {
-                            handleUseMove(zCardMove, move.id);
-                          } else if (!isZMode) {
-                            handleUseMove(move);
+                  {!isChargingTurn2 && allMovesOutOfPp ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playClick();
+                        handleUseMove(ALL_MOVES.struggle);
+                      }}
+                      disabled={busy || player.stats.hp <= 0}
+                      style={getMoveButtonStyle('Normal')}
+                      className="col-span-2 px-3 py-2.5 border-2 border-rose-300/70 rounded-xl text-left transition flex items-center justify-between gap-2 shadow-md hover:brightness-110 disabled:opacity-45 cursor-pointer"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-display font-bold text-sm text-white">Struggle (Sem PP)</span>
+                        <span className="text-[11px] font-mono text-white/85">
+                          Poder 50 · Causa 25% do HP máx. de recuo
+                        </span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded bg-rose-600/80 border border-white/30 text-[10px] font-mono font-bold text-white">
+                        DISPARAR
+                      </span>
+                    </button>
+                  ) : (
+                    player.moves.map((move, idx) => {
+                      const isZMode = Boolean(zArmed && canZMove && !isChargingTurn2);
+                      const isLockedOutByCharge = Boolean(isChargingTurn2 && playerChargingState?.moveIndex !== idx);
+                      const isThisTurn2Move = Boolean(isChargingTurn2 && playerChargingState?.moveIndex === idx);
+                      const zCompat = isZMode
+                        ? isMoveCompatibleWithZCrystal(player.heldItem, move, player.moves)
+                        : true;
+                      const zCardMove = isZMode
+                        ? resolveZMoveForMove(
+                            player.heldItem,
+                            move,
+                            activePlayerTypes,
+                            move.category === 'physical'
+                              ? true
+                              : move.category === 'special'
+                              ? false
+                              : effPlayerStats.atk >= effPlayerStats.spa
+                          )
+                        : move;
+                      const shownMove = isZMode && zCompat ? zCardMove : move;
+                      const eff = shownMove.category === 'status' ? 1 : getTypeEffectiveness(shownMove.type, enemy.types);
+                      const effLabel = !settings.showTypeEffectiveness
+                        ? ''
+                        : eff >= 2
+                        ? `${eff}x SUPER`
+                        : eff > 0 && eff < 1
+                        ? `${eff}x RESISTE`
+                        : eff === 0
+                        ? '0x IMUNE'
+                        : '';
+                      const typeColor = TYPE_COLORS[shownMove.type] || '#64748b';
+                      const isZIncompatible = isZMode && !zCompat;
+                      const slotHotkeys = [
+                        settings.battleHotkeys.slot1,
+                        settings.battleHotkeys.slot2,
+                        settings.battleHotkeys.slot3,
+                        settings.battleHotkeys.slot4,
+                      ];
+                      const boundKey = slotHotkeys[idx];
+                      return (
+                        <button
+                          key={move.id}
+                          onClick={() => {
+                            sound.playClick();
+                            if (isThisTurn2Move) {
+                              handleUseMove(playerChargingState!.move, playerChargingState!.baseMoveId);
+                            } else if (isZMode && zCompat) {
+                              handleUseMove(zCardMove, move.id);
+                            } else if (!isZMode && !isChargingTurn2) {
+                              handleUseMove(move);
+                            }
+                          }}
+                          disabled={
+                            busy ||
+                            player.stats.hp <= 0 ||
+                            (!isThisTurn2Move && move.pp <= 0) ||
+                            isZIncompatible ||
+                            isLockedOutByCharge
                           }
-                        }}
-                        disabled={busy || player.stats.hp <= 0 || move.pp <= 0 || isZIncompatible}
-                        title={
-                          isZIncompatible
-                            ? `Incompatível com ${player.heldItem}`
-                            : isZMode
-                            ? `${zCardMove.name} (via ${move.name}) · Poder ${zCardMove.power}`
-                            : undefined
-                        }
-                        style={getMoveButtonStyle(shownMove.type)}
-                        className={`px-2.5 py-1.5 border-2 rounded-xl text-left transition flex flex-col gap-0.5 shadow-md ${
-                          isZIncompatible
-                            ? 'opacity-35 grayscale cursor-not-allowed'
-                            : isZMode && zCompat
-                            ? 'hover:brightness-110 cursor-pointer ring-2 ring-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.45)]'
-                            : 'hover:brightness-110 disabled:opacity-45 cursor-pointer'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className="font-display font-bold text-xs sm:text-sm text-white truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] flex items-center gap-1.5">
-                            {settings.showHotkeyHints && boundKey && (
-                              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded bg-slate-950/80 border border-white/30 text-[10px] font-mono font-black text-amber-200 shrink-0">
-                                {formatKeyLabel(boundKey)}
-                              </span>
-                            )}
-                            {isZMode && zCompat && <Zap className="w-3 h-3 text-amber-200 shrink-0" />}
-                            <span className="truncate">{shownMove.name}</span>
-                          </span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {isMultiOnField && !isZMode && move.isSpread && (
-                              <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-emerald-500/35 border border-emerald-300/60 text-emerald-100">
-                                ÁREA
-                              </span>
-                            )}
-                            <span className="text-[9px] font-mono text-white/90 uppercase flex items-center gap-0.5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-                              {shownMove.category === 'physical' ? (
-                                <Swords className="w-2.5 h-2.5 text-orange-300" />
-                              ) : shownMove.category === 'special' ? (
-                                <Flame className="w-2.5 h-2.5 text-sky-300" />
-                              ) : (
-                                <Shield className="w-2.5 h-2.5 text-emerald-300" />
+                          title={
+                            isLockedOutByCharge
+                              ? `Carregando ${playerChargingState?.move.name} — selecione ele para concluir!`
+                              : isZIncompatible
+                              ? `Incompatível com ${player.heldItem}`
+                              : isZMode
+                              ? `${zCardMove.name} (via ${move.name}) · Poder ${zCardMove.power}`
+                              : undefined
+                          }
+                          style={getMoveButtonStyle(shownMove.type)}
+                          className={`px-2.5 py-1.5 border-2 rounded-xl text-left transition flex flex-col gap-0.5 shadow-md ${
+                            isThisTurn2Move
+                              ? 'hover:brightness-110 cursor-pointer ring-2 ring-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.55)]'
+                              : isLockedOutByCharge || isZIncompatible
+                              ? 'opacity-30 grayscale cursor-not-allowed'
+                              : isZMode && zCompat
+                              ? 'hover:brightness-110 cursor-pointer ring-2 ring-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.45)]'
+                              : 'hover:brightness-110 disabled:opacity-45 cursor-pointer'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="font-display font-bold text-xs sm:text-sm text-white truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] flex items-center gap-1.5">
+                              {settings.showHotkeyHints && boundKey && (
+                                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded bg-slate-950/80 border border-white/30 text-[10px] font-mono font-black text-amber-200 shrink-0">
+                                  {formatKeyLabel(boundKey)}
+                                </span>
                               )}
-                              {shownMove.category === 'physical' ? 'FÍS' : shownMove.category === 'special' ? 'ESP' : 'EST'}
+                              {isZMode && zCompat && <Zap className="w-3 h-3 text-amber-200 shrink-0" />}
+                              <span className="truncate">{shownMove.name}</span>
                             </span>
-                            <span
-                              className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded text-white border border-white/25 shadow"
-                              style={{ backgroundColor: typeColor }}
-                            >
-                              {shownMove.type}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-white/90 tabular-nums drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-                          <span className="truncate">
-                            {isZMode && zCompat
-                              ? `Poder ${shownMove.power} · via ${move.name}`
-                              : `Poder ${move.power || '—'} · PP ${move.pp}/${move.maxPp}`}
-                          </span>
-                          {isZIncompatible ? (
-                            <span className="font-bold text-rose-200 shrink-0">INCOMPATÍVEL</span>
-                          ) : (
-                            effLabel && (
-                              <span
-                                className={`font-bold shrink-0 ${
-                                  eff >= 2 ? 'text-emerald-200' : eff === 0 ? 'text-rose-200' : 'text-amber-200'
-                                }`}
-                              >
-                                {effLabel}
+                            <div className="flex items-center gap-1 shrink-0">
+                              {isThisTurn2Move && (
+                                <span className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-400/90 text-slate-950">
+                                  TURNO 2
+                                </span>
+                              )}
+                              {isMultiOnField && !isZMode && move.isSpread && (
+                                <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-emerald-500/35 border border-emerald-300/60 text-emerald-100">
+                                  ÁREA
+                                </span>
+                              )}
+                              <span className="text-[9px] font-mono text-white/90 uppercase flex items-center gap-0.5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+                                {shownMove.category === 'physical' ? (
+                                  <Swords className="w-2.5 h-2.5 text-orange-300" />
+                                ) : shownMove.category === 'special' ? (
+                                  <Flame className="w-2.5 h-2.5 text-sky-300" />
+                                ) : (
+                                  <Shield className="w-2.5 h-2.5 text-emerald-300" />
+                                )}
+                                {shownMove.category === 'physical' ? 'FÍS' : shownMove.category === 'special' ? 'ESP' : 'EST'}
                               </span>
-                            )
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
+                              <span
+                                className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded text-white border border-white/25 shadow"
+                                style={{ backgroundColor: typeColor }}
+                              >
+                                {shownMove.type}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-white/90 tabular-nums drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+                            <span className="truncate">
+                              {isThisTurn2Move
+                                ? 'Pronto para disparar no 2º turno!'
+                                : isZMode && zCompat
+                                ? `Poder ${shownMove.power} · via ${move.name}`
+                                : `Poder ${move.power || '—'} · PP ${move.pp}/${move.maxPp}`}
+                            </span>
+                            {isZIncompatible ? (
+                              <span className="font-bold text-rose-200 shrink-0">INCOMPATÍVEL</span>
+                            ) : (
+                              effLabel && (
+                                <span
+                                  className={`font-bold shrink-0 ${
+                                    eff >= 2 ? 'text-emerald-200' : eff === 0 ? 'text-rose-200' : 'text-amber-200'
+                                  }`}
+                                >
+                                  {effLabel}
+                                </span>
+                              )
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
 
                 {/* Right Tactical Column: Z-Move [6], Mega [7], Back [5] */}
@@ -3679,10 +4447,10 @@ export const BattleScreen: React.FC<Props> = ({
                           sound.playClick();
                           setZArmed((v) => !v);
                         }}
-                        disabled={busy}
+                        disabled={busy || isChargingTurn2}
                         title={`${zMove.name} — Clique ou pressione [${formatKeyLabel(settings.battleHotkeys.zMove)}] para armar Z-Move`}
                         style={zArmed ? undefined : getMoveButtonStyle(zMove.type)}
-                        className={`px-2.5 py-2 rounded-xl font-bold text-xs flex items-center justify-between gap-1.5 border-2 transition cursor-pointer shadow-lg min-w-0 ${
+                        className={`px-2.5 py-2 rounded-xl font-bold text-xs flex items-center justify-between gap-1.5 border-2 transition cursor-pointer shadow-lg min-w-0 disabled:opacity-40 ${
                           zArmed
                             ? 'bg-amber-300 text-slate-950 border-white ring-2 ring-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.65)]'
                             : 'text-white hover:brightness-110 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
@@ -3705,9 +4473,9 @@ export const BattleScreen: React.FC<Props> = ({
                       <button
                         type="button"
                         onClick={handleMega}
-                        disabled={busy}
+                        disabled={busy || isChargingTurn2}
                         title={`Mega Evoluir — Atalho [${formatKeyLabel(settings.battleHotkeys.mega)}]`}
-                        className="px-2.5 py-2 rounded-xl font-bold text-xs flex items-center justify-between gap-1.5 border transition cursor-pointer bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 border-amber-300 hover:brightness-110 shadow-lg"
+                        className="px-2.5 py-2 rounded-xl font-bold text-xs flex items-center justify-between gap-1.5 border transition cursor-pointer bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 border-amber-300 hover:brightness-110 shadow-lg disabled:opacity-40"
                       >
                         <span className="flex items-center gap-1.5 truncate">
                           <Flame className="w-3.5 h-3.5 shrink-0" />
@@ -3723,7 +4491,7 @@ export const BattleScreen: React.FC<Props> = ({
                     {battle.mode !== 'pvp' && (
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || isChargingTurn2}
                         onClick={() => {
                           sound.playClick();
                           if (zArmed) {

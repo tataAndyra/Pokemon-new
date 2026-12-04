@@ -670,15 +670,35 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (s.mountMode === 'surf') {
           if (cb.hasRod) startFishing(fx, fy);
         } else if (cb.hasSurf) {
-          s.mountMode = 'surf';
-          cb.setMountMode('surf');
-          s.moving = true;
-          s.moveProgress = 0;
-          s.fromX = s.gridX;
-          s.fromY = s.gridY;
-          s.toX = fx;
-          s.toY = fy;
-          sound.playStep();
+          const blockedByEntity =
+            cb.zone.buildings.some((b) => fx >= b.x && fx < b.x + b.w && fy >= b.y && fy < b.y + b.h) ||
+            cb.zone.signs.some((sg) => sg.x === fx && sg.y === fy) ||
+            cb.zone.npcs.some((n) => n.x === fx && n.y === fy);
+          if (!s.moving && !blockedByEntity) {
+            s.heldKeys.clear();
+            s.mountMode = 'surf';
+            cb.setMountMode('surf');
+            s.moving = true;
+            s.moveProgress = 0;
+            s.fromX = s.gridX;
+            s.fromY = s.gridY;
+            s.toX = fx;
+            s.toY = fy;
+            for (let i = 0; i < 10; i++) {
+              const ang = (Math.PI * 2 * i) / 10;
+              s.particles.push({
+                x: fx * TILE_SIZE + 22,
+                y: fy * TILE_SIZE + 26,
+                vx: Math.cos(ang) * (40 + Math.random() * 28),
+                vy: -28 - Math.random() * 34,
+                life: 0.45,
+                maxLife: 0.45,
+                color: i % 2 === 0 ? '#e0f2fe' : '#38bdf8',
+                size: 3.6,
+              });
+            }
+            sound.playStep();
+          }
         } else if (cb.hasRod) {
           startFishing(fx, fy);
         }
@@ -849,7 +869,12 @@ export const OverworldCanvas: React.FC<Props> = ({
       if (x < 0 || y < 0 || x >= z.width || y >= z.height) return false;
       const tile = getSafeTile(z, x, y);
       if (SOLID_TILES.has(tile)) return false;
-      if ((tile === 'water' || tile === 'deep_water') && (z.isInterior || !cb.hasSurf)) return false;
+      if (
+        (tile === 'water' || tile === 'deep_water') &&
+        (z.isInterior || !cb.hasSurf || simRef.current.mountMode !== 'surf')
+      ) {
+        return false;
+      }
       if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
       if (z.signs.some((sg) => sg.x === x && sg.y === y)) return false;
       if (z.npcs.some((n) => n.x === x && n.y === y)) return false;
@@ -961,9 +986,11 @@ export const OverworldCanvas: React.FC<Props> = ({
               cb.hasRod ? `[${fishKeyLabel} / Espaço] Pescar Surfando` : 'Surfando nas Águas'
             );
           } else {
+            const surfKeyLabel =
+              interactKeyLabel.toLowerCase() === 'espaço' ? 'Espaço' : `${interactKeyLabel} / Espaço`;
             cb.setContextHint(
               cb.hasSurf
-                ? `[Espaço] Surfar · [${fishKeyLabel}] Pescar`
+                ? `[${surfKeyLabel}] Surfar · [${fishKeyLabel}] Pescar`
                 : `[${fishKeyLabel} / Espaço] Pescar na Água`
             );
           }

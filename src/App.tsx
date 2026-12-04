@@ -1871,9 +1871,13 @@ export default function App() {
       }
     } else if (droppedItems.length > 0) {
       const dropSummary = droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
-      addNotification(`Vitória! +$${cash.toLocaleString()} · 🎁 Drops: ${dropSummary}`);
+      const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP · ` : '';
+      const lvlBit = expResult.leveledCount > 0 ? ` · 🎉 +${expResult.leveledCount} Nível!` : '';
+      addNotification(`Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit} · 🎁 ${dropSummary}`);
     } else {
-      addNotification(`Vitória! +$${cash.toLocaleString()} PokéDollars`);
+      const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP · ` : '';
+      const lvlBit = expResult.leveledCount > 0 ? ` · 🎉 +${expResult.leveledCount} Nível!` : '';
+      addNotification(`Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit}`);
     }
 
     if (!deferClose) setActiveBattle(null);

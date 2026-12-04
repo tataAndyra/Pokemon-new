@@ -202,7 +202,7 @@ export function drawCharacter(
     : moving
     ? Math.abs(Math.sin(walkPhase)) * (mountMode === 'bike' ? 1.0 : 2.4)
     : 0;
-  const yOff = mountMode === 'bike' ? -4 : isSurf ? -3.5 + surfWave * 2.2 : 0;
+  const yOff = mountMode === 'bike' ? -4 : isSurf ? -4.5 + surfWave * 2.2 : 0;
   const shoeCol = style.shoes || '#1e293b';
   const hairStyle = style.hairStyle || 'spiky';
   const jacketStyle = style.jacketStyle || 'sport';
@@ -224,16 +224,16 @@ export function drawCharacter(
 
   // Mount or ground shadow
   if (isSurf) {
-    const surfBaseY = py + 36.5 + surfWave * 2.2;
+    const surfBaseY = py + 36 + surfWave * 2.2;
     const ripplePulse = (timeSec * 1.35) % 1;
-    const rippleR = 16 + ripplePulse * 11;
-    const rippleAlpha = Math.max(0.08, (1 - ripplePulse) * 0.65);
+    const rippleR = 20 + ripplePulse * 12;
+    const rippleAlpha = Math.max(0.08, (1 - ripplePulse) * 0.68);
 
     // Expanding concentric ocean ripple around the surf mount
     ctx.strokeStyle = `rgba(224, 242, 254, ${rippleAlpha})`;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.ellipse(cx, surfBaseY + 2, rippleR, rippleR * 0.38, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, surfBaseY + 3, rippleR, rippleR * 0.38, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     // Secondary trailing water wake foam when moving
@@ -241,14 +241,14 @@ export function drawCharacter(
       const wakeDirX = dir === 'left' ? 1 : dir === 'right' ? -1 : 0;
       const wakeDirY = dir === 'up' ? 1 : dir === 'down' ? -1 : 0;
       for (let w = 0; w < 3; w++) {
-        const wOff = ((timeSec * 20 + w * 6) % 16) + 5;
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.7 - w * 0.2})`;
+        const wOff = ((timeSec * 22 + w * 7) % 18) + 8;
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.75 - w * 0.2})`;
         ctx.beginPath();
         ctx.ellipse(
-          cx + wakeDirX * wOff + (w - 1) * wakeDirY * 4,
-          surfBaseY + 2 + wakeDirY * wOff * 0.55,
-          Math.max(2, 6 - w * 1.4),
-          Math.max(1.5, 3 - w * 0.5),
+          cx + wakeDirX * wOff + (w - 1) * wakeDirY * 5,
+          surfBaseY + 3 + wakeDirY * wOff * 0.6,
+          Math.max(2.4, 7 - w * 1.5),
+          Math.max(1.8, 3.6 - w * 0.6),
           0,
           0,
           Math.PI * 2
@@ -257,67 +257,108 @@ export function drawCharacter(
       }
     }
 
-    // Hydro-Wave Surfboard / Lapras-Rider Hull oriented by facing direction
-    ctx.fillStyle = 'rgba(2, 132, 199, 0.45)';
+    // Drop shadow under surfboard on the water surface
+    ctx.fillStyle = 'rgba(12, 74, 110, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(cx, surfBaseY + 3.5, isSide ? 20 : 14, isSide ? 6.5 : 8.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, surfBaseY + 5, isSide ? 25 : 17.5, isSide ? 7.5 : 11, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (isSide) {
-      // Sleek directional side-profile surfboard with raised bow nose & tail fin
-      const noseX = cx + facing * 19;
-      const tailX = cx - facing * 17;
-      ctx.fillStyle = '#0ea5e9';
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 1.8;
+      // Larger sleek directional side-profile surfboard with raised bow nose & tail fin
+      const noseX = cx + facing * 24.5;
+      const tailX = cx - facing * 21.5;
+
+      // Dark outer rim for crisp contrast on blue water
+      ctx.fillStyle = '#0c4a6e';
+      ctx.beginPath();
+      ctx.moveTo(tailX - facing * 1, surfBaseY - 2);
+      ctx.quadraticCurveTo(cx + facing * 1, surfBaseY - 10.5, noseX + facing * 1.5, surfBaseY - 1.5);
+      ctx.quadraticCurveTo(cx + facing * 9, surfBaseY + 8.5, tailX - facing * 2, surfBaseY + 6.2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main bright surfboard deck
+      const deckGrad = ctx.createLinearGradient(tailX, surfBaseY - 8, noseX, surfBaseY + 6);
+      deckGrad.addColorStop(0, '#bae6fd');
+      deckGrad.addColorStop(0.45, '#f0f9ff');
+      deckGrad.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = deckGrad;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(tailX, surfBaseY - 2);
-      ctx.quadraticCurveTo(cx, surfBaseY - 8.5, noseX, surfBaseY - 1.5);
-      ctx.quadraticCurveTo(cx + facing * 8, surfBaseY + 6.5, tailX - facing * 1, surfBaseY + 4.5);
+      ctx.quadraticCurveTo(cx + facing * 1, surfBaseY - 9, noseX, surfBaseY - 1.5);
+      ctx.quadraticCurveTo(cx + facing * 8, surfBaseY + 7.2, tailX - facing * 1, surfBaseY + 5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Golden racing stripe + hydro stabilizer fin
-      ctx.fillStyle = '#facc15';
+      // Vibrant coral-gold center racing stripe
+      ctx.fillStyle = '#f97316';
       ctx.beginPath();
-      ctx.ellipse(cx + facing * 2, surfBaseY - 1.5, 10, 2.2, facing * -0.06, 0, Math.PI * 2);
+      ctx.ellipse(cx + facing * 2, surfBaseY - 1.2, 13.5, 2.7, facing * -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.ellipse(cx + facing * 2.5, surfBaseY - 1.4, 9.5, 1.4, facing * -0.05, 0, Math.PI * 2);
       ctx.fill();
 
-      // Side fin & splash crest at bow
+      // Tail stabilizer fin + bow splash crest
       ctx.fillStyle = '#0369a1';
       ctx.beginPath();
-      ctx.moveTo(cx - facing * 5, surfBaseY + 2);
-      ctx.lineTo(cx - facing * 9, surfBaseY + 7);
-      ctx.lineTo(cx - facing * 1, surfBaseY + 4.5);
+      ctx.moveTo(cx - facing * 8, surfBaseY + 3);
+      ctx.lineTo(cx - facing * 13, surfBaseY + 9);
+      ctx.lineTo(cx - facing * 3, surfBaseY + 5.5);
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
       ctx.beginPath();
-      ctx.arc(noseX - facing * 2, surfBaseY + 1, 2.4 + Math.sin(timeSec * 10) * 0.6, 0, Math.PI * 2);
+      ctx.arc(noseX - facing * 1.5, surfBaseY + 1, 3 + Math.sin(timeSec * 10) * 0.7, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Vertical / isometric front-back surfboard
-      const noseY = dir === 'down' ? surfBaseY + 8.5 : surfBaseY - 7.5;
-      ctx.fillStyle = '#0ea5e9';
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 1.8;
+      // Larger vertical/isometric surfboard extending visibly around and in front/back of boots
+      const pointingDown = dir === 'down';
+      const noseY = pointingDown ? surfBaseY + 13.5 : surfBaseY - 12;
+      const tailY = pointingDown ? surfBaseY - 10.5 : surfBaseY + 12;
+
+      // Dark contrast hull outline
+      ctx.fillStyle = '#0c4a6e';
       ctx.beginPath();
-      ctx.ellipse(cx, surfBaseY, 12.5, 8.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, surfBaseY + 1.5, 16.8, 12.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tapered wider surfboard silhouette
+      const vGrad = ctx.createLinearGradient(cx - 15, tailY, cx + 15, noseY);
+      vGrad.addColorStop(0, '#38bdf8');
+      vGrad.addColorStop(0.5, '#f0f9ff');
+      vGrad.addColorStop(1, '#7dd3fc');
+      ctx.fillStyle = vGrad;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, noseY);
+      ctx.bezierCurveTo(cx + 18, noseY + (pointingDown ? -4 : 4), cx + 18, tailY, cx + 8, tailY);
+      ctx.lineTo(cx - 8, tailY);
+      ctx.bezierCurveTo(cx - 18, tailY, cx - 18, noseY + (pointingDown ? -4 : 4), cx, noseY);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Central fin stripe & grip pad
-      ctx.fillStyle = '#facc15';
+      // Central bold racing stripe & traction grip
+      ctx.fillStyle = '#f97316';
       ctx.beginPath();
-      ctx.ellipse(cx, surfBaseY, 4.2, 6.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, surfBaseY + 0.5, 5.2, 8.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.ellipse(cx, surfBaseY + 0.5, 2.6, 6.8, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // White spray foam at leading edge
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      // White spray foam at leading tip
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
       ctx.beginPath();
-      ctx.ellipse(cx, noseY, 7, 2.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, noseY + (pointingDown ? 1 : -1), 9.5, 2.8, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (mountMode === 'bike') {
@@ -594,8 +635,8 @@ export function drawCharacter(
       ctx.stroke();
     }
   } else if (mountMode === 'surf') {
-    // Athletic balanced surfing stance with feet planted on the surfboard
-    const stanceY = py + 29 + surfWave * 2.2;
+    // Athletic balanced surfing stance with feet planted cleanly on top of the surfboard
+    const stanceY = py + 27.5 + surfWave * 2.2;
     ctx.fillStyle = style.pants;
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.2;
