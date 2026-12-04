@@ -182,6 +182,8 @@ export const OverworldCanvas: React.FC<Props> = ({
 
   const [contextHint, setContextHint] = useState<string | null>(null);
   const [followerUseFallback, setFollowerUseFallback] = useState(false);
+  const [followerSide, setFollowerSide] = useState<'front' | 'back'>('front');
+  const followerSideRef = useRef<'front' | 'back'>('front');
   const [hudNowMs, setHudNowMs] = useState(() => Date.now());
   const settings = useGameSettings();
 
@@ -225,55 +227,12 @@ export const OverworldCanvas: React.FC<Props> = ({
     return { x: px, y: py };
   };
 
-  const followerPrimaryUrl = leadPokemon
-    ? getPokemonSpriteUrl(leadPokemon.speciesId, {
-        mode: spriteMode,
-        shiny: leadPokemon.shiny,
-        side: 'front',
-      })
-    : '';
-  const followerFallbackUrl = leadPokemon
-    ? getPokemonFallbackUrl(leadPokemon.speciesId, leadPokemon.shiny)
-    : '';
-  const activeFollowerUrl = followerUseFallback ? followerFallbackUrl : followerPrimaryUrl;
-
-  useEffect(() => {
-    setFollowerUseFallback(false);
-  }, [followerPrimaryUrl]);
-
-  useEffect(() => {
-    if (!leadPokemon || !activeFollowerUrl) {
-      followerMetaRef.current = null;
-      if (followerWrapRef.current) followerWrapRef.current.style.display = 'none';
-      return;
-    }
-    const cached = getCachedSpriteMetrics(activeFollowerUrl) ?? null;
-    const record = {
-      url: activeFollowerUrl,
-      speciesId: leadPokemon.speciesId,
-      shiny: Boolean(leadPokemon.shiny),
-      loaded: Boolean(cached),
-      metrics: cached,
-    };
-    followerMetaRef.current = record;
-    if (cached) return;
-
-    let active = true;
-    loadSpriteMetrics(activeFollowerUrl).then((m) => {
-      if (!active || followerMetaRef.current !== record) return;
-      record.metrics = m;
-      record.loaded = true;
-    });
-    return () => {
-      active = false;
-    };
-  }, [activeFollowerUrl, leadPokemon?.speciesId, leadPokemon?.shiny]);
-
   const initialFollower = findSafeFollowerPos(zone, playerPos.x, playerPos.y);
 
   const waterSpriteCacheRef = useRef<Map<number, HTMLImageElement>>(new Map());
 
   const simRef = useRef({
+    zoneId: zone.id,
     gridX: playerPos.x,
     gridY: playerPos.y,
     renderX: playerPos.x,
@@ -298,12 +257,12 @@ export const OverworldCanvas: React.FC<Props> = ({
     stepCooldown: 0,
     healCooldown: 0,
     mountMode: 'walk' as 'walk' | 'bike' | 'surf',
-    zoneId: zone.id,
-    drySteps: 0,
     graceSteps: 3,
+    drySteps: 0,
     particles: [] as Particle[],
     ambientParticles: [] as Particle[],
     grassRustles: new Map<string, number>(),
+    waterJumpers: [] as { x: number; y: number; speciesId: number; progress: number; duration: number }[],
     fishing: null as null | {
       phase: 'cast' | 'wait' | 'bite';
       elapsed: number;
@@ -321,8 +280,97 @@ export const OverworldCanvas: React.FC<Props> = ({
       didHit1: boolean;
       didHit2: boolean;
     },
-    waterJumpers: [] as { x: number; y: number; speciesId: number; progress: number; duration: number }[],
   });
+
+  const followerSpriteMode: SpriteMode =
+    spriteMode === '2d' && followerSide === 'back' ? '3d_showdown' : spriteMode;
+
+  const followerPrimaryUrl = leadPokemon
+    ? getPokemonSpriteUrl(leadPokemon.speciesId, {
+        mode: followerSpriteMode,
+        shiny: leadPokemon.shiny,
+        side: followerSide,
+        formId: leadPokemon.formId,
+      })
+    : '';
+
+  const followerFallbackUrl = leadPokemon
+    ? followerSide === 'back'
+      ? getPokemonSpriteUrl(leadPokemon.speciesId, {
+          mode: spriteMode,
+          shiny: leadPokemon.shiny,
+          side: 'front',
+          formId: leadPokemon.formId,
+        })
+      : getPokemonFallbackUrl(leadPokemon.speciesId, leadPokemon.shiny, {
+          formId: leadPokemon.formId,
+        })
+    : '';
+
+  const followerArtFallbackUrl = leadPokemon
+    ? getPokemonFallbackUrl(leadPokemon.speciesId, leadPokemon.shiny, {
+        formId: leadPokemon.formId,
+      })
+    : '';
+
+  const activeFollowerUrl = followerUseFallback ? followerFallbackUrl : followerPrimaryUrl;
+
+  if (leadPokemon && activeFollowerUrl) {
+    if (followerMetaRef.current?.url !== activeFollowerUrl) {
+      const cached = getCachedSpriteMetrics(activeFollowerUrl) ?? null;
+      const sameSpeciesMetrics =
+        followerMetaRef.current?.speciesId === leadPokemon.speciesId &&
+        followerMetaRef.current?.shiny === leadPokemon.shiny
+          ? followerMetaRef.current?.metrics ?? null
+          : null;
+      followerMetaRef.current = {
+        url: activeFollowerUrl,
+        speciesId: leadPokemon.speciesId,
+        shiny: leadPokemon.shiny,
+        loaded: Boolean(cached) || Boolean(sameSpeciesMetrics),
+        metrics: cached || sameSpeciesMetrics,
+      };
+    }
+  } else {
+    followerMetaRef.current = null;
+  }
+
+  useEffect(() => {
+    setFollowerUseFallback(false);
+  }, [leadPokemon?.speciesId, leadPokemon?.formId, leadPokemon?.shiny, spriteMode, followerSide]);
+
+  useEffect(() => {
+    if (!leadPokemon) return;
+    const frontUrl = getPokemonSpriteUrl(leadPokemon.speciesId, {
+      mode: spriteMode,
+      shiny: leadPokemon.shiny,
+      side: 'front',
+      formId: leadPokemon.formId,
+    });
+    const backUrl = getPokemonSpriteUrl(leadPokemon.speciesId, {
+      mode: spriteMode === '2d' ? '3d_showdown' : spriteMode,
+      shiny: leadPokemon.shiny,
+      side: 'back',
+      formId: leadPokemon.formId,
+    });
+    loadSpriteMetrics(frontUrl).catch(() => {});
+    loadSpriteMetrics(backUrl).catch(() => {});
+  }, [leadPokemon?.speciesId, leadPokemon?.formId, leadPokemon?.shiny, spriteMode]);
+
+  useEffect(() => {
+    if (!activeFollowerUrl || !leadPokemon) return;
+    let cancelled = false;
+    loadSpriteMetrics(activeFollowerUrl).then((m) => {
+      if (cancelled) return;
+      if (followerMetaRef.current && followerMetaRef.current.url === activeFollowerUrl) {
+        followerMetaRef.current.metrics = m;
+        followerMetaRef.current.loaded = true;
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeFollowerUrl, leadPokemon?.speciesId, leadPokemon?.shiny]);
 
   useLayoutEffect(() => {
     const s = simRef.current;
@@ -344,6 +392,10 @@ export const OverworldCanvas: React.FC<Props> = ({
       s.followerX = safeFollower.x;
       s.followerY = safeFollower.y;
       s.followerDir = 'down';
+      if (followerSideRef.current !== 'front') {
+        followerSideRef.current = 'front';
+        setFollowerSide('front');
+      }
       s.prevX = safeFollower.x;
       s.prevY = safeFollower.y;
       s.moving = false;
@@ -1193,6 +1245,12 @@ export const OverworldCanvas: React.FC<Props> = ({
           s.prevY = s.fromY;
           s.followerX = s.fromX;
           s.followerY = s.fromY;
+          s.followerDir = s.dir;
+          const nextSide = s.followerDir === 'up' ? 'back' : 'front';
+          if (nextSide !== followerSideRef.current) {
+            followerSideRef.current = nextSide;
+            setFollowerSide(nextSide);
+          }
           s.gridX = s.toX;
           s.gridY = s.toY;
           s.renderX = s.gridX;
@@ -1328,12 +1386,19 @@ export const OverworldCanvas: React.FC<Props> = ({
           s.renderY = s.fromY + (s.toY - s.fromY) * s.moveProgress;
           s.followerX = s.prevX + (s.fromX - s.prevX) * s.moveProgress;
           s.followerY = s.prevY + (s.fromY - s.prevY) * s.moveProgress;
-          const fdx = s.toX - s.fromX;
-          const fdy = s.toY - s.fromY;
+          const stepDx = s.fromX - s.prevX;
+          const stepDy = s.fromY - s.prevY;
+          const fdx = stepDx !== 0 || stepDy !== 0 ? stepDx : s.toX - s.fromX;
+          const fdy = stepDx !== 0 || stepDy !== 0 ? stepDy : s.toY - s.fromY;
           if (Math.abs(fdx) > Math.abs(fdy)) {
             s.followerDir = fdx > 0 ? 'right' : 'left';
           } else if (Math.abs(fdy) > 0) {
             s.followerDir = fdy > 0 ? 'down' : 'up';
+          }
+          const nextSide = s.followerDir === 'up' ? 'back' : 'front';
+          if (nextSide !== followerSideRef.current) {
+            followerSideRef.current = nextSide;
+            setFollowerSide(nextSide);
           }
         }
       }
@@ -1358,15 +1423,11 @@ export const OverworldCanvas: React.FC<Props> = ({
 
         if (newDir) {
           s.dir = newDir;
-          // Orient follower naturally when player turns
-          const pdx = s.gridX - Math.round(s.followerX);
-          const pdy = s.gridY - Math.round(s.followerY);
-          if (newDir === 'left' || newDir === 'right') {
-            s.followerDir = newDir;
-          } else if (Math.abs(pdx) > 0) {
-            s.followerDir = pdx > 0 ? 'right' : 'left';
-          } else if (pdy !== 0) {
-            s.followerDir = pdy > 0 ? 'down' : 'up';
+          s.followerDir = newDir;
+          const nextSide = s.followerDir === 'up' ? 'back' : 'front';
+          if (nextSide !== followerSideRef.current) {
+            followerSideRef.current = nextSide;
+            setFollowerSide(nextSide);
           }
 
           const nx = s.gridX + dx;
@@ -1393,10 +1454,20 @@ export const OverworldCanvas: React.FC<Props> = ({
             if (nextTile === 'tall_grass' || nextTile === 'dark_grass') {
               triggerGrassRustle(nx, ny, nextTile === 'dark_grass', false);
             }
-            const stepDx = s.fromX - Math.round(s.followerX);
-            const stepDy = s.fromY - Math.round(s.followerY);
-            if (Math.abs(stepDx) > Math.abs(stepDy)) s.followerDir = stepDx > 0 ? 'right' : 'left';
-            else if (Math.abs(stepDy) > 0) s.followerDir = stepDy > 0 ? 'down' : 'up';
+            const stepDx = s.fromX - s.prevX;
+            const stepDy = s.fromY - s.prevY;
+            if (Math.abs(stepDx) > Math.abs(stepDy)) {
+              s.followerDir = stepDx > 0 ? 'right' : 'left';
+            } else if (Math.abs(stepDy) > 0) {
+              s.followerDir = stepDy > 0 ? 'down' : 'up';
+            } else {
+              s.followerDir = newDir;
+            }
+            const moveSide = s.followerDir === 'up' ? 'back' : 'front';
+            if (moveSide !== followerSideRef.current) {
+              followerSideRef.current = moveSide;
+              setFollowerSide(moveSide);
+            }
             sound.playStep();
           } else {
             s.stepCooldown = 0.1;
@@ -2848,7 +2919,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         const breatheScaleX = !s.moving && !airborne && !isAnimatedGif ? 1 / breatheScaleY : 1;
 
         const flipX = s.followerDir === 'right';
-        const dirScaleY = s.followerDir === 'up' ? 0.94 : 1;
+        const dirScaleY = 1;
         const walkTiltDeg = s.moving ? Math.sin(s.walkPhase * 1.15) * (flipX ? -2.6 : 2.6) : 0;
 
         // Apply strict canonical species sizing relative to the 38px tall trainer on the 44px tile grid
@@ -3360,6 +3431,28 @@ export const OverworldCanvas: React.FC<Props> = ({
         }
       }
 
+      // Render overworld particles & ambient atmosphere
+      for (const p of s.ambientParticles) {
+        const alpha = Math.max(0, Math.min(1, p.life / Math.max(0.01, p.maxLife)));
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.72;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      for (const p of s.particles) {
+        const alpha = Math.max(0, Math.min(1, p.life / Math.max(0.01, p.maxLife)));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       ctx.restore();
 
       const wrapEl = followerWrapRef.current;
@@ -3434,9 +3527,11 @@ export const OverworldCanvas: React.FC<Props> = ({
                 followerMetaRef.current.loaded = true;
               }
             }}
-            onError={() => {
+            onError={(e) => {
               if (!followerUseFallback && followerFallbackUrl && activeFollowerUrl !== followerFallbackUrl) {
                 setFollowerUseFallback(true);
+              } else if (followerArtFallbackUrl && e.currentTarget.src !== followerArtFallbackUrl) {
+                e.currentTarget.src = followerArtFallbackUrl;
               }
             }}
             style={{

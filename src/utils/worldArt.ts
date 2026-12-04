@@ -110,13 +110,16 @@ export function drawCharacter(
 ) {
   const cx = px + 22;
   const stride = moving ? Math.sin(walkPhase) : 0;
-  const bob = moving ? Math.abs(Math.sin(walkPhase)) * 2.4 : 0;
+  const bob = moving ? Math.abs(Math.sin(walkPhase)) * (mountMode === 'bike' ? 1.0 : 2.4) : 0;
   const yOff = mountMode === 'bike' ? -4 : mountMode === 'surf' ? -2 : 0;
   const shoeCol = style.shoes || '#1e293b';
   const hairStyle = style.hairStyle || 'spiky';
   const jacketStyle = style.jacketStyle || 'sport';
   const faceAccessory = style.faceAccessory || 'none';
   const eyeCol = style.eyeColor || '#0f172a';
+  const isSide = dir === 'left' || dir === 'right';
+  const facing = dir === 'left' ? -1 : 1; // +1 right, -1 left
+  const backDir = -facing;
 
   ctx.save();
 
@@ -135,52 +138,116 @@ export function drawCharacter(
     ctx.ellipse(cx, py + 37, 11, 3, 0, 0, Math.PI * 2);
     ctx.fill();
   } else if (mountMode === 'bike') {
-    // Ground shadow
+    // Ground shadow matched to bike orientation (narrow front/back, wide side profile)
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
-    ctx.ellipse(cx, py + 41, 16, 4.5, 0, 0, Math.PI * 2);
+    if (isSide) {
+      ctx.ellipse(cx, py + 41, 17, 4.5, 0, 0, Math.PI * 2);
+    } else {
+      ctx.ellipse(cx, py + 41, 9.5, 4.2, 0, 0, Math.PI * 2);
+    }
     ctx.fill();
-    // Bike matching direction
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    if (dir === 'left') {
-      ctx.arc(cx - 8, py + 37, 5.5, 0, Math.PI * 2);
-      ctx.arc(cx + 8, py + 37, 5.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 2.5;
+
+    if (isSide) {
+      // Side profile bicycle: front wheel faces `facing` (+1 right, -1 left)
+      const frontX = cx + facing * 10;
+      const rearX = cx - facing * 10;
+      const wheelY = py + 35.5;
+      const crankX = cx - facing * 1;
+      const seatClusterX = cx - facing * 4;
+      const headTubeX = cx + facing * 6.5;
+
+      // Tires (separate subpaths so no stray line connects wheels)
+      for (const wx of [rearX, frontX]) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(wx, wheelY, 5.6, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(wx, wheelY, 4.1, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Spinning wheel spokes
+        const spokeAng = (moving ? walkPhase * facing : 0.4);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(wx + Math.cos(spokeAng) * 3.8, wheelY + Math.sin(spokeAng) * 3.8);
+        ctx.lineTo(wx - Math.cos(spokeAng) * 3.8, wheelY - Math.sin(spokeAng) * 3.8);
+        ctx.moveTo(wx - Math.sin(spokeAng) * 3.8, wheelY + Math.cos(spokeAng) * 3.8);
+        ctx.lineTo(wx + Math.sin(spokeAng) * 3.8, wheelY - Math.cos(spokeAng) * 3.8);
+        ctx.stroke();
+      }
+
+      // Frame outline & red tubes
+      const drawFrameLines = (color: string, width: number) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        // Rear triangle + seat tube
+        ctx.moveTo(rearX, wheelY);
+        ctx.lineTo(crankX, wheelY);
+        ctx.lineTo(seatClusterX, py + 26.5);
+        ctx.lineTo(rearX, wheelY);
+        // Main triangle + front fork + stem
+        ctx.moveTo(crankX, wheelY);
+        ctx.lineTo(headTubeX, py + 26.5);
+        ctx.lineTo(seatClusterX, py + 26.5);
+        ctx.moveTo(frontX, wheelY);
+        ctx.lineTo(headTubeX, py + 26.5);
+        ctx.lineTo(cx + facing * 7.5, py + 21.5);
+        ctx.stroke();
+      };
+      drawFrameLines('#0f172a', 4);
+      drawFrameLines('#dc2626', 2.2);
+
+      // Handlebar grip & front headlight facing direction of travel
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(cx - 8, py + 37);
-      ctx.lineTo(cx - 2, py + 29);
-      ctx.lineTo(cx + 8, py + 37);
-      ctx.lineTo(cx + 4, py + 26);
+      ctx.moveTo(cx + facing * 7.5, py + 21.5);
+      ctx.lineTo(cx + facing * 9.5, py + 21.5);
       ctx.stroke();
-    } else if (dir === 'right') {
-      ctx.arc(cx - 8, py + 37, 5.5, 0, Math.PI * 2);
-      ctx.arc(cx + 8, py + 37, 5.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 2.5;
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(cx - 8, py + 37);
-      ctx.lineTo(cx + 2, py + 29);
-      ctx.lineTo(cx + 8, py + 37);
-      ctx.lineTo(cx - 4, py + 26);
+      ctx.arc(cx + facing * 8.8, py + 24.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Saddle on rear side
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(seatClusterX - 3.5, py + 24.5, 7, 2.8, 1.4);
+      ctx.fill();
+      ctx.stroke();
+    } else if (dir === 'up') {
+      // Back view: handlebar tips peek behind torso before character body is drawn
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 11, py + 21.5);
+      ctx.lineTo(cx - 6, py + 22);
+      ctx.moveTo(cx + 6, py + 22);
+      ctx.lineTo(cx + 11, py + 21.5);
       ctx.stroke();
     } else {
-      // Front/Up/Down view
-      ctx.arc(cx - 10, py + 37, 5.5, 0, Math.PI * 2);
-      ctx.arc(cx + 10, py + 37, 5.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#dc2626';
-      ctx.lineWidth = 2.5;
+      // Front view ('down'): subtle saddle/frame hint behind legs
+      ctx.fillStyle = '#1e293b';
       ctx.beginPath();
-      ctx.moveTo(cx - 10, py + 37);
-      ctx.lineTo(cx, py + 29);
-      ctx.lineTo(cx + 10, py + 37);
-      ctx.lineTo(cx + 7, py + 26);
-      ctx.stroke();
+      ctx.roundRect(cx - 3.5, py + 27.5, 7, 3, 1.5);
+      ctx.fill();
     }
   } else {
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
@@ -203,9 +270,6 @@ export function drawCharacter(
 
   // Long/Twin/Bob/Braids hair back silhouette (properly oriented for front vs side profile!)
   const headY = py + 11 - bob + yOff;
-  const isSide = dir === 'left' || dir === 'right';
-  const facing = dir === 'left' ? -1 : 1; // +1 right, -1 left
-  const backDir = -facing;
 
   if ((hairStyle === 'long' || hairStyle === 'bob') && dir !== 'up') {
     ctx.fillStyle = style.hair;
@@ -299,6 +363,53 @@ export function drawCharacter(
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.fillRect(cx + 1.5, rightLegY + 8.3, 4, 1);
+  } else if (mountMode === 'bike') {
+    if (isSide) {
+      // Rider's near leg pedaling the crank
+      const pedalAng = moving ? walkPhase * facing : 0.6;
+      const footX = cx - facing * 1 + Math.cos(pedalAng) * 3.2;
+      const footY = py + 34.5 + Math.sin(pedalAng) * 2.5;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - facing * 2.5, py + 26.5);
+      ctx.lineTo(cx + facing * 1.5, py + 30.5);
+      ctx.lineTo(footX, footY);
+      ctx.stroke();
+
+      ctx.strokeStyle = style.pants;
+      ctx.lineWidth = 3.6;
+      ctx.stroke();
+
+      ctx.fillStyle = shoeCol;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(footX - 2.6, footY - 1.2, 5.4, 3.4, 1.5);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Front/Back view: legs straddling the bicycle frame on left & right
+      const pedalShift = moving ? Math.sin(walkPhase) * 2.2 : 0;
+      const leftFootY = py + 31.5 + pedalShift;
+      const rightFootY = py + 31.5 - pedalShift;
+      ctx.fillStyle = style.pants;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 7.5, py + 26, 4.5, Math.max(4, leftFootY - (py + 26)), 2);
+      ctx.roundRect(cx + 3, py + 26, 4.5, Math.max(4, rightFootY - (py + 26)), 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = shoeCol;
+      ctx.beginPath();
+      ctx.roundRect(cx - 8, leftFootY - 1, 5.4, 3.6, 1.5);
+      ctx.roundRect(cx + 2.6, rightFootY - 1, 5.4, 3.6, 1.5);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
   // Torso / Jacket / Dress / Outfit Style
@@ -401,10 +512,139 @@ export function drawCharacter(
     ctx.fillRect(cx - 4, bodyTop + 3, 8, 2);
   }
 
-  // Arms swinging gently (vest shows light shirt sleeves!)
+  // Front/Back Bicycle foreground parts (wheel + fork + handlebars in front of torso for 'down', rear wheel & fender behind rider for 'up')
+  if (mountMode === 'bike' && !isSide) {
+    const treadShift = moving ? Math.sin(walkPhase * 2) * 1.5 : 0;
+    if (dir === 'down') {
+      // Front vertical wheel centered under handlebars
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(cx - 2.7, py + 29, 5.4, 13, 2.6);
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.roundRect(cx - 1.0, py + 31.5 + treadShift * 0.4, 2.0, 8, 1);
+      ctx.fill();
+
+      // Red front fork & stem
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(cx - 2.2, py + 22.5, 4.4, 10, 1.8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Wide front handlebars + grips + center headlight
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 9.5, py + 22);
+      ctx.lineTo(cx + 9.5, py + 22);
+      ctx.stroke();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, py + 22);
+      ctx.lineTo(cx + 7, py + 22);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cx, py + 24.2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (dir === 'up') {
+      // Saddle + red rear fender + reflector + centered vertical rear tire
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 3.8, py + 26.5, 7.6, 3.2, 1.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.roundRect(cx - 2.8, py + 28.5, 5.6, 4.5, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rear vertical tire
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(cx - 2.8, py + 30, 5.6, 12, 2.6);
+      ctx.fill();
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.roundRect(cx - 1.0, py + 32.5 + treadShift * 0.4, 2.0, 7, 1);
+      ctx.fill();
+
+      // Bright red rear tail reflector
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx, py + 30.2, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Arms swinging gently (or gripping bike handlebars!)
   const armSwing = moving ? stride * 2.5 : 0;
-  ctx.fillStyle = jacketStyle === 'vest' ? '#f8fafc' : style.jacket;
-  if (dir === 'down' || dir === 'up') {
+  const sleeveCol = jacketStyle === 'vest' ? '#f8fafc' : style.jacket;
+  ctx.fillStyle = sleeveCol;
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.6;
+  if (mountMode === 'bike') {
+    if (isSide) {
+      // Near arm reaching forward to handlebar grip
+      const handX = cx + facing * 8.2;
+      const handY = py + 21.8;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx + facing * 1, bodyTop + 3);
+      ctx.lineTo(handX, handY);
+      ctx.stroke();
+      ctx.strokeStyle = sleeveCol;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = style.skin;
+      ctx.beginPath();
+      ctx.arc(handX, handY, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    } else {
+      // Both arms gripping the left & right handlebar grips
+      for (const sideSign of [-1, 1]) {
+        const shoulderX = cx + sideSign * 8;
+        const gripX = cx + sideSign * 8.5;
+        const gripY = py + 22;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 4.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(shoulderX, bodyTop + 2.5);
+        ctx.lineTo(gripX, gripY);
+        ctx.stroke();
+        ctx.strokeStyle = sleeveCol;
+        ctx.lineWidth = 2.8;
+        ctx.stroke();
+        ctx.fillStyle = style.skin;
+        ctx.beginPath();
+        ctx.arc(gripX, gripY, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    }
+  } else if (dir === 'down' || dir === 'up') {
     ctx.beginPath();
     ctx.roundRect(cx - 11, bodyTop + 1 + armSwing, 4, 9, 2);
     ctx.fill();
