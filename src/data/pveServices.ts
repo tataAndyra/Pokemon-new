@@ -70,6 +70,12 @@ export const COMPETITIVE_TUTOR_OFFERS: TutorMoveOffer[] = [
   { move: ALL_MOVES.dracometeor, categoryTag: 'Cobertura', cashPrice: 5500, pvpPointsPrice: 38, gemPrice: 22, compatibleTypes: ['Dragon'] },
   { move: ALL_MOVES.hiddenpowerice, categoryTag: 'Cobertura', cashPrice: 3200, pvpPointsPrice: 20, gemPrice: 12 },
   { move: ALL_MOVES.hiddenpowerfire, categoryTag: 'Cobertura', cashPrice: 3200, pvpPointsPrice: 20, gemPrice: 12 },
+  { move: ALL_MOVES.solarbeam, categoryTag: 'Cobertura', cashPrice: 4200, pvpPointsPrice: 26, gemPrice: 15, compatibleTypes: ['Grass', 'Fire', 'Fairy', 'Bug', 'Psychic', 'Ground'] },
+  { move: ALL_MOVES.solarblade, categoryTag: 'Cobertura', cashPrice: 4400, pvpPointsPrice: 28, gemPrice: 16, compatibleTypes: ['Grass', 'Fire', 'Steel', 'Bug'] },
+  { move: ALL_MOVES.fly, categoryTag: 'Cobertura', cashPrice: 3200, pvpPointsPrice: 20, gemPrice: 12, compatibleTypes: ['Flying', 'Dragon'] },
+  { move: ALL_MOVES.dig, categoryTag: 'Cobertura', cashPrice: 2800, pvpPointsPrice: 18, gemPrice: 10, compatibleTypes: ['Ground', 'Rock', 'Steel', 'Dark', 'Normal', 'Fire', 'Dragon'] },
+  { move: ALL_MOVES.phantomforce, categoryTag: 'Cobertura', cashPrice: 4200, pvpPointsPrice: 26, gemPrice: 15, compatibleTypes: ['Ghost', 'Dark', 'Psychic'] },
+  { move: ALL_MOVES.meteorbeam, categoryTag: 'Cobertura', cashPrice: 4800, pvpPointsPrice: 32, gemPrice: 18, compatibleTypes: ['Rock', 'Steel', 'Psychic', 'Fairy', 'Dragon'] },
 ];
 
 export const EGG_TUTOR_OFFERS: TutorMoveOffer[] = [

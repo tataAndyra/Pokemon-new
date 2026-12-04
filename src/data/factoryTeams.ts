@@ -107,7 +107,7 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
       },
       {
         speciesId: 716,
-        item: 'Fairium Z',
+        item: 'Power Herb',
         nature: 'Modest',
         evs: { hp: 0, atk: 0, def: 0, spa: 252, spd: 4, spe: 252 },
         moves: ['geomancy', 'moonblast', 'focusblast', 'thunder'],

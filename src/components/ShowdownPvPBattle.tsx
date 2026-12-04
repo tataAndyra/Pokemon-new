@@ -1061,9 +1061,14 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
   const urgentTimer = !displayRoom.isAi && secondsLeft <= 10 && displayRoom.phase !== 'finished';
   const timerText = displayRoom.isAi ? '∞' : `${secondsLeft}s`;
 
+  const isChargingTurn2 = Boolean(
+    displayRoom.phase === 'battle' && myActive?.chargingMoveIndex !== undefined
+  );
+
   const canMega =
     !isSpectator &&
     !isPlayingEvents &&
+    !isChargingTurn2 &&
     displayRoom.phase === 'battle' &&
     !me.megaUsed &&
     !myIsMega &&
@@ -1075,6 +1080,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
   const canZMove =
     !isSpectator &&
     !isPlayingEvents &&
+    !isChargingTurn2 &&
     displayRoom.phase === 'battle' &&
     !me.zUsed &&
     isZCrystalItem(myActive?.heldItem) &&
@@ -1140,10 +1146,14 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
           : '';
       const isChoiceBlocked = Boolean(choiceLockedId && mv.id !== choiceLockedId);
       const isChoiceLockedThis = Boolean(choiceLockedId && mv.id === choiceLockedId);
+      const isChargeLockedOther = Boolean(isChargingTurn2 && idx !== myActive?.chargingMoveIndex);
+      const isChargeLockedThis = Boolean(isChargingTurn2 && idx === myActive?.chargingMoveIndex);
       const isAssaultBlocked = hasAssaultVest && mv.category === 'status';
       const isZIncompatible = isZMode && !zCompat;
       const moveDisabled =
-        mv.pp <= 0 || isPlayingEvents || isChoiceBlocked || isAssaultBlocked || isZIncompatible;
+        isPlayingEvents ||
+        isChargeLockedOther ||
+        (!isChargeLockedThis && (mv.pp <= 0 || isChoiceBlocked || isAssaultBlocked || isZIncompatible));
 
       return {
         idx,
@@ -1156,12 +1166,14 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
         effBadge,
         isChoiceBlocked,
         isChoiceLockedThis,
+        isChargeLockedOther,
+        isChargeLockedThis,
         isAssaultBlocked,
         isZIncompatible,
         moveDisabled,
       };
     });
-  }, [myActive, myActiveTypes, oppActiveTypes, zArmed, canZMove, zMove.category, isPlayingEvents]);
+  }, [myActive, myActiveTypes, oppActiveTypes, zArmed, canZMove, zMove.category, isPlayingEvents, isChargingTurn2]);
 
   const pvpKeyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   pvpKeyHandlerRef.current = (e: KeyboardEvent) => {
@@ -1762,6 +1774,10 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           ? 'animate-faint-drop'
                           : !isPlayingEvents && oppActive.hp <= 0
                           ? 'opacity-20 grayscale translate-y-2'
+                          : oppActive.semiInvulnerable
+                          ? oppActive.semiInvulnerable === 'air'
+                            ? 'opacity-45 -translate-y-7 scale-90'
+                            : 'opacity-25 translate-y-2 scale-90'
                           : oppSpawnPop
                           ? 'opacity-100 scale-110'
                           : 'opacity-100 scale-100'
@@ -1824,6 +1840,10 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           ? 'animate-faint-drop'
                           : !isPlayingEvents && myActive.hp <= 0
                           ? 'opacity-20 grayscale translate-y-2'
+                          : myActive.semiInvulnerable
+                          ? myActive.semiInvulnerable === 'air'
+                            ? 'opacity-45 -translate-y-7 scale-90'
+                            : 'opacity-25 translate-y-2 scale-90'
                           : mySpawnPop
                           ? 'opacity-100 scale-110'
                           : 'opacity-100 scale-100'
@@ -2091,6 +2111,8 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                             effBadge,
                             isChoiceBlocked,
                             isChoiceLockedThis,
+                            isChargeLockedOther,
+                            isChargeLockedThis,
                             isAssaultBlocked,
                             isZIncompatible,
                             moveDisabled,
@@ -2109,7 +2131,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                               key={mv.id}
                               disabled={moveDisabled}
                               title={
-                                isZIncompatible
+                                isChargeLockedThis
+                                  ? `Turno 2: finalize ${mv.name}!`
+                                  : isChargeLockedOther
+                                  ? `Aguardando finalizar ${myActive?.chargingMoveName || 'golpe em carregamento'}.`
+                                  : isZIncompatible
                                   ? `Incompatível com ${myActive?.heldItem}.`
                                   : isZMode
                                   ? `${zMv.name} (via ${mv.name}) · Poder ${zMv.power}`
@@ -2127,8 +2153,10 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                               }}
                               style={getMoveButtonStyle(shownMove.type)}
                               className={`px-2.5 py-1.5 border-2 rounded-xl text-left flex flex-col gap-0.5 transition shadow-md ${
-                                isChoiceBlocked || isAssaultBlocked || isZIncompatible
+                                isChargeLockedOther || isChoiceBlocked || isAssaultBlocked || isZIncompatible
                                   ? 'opacity-35 grayscale cursor-not-allowed'
+                                  : isChargeLockedThis
+                                  ? 'hover:brightness-110 cursor-pointer ring-2 ring-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.5)]'
                                   : isZMode && zCompat
                                   ? 'hover:brightness-110 cursor-pointer ring-2 ring-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.45)]'
                                   : isChoiceLockedThis
@@ -2143,14 +2171,19 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                                       {slotKeyLabel}
                                     </span>
                                   )}
-                                  {(isChoiceBlocked || isAssaultBlocked || isZIncompatible) && (
+                                  {(isChargeLockedOther || isChoiceBlocked || isAssaultBlocked || isZIncompatible) && (
                                     <Lock className="w-3 h-3 text-slate-200 shrink-0" />
                                   )}
                                   {isZMode && zCompat && <Zap className="w-3 h-3 text-amber-200 shrink-0" />}
                                   <span className="truncate">{shownMove.name}</span>
                                 </span>
                                 <div className="flex items-center gap-1 shrink-0">
-                                  {isChoiceLockedThis && !isZMode && (
+                                  {isChargeLockedThis && (
+                                    <span className="text-[8px] font-mono font-bold uppercase px-1 py-[1px] rounded bg-emerald-400 text-slate-950">
+                                      Turno 2
+                                    </span>
+                                  )}
+                                  {isChoiceLockedThis && !isZMode && !isChargeLockedThis && (
                                     <span className="text-[8px] font-mono font-bold uppercase px-1 py-[1px] rounded bg-amber-400 text-slate-950">
                                       Choice
                                     </span>
@@ -2176,7 +2209,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                                     ? `Pwr ${shownMove.power} · via ${mv.name}`
                                     : `Pwr ${mv.power || '—'} · PP ${mv.pp}/${mv.maxPp}`}
                                 </span>
-                                {isZIncompatible ? (
+                                {isChargeLockedThis ? (
+                                  <span className="font-bold text-emerald-200 shrink-0">DISPARAR!</span>
+                                ) : isChargeLockedOther ? (
+                                  <span className="font-bold text-slate-300 shrink-0">CARREGANDO</span>
+                                ) : isZIncompatible ? (
                                   <span className="font-bold text-rose-200 shrink-0">INCOMPATÍVEL</span>
                                 ) : isChoiceBlocked ? (
                                   <span className="font-bold text-amber-200 shrink-0">TRAVADO</span>
@@ -2279,6 +2316,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                       const dead = mon.hp <= 0;
                       const canSwitchHere =
                         !isPlayingEvents &&
+                        !isChargingTurn2 &&
                         !dead &&
                         !isCurrent &&
                         !me.readyAction &&

@@ -42,6 +42,7 @@ export interface DamageCalcInput {
   isSpreadMultipleTargets?: boolean;
   ateBoost?: boolean;
   effectiveMoveType?: ElementType;
+  semiInvulnerableTarget?: 'air' | 'ground' | 'water' | 'shadow' | null;
   rng?: () => number;
   fixedRoll?: number; // 85..100 for exact min/max testing
   forceCrit?: boolean;
@@ -217,6 +218,7 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
     isZMove = Boolean(move.isZMove),
     isSpreadMultipleTargets = false,
     ateBoost = false,
+    semiInvulnerableTarget = null,
     rng = Math.random,
     fixedRoll,
     forceCrit,
@@ -302,8 +304,14 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
       movePower = attacker.heldItem ? 55 : 110;
     } else if (moveIdKey === 'watershuriken' && attacker.battleBondActive) {
       movePower = 75;
-    } else if (moveIdKey === 'solarbeam' && (weather === 'rain' || weather === 'sand')) {
+    } else if ((moveIdKey === 'solarbeam' || moveIdKey === 'solarblade') && (weather === 'rain' || weather === 'sand')) {
       movePower = pokeRound(movePower * 0.5);
+    } else if (
+      (semiInvulnerableTarget === 'ground' && (moveIdKey === 'earthquake' || moveIdKey === 'magnitude')) ||
+      (semiInvulnerableTarget === 'water' && (moveIdKey === 'surf' || moveIdKey === 'whirlpool')) ||
+      (semiInvulnerableTarget === 'air' && (moveIdKey === 'gust' || moveIdKey === 'twister'))
+    ) {
+      movePower = movePower * 2;
     }
   }
 

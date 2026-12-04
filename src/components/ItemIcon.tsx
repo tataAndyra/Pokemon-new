@@ -564,6 +564,19 @@ export const ItemIcon: React.FC<ItemIconProps> = ({ itemId, className = 'w-6 h-6
     );
   }
 
+  if (id === 'powerherb') {
+    return (
+      <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+        <ellipse cx="32" cy="57" rx="15" ry="3.5" fill="rgba(0,0,0,0.32)" />
+        <path d="M 32 52 Q 32 36 32 22" stroke="#15803d" strokeWidth="4" strokeLinecap="round" />
+        <path d="M 31 35 C 18 33 11 23 14 14 C 24 13 31 22 31 35 Z" fill="#22c55e" stroke="#0f172a" strokeWidth="2" />
+        <path d="M 33 31 C 45 28 52 18 49 10 C 39 10 33 19 33 31 Z" fill="#4ade80" stroke="#0f172a" strokeWidth="2" />
+        <path d="M 32 24 C 26 14 30 6 37 7 C 40 13 37 21 32 24 Z" fill="#86efac" stroke="#0f172a" strokeWidth="1.8" />
+        <circle cx="44" cy="40" r="5" fill="#fde047" opacity="0.85" />
+      </svg>
+    );
+  }
+
   // Fallback Generic Relic Pouch
   return (
     <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">

@@ -2347,6 +2347,8 @@ export const TM_HM_ENTRIES: TmHmEntry[] = [
   { itemId: 'tm_dazzlinggleam', code: 'TM99', move: ALL_MOVES.dazzlinggleam, isHm: false, compatibleTypes: ['Fairy', 'Psychic', 'Grass', 'Electric', 'Normal'], price: 4200, minBadges: 5, rarity: 'rare' },
   { itemId: 'tm_ironhead', code: 'TM88', move: ALL_MOVES.ironhead, isHm: false, compatibleTypes: ['Steel', 'Rock', 'Ground', 'Dragon', 'Normal', 'Fighting'], price: 4400, minBadges: 5, rarity: 'rare' },
   { itemId: 'tm_dragonclaw', code: 'TM02', move: ALL_MOVES.dragonclaw, isHm: false, compatibleTypes: ['Dragon', 'Fire', 'Rock', 'Ground', 'Dark', 'Steel'], price: 4600, minBadges: 6, rarity: 'epic' },
+  { itemId: 'tm_solarbeam', code: 'TM22', move: ALL_MOVES.solarbeam, isHm: false, compatibleTypes: ['Grass', 'Fire', 'Fairy', 'Bug', 'Psychic', 'Ground'], price: 4400, minBadges: 4, rarity: 'rare' },
+  { itemId: 'tm_dig', code: 'TM28', move: ALL_MOVES.dig, isHm: false, compatibleTypes: ['Ground', 'Rock', 'Steel', 'Dark', 'Normal', 'Fire', 'Dragon'], price: 2800, minBadges: 2, rarity: 'uncommon' },
   { itemId: 'tm_earthquake', code: 'TM26', move: ALL_MOVES.earthquake, isHm: false, compatibleTypes: ['Ground', 'Rock', 'Steel', 'Fighting', 'Dragon', 'Fire', 'Water', 'Normal'], price: 5500, minBadges: 6, rarity: 'epic' },
   { itemId: 'tm_stoneedge', code: 'TM71', move: ALL_MOVES.stoneedge, isHm: false, compatibleTypes: ['Rock', 'Ground', 'Fighting', 'Steel', 'Dragon'], price: 5200, minBadges: 7, rarity: 'epic' },
 ];
@@ -2450,6 +2452,7 @@ export const INITIAL_ITEMS: Item[] = [
 
   // Relíquias Especiais (💎 Gemas de Mineração / Ginásios / PvP)
   { id: 'metalcoat', name: 'Metal Coat', category: 'held', rarity: 'rare', source: 'craft', description: 'Revestimento metálico · Aumenta golpes Steel em 20% quando equipado e forja ferramentas.', price: 2400, gemPrice: 35, icon: '🛡️', count: 0 },
+  { id: 'powerherb', name: 'Power Herb', category: 'held', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Item Equipável · Permite disparar golpes de 2 turnos (Solar Beam, Geomancy, Fly, Meteor Beam...) em 1 único turno (uso único por batalha).', price: 2800, icon: '🌿', count: 0 },
   { id: 'megastone', name: 'Mega Stone', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para ativar Mega Evolução.', price: 0, gemPrice: 80, icon: '💠', count: 0 },
   { id: 'zcrystal', name: 'Z-Crystal Elemental', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para liberar Z-Moves Supremos.', price: 0, gemPrice: 95, icon: '⚡', count: 0 },
   { id: 'abilitypatch', name: 'Ability Patch', category: 'rare', rarity: 'legendary', source: 'gems', description: 'Relíquia Oficial · Substitui a habilidade atual pela Hidden Ability rara.', price: 0, gemPrice: 120, icon: '🧬', count: 0 },

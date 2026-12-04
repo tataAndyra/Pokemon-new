@@ -355,7 +355,12 @@ await runAiLifecycleTest();
     evs: { hp: 252, atk: 0, def: 0, spa: 4, spd: 252, spe: 0 },
     nature: 'Calm',
   });
-  const xerneas = makeMon(716, [ALL_MOVES.geomancy, ALL_MOVES.moonblast], { evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, nature: 'Timid' });
+  const xerneas = makeMon(716, [ALL_MOVES.geomancy, ALL_MOVES.moonblast], {
+    ability: 'Fairy Aura',
+    heldItem: 'Power Herb',
+    evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 },
+    nature: 'Timid',
+  });
 
   const { engine, ws1, c1, c2, roomId } = setupRoom([mimikyu, xerneas], [feraligatr, greninja, slowbro]);
 
@@ -372,13 +377,14 @@ await runAiLifecycleTest();
   engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
   st = ws1.lastRoomState()!;
 
-  // Turn 3: Xerneas uses Geomancy (+2 SpA/SpD/Spe) while Greninja uses Ice Beam (Protean changes Greninja to Ice)
+  // Turn 3: Xerneas consumes Power Herb to execute Geomancy in 1 turn (+2 SpA/SpD/Spe) while Greninja uses Ice Beam
   engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
   engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
   st = ws1.lastRoomState()!;
-  assert.equal(st.p1.team[1].stages?.spa, 2, 'Geomancy should raise SpA +2');
-  assert.equal(st.p1.team[1].stages?.spd, 2, 'Geomancy should raise SpD +2');
-  assert.equal(st.p1.team[1].stages?.spe, 2, 'Geomancy should raise Spe +2');
+  assert.equal(st.p1.team[1].heldItem, undefined, 'Power Herb must be consumed on Turn 1 Geomancy');
+  assert.equal(st.p1.team[1].stages?.spa, 2, 'Geomancy with Power Herb should raise SpA +2 in 1 turn');
+  assert.equal(st.p1.team[1].stages?.spd, 2, 'Geomancy with Power Herb should raise SpD +2 in 1 turn');
+  assert.equal(st.p1.team[1].stages?.spe, 2, 'Geomancy with Power Herb should raise Spe +2 in 1 turn');
   assert.deepEqual(st.p2.team[1].types, ['Ice'], 'Protean should turn Greninja into pure Ice on Ice Beam');
 
   // Turn 4: Greninja switches out to Slowbro -> Greninja's types reset to Water/Dark; Xerneas damages Slowbro
@@ -1208,6 +1214,106 @@ Jolly Nature
   rBurn2.engine.dispose();
 
   console.log('✓ Test 23 passed: Showdown Gen 7+ damage calculator exact parity (222-263 Garchomp EQ, Sacred Sword, Burn, Iron Fist, Burn EOT 1/16)');
+}
+
+// 24. Two-turn moves: Solar Beam in Rain (2 turns + 0.5x power) vs Sun (1 turn), non-herb Geomancy, Fly semi-invulnerability, Phantom Force piercing Protect
+{
+  // 24a: Solar Beam under Rain takes 2 turns & deals halved damage; under Sun executes in 1 turn
+  const solarAttacker = makeMon(3, [ALL_MOVES.solarbeam, ALL_MOVES.tackle], {
+    ability: 'Overgrow',
+    evs: { hp: 4, spa: 252, spe: 252 },
+    nature: 'Modest',
+  });
+  const backupMon = makeMon(94, [ALL_MOVES.shadowball]);
+  const rainSetter = makeMon(279, [ALL_MOVES.calmmind], {
+    ability: 'Drizzle',
+    evs: { hp: 252, spd: 252 },
+  });
+  const rRain = setupRoom([solarAttacker, backupMon], [rainSetter], 0.5);
+
+  // Turn 1: Solar Beam charges in Rain -> deals 0 damage on Turn 1, sets chargingMoveId, consumes 1 PP
+  rRain.engine.handleMessage(rRain.c1, JSON.stringify({ type: 'battle:action', roomId: rRain.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rRain.engine.handleMessage(rRain.c2, JSON.stringify({ type: 'battle:action', roomId: rRain.roomId, action: { type: 'move', moveIndex: 0 } }));
+  let stRain = rRain.ws1.lastRoomState()!;
+  assert.equal(stRain.p2.team[0].hp, stRain.p2.team[0].maxHp, 'Solar Beam in Rain must NOT deal damage on Turn 1');
+  assert.equal(stRain.p1.team[0].chargingMoveId, 'solarbeam', 'Charging state must lock Solar Beam for Turn 2');
+  assert.equal(stRain.p1.team[0].moves![0].pp, ALL_MOVES.solarbeam.maxPp - 1, 'PP is deducted once on Turn 1 charge');
+
+  // Trying to switch while charging must be rejected
+  rRain.engine.handleMessage(rRain.c1, JSON.stringify({ type: 'battle:action', roomId: rRain.roomId, action: { type: 'switch', index: 1 } }));
+  stRain = rRain.ws1.lastRoomState()!;
+  assert.equal(stRain.p1.activeIdx, 0, 'Cannot switch out while charging a 2-turn move');
+
+  // Turn 2: Solar Beam fires with halved power in Rain and deducts 0 extra PP
+  rRain.engine.handleMessage(rRain.c1, JSON.stringify({ type: 'battle:action', roomId: rRain.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rRain.engine.handleMessage(rRain.c2, JSON.stringify({ type: 'battle:action', roomId: rRain.roomId, action: { type: 'move', moveIndex: 0 } }));
+  stRain = rRain.ws1.lastRoomState()!;
+  assert.ok(stRain.p2.team[0].hp < stRain.p2.team[0].maxHp, 'Solar Beam must fire on Turn 2 in Rain');
+  assert.equal(stRain.p1.team[0].chargingMoveId, undefined, 'Charging state clears after Turn 2 release');
+  assert.equal(stRain.p1.team[0].moves![0].pp, ALL_MOVES.solarbeam.maxPp - 1, 'Turn 2 firing must not deduct a second PP');
+  const rainSolarDamage = stRain.p2.team[0].maxHp - stRain.p2.team[0].hp;
+  rRain.engine.dispose();
+
+  // 24b: Solar Beam under Sun executes immediately in 1 turn at full power
+  const sunUser = makeMon(3, [ALL_MOVES.solarbeam], { ability: 'Drought', evs: { hp: 4, spa: 252, spe: 252 }, nature: 'Modest' });
+  const targetWall = makeMon(279, [ALL_MOVES.calmmind], { ability: 'Keen Eye', evs: { hp: 252, spd: 252 } });
+  const rSun = setupRoom([sunUser], [targetWall], 0.5);
+  rSun.engine.handleMessage(rSun.c1, JSON.stringify({ type: 'battle:action', roomId: rSun.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rSun.engine.handleMessage(rSun.c2, JSON.stringify({ type: 'battle:action', roomId: rSun.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const stSun = rSun.ws1.lastRoomState()!;
+  assert.ok(stSun.p2.team[0].hp < stSun.p2.team[0].maxHp, 'Solar Beam under Sun must deal damage in 1 turn');
+  assert.equal(stSun.p1.team[0].chargingMoveId, undefined, 'Solar Beam under Sun should not enter Turn 2 charge');
+  const sunSolarDamage = stSun.p2.team[0].maxHp - stSun.p2.team[0].hp;
+  assert.ok(sunSolarDamage > rainSolarDamage * 1.5, 'Solar Beam under Sun should deal roughly double Rain-halved damage');
+  rSun.engine.dispose();
+
+  // 24c: Geomancy without Power Herb requires 2 turns
+  const noHerbXern = makeMon(716, [ALL_MOVES.geomancy]);
+  const dummyOpp = makeMon(80, [ALL_MOVES.calmmind]);
+  const rGeom = setupRoom([noHerbXern], [dummyOpp], 0.5);
+  rGeom.engine.handleMessage(rGeom.c1, JSON.stringify({ type: 'battle:action', roomId: rGeom.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rGeom.engine.handleMessage(rGeom.c2, JSON.stringify({ type: 'battle:action', roomId: rGeom.roomId, action: { type: 'move', moveIndex: 0 } }));
+  let stGeom = rGeom.ws1.lastRoomState()!;
+  assert.equal(stGeom.p1.team[0].stages?.spa ?? 0, 0, 'Geomancy without Power Herb must not boost on Turn 1');
+  assert.equal(stGeom.p1.team[0].chargingMoveId, 'geomancy');
+  rGeom.engine.handleMessage(rGeom.c1, JSON.stringify({ type: 'battle:action', roomId: rGeom.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rGeom.engine.handleMessage(rGeom.c2, JSON.stringify({ type: 'battle:action', roomId: rGeom.roomId, action: { type: 'move', moveIndex: 0 } }));
+  stGeom = rGeom.ws1.lastRoomState()!;
+  assert.equal(stGeom.p1.team[0].stages?.spa, 2, 'Geomancy completes +2 SpA on Turn 2');
+  assert.equal(stGeom.p1.team[0].stages?.spe, 2, 'Geomancy completes +2 Spe on Turn 2');
+  rGeom.engine.dispose();
+
+  // 24d: Fly & Phantom Force semi-invulnerability dodge Rock Slide on Turn 1, and Phantom Force pierces Protect on Turn 2
+  const flyPhantom = makeMon(373, [ALL_MOVES.fly, ALL_MOVES.phantomforce], { ability: 'Intimidate', evs: { atk: 252, spe: 252 }, nature: 'Jolly' });
+  const rockProtect = makeMon(232, [ALL_MOVES.rockslide, ALL_MOVES.protect], { ability: 'Sturdy', evs: { hp: 252, atk: 252 } });
+  const rFly = setupRoom([flyPhantom], [rockProtect], 0.5);
+  // Turn 1: Fast Salamence uses Fly (becomes 'air' semi-invulnerable), slow Donphan uses Rock Slide -> avoids super-effective Rock Slide!
+  rFly.engine.handleMessage(rFly.c1, JSON.stringify({ type: 'battle:action', roomId: rFly.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rFly.engine.handleMessage(rFly.c2, JSON.stringify({ type: 'battle:action', roomId: rFly.roomId, action: { type: 'move', moveIndex: 0 } }));
+  let stFly = rFly.ws1.lastRoomState()!;
+  assert.equal(stFly.p1.team[0].hp, stFly.p1.team[0].maxHp, 'Airborne semi-invulnerable Fly must dodge Rock Slide on Turn 1');
+  assert.equal(stFly.p1.team[0].semiInvulnerable, 'air');
+
+  // Turn 2: Salamence completes Fly, Donphan uses Protect (Fly is blocked by Protect)
+  rFly.engine.handleMessage(rFly.c1, JSON.stringify({ type: 'battle:action', roomId: rFly.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rFly.engine.handleMessage(rFly.c2, JSON.stringify({ type: 'battle:action', roomId: rFly.roomId, action: { type: 'move', moveIndex: 1 } }));
+  stFly = rFly.ws1.lastRoomState()!;
+  assert.equal(stFly.p1.team[0].semiInvulnerable ?? null, null, 'Semi-invulnerable state clears after Turn 2');
+
+  // Turn 3: Salamence charges Phantom Force, Donphan uses Rock Slide -> Phantom Force ('shadow') dodges Rock Slide!
+  rFly.engine.handleMessage(rFly.c1, JSON.stringify({ type: 'battle:action', roomId: rFly.roomId, action: { type: 'move', moveIndex: 1 } }));
+  rFly.engine.handleMessage(rFly.c2, JSON.stringify({ type: 'battle:action', roomId: rFly.roomId, action: { type: 'move', moveIndex: 0 } }));
+  stFly = rFly.ws1.lastRoomState()!;
+  assert.equal(stFly.p1.team[0].hp, stFly.p1.team[0].maxHp, 'Shadow semi-invulnerable Phantom Force must dodge Rock Slide');
+
+  // Turn 4: Salamence finishes Phantom Force vs Donphan Protect -> bypasses Protect!
+  rFly.engine.handleMessage(rFly.c1, JSON.stringify({ type: 'battle:action', roomId: rFly.roomId, action: { type: 'move', moveIndex: 1 } }));
+  rFly.engine.handleMessage(rFly.c2, JSON.stringify({ type: 'battle:action', roomId: rFly.roomId, action: { type: 'move', moveIndex: 1 } }));
+  stFly = rFly.ws1.lastRoomState()!;
+  assert.ok(stFly.p2.team[0].hp < stFly.p2.team[0].maxHp, 'Phantom Force must pierce Protect on Turn 2');
+  rFly.engine.dispose();
+
+  console.log('✓ Test 24 passed: 2-turn moves (Solar Beam Rain 2t/0.5x vs Sun 1t, non-herb Geomancy, Fly semi-invulnerable, Phantom Force piercing Protect)');
 }
 
 

@@ -2,7 +2,10 @@ import type { WebSocket } from 'ws';
 import {
   ALL_MOVES,
   NON_CONTACT_PHYSICAL_MOVE_KEYS,
+  type TwoTurnSemiInvulnerable,
+  canHitSemiInvulnerable,
   doesMoveMakeContact,
+  getTwoTurnMoveConfig,
   protectsFromContactEffects,
 } from '../src/data/moves.ts';
 import { calculateShowdownDamage } from '../src/utils/battleCalc.ts';
@@ -77,6 +80,12 @@ interface BattlePokemon extends PokemonInstance {
   focusSashUsed?: boolean;
   sitrusUsed?: boolean;
   choiceLockedMoveId?: string;
+  chargingMove?: {
+    moveId: string;
+    moveName: string;
+    moveIndex: number;
+    semiInvulnerable: TwoTurnSemiInvulnerable | null;
+  };
 }
 
 interface BattleSide {
@@ -1735,6 +1744,9 @@ export class PvpServerEngine {
     }
 
     const weather = this.getEffectiveWeather(room);
+    if ((move.id === 'solarbeam' || move.id === 'solarblade') && (weather === 'rain' || weather === 'sand')) {
+      power = Math.floor(power * 0.5);
+    }
     if (move.id === 'weatherball') {
       if (weather === 'sun') {
         effMoveType = 'Fire';
@@ -1824,6 +1836,10 @@ export class PvpServerEngine {
     const pl = room.p1;
     const aiMon = ai.team[ai.activeIdx];
     const plMon = pl.team[pl.activeIdx];
+
+    if (aiMon.chargingMove) {
+      return { type: 'move', moveIndex: aiMon.chargingMove.moveIndex };
+    }
 
     const canMega = !ai.megaUsed && !aiMon.isMega && canPokemonMegaEvolve(aiMon.speciesId, aiMon.heldItem, aiMon.moves, aiMon.megaAvailable);
     const canZ = !ai.zUsed && isZCrystalItem(aiMon.heldItem);
@@ -1983,6 +1999,9 @@ export class PvpServerEngine {
       } else if (room.phase === 'battle') {
         const pickFallbackMove = (side: BattleSide): PvpBattleAction => {
           const active = side.team[side.activeIdx];
+          if (active?.chargingMove) {
+            return { type: 'move', moveIndex: active.chargingMove.moveIndex };
+          }
           if (active && /choice (band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId) {
             const lockedIdx = active.moves.findIndex((m) => m.id === active.choiceLockedMoveId && m.pp > 0);
             if (lockedIdx !== -1) return { type: 'move', moveIndex: lockedIdx };
@@ -2040,20 +2059,33 @@ export class PvpServerEngine {
     }
 
     if (room.phase === 'battle') {
+      const active = s.team[s.activeIdx];
+      if (active?.chargingMove) {
+        if (action.type === 'switch') {
+          this.sendError(s.clientId, `${active.name} está carregando ${active.chargingMove.moveName} e não pode trocar neste turno!`);
+          return;
+        }
+        if (action.type === 'move') {
+          if (action.moveIndex !== active.chargingMove.moveIndex || action.zMove) {
+            this.sendError(s.clientId, `${active.name} precisa finalizar ${active.chargingMove.moveName} neste turno!`);
+            return;
+          }
+        }
+      }
       if (action.type === 'switch') {
         const target = s.team[action.index];
         if (!target || target.stats.hp <= 0 || action.index === s.activeIdx) return;
       } else if (action.type === 'move') {
-        const active = s.team[s.activeIdx];
         if (!active || active.stats.hp <= 0) return;
         if (!action.zMove) {
+          const hasAnyPp = active.moves.some((m) => m.pp > 0);
           const mv = active.moves[action.moveIndex];
-          if (!mv || mv.pp <= 0) return;
-          if (/assault vest/i.test(active.heldItem || '') && mv.category === 'status') {
+          if (!active.chargingMove && hasAnyPp && (!mv || mv.pp <= 0)) return;
+          if (!active.chargingMove && mv && /assault vest/i.test(active.heldItem || '') && mv.category === 'status') {
             this.sendError(s.clientId, 'Assault Vest impede o uso de golpes de Status!');
             return;
           }
-          if (/choice (band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId && mv.id !== active.choiceLockedMoveId) {
+          if (!active.chargingMove && mv && /choice (band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId && mv.id !== active.choiceLockedMoveId) {
             const lockedStillUsable = active.moves.some((m) => m.id === active.choiceLockedMoveId && m.pp > 0);
             if (lockedStillUsable) {
               this.sendError(s.clientId, 'Item Choice trava o uso no primeiro golpe escolhido até você trocar de Pokémon!');
@@ -2676,6 +2708,7 @@ export class PvpServerEngine {
       prev.stages = emptyStages();
       prev.atkStage = 0;
       prev.choiceLockedMoveId = undefined;
+      prev.chargingMove = undefined;
       prev.turnsActive = 0;
       prev.flashFireBoosted = false;
       prev.unburdenActive = false;
@@ -2712,6 +2745,7 @@ export class PvpServerEngine {
     incoming.stages = emptyStages();
     incoming.atkStage = 0;
     incoming.choiceLockedMoveId = undefined;
+    incoming.chargingMove = undefined;
     incoming.turnsActive = 0;
     incoming.flashFireBoosted = false;
     incoming.unburdenActive = false;
@@ -2943,6 +2977,10 @@ export class PvpServerEngine {
       const s = room[sideKey];
       const pk = s.team[s.activeIdx];
       if (!pk) return null;
+      if (pk.chargingMove) {
+        const charged = pk.moves[pk.chargingMove.moveIndex] || pk.moves.find((m) => m.id === pk.chargingMove!.moveId);
+        return charged ? resolveCanonicalMove(charged) : null;
+      }
       if (act.zMove) {
         const types = this.getEffectiveTypes(s, pk);
         const chosenBase =
@@ -3010,6 +3048,9 @@ export class PvpServerEngine {
       const getMoveObj = (sideKey: 'p1' | 'p2', act: Extract<PvpBattleAction, { type: 'move' }>): Move | undefined => {
         const s = room[sideKey];
         const pk = s.team[s.activeIdx];
+        if (pk.chargingMove) {
+          return pk.moves[pk.chargingMove.moveIndex] || pk.moves.find((m) => m.id === pk.chargingMove!.moveId);
+        }
         if (act.zMove) {
           const types = this.getEffectiveTypes(s, pk);
           const chosenBase =
@@ -3366,6 +3407,7 @@ export class PvpServerEngine {
 
     if (atkSide.flinched) {
       atkSide.flinched = false;
+      attacker.chargingMove = undefined;
       const msg = `${attacker.name} recuou (flinch) e não conseguiu agir!`;
       this.addLog(room, msg, 'status');
       events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, label: msg });
@@ -3386,6 +3428,7 @@ export class PvpServerEngine {
       }
       if (attacker.sleepTurns > 0) {
         attacker.sleepTurns -= 1;
+        attacker.chargingMove = undefined;
         const msg = `${attacker.name} está dormindo profundamente!`;
         this.addLog(room, msg, 'status');
         events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Psychic', statusAfter: 'sleep', label: msg });
@@ -3405,6 +3448,7 @@ export class PvpServerEngine {
         this.addLog(room, thawMsg, 'status');
         events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Fire', statusAfter: 'none', label: thawMsg });
       } else {
+        attacker.chargingMove = undefined;
         const msg = `${attacker.name} está congelado e não pôde agir!`;
         this.addLog(room, msg, 'status');
         events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Ice', statusAfter: 'freeze', label: msg });
@@ -3413,6 +3457,7 @@ export class PvpServerEngine {
     }
 
     if (attacker.status === 'paralyze' && this.rng() < 0.25) {
+      attacker.chargingMove = undefined;
       const msg = `${attacker.name} está paralisado e não conseguiu atacar!`;
       this.addLog(room, msg, 'status');
       events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Electric', statusAfter: 'paralyze', label: msg });
@@ -3422,9 +3467,13 @@ export class PvpServerEngine {
     const atkTypes = this.getEffectiveTypes(atkSide, attacker);
     const defTypes = this.getEffectiveTypes(defSide, defender);
 
+    const wasChargingState = attacker.chargingMove;
+    const wasCharging = Boolean(wasChargingState && !act.zMove);
+    let usedMoveIndex = act.moveIndex;
+
     let move: Move;
     let isZMove = false;
-    if (act.zMove && !atkSide.zUsed && isZCrystalItem(attacker.heldItem)) {
+    if (act.zMove && !wasCharging && !atkSide.zUsed && isZCrystalItem(attacker.heldItem)) {
       atkSide.zUsed = true;
       isZMove = true;
       const chosenBase =
@@ -3447,16 +3496,117 @@ export class PvpServerEngine {
         label: msg,
       });
       this.addLog(room, msg, 'effective');
-    } else {
-      const chosen = attacker.moves[act.moveIndex] || attacker.moves.find((m) => m.pp > 0) || attacker.moves[0];
-      if (!chosen) return { triggeredPivot: false };
-      chosen.pp = Math.max(0, chosen.pp - 1);
-      move = resolveCanonicalMove(chosen);
-      if (/choice (band|specs|scarf)/i.test(attacker.heldItem || '')) {
-        attacker.choiceLockedMoveId = chosen.id;
-      }
+    } else if (wasCharging && wasChargingState) {
+      usedMoveIndex = wasChargingState.moveIndex;
+      attacker.chargingMove = undefined;
+      const charged =
+        attacker.moves[usedMoveIndex] ||
+        attacker.moves.find((m) => m.id === wasChargingState.moveId) ||
+        attacker.moves[0];
+      if (!charged) return { triggeredPivot: false };
+      move = resolveCanonicalMove(charged);
       attacker.revealedMoves.add(move.name);
-      this.addLog(room, `${attacker.name} de ${atkSide.name} usou ${move.name}!`, 'move');
+      this.addLog(room, `${attacker.name} de ${atkSide.name} desferiu ${move.name}!`, 'move');
+    } else {
+      const hasAnyPp = attacker.moves.some((m) => m.pp > 0);
+      if (!hasAnyPp) {
+        move = { ...ALL_MOVES.struggle };
+        this.addLog(room, `${attacker.name} de ${atkSide.name} ficou sem PP e usou Struggle!`, 'move');
+      } else {
+        const chosen = attacker.moves[act.moveIndex] || attacker.moves.find((m) => m.pp > 0) || attacker.moves[0];
+        if (!chosen) return { triggeredPivot: false };
+        chosen.pp = Math.max(0, chosen.pp - 1);
+        move = resolveCanonicalMove(chosen);
+        if (/choice (band|specs|scarf)/i.test(attacker.heldItem || '')) {
+          attacker.choiceLockedMoveId = chosen.id;
+        }
+        attacker.revealedMoves.add(move.name);
+        this.addLog(room, `${attacker.name} de ${atkSide.name} usou ${move.name}!`, 'move');
+      }
+    }
+
+    // Two-turn move Charge Phase (Turn 1) unless already charging, Z-Move, weather bypass, or Power Herb
+    const twoTurnCfg = !isZMove ? getTwoTurnMoveConfig(move) : null;
+    if (!wasCharging && twoTurnCfg) {
+      const effWeatherNow = this.getEffectiveWeather(room);
+      const sunSkip = Boolean(twoTurnCfg.sunInstant && effWeatherNow === 'sun');
+      const rainSkip = Boolean(twoTurnCfg.rainInstant && effWeatherNow === 'rain');
+      const hasPowerHerb = /power\s*herb/i.test(attacker.heldItem || '');
+
+      const applyChargeBoost = (boost: NonNullable<typeof twoTurnCfg.chargeBoost>, prefix: string) => {
+        const parts: string[] = [];
+        (Object.keys(boost) as (keyof PvpStatStages)[]).forEach((stat) => {
+          const d = boost[stat] || 0;
+          const applied = this.adjustStage(attacker, stat, d);
+          if (applied !== 0) parts.push(`${applied > 0 ? `+${applied}` : applied} ${stat.toUpperCase()}`);
+        });
+        if (parts.length > 0) {
+          const bMsg = `${prefix} (${parts.join(', ')})!`;
+          this.addLog(room, bMsg, 'effective');
+          events.push({
+            kind: 'buff',
+            side: atkSideKey,
+            targetSide: atkSideKey,
+            moveId: move.id,
+            moveName: move.name,
+            moveType: move.type,
+            stagesAfter: { ...attacker.stages },
+            label: bMsg,
+          });
+        }
+      };
+
+      if (sunSkip) {
+        this.addLog(room, `☀️ A luz solar intensa carregou ${move.name} instantaneamente!`, 'effective');
+      } else if (rainSkip) {
+        this.addLog(room, `🌧️ A chuva intensa carregou ${move.name} instantaneamente!`, 'effective');
+        if (twoTurnCfg.chargeBoost) {
+          applyChargeBoost(twoTurnCfg.chargeBoost, `⚡ ${attacker.name} absorveu energia com ${move.name}`);
+        }
+      } else if (hasPowerHerb) {
+        const herbName = attacker.heldItem || 'Power Herb';
+        attacker.heldItem = undefined;
+        if (/unburden/i.test(attacker.ability)) attacker.unburdenActive = true;
+        const herbMsg = `🌿 ${attacker.name} consumiu ${herbName} para disparar ${move.name} em 1 turno!`;
+        this.addLog(room, herbMsg, 'effective');
+        events.push({
+          kind: 'buff',
+          side: atkSideKey,
+          targetSide: atkSideKey,
+          moveId: move.id,
+          moveName: herbName,
+          moveType: 'Grass',
+          stagesAfter: { ...attacker.stages },
+          label: herbMsg,
+        });
+        if (twoTurnCfg.chargeBoost) {
+          applyChargeBoost(twoTurnCfg.chargeBoost, `⬆️ ${attacker.name} recebeu bônus de ${move.name}`);
+        }
+      } else {
+        attacker.chargingMove = {
+          moveId: move.id,
+          moveName: move.name,
+          moveIndex: usedMoveIndex,
+          semiInvulnerable: twoTurnCfg.semiInvulnerable,
+        };
+        const chargeLabel = `⏳ ${attacker.name} ${twoTurnCfg.chargeMsg}`;
+        this.addLog(room, chargeLabel, 'status');
+        if (twoTurnCfg.chargeBoost) {
+          applyChargeBoost(twoTurnCfg.chargeBoost, `⬆️ ${attacker.name} carregou ${move.name}`);
+        } else {
+          events.push({
+            kind: 'buff',
+            side: atkSideKey,
+            targetSide: atkSideKey,
+            moveId: move.id,
+            moveName: move.name,
+            moveType: move.type,
+            moveCategory: 'status',
+            label: chargeLabel,
+          });
+        }
+        return { triggeredPivot: false };
+      }
     }
 
     // Stance Change (Aegislash) before executing attack or King's Shield
@@ -3613,10 +3763,39 @@ export class PvpServerEngine {
       events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: move.category, label: pMsg });
       return { triggeredPivot: false };
     }
+    // Semi-invulnerable target avoidance (Fly, Bounce, Dig, Dive, Phantom Force, Shadow Force)
+    const defSemiInvuln = defender.chargingMove?.semiInvulnerable;
+    if (
+      !isSelfOrFieldMove &&
+      defSemiInvuln &&
+      !canHitSemiInvulnerable(move, defSemiInvuln, attacker.ability, defender.ability)
+    ) {
+      const missMsg = `${attacker.name} usou ${move.name}, mas ${defender.name} desviou no meio da preparação!`;
+      this.addLog(room, missMsg, 'system');
+      events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: move.category, label: missMsg });
+      if (move.effect === 'crash' && !/magic guard/i.test(attacker.ability)) {
+        const crashDmg = Math.max(1, Math.floor(attacker.stats.maxHp / 2));
+        attacker.stats.hp = Math.max(0, attacker.stats.hp - crashDmg);
+        const crashMsg = `💥 ${attacker.name} colidiu e perdeu ${crashDmg} HP!`;
+        this.addLog(room, crashMsg, 'damage');
+        events.push({ kind: 'attack', side: atkSideKey, targetSide: atkSideKey, moveType: 'Fighting', moveName: 'Crash', damage: crashDmg, hpAfter: attacker.stats.hp, maxHp: attacker.stats.maxHp, label: crashMsg });
+        if (attacker.stats.hp <= 0) {
+          events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp });
+        }
+      }
+      return { triggeredPivot: false };
+    }
+
+    const bypassesProtect = Boolean(twoTurnCfg?.bypassProtect);
+    if (bypassesProtect && defSide.protectedThisTurn) {
+      defSide.protectedThisTurn = false;
+      this.addLog(room, `👻 ${move.name} atravessou a proteção de ${defender.name}!`, 'effective');
+    }
+
     const blockedByKingsShield =
-      defSide.protectedThisTurn && defSide.protectedKind === 'king_shield' && move.category !== 'status';
+      !bypassesProtect && defSide.protectedThisTurn && defSide.protectedKind === 'king_shield' && move.category !== 'status';
     const blockedByStandardProtect =
-      defSide.protectedThisTurn && defSide.protectedKind !== 'king_shield' && !isSelfOrFieldMove;
+      !bypassesProtect && defSide.protectedThisTurn && defSide.protectedKind !== 'king_shield' && !isSelfOrFieldMove;
 
     if ((blockedByStandardProtect || blockedByKingsShield) && !isZMove) {
       const msg = `🛡️ ${defender.name} se protegeu do golpe ${move.name}!`;
@@ -4166,6 +4345,7 @@ export class PvpServerEngine {
       isZMove,
       ateBoost,
       effectiveMoveType: moveType,
+      semiInvulnerableTarget: defSemiInvuln || null,
       rng: () => this.rng(),
     });
 
@@ -4734,6 +4914,10 @@ export class PvpServerEngine {
           formId: maskIllusion ? lastAlive!.formId : pk.formId,
           formName: maskIllusion ? lastAlive!.formName : pk.formName,
           choiceLockedMoveId: revealAll ? pk.choiceLockedMoveId : undefined,
+          chargingMoveId: revealAll ? pk.chargingMove?.moveId : undefined,
+          chargingMoveName: revealAll ? pk.chargingMove?.moveName : undefined,
+          chargingMoveIndex: revealAll ? pk.chargingMove?.moveIndex : undefined,
+          semiInvulnerable: pk.chargingMove?.semiInvulnerable || null,
         };
       }),
     };

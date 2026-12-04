@@ -96,10 +96,11 @@ export const ALL_MOVES: Record<string, Move> = {
   nastyplot: { id: 'nastyplot', name: 'Nasty Plot', type: 'Dark', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'buff_nasty', description: 'Eleva +2 Sp. Atk.' },
   quiverdance: { id: 'quiverdance', name: 'Quiver Dance', type: 'Bug', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'buff_qd', description: 'Eleva +1 Sp. Atk, +1 Sp. Def e +1 Velocidade.' },
   shellsmash: { id: 'shellsmash', name: 'Shell Smash', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 15, maxPp: 15, effect: 'buff_smash', description: 'Reduz Def/SpD em -1, mas eleva Atk/SpA/Spe em +2.' },
-  geomancy: { id: 'geomancy', name: 'Geomancy', type: 'Fairy', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'buff_geomancy', description: 'Eleva +2 Sp. Atk, +2 Sp. Def e +2 Velocidade.' },
+  geomancy: { id: 'geomancy', name: 'Geomancy', type: 'Fairy', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'buff_geomancy', description: 'Carrega no 1º turno e eleva +2 SpA/SpD/Spe no 2º (1 turno com Power Herb).' },
   bulkup: { id: 'bulkup', name: 'Bulk Up', type: 'Fighting', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'buff_bulk', description: 'Eleva +1 Ataque e +1 Defesa.' },
   focusblast: { id: 'focusblast', name: 'Focus Blast', type: 'Fighting', category: 'special', power: 120, accuracy: 70, pp: 5, maxPp: 5, effect: 'drop_spd', description: 'Esfera lutadora de altíssimo impacto. Pode reduzir Sp. Def.' },
-  solarbeam: { id: 'solarbeam', name: 'Solar Beam', type: 'Grass', category: 'special', power: 120, accuracy: 100, pp: 10, maxPp: 10, description: 'Feixe solar concentrado (poder máximo sob Sol).' },
+  solarbeam: { id: 'solarbeam', name: 'Solar Beam', type: 'Grass', category: 'special', power: 120, accuracy: 100, pp: 10, maxPp: 10, description: 'Carrega no 1º turno e dispara no 2º (instantâneo no Sol; 50% poder na Chuva/Areia).' },
+  solarblade: { id: 'solarblade', name: 'Solar Blade', type: 'Grass', category: 'physical', power: 125, accuracy: 100, pp: 10, maxPp: 10, description: 'Carrega no 1º turno e corta no 2º (instantâneo no Sol; 50% poder na Chuva/Areia).' },
   outrage: { id: 'outrage', name: 'Outrage', type: 'Dragon', category: 'physical', power: 120, accuracy: 100, pp: 10, maxPp: 10, description: 'Fúria dracônica avassaladora.' },
   firefang: { id: 'firefang', name: 'Fire Fang', type: 'Fire', category: 'physical', power: 65, accuracy: 95, pp: 15, maxPp: 15, effect: 'burn', description: 'Mordida flamejante que pode queimar.' },
   icefang: { id: 'icefang', name: 'Ice Fang', type: 'Ice', category: 'physical', power: 65, accuracy: 95, pp: 15, maxPp: 15, effect: 'freeze', description: 'Mordida glacial que pode congelar.' },
@@ -171,7 +172,154 @@ export const ALL_MOVES: Record<string, Move> = {
   smartstrike: { id: 'smartstrike', name: 'Smart Strike', type: 'Steel', category: 'physical', power: 70, accuracy: 100, pp: 10, maxPp: 10, description: 'Estocada metálica infalível com chifre afiado.' },
   fleurcannon: { id: 'fleurcannon', name: 'Fleur Cannon', type: 'Fairy', category: 'special', power: 130, accuracy: 90, pp: 5, maxPp: 5, effect: 'drop_self_spa', description: 'Canhão feérico supremo de Magearna; reduz SpA em -2.' },
   icepunch: { id: 'icepunch', name: 'Ice Punch', type: 'Ice', category: 'physical', power: 75, accuracy: 100, pp: 15, maxPp: 15, effect: 'freeze', description: 'Soco glacial que pode congelar o oponente.' },
+
+  // === MOVES DE 2 TURNOS & SEMI-INVULNERÁVEIS ===
+  fly: { id: 'fly', name: 'Fly', type: 'Flying', category: 'physical', power: 90, accuracy: 95, pp: 15, maxPp: 15, description: 'Voa alto no 1º turno (semi-invulnerável) e ataca no 2º.' },
+  bounce: { id: 'bounce', name: 'Bounce', type: 'Flying', category: 'physical', power: 85, accuracy: 85, pp: 5, maxPp: 5, effect: 'paralyze', description: 'Salta ao alto no 1º turno e golpeia no 2º (pode paralisar).' },
+  dig: { id: 'dig', name: 'Dig', type: 'Ground', category: 'physical', power: 80, accuracy: 100, pp: 10, maxPp: 10, description: 'Cava no 1º turno (semi-invulnerável) e ataca de baixo no 2º.' },
+  dive: { id: 'dive', name: 'Dive', type: 'Water', category: 'physical', power: 80, accuracy: 100, pp: 10, maxPp: 10, description: 'Mergulha no 1º turno (semi-invulnerável) e golpeia no 2º.' },
+  phantomforce: { id: 'phantomforce', name: 'Phantom Force', type: 'Ghost', category: 'physical', power: 90, accuracy: 100, pp: 10, maxPp: 10, description: 'Desaparece no 1º turno e atravessa Protect no 2º.' },
+  shadowforce: { id: 'shadowforce', name: 'Shadow Force', type: 'Ghost', category: 'physical', power: 120, accuracy: 100, pp: 5, maxPp: 5, description: 'Golpe assinatura de Giratina; some no 1º turno e rompe Protect no 2º.' },
+  skyattack: { id: 'skyattack', name: 'Sky Attack', type: 'Flying', category: 'physical', power: 140, accuracy: 90, pp: 5, maxPp: 5, highCrit: true, effect: 'flinch', makesContact: false, description: 'Carrega aura cortante no 1º turno e desfere no 2º (alto crítico).' },
+  razorwind: { id: 'razorwind', name: 'Razor Wind', type: 'Normal', category: 'special', power: 80, accuracy: 100, pp: 10, maxPp: 10, highCrit: true, isSpread: true, description: 'Prepara lâminas de vento no 1º turno e atinge no 2º.' },
+  skullbash: { id: 'skullbash', name: 'Skull Bash', type: 'Normal', category: 'physical', power: 130, accuracy: 100, pp: 10, maxPp: 10, description: 'Eleva +1 Def no 1º turno e investe com força total no 2º.' },
+  meteorbeam: { id: 'meteorbeam', name: 'Meteor Beam', type: 'Rock', category: 'special', power: 120, accuracy: 90, pp: 10, maxPp: 10, description: 'Absorve energia espacial (+1 SpA) no 1º turno e dispara no 2º.' },
+  electroshot: { id: 'electroshot', name: 'Electro Shot', type: 'Electric', category: 'special', power: 130, accuracy: 100, pp: 10, maxPp: 10, description: '+1 SpA e carrega no 1º turno (instantâneo na Chuva).' },
+  freezeshock: { id: 'freezeshock', name: 'Freeze Shock', type: 'Ice', category: 'physical', power: 140, accuracy: 90, pp: 5, maxPp: 5, effect: 'paralyze', makesContact: false, description: 'Carrega energia glacial no 1º turno e detona no 2º.' },
+  iceburn: { id: 'iceburn', name: 'Ice Burn', type: 'Ice', category: 'special', power: 140, accuracy: 90, pp: 5, maxPp: 5, effect: 'burn', description: 'Concentra chama gélida no 1º turno e dispara no 2º.' },
+  struggle: { id: 'struggle', name: 'Struggle', type: 'Normal', category: 'physical', power: 50, accuracy: 100, pp: 1, maxPp: 1, effect: 'recoil', description: 'Ataque desesperado quando todos os golpes ficam sem PP.' },
 };
+
+export type TwoTurnSemiInvulnerable = 'air' | 'ground' | 'water' | 'shadow';
+
+export interface TwoTurnMoveConfig {
+  semiInvulnerable: TwoTurnSemiInvulnerable | null;
+  sunInstant?: boolean;
+  rainInstant?: boolean;
+  bypassProtect?: boolean;
+  chargeBoost?: Partial<{ atk: number; def: number; spa: number; spd: number; spe: number }>;
+  chargeMsg: string;
+}
+
+export const TWO_TURN_MOVE_CONFIGS: Record<string, TwoTurnMoveConfig> = {
+  solarbeam: {
+    semiInvulnerable: null,
+    sunInstant: true,
+    chargeMsg: 'absorveu luz solar!',
+  },
+  solarblade: {
+    semiInvulnerable: null,
+    sunInstant: true,
+    chargeMsg: 'acumulou energia solar na lâmina!',
+  },
+  geomancy: {
+    semiInvulnerable: null,
+    chargeMsg: 'está canalizando a energia de Geomancy!',
+  },
+  fly: {
+    semiInvulnerable: 'air',
+    chargeMsg: 'voou alto nos céus!',
+  },
+  bounce: {
+    semiInvulnerable: 'air',
+    chargeMsg: 'saltou altíssimo no ar!',
+  },
+  dig: {
+    semiInvulnerable: 'ground',
+    chargeMsg: 'cavou um túnel subterrâneo!',
+  },
+  dive: {
+    semiInvulnerable: 'water',
+    chargeMsg: 'mergulhou nas profundezas!',
+  },
+  phantomforce: {
+    semiInvulnerable: 'shadow',
+    bypassProtect: true,
+    chargeMsg: 'desapareceu nas sombras!',
+  },
+  shadowforce: {
+    semiInvulnerable: 'shadow',
+    bypassProtect: true,
+    chargeMsg: 'sumiu em uma fenda sombria!',
+  },
+  skyattack: {
+    semiInvulnerable: null,
+    chargeMsg: 'foi envolvido por uma aura cortante nos céus!',
+  },
+  razorwind: {
+    semiInvulnerable: null,
+    chargeMsg: 'concentrou um redemoinho cortante!',
+  },
+  skullbash: {
+    semiInvulnerable: null,
+    chargeBoost: { def: 1 },
+    chargeMsg: 'abaixou a cabeça e elevou a Defesa (+1 Def)!',
+  },
+  meteorbeam: {
+    semiInvulnerable: null,
+    chargeBoost: { spa: 1 },
+    chargeMsg: 'absorveu energia espacial (+1 SpA)!',
+  },
+  electroshot: {
+    semiInvulnerable: null,
+    rainInstant: true,
+    chargeBoost: { spa: 1 },
+    chargeMsg: 'acumulou eletricidade atmosférica (+1 SpA)!',
+  },
+  freezeshock: {
+    semiInvulnerable: null,
+    chargeMsg: 'preparou uma descarga glacial elétrica!',
+  },
+  iceburn: {
+    semiInvulnerable: null,
+    chargeMsg: 'concentrou uma chama congelante!',
+  },
+};
+
+export function normalizeMoveKey(move: Pick<Move, 'id' | 'name'>): string {
+  const idKey = (move.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (TWO_TURN_MOVE_CONFIGS[idKey]) return idKey;
+  return (move.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export function getTwoTurnMoveConfig(move: Pick<Move, 'id' | 'name'>): TwoTurnMoveConfig | null {
+  const key = normalizeMoveKey(move);
+  return TWO_TURN_MOVE_CONFIGS[key] || null;
+}
+
+export function canHitSemiInvulnerable(
+  move: Pick<Move, 'id' | 'name' | 'category'>,
+  semiInvuln: TwoTurnSemiInvulnerable | null | undefined,
+  attackerAbility?: string,
+  defenderAbility?: string
+): boolean {
+  if (!semiInvuln) return true;
+  if (/no guard/i.test(attackerAbility || '') || /no guard/i.test(defenderAbility || '')) return true;
+  const key = (move.id || move.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (semiInvuln === 'air') {
+    return ['thunder', 'hurricane', 'gust', 'twister', 'skyuppercut', 'smackdown', 'thousandarrows'].includes(key);
+  }
+  if (semiInvuln === 'ground') {
+    return ['earthquake', 'magnitude', 'fissure'].includes(key);
+  }
+  if (semiInvuln === 'water') {
+    return ['surf', 'whirlpool'].includes(key);
+  }
+  // 'shadow' avoids everything except No Guard
+  return false;
+}
+
+export function isDoubleDamageVsSemiInvulnerable(
+  move: Pick<Move, 'id' | 'name'>,
+  semiInvuln: TwoTurnSemiInvulnerable | null | undefined
+): boolean {
+  if (!semiInvuln) return false;
+  const key = (move.id || move.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (semiInvuln === 'ground' && ['earthquake', 'magnitude'].includes(key)) return true;
+  if (semiInvuln === 'water' && ['surf', 'whirlpool'].includes(key)) return true;
+  if (semiInvuln === 'air' && ['gust', 'twister'].includes(key)) return true;
+  return false;
+}
 
 export const Z_MOVES: Record<string, Move> = {
   Electric: { id: 'z_electric', name: 'Gigavolt Havoc (Z)', type: 'Electric', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Elétrico Supremo!' },

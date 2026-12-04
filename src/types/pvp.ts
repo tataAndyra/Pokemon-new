@@ -152,6 +152,10 @@ export interface PvpPokemonView {
   formId?: number;
   formName?: string;
   choiceLockedMoveId?: string;
+  chargingMoveId?: string;
+  chargingMoveName?: string;
+  chargingMoveIndex?: number;
+  semiInvulnerable?: 'air' | 'ground' | 'water' | 'shadow' | null;
 }
 
 export interface PvpSideView {
