@@ -57,6 +57,7 @@ import {
   rollWildLevelWithAbility,
   rollWildHeldItem,
   rollPartyPickupDrops,
+  rollWildPveDrops,
 } from './utils/fieldAbilities';
 import { TitleScreen } from './components/TitleScreen';
 import { OverworldCanvas } from './components/OverworldCanvas';
@@ -1660,6 +1661,17 @@ export default function App() {
         ? ` (+${huntCatchExp} Caça · +${fishCatchExp} Pesca)`
         : ` (+${huntCatchExp} EXP Caça)`;
 
+    if (defeatedOthers.length > 0) {
+      const hordeDrops = rollWildPveDrops(defeatedOthers, {
+        isWater: wasFished,
+        huntingLevel,
+        leadAbility: partyRef.current[0]?.ability,
+      });
+      if (hordeDrops.length > 0) {
+        hordeDrops.forEach((d) => grantItem(d.itemId, d.qty));
+      }
+    }
+
     if (result.nextParty.length >= 6) {
       setPcBox((b) => [...b, caught]);
       addNotification(`💻 ${caught.name} foi enviado para o seu PC Box!${skillExpTag}`);
@@ -1688,13 +1700,52 @@ export default function App() {
       isHorde: battle.mode === 'horde',
     });
 
+    const droppedItems: { itemId: string; itemName: string; qty: number }[] = [];
+    const mergeDrop = (itemId: string, itemName: string, qty: number) => {
+      const existing = droppedItems.find((d) => d.itemId === itemId);
+      if (existing) existing.qty += qty;
+      else droppedItems.push({ itemId, itemName, qty });
+    };
+
+    const victoryNotifications = [...expResult.notifications];
+
+    if (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'boss') {
+      const wildDrops = rollWildPveDrops(defeatedEnemies, {
+        isWater: battle.terrain === 'water',
+        isBoss: battle.mode === 'boss',
+        huntingLevel,
+        leadAbility: partyRef.current[0]?.ability,
+      });
+      if (wildDrops.length > 0) {
+        wildDrops.forEach((d) => {
+          grantItem(d.itemId, d.qty);
+          mergeDrop(d.itemId, d.itemName, d.qty);
+        });
+        const dropText = wildDrops.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
+        victoryNotifications.push(`🎁 Drop selvagem: ${dropText}`);
+      }
+    }
+
+    if (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'trainer') {
+      const pickupDrops = rollPartyPickupDrops(partyRef.current);
+      if (pickupDrops.length > 0) {
+        pickupDrops.forEach((drop) => {
+          grantItem(drop.itemId, 1);
+          mergeDrop(drop.itemId, drop.itemName, 1);
+        });
+        const first = pickupDrops[0];
+        victoryNotifications.push(`[Pickup] ${first.pokemonName} encontrou 1x ${first.itemName}`);
+      }
+    }
+
     const victorySummaryPayload: BattleVictorySummary = {
       totalExp: expResult.totalExp,
-      notifications: expResult.notifications,
+      notifications: victoryNotifications,
       leveledCount: expResult.leveledCount,
       evolvedIds: expResult.evolvedIds,
       rewardMoney: cash,
       rewardGems: battle.rewardGems,
+      droppedItems,
     };
 
     if (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'boss') {
@@ -1746,17 +1797,11 @@ export default function App() {
         );
         addNotification(`🔥 Raid Sazonal Vencida! Recebeu ${ev.rewardItem}!`);
       }
+    } else if (droppedItems.length > 0) {
+      const dropSummary = droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
+      addNotification(`Vitória! +$${cash.toLocaleString()} · 🎁 Drops: ${dropSummary}`);
     } else {
       addNotification(`Vitória! +$${cash.toLocaleString()} PokéDollars`);
-    }
-
-    if (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'trainer') {
-      const pickupDrops = rollPartyPickupDrops(partyRef.current);
-      if (pickupDrops.length > 0) {
-        pickupDrops.forEach((drop) => grantItem(drop.itemId, 1));
-        const first = pickupDrops[0];
-        addNotification(`[Pickup] ${first.pokemonName} encontrou 1x ${first.itemName}!`);
-      }
     }
 
     if (!deferClose) setActiveBattle(null);
@@ -1966,6 +2011,8 @@ export default function App() {
           party={party}
           pcBox={pcBox}
           inventory={inventory}
+          pokedollars={pokedollars}
+          onSpendPokedollars={(amt) => setPokedollars((p) => Math.max(0, p - amt))}
           onSetParty={setParty}
           onSetPcBox={setPcBox}
           onConsumeItem={consumeItem}

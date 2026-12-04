@@ -391,6 +391,7 @@ export interface BattleVictorySummary {
   evolvedIds: number[];
   rewardMoney: number;
   rewardGems?: number;
+  droppedItems?: { itemId: string; itemName: string; qty: number }[];
 }
 
 interface Props {
@@ -3343,6 +3344,21 @@ export const BattleScreen: React.FC<Props> = ({
                       +{victorySummary.rewardGems} Gemas
                     </span>
                   ) : null}
+                  {victorySummary.droppedItems && victorySummary.droppedItems.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {victorySummary.droppedItems.map((drop) => (
+                        <span
+                          key={drop.itemId}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-mono"
+                        >
+                          <ItemIcon itemId={drop.itemId} className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            +{drop.qty}× {drop.itemName}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 {victorySummary.notifications.length > 0 && (
                   <div className="text-xs text-slate-200 truncate">

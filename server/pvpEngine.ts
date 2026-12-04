@@ -559,11 +559,13 @@ export class PvpServerEngine {
     text: string,
     kind: PvpGlobalAnnouncement['kind']
   ): void {
+    const now = Date.now();
+    this.vermilionLastPeriodicAnnouncement = now;
     const announcement: PvpGlobalAnnouncement = {
       id: uid('ann'),
       text,
       kind,
-      createdAt: Date.now(),
+      createdAt: now,
     };
     this.announcements.push(announcement);
     if (this.announcements.length > 25) {
@@ -582,8 +584,8 @@ export class PvpServerEngine {
       this.vermilionPhase = now >= currentSlot.lobbyOpensAt ? 'registration_open' : 'waiting_window';
     }
 
-    // Periodic global chat reminder every 4 minutes while waiting or open
-    if (now - this.vermilionLastPeriodicAnnouncement >= 4 * 60 * 1000 && this.vermilionPhase !== 'in_progress') {
+    // Periodic global chat reminder every 1 hour while waiting or open
+    if (now - this.vermilionLastPeriodicAnnouncement >= 60 * 60 * 1000 && this.vermilionPhase !== 'in_progress') {
       this.vermilionLastPeriodicAnnouncement = now;
       const minsLeft = Math.max(1, Math.ceil((currentSlot.startsAt - now) / 60000));
       const hourText = `${String(currentSlot.hour).padStart(2, '0')}:00`;
