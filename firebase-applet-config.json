@@ -1,12 +1,12 @@
 {
-  "projectId": "gen-lang-client-0158446172",
-  "appId": "1:884005798615:web:92e8c901db6af2433fe692",
-  "apiKey": "AIzaSyAzOlYXMF_mbfKOrgTpHtCg9KUkelFpGNM",
-  "authDomain": "gen-lang-client-0158446172.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-remixremixremixr-192a9ec6-150b-4544-aa84-583bfe2cfdb5",
-  "storageBucket": "gen-lang-client-0158446172.firebasestorage.app",
-  "messagingSenderId": "884005798615",
-  "measurementId": "",
-  "oAuthClientId": "884005798615-joadq9qac4mh0334rlarm51tic958uah.apps.googleusercontent.com",
+  "projectId": "pokemon-new-eda05",
+  "appId": "1:466072169158:web:812d6c0e1cdb0dd1bb45c7",
+  "apiKey": "AIzaSyCJYY2XvnnW_mnYYbTI4uLe7DVjJ83jJXE",
+  "authDomain": "pokemon-new-eda05.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "pokemon-new-eda05.firebasestorage.app",
+  "messagingSenderId": "466072169158",
+  "measurementId": "G-55HC3MBVKS",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }
