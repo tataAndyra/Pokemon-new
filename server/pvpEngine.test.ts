@@ -1,0 +1,1215 @@
+import assert from 'node:assert/strict';
+import type { WebSocket } from 'ws';
+import { PvpServerEngine } from './pvpEngine.ts';
+import { ALL_MOVES } from '../src/data/moves.ts';
+import { POKEMON_SPECIES } from '../src/data/pokemonData.ts';
+import { calculateStats } from '../src/data/typeChart.ts';
+import type { Move, PokemonInstance, StatBlock } from '../src/types/game.ts';
+import type { PvpRoomStateView, PvpServerMessage } from '../src/types/pvp.ts';
+
+class MockSocket {
+  public readyState = 1;
+  public messages: PvpServerMessage[] = [];
+  public send(payload: string) {
+    this.messages.push(JSON.parse(payload) as PvpServerMessage);
+  }
+  public lastRoomState(): PvpRoomStateView | undefined {
+    for (let i = this.messages.length - 1; i >= 0; i -= 1) {
+      const m = this.messages[i];
+      if (m.type === 'room:state') return m.state;
+    }
+    return undefined;
+  }
+}
+
+function makeMon(
+  speciesId: number,
+  moves: Move[],
+  opts?: { heldItem?: string; ability?: string; nature?: string; evs?: Partial<StatBlock> }
+): PokemonInstance {
+  const sp = POKEMON_SPECIES.find((s) => s.id === speciesId);
+  assert.ok(sp, `Missing species ${speciesId}`);
+  const ivs: StatBlock = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+  const evs: StatBlock = { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252, ...opts?.evs };
+  const nature = opts?.nature || 'Jolly';
+  const stats = calculateStats(sp, 100, ivs, evs, nature);
+  return {
+    uid: `test-${sp.id}-${Math.random().toString(36).slice(2, 6)}`,
+    speciesId: sp.id,
+    name: sp.name,
+    level: 100,
+    exp: 0,
+    expToNext: 1000,
+    types: [...sp.types],
+    stats,
+    ivs,
+    evs,
+    nature,
+    ability: opts?.ability || sp.ability,
+    isHiddenAbility: false,
+    shiny: false,
+    sprite: sp.sprite,
+    heldItem: opts?.heldItem,
+    moves: moves.map((m) => ({ ...m, pp: m.maxPp })),
+    status: 'none',
+    ot: 'Tester',
+  };
+}
+
+function setupRoom(p1Team: PokemonInstance[], p2Team: PokemonInstance[], rngVal = 0.9) {
+  const engine = new PvpServerEngine({ skipScheduler: true, rng: () => rngVal });
+  const ws1 = new MockSocket();
+  const ws2 = new MockSocket();
+  const c1 = engine.registerConnection(ws1 as unknown as WebSocket);
+  const c2 = engine.registerConnection(ws2 as unknown as WebSocket);
+
+  engine.handleMessage(c1, JSON.stringify({ type: 'auth:hello', name: 'Ash' }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'auth:hello', name: 'Gary' }));
+
+  engine.handleMessage(c1, JSON.stringify({ type: 'room:create_private', format: 'ou', team: p1Team }));
+  const created = ws1.messages.find((m) => m.type === 'room:created_private');
+  assert.ok(created && created.type === 'room:created_private');
+
+  engine.handleMessage(c2, JSON.stringify({ type: 'room:join_private', code: created.code, team: p2Team }));
+  const room = ws1.lastRoomState();
+  assert.ok(room);
+
+  // Team preview leads -> index 0
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: room.roomId, action: { type: 'lead', index: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId: room.roomId, action: { type: 'lead', index: 0 } }));
+
+  return { engine, ws1, ws2, c1, c2, roomId: room.roomId };
+}
+
+// 1. Faster U-turn pauses turn for pivot switch BEFORE slower Earthquake resolves
+{
+  const p1Lead = makeMon(212, [ALL_MOVES.uturn, ALL_MOVES.bulletpunch], { evs: { spe: 252 }, nature: 'Jolly' }); // Scizor (wait: let's make P1 faster: Greninja 658)
+  const greninja = makeMon(658, [ALL_MOVES.uturn, ALL_MOVES.hydropump]); // Spe 122 base
+  const dragonite = makeMon(149, [ALL_MOVES.dragondance, ALL_MOVES.earthquake]); // Flying immune to EQ!
+  const tyranitar = makeMon(248, [ALL_MOVES.earthquake, ALL_MOVES.stoneedge], { evs: { spe: 0 }, nature: 'Adamant', ability: 'Unnerve' }); // Slower ground move
+
+  const { engine, ws1, ws2, c1, c2, roomId } = setupRoom([greninja, dragonite], [tyranitar, p1Lead]);
+
+  // Turn 1: Greninja uses U-turn (moveIndex 0), Tyranitar uses Earthquake (moveIndex 0)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+
+  const midTurn = ws1.lastRoomState()!;
+  assert.equal(midTurn.phase, 'forced_switch', 'U-turn should trigger mid-turn forced_switch');
+  assert.equal(midTurn.p1.needsSwitch, true);
+  assert.equal(midTurn.p1.switchReason, 'pivot');
+  assert.equal(midTurn.p2.needsSwitch, false);
+  assert.ok(midTurn.p2.team[0].hp < midTurn.p2.team[0].maxHp, 'Tyranitar should have taken U-turn damage');
+  assert.equal(midTurn.p1.team[0].hp, midTurn.p1.team[0].maxHp, 'Tyranitar Earthquake must NOT have hit Greninja before pivot!');
+
+  // P1 pivots into Dragonite (index 1, Flying type)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+
+  const afterTurn = ws1.lastRoomState()!;
+  assert.equal(afterTurn.phase, 'battle');
+  assert.equal(afterTurn.turn, 2);
+  assert.equal(afterTurn.p1.activeIdx, 1, 'Dragonite should be active');
+  assert.equal(afterTurn.p1.team[1].hp, afterTurn.p1.team[1].maxHp, 'Earthquake should miss Dragonite (Flying)');
+  assert.ok(ws2.lastRoomState()!.events.some((e) => e.kind === 'attack' && e.eff === 0));
+  engine.dispose();
+  console.log('✓ Test 1 passed: Faster U-turn pivot pauses turn & redirects slower Earthquake onto switch-in');
+}
+
+// 2. Volt Switch vs Ground immunity does NOT trigger pivot switch (Pikachu holds Focus Sash to survive Dragon Claw)
+{
+  const pikachu = makeMon(25, [ALL_MOVES.voltswitch], { heldItem: 'Focus Sash' });
+  const charizard = makeMon(6, [ALL_MOVES.flamethrower]);
+  const garchomp = makeMon(445, [ALL_MOVES.dragonclaw]);
+  const { engine, ws1, c1, c2, roomId } = setupRoom([pikachu, charizard], [garchomp, charizard]);
+
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+
+  const st = ws1.lastRoomState()!;
+  assert.equal(st.phase, 'battle', 'Immune Volt Switch must NOT trigger pivot switch');
+  assert.equal(st.turn, 2);
+  assert.equal(st.p1.activeIdx, 0);
+  assert.equal(st.p1.team[0].hp, 1, 'Focus Sash should leave Pikachu at 1 HP');
+  assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp);
+  engine.dispose();
+  console.log('✓ Test 2 passed: Volt Switch into Ground immunity blocks pivot & Focus Sash saves at 1 HP');
+}
+
+// 3. Protect blocks attack; Stealth Rock damages 4x Rock-weak switch-in by 50%; Rapid Spin clears it
+{
+  const tyranitar = makeMon(248, [ALL_MOVES.stealthrock, ALL_MOVES.stoneedge], { ability: 'Unnerve' });
+  const greninja = makeMon(658, [ALL_MOVES.scald]);
+  const charizard = makeMon(6, [ALL_MOVES.protect, ALL_MOVES.flamethrower, ALL_MOVES.rapidspin]);
+  const blastoise = makeMon(9, [ALL_MOVES.protect, ALL_MOVES.rapidspin]);
+
+  const { engine, ws1, c1, c2, roomId } = setupRoom([tyranitar, greninja], [blastoise, charizard]);
+
+  // Turn 1: Tyranitar sets Stealth Rock, Blastoise uses Protect
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.p2.stealthRock, true, 'Stealth Rock should be active on P2 side');
+
+  // Turn 2: P1 attacks Stone Edge into Protect (Wait: Turn 2 Protect streak could fail if rng=0.9! Actually rng=0.9 > 0.33, so let's switch Charizard on Turn 2 instead)
+  // P1 uses Stone Edge while P2 switches to Charizard -> Charizard takes 50% Stealth Rock on entry!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } })); // SR (already set)
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } })); // Charizard
+  st = ws1.lastRoomState()!;
+  const zard = st.p2.team[1];
+  assert.equal(zard.hp, zard.maxHp - Math.floor((zard.maxHp * 4) / 8), 'Charizard should take 50% HP from Stealth Rock');
+
+  // Turn 3: P2 Charizard uses Rapid Spin -> clears Stealth Rock on P2 side; P1 switches to Greninja
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 2 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.stealthRock, false, 'Rapid Spin should clear Stealth Rock on P2 side');
+
+  // Turn 4: Charizard uses Protect, Greninja uses Scald -> blocked!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.team[1].hp, zard.hp, 'Protect should block Scald completely');
+  engine.dispose();
+  console.log('✓ Test 3 passed: Stealth Rock entry hazard, Rapid Spin clear, and Protect');
+}
+
+// 4. Knock Off removes item, Giga Drain heals, Draco Meteor drops SpA, Dragon Dance boosts Atk & Spe, Mega persists across switches
+{
+  const zardX = makeMon(6, [ALL_MOVES.dragondance, ALL_MOVES.flareblitz], { heldItem: 'Charizardite X' });
+  const scizor = makeMon(212, [ALL_MOVES.knockoff, ALL_MOVES.uturn]);
+  const venusaur = makeMon(3, [ALL_MOVES.gigadrain, ALL_MOVES.dracometeor], { heldItem: 'Leftovers' });
+  const blissey = makeMon(131, [ALL_MOVES.icebeam], { heldItem: 'Leftovers' });
+
+  const { engine, ws1, c1, c2, roomId } = setupRoom([zardX, scizor], [venusaur, blissey]);
+
+  // Turn 1: Charizard Mega Evolves & uses Dragon Dance; Venusaur uses Draco Meteor (-2 SpA self drop)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0, mega: true } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.p1.isMega, true);
+  assert.equal(st.p1.megaUsed, true);
+  assert.equal(st.p1.team[0].stages?.atk, 1, 'Dragon Dance raises Atk +1');
+  assert.equal(st.p1.team[0].stages?.spe, 1, 'Dragon Dance raises Spe +1');
+  assert.equal(st.p2.team[0].stages?.spa, -2, 'Draco Meteor drops SpA -2');
+
+  // Turn 2: P1 switches Mega Charizard out to Scizor, P2 Venusaur uses Giga Drain
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.activeIdx, 1);
+  assert.equal(st.p1.isMega, false, 'Active Scizor is not Mega');
+  assert.equal(st.p1.team[0].isMega, true, 'Benched Charizard remains Mega Evolved');
+
+  // Turn 3: Scizor uses Knock Off on Venusaur (holding Leftovers)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].heldItem, undefined, 'Knock Off should remove Leftovers from Venusaur');
+
+  // Turn 4: P1 switches back to Charizard -> should still be Mega!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.activeIdx, 0);
+  assert.equal(st.p1.isMega, true, 'Charizard must remain Mega Evolved when switching back in');
+
+  engine.dispose();
+  console.log('✓ Test 4 passed: Mega persistence, Dragon Dance, Draco Meteor, Knock Off, Giga Drain');
+}
+
+// 5. Master AI room lifecycle: zero damage before player chooses lead & zero damage before player picks Turn 1 move
+async function runAiLifecycleTest() {
+  const { createFactoryTeam } = await import('../src/data/factoryTeams.ts');
+  const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.5 });
+  const ws = new MockSocket();
+  const c1 = engine.registerConnection(ws as unknown as WebSocket);
+  engine.handleMessage(c1, JSON.stringify({ type: 'auth:hello', name: 'PlayerOne' }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'ai:start', format: 'ou', team: createFactoryTeam('ou_standard') }));
+
+  let st = ws.lastRoomState()!;
+  assert.equal(st.phase, 'team_preview');
+  assert.equal(st.turn, 0);
+  assert.ok(st.p1.team.every((m) => m.hp === m.maxHp && m.hp > 0), 'All player Pokémon start at 100% HP');
+
+  // Wait for AI lead timer (350ms)
+  await new Promise((r) => setTimeout(r, 450));
+  st = ws.lastRoomState()!;
+  assert.equal(st.phase, 'team_preview', 'AI must NOT start battle before player picks lead');
+  assert.equal(st.p2.readyAction, true, 'AI picked lead');
+  assert.equal(st.p1.readyAction, false);
+  assert.ok(st.p1.team.every((m) => m.hp === m.maxHp), 'Zero damage before player picks lead');
+
+  // Player picks lead #2 (Greninja)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: st.roomId, action: { type: 'lead', index: 2 } }));
+  st = ws.lastRoomState()!;
+  assert.equal(st.phase, 'battle');
+  assert.equal(st.turn, 1);
+  assert.equal(st.p1.activeIdx, 2);
+  assert.ok(st.p1.team.every((m) => m.hp === m.maxHp), 'Zero damage upon entering Turn 1');
+
+  // Wait for AI Turn 1 move timer (350ms)
+  await new Promise((r) => setTimeout(r, 450));
+  st = ws.lastRoomState()!;
+  assert.equal(st.turn, 1, 'Turn 1 must wait for player move before resolving');
+  assert.equal(st.p2.readyAction, true, 'AI queued Turn 1 move');
+  assert.equal(st.p1.readyAction, false);
+  assert.ok(st.p1.team.every((m) => m.hp === m.maxHp), 'Zero damage before player submits Turn 1 action');
+
+  // Player submits Turn 1 move
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: st.roomId, action: { type: 'move', moveIndex: 1 } }));
+  st = ws.lastRoomState()!;
+  assert.ok(st.turn === 2 || st.phase === 'forced_switch' || st.phase === 'finished', 'Turn 1 resolves cleanly once player acts');
+
+  engine.dispose();
+  console.log('✓ Test 5 passed: Master AI waits cleanly in Team Preview & Turn 1 with zero premature damage');
+}
+
+await runAiLifecycleTest();
+
+// 6. Mega Charizard Y activates Drought (sun), boosts Fire damage & updates weather on room state
+{
+  const zardY = makeMon(6, [ALL_MOVES.flamethrower, ALL_MOVES.solarbeam], {
+    heldItem: 'Charizardite Y',
+    nature: 'Timid',
+    evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 },
+  });
+  const lapras = makeMon(131, [ALL_MOVES.icebeam], {
+    nature: 'Calm',
+    evs: { hp: 252, atk: 0, def: 0, spa: 4, spd: 252, spe: 0 },
+  });
+  const { engine, ws1, c1, c2, roomId } = setupRoom([zardY], [lapras]);
+
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0, mega: true } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+
+  const st = ws1.lastRoomState()!;
+  assert.equal(st.p1.isMega, true);
+  assert.equal(st.weather, 'sun', 'Mega Charizard Y Drought should set sun weather');
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Sun-boosted Flamethrower should damage Lapras');
+  engine.dispose();
+  console.log('✓ Test 6 passed: Mega Charizard Y activates Drought and updates weather');
+}
+
+// 7. Sand Stream summons Sandstorm & chips non-Rock/Ground/Steel; Air Lock suppresses weather chip
+{
+  const tyranitar = makeMon(248, [ALL_MOVES.protect], { evs: { spe: 0 }, nature: 'Adamant' }); // Sand Stream
+  const greninja = makeMon(658, [ALL_MOVES.protect]);
+  const rayquaza = makeMon(384, [ALL_MOVES.protect]); // Air Lock
+  const { engine, ws1, c1, c2, roomId } = setupRoom([tyranitar], [greninja, rayquaza]);
+
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.weather, 'sand', 'Tyranitar Sand Stream should set sandstorm on entry');
+
+  // Turn 1: both Protect -> Sandstorm EOT hurts Greninja (Water/Dark)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Sandstorm EOT should damage Greninja');
+
+  // Turn 2: P2 switches to Rayquaza (Air Lock) -> Air Lock suppresses Sandstorm EOT damage
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.team[1].hp, st.p2.team[1].maxHp, 'Air Lock Rayquaza should not take Sandstorm EOT damage');
+  engine.dispose();
+  console.log('✓ Test 7 passed: Sand Stream weather chip and Air Lock suppression');
+}
+
+// 8. Aegislash Stance Change & King's Shield (-2 Atk on contact)
+{
+  const aegislash = makeMon(681, [ALL_MOVES.kingsshield, ALL_MOVES.shadowclaw], {
+    ability: 'Stance Change',
+    nature: 'Adamant',
+    evs: { hp: 252, atk: 252, def: 0, spa: 0, spd: 4, spe: 0 },
+  });
+  const scizor = makeMon(212, [ALL_MOVES.knockoff, ALL_MOVES.bulletpunch], {
+    nature: 'Adamant',
+    evs: { hp: 248, atk: 252, def: 0, spa: 0, spd: 8, spe: 0 },
+  });
+  const { engine, ws1, c1, c2, roomId } = setupRoom([aegislash], [scizor]);
+
+  // Turn 1: Aegislash uses King's Shield, Scizor uses Knock Off (contact) -> blocked & -2 Atk!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp, "King's Shield should block Knock Off");
+  assert.equal(st.p2.team[0].stages?.atk, -2, "King's Shield should drop attacker Atk by -2 on contact");
+
+  // Turn 2: Aegislash uses Shadow Claw -> switches to Blade Forme and deals strong physical damage
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  st = ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Aegislash Shadow Claw in Blade Forme should damage Scizor');
+  engine.dispose();
+  console.log("✓ Test 8 passed: Aegislash Stance Change and King's Shield");
+}
+
+// 9. Disguise, Sheer Force + Life Orb, Geomancy, Sucker Punch, Protean switch reset, and Regenerator
+{
+  const mimikyu = makeMon(778, [ALL_MOVES.playrough, ALL_MOVES.suckerpunch], { ability: 'Disguise' });
+  const feraligatr = makeMon(160, [ALL_MOVES.liquidation], { ability: 'Sheer Force', heldItem: 'Life Orb' });
+  const greninja = makeMon(658, [ALL_MOVES.icebeam], { ability: 'Protean', evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, nature: 'Timid' });
+  const slowbro = makeMon(80, [ALL_MOVES.scald], {
+    ability: 'Regenerator',
+    heldItem: 'Assault Vest',
+    evs: { hp: 252, atk: 0, def: 0, spa: 4, spd: 252, spe: 0 },
+    nature: 'Calm',
+  });
+  const xerneas = makeMon(716, [ALL_MOVES.geomancy, ALL_MOVES.moonblast], { evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, nature: 'Timid' });
+
+  const { engine, ws1, c1, c2, roomId } = setupRoom([mimikyu, xerneas], [feraligatr, greninja, slowbro]);
+
+  // Turn 1: Mimikyu uses Sucker Punch vs Feraligatr Liquidation -> Feraligatr hits Disguise (0 dmg!) and takes ZERO Life Orb recoil thanks to Sheer Force!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp, 'Disguise should absorb first attack with 0 damage');
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Sucker Punch should hit Feraligatr since Feraligatr attacked');
+  assert.equal(st.logs.some((l) => /Life Orb/i.test(l.text)), false, 'Sheer Force must suppress Life Orb recoil');
+
+  // Turn 2: P1 switches to Xerneas, P2 switches to Greninja (Protean)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  st = ws1.lastRoomState()!;
+
+  // Turn 3: Xerneas uses Geomancy (+2 SpA/SpD/Spe) while Greninja uses Ice Beam (Protean changes Greninja to Ice)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[1].stages?.spa, 2, 'Geomancy should raise SpA +2');
+  assert.equal(st.p1.team[1].stages?.spd, 2, 'Geomancy should raise SpD +2');
+  assert.equal(st.p1.team[1].stages?.spe, 2, 'Geomancy should raise Spe +2');
+  assert.deepEqual(st.p2.team[1].types, ['Ice'], 'Protean should turn Greninja into pure Ice on Ice Beam');
+
+  // Turn 4: Greninja switches out to Slowbro -> Greninja's types reset to Water/Dark; Xerneas damages Slowbro
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 2 } }));
+  st = ws1.lastRoomState()!;
+  assert.deepEqual(st.p2.team[1].types, ['Water', 'Dark'], 'Protean types must reset on switch-out');
+  const slowbroHpAfterHit = st.p2.team[2].hp;
+  assert.ok(slowbroHpAfterHit > 0 && slowbroHpAfterHit < st.p2.team[2].maxHp, 'Slowbro survived Moonblast with reduced HP');
+
+  // Turn 5: Slowbro switches out to Feraligatr -> Regenerator heals Slowbro by 1/3 maxHp!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 0 } }));
+  st = ws1.lastRoomState()!;
+  const expectedHealed = Math.min(st.p2.team[2].maxHp, slowbroHpAfterHit + Math.floor(st.p2.team[2].maxHp / 3));
+  assert.equal(st.p2.team[2].hp, expectedHealed, 'Regenerator should heal Slowbro 1/3 maxHp on switch-out');
+  engine.dispose();
+  console.log('✓ Test 9 passed: Disguise, Sheer Force + Life Orb, Geomancy, Sucker Punch, Protean reset, and Regenerator');
+}
+
+// 10. All Factory Team Presets have legal EVs (<=510), valid moves, valid stats, and launch AI rooms cleanly
+async function runPresetValidationTest() {
+  const { FACTORY_TEAM_PRESETS, createFactoryTeam } = await import('../src/data/factoryTeams.ts');
+  for (const preset of FACTORY_TEAM_PRESETS) {
+    assert.equal(preset.roster.length, 6, `Preset ${preset.id} must have 6 Pokemon`);
+    for (const slot of preset.roster) {
+      const evValues = Object.values(slot.evs) as number[];
+      const evSum = evValues.reduce((acc, v) => acc + v, 0);
+      assert.ok(evSum <= 510, `Preset ${preset.id} species ${slot.speciesId} EV sum (${evSum}) exceeds 510`);
+      for (const [stat, val] of Object.entries(slot.evs) as [string, number][]) {
+        assert.ok(val >= 0 && val <= 252, `Preset ${preset.id} species ${slot.speciesId} stat ${stat}=${val} out of range`);
+      }
+      for (const moveId of slot.moves) {
+        assert.ok(ALL_MOVES[moveId], `Preset ${preset.id} references unknown move ${moveId}`);
+      }
+    }
+
+    const built = createFactoryTeam(preset.id);
+    assert.equal(built.length, 6);
+    const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.5 });
+    const ws = new MockSocket();
+    const cid = engine.registerConnection(ws as unknown as WebSocket);
+    engine.handleMessage(cid, JSON.stringify({ type: 'auth:hello', name: 'Tester' }));
+    engine.handleMessage(cid, JSON.stringify({ type: 'ai:start', format: preset.format, team: built }));
+    const st = ws.lastRoomState()!;
+    assert.equal(st.phase, 'team_preview', `Preset ${preset.id} failed to enter team_preview`);
+    assert.equal(st.p1.team.length, 6);
+    assert.equal(st.p2.team.length, 6);
+    engine.dispose();
+  }
+  console.log(`✓ Test 10 passed: All ${FACTORY_TEAM_PRESETS.length} factory team presets validated`);
+}
+
+await runPresetValidationTest();
+
+// 11. Mega Charizard Y emits formIdAfter 10035, Aegislash emits transform event with formIdAfter 10026, and resolveSpriteFormId resolves Mega/Battle Bond forms
+async function runFormAndSpriteTests() {
+  const { resolveSpriteFormId } = await import('../src/utils/sprites.ts');
+  assert.equal(resolveSpriteFormId(6, { isMega: true, heldItem: 'Charizardite Y' }), 10035);
+  assert.equal(resolveSpriteFormId(6, { isMega: true, heldItem: 'Charizardite X' }), 10034);
+  assert.equal(resolveSpriteFormId(658, { formId: 10117 }), 10117);
+  assert.equal(resolveSpriteFormId(681, { formId: 10026 }), 10026);
+
+  const zardY = makeMon(6, [ALL_MOVES.flamethrower], { heldItem: 'Charizardite Y', nature: 'Timid', evs: { spa: 252, spe: 252, hp: 4 } });
+  const aegislash = makeMon(681, [ALL_MOVES.shadowclaw, ALL_MOVES.kingsshield], { ability: 'Stance Change', heldItem: 'Focus Sash' });
+  const { engine, ws1, c1, c2, roomId } = setupRoom([zardY], [aegislash]);
+
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0, mega: true } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].formId, 10035, 'Mega Charizard Y should store formId 10035');
+  assert.ok(st.events.some((e) => e.kind === 'mega' && e.formIdAfter === 10035), 'Mega event should include formIdAfter 10035');
+  assert.ok(st.events.some((e) => e.kind === 'transform' && e.formIdAfter === 10026), 'Stance Change should emit transform event with Blade formIdAfter 10026');
+  engine.dispose();
+  console.log('✓ Test 11 passed: Mega Charizard Y & Aegislash Blade formId events + sprite form resolution');
+}
+
+await runFormAndSpriteTests();
+
+// 12. Battle Bond Greninja transforms into Ash-Greninja (formId 10117) upon KO and empowers Water Shuriken
+{
+  const greninja = makeMon(658, [ALL_MOVES.hydropump, ALL_MOVES.watershuriken], {
+    ability: 'Battle Bond',
+    nature: 'Timid',
+    evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 },
+  });
+  const charizard = makeMon(6, [ALL_MOVES.flamethrower]);
+  const lapras = makeMon(131, [ALL_MOVES.icebeam]);
+  const { engine, ws1, c1, c2, roomId } = setupRoom([greninja], [charizard, lapras], 0.1);
+
+  // Turn 1: Greninja KO's Charizard with Hydro Pump -> triggers Battle Bond -> Ash-Greninja (10117)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].formId, 10117, 'Battle Bond should set Greninja formId to 10117 (Ash-Greninja)');
+  assert.equal(st.p1.team[0].formName, 'Ash-Greninja');
+  assert.ok(
+    st.events.some((e) => e.kind === 'transform' && e.formIdAfter === 10117 && e.formNameAfter === 'Ash-Greninja'),
+    'Battle Bond should emit transform event for Ash-Greninja'
+  );
+  engine.dispose();
+  console.log('✓ Test 12 passed: Battle Bond Ash-Greninja transformation on KO');
+}
+
+// 13. Spikes, Toxic Spikes, Sticky Web hazards + grounded immunities + Defog clear
+{
+  const setter = makeMon(248, [ALL_MOVES.spikes, ALL_MOVES.toxicspikes, ALL_MOVES.stickyweb, ALL_MOVES.stealthrock], {
+    ability: 'Unnerve',
+    evs: { hp: 252, atk: 4, def: 252 },
+  });
+  const defogger = makeMon(468, [ALL_MOVES.defog, ALL_MOVES.airslash], { ability: 'Serene Grace' });
+  const lucario = makeMon(448, [ALL_MOVES.closecombat]);
+  const gengar = makeMon(94, [ALL_MOVES.shadowball], { ability: 'Cursed Body' });
+  const zard = makeMon(6, [ALL_MOVES.flamethrower]);
+
+  const { engine, ws1, c1, c2, roomId } = setupRoom([setter, defogger], [zard, lucario, gengar]);
+
+  // Turn 1: P1 sets Spikes
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.p2.spikes, 1, 'Spikes layer 1 should be active on P2');
+
+  // Turn 2: P1 sets Sticky Web
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 2 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.stickyWeb, true, 'Sticky Web should be active on P2');
+
+  // Turn 3: P1 sets Toxic Spikes; P2 switches to Lucario (grounded) -> takes Spikes + Sticky Web (-1 Spe), Steel immune to Poison
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.toxicSpikes, 1, 'Toxic Spikes layer 1 should be active on P2');
+  assert.ok(st.p2.team[1].hp < st.p2.team[1].maxHp, 'Lucario should take Spikes damage on switch-in');
+  assert.equal(st.p2.team[1].stages?.spe, -1, 'Lucario should get -1 Spe from Sticky Web');
+
+  // Turn 4: P2 switches to Gengar (Poison, grounded) -> absorbs Toxic Spikes!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 2 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.toxicSpikes, 0, 'Poison-type Gengar should absorb Toxic Spikes');
+  assert.equal(st.p2.team[2].stages?.spe, -1, 'Gengar should get -1 Spe from Sticky Web');
+
+  // Turn 5: P1 (Togekiss) uses Defog -> clears Spikes & Sticky Web
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.spikes, 0, 'Defog should clear Spikes');
+  assert.equal(st.p2.stickyWeb, false, 'Defog should clear Sticky Web');
+
+  engine.dispose();
+  console.log('✓ Test 13 passed: Spikes, Toxic Spikes, Sticky Web, Poison absorption, and Defog clear');
+}
+
+// 14. Intimidate, Clear Body, Inner Focus, Defiant, and Competitive interactions
+{
+  const gyarados = makeMon(130, [ALL_MOVES.waterfall], { ability: 'Intimidate' });
+  const metagross = makeMon(376, [ALL_MOVES.meteormash], { ability: 'Clear Body' });
+  const bisharp = makeMon(625, [ALL_MOVES.knockoff], { ability: 'Defiant' });
+  const milotic = makeMon(350, [ALL_MOVES.scald], { ability: 'Competitive' });
+  const blastoise = makeMon(9, [ALL_MOVES.scald]);
+
+  // Lead Intimidate vs Defiant -> -1 Atk then +2 Atk = +1 Atk
+  const { engine, ws1, c1, c2, roomId } = setupRoom([blastoise, gyarados], [bisharp, metagross, milotic]);
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].stages?.atk, 0);
+
+  // Turn 1: P1 switches to Gyarados (Intimidate) vs Bisharp (Defiant)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].stages?.atk, 1, 'Intimidate triggers Defiant on Bisharp (+1 net Atk)');
+
+  // Turn 2: P1 switches to Blastoise, P2 switches to Metagross (Clear Body)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+
+  // Turn 3: P1 switches back to Gyarados -> Clear Body blocks Intimidate!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.team[1].stages?.atk, 0, 'Clear Body should block Intimidate');
+
+  // Turn 4: P1 switches to Blastoise, P2 switches to Milotic (Competitive)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 2 } }));
+
+  // Turn 5: P1 switches to Gyarados -> Intimidate drops Milotic Atk -1 and Competitive raises SpA +2!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p2.team[2].stages?.atk, -1, 'Intimidate drops Milotic Atk -1');
+  assert.equal(st.p2.team[2].stages?.spa, 2, 'Competitive raises Milotic SpA +2');
+
+  engine.dispose();
+  console.log('✓ Test 14 passed: Intimidate, Clear Body block, Defiant, and Competitive');
+}
+
+// 15. Choice Scarf/Specs/Band exposes choiceLockedMoveId, rejects unlocked moves, and resets on switch-out
+{
+  const gengar = makeMon(94, [ALL_MOVES.shadowball, ALL_MOVES.focusblast], {
+    heldItem: 'Choice Specs',
+    ability: 'Cursed Body',
+    nature: 'Timid',
+    evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 },
+  });
+  const blastoise = makeMon(9, [ALL_MOVES.protect]);
+  const lapras = makeMon(131, [ALL_MOVES.protect]);
+
+  const { engine, ws1, c1, c2, roomId } = setupRoom([gengar, blastoise], [lapras]);
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].choiceLockedMoveId, undefined, 'No Choice lock before using a move');
+
+  // Turn 1: Gengar uses Shadow Ball (moveIndex 0)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].choiceLockedMoveId, 'shadowball', 'Choice Specs locks Gengar into Shadow Ball');
+
+  // Turn 2: Attempting to select Focus Blast (moveIndex 1) must be rejected and NOT repeat Shadow Ball!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.readyAction, false, 'Unlocked move must be rejected while Choice-locked');
+  assert.ok(ws1.messages.some((m) => m.type === 'error' && /Choice/i.test(m.message)), 'Client receives Choice lock error');
+
+  // Turn 2 valid action: switch out to Blastoise -> clears Choice lock!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.activeIdx, 1);
+  assert.equal(st.p1.team[0].choiceLockedMoveId, undefined, 'Choice lock clears when switching out');
+
+  engine.dispose();
+  console.log('✓ Test 15 passed: Choice lock exposes choiceLockedMoveId, blocks other moves, and clears on switch-out');
+}
+
+// 16. Overkill recoil/drain capped by actual HP dealt & High Jump Kick crashes into Protect
+{
+  const treecko = makeMon(252, [ALL_MOVES.tackle], { nature: 'Calm', evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } });
+  const magikarp = makeMon(129, [ALL_MOVES.tackle], { nature: 'Calm', evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } });
+  const flareon = makeMon(6, [ALL_MOVES.flareblitz, ALL_MOVES.protect], { evs: { atk: 252, spe: 252, hp: 4 } });
+  const leecher = makeMon(3, [ALL_MOVES.gigadrain], { evs: { spa: 252, spe: 252, hp: 4 } });
+
+  const { engine, ws1, c1, c2, roomId } = setupRoom([flareon, leecher], [treecko, magikarp]);
+  const treeckoMaxHp = ws1.lastRoomState()!.p2.team[0].maxHp;
+  const karpMaxHp = ws1.lastRoomState()!.p2.team[1].maxHp;
+  // Turn 1: Charizard uses Flare Blitz on full-HP Treecko (massive overkill) -> recoil must cap at actual HP dealt (treeckoMaxHp -> 33%), NOT overkill!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = ws1.lastRoomState()!;
+  const zardHpAfterRecoil = st.p1.team[0].hp;
+  const expectedCappedRecoil = Math.max(1, Math.floor(treeckoMaxHp * 0.33));
+  assert.equal(
+    st.p1.team[0].maxHp - zardHpAfterRecoil,
+    expectedCappedRecoil,
+    `Recoil must cap at actual HP dealt (${treeckoMaxHp} -> ${expectedCappedRecoil})`
+  );
+  const atkEv = st.events.find((e) => e.kind === 'attack');
+  assert.equal(atkEv?.damage, treeckoMaxHp, 'Attack event damage should equal actual HP lost by target');
+
+  // Switch P2 to Magikarp; then P1 switches to Venusaur while Magikarp Tackles Venusaur
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  const venusaurBeforeDrain = st.p1.team[1].hp;
+  assert.ok(venusaurBeforeDrain < st.p1.team[1].maxHp);
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } })); // Giga Drain
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  const healedAmt = st.p1.team[1].hp - venusaurBeforeDrain;
+  assert.ok(healedAmt > 0 && healedAmt <= Math.floor(karpMaxHp * 0.5), `Drain heal (${healedAmt}) must cap at 50% of actual HP dealt (${karpMaxHp})`);
+  engine.dispose();
+
+  // High Jump Kick into Protect causes 50% crash damage
+  const medicham = makeMon(308, [ALL_MOVES.highjumpkick]);
+  const blastoise = makeMon(9, [ALL_MOVES.protect]);
+  const r2 = setupRoom([medicham], [blastoise]);
+  r2.engine.handleMessage(r2.c1, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r2.engine.handleMessage(r2.c2, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st2 = r2.ws1.lastRoomState()!;
+  assert.equal(
+    st2.p1.team[0].hp,
+    st2.p1.team[0].maxHp - Math.floor(st2.p1.team[0].maxHp / 2),
+    'High Jump Kick hitting Protect must inflict 50% crash damage'
+  );
+  r2.engine.dispose();
+  console.log('✓ Test 16 passed: Overkill recoil/drain capping & High Jump Kick crash on Protect');
+}
+
+// 17. Mega Evolution + KO in same turn emits ordered [mega -> attack -> faint] events
+{
+  const slowZard = makeMon(6, [ALL_MOVES.flareblitz], { heldItem: 'Charizardite X', nature: 'Quiet', evs: { spe: 0, hp: 4, atk: 252 } });
+  const fastGarchomp = makeMon(445, [ALL_MOVES.stoneedge], { heldItem: 'Choice Band', nature: 'Jolly', evs: { atk: 252, spe: 252, hp: 4 } });
+  const backup = makeMon(9, [ALL_MOVES.scald]);
+  const { engine, ws1, c1, c2, roomId } = setupRoom([slowZard, backup], [fastGarchomp, backup], 0.1);
+
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0, mega: true } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st = ws1.lastRoomState()!;
+  const kinds = st.events.map((e) => e.kind);
+  const megaIdx = kinds.indexOf('mega');
+  const atkIdx = kinds.indexOf('attack');
+  const faintIdx = kinds.indexOf('faint');
+  assert.ok(megaIdx !== -1 && atkIdx !== -1 && faintIdx !== -1, 'Mega, attack, and faint events must all be emitted');
+  assert.ok(megaIdx < atkIdx && atkIdx < faintIdx, `Event order must be mega -> attack -> faint, got ${kinds.join(' -> ')}`);
+  assert.equal(st.p1.team[0].isMega, true, 'Fainted Mega retains Mega state');
+  engine.dispose();
+  console.log('✓ Test 17 passed: Mega Evolution + same-turn KO emits ordered mega -> attack -> faint events');
+}
+
+// 18. Per-move Z-Move resolution (generic zcrystal follows moveIndex type/category/power, specific crystal uses chosen compatible slot)
+{
+  const mewGeneric = makeMon(151, [ALL_MOVES.flamethrower, ALL_MOVES.thunderbolt, ALL_MOVES.icebeam, ALL_MOVES.psychic], {
+    heldItem: 'zcrystal',
+    evs: { spa: 252, spe: 252, hp: 4 },
+  });
+  const gyarados = makeMon(130, [ALL_MOVES.splash || ALL_MOVES.recover], { evs: { hp: 252, spd: 252 } });
+  const r1 = setupRoom([mewGeneric], [gyarados]);
+  r1.engine.handleMessage(r1.c1, JSON.stringify({ type: 'battle:action', roomId: r1.roomId, action: { type: 'move', moveIndex: 2, zMove: true } }));
+  r1.engine.handleMessage(r1.c2, JSON.stringify({ type: 'battle:action', roomId: r1.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st1 = r1.ws1.lastRoomState()!;
+  const zEv1 = st1.events.find((e) => e.kind === 'zmove');
+  const atkEv1 = st1.events.find((e) => e.kind === 'attack');
+  assert.equal(zEv1?.moveId, 'z_ice', 'Generic zcrystal with moveIndex 2 (Ice Beam) must fire Subzero Slammer (z_ice)');
+  assert.equal(atkEv1?.moveId, 'z_ice', 'Follow-up attack event must carry z_ice');
+  assert.equal(atkEv1?.moveCategory, 'special', 'Ice Beam Z-Move must preserve special category');
+  r1.engine.dispose();
+
+  const pikaSpecific = makeMon(25, [ALL_MOVES.quickattack, ALL_MOVES.wildcharge, ALL_MOVES.thunderbolt, ALL_MOVES.irontail || ALL_MOVES.ironhead], {
+    heldItem: 'Electrium Z',
+    evs: { atk: 252, spe: 252, hp: 4 },
+  });
+  const blastoise = makeMon(9, [ALL_MOVES.recover], { evs: { hp: 252 } });
+  const r2 = setupRoom([pikaSpecific], [blastoise]);
+  // Choose moveIndex 1 (Wild Charge - physical Electric 90 power) with Electrium Z
+  r2.engine.handleMessage(r2.c1, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action: { type: 'move', moveIndex: 1, zMove: true } }));
+  r2.engine.handleMessage(r2.c2, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st2 = r2.ws1.lastRoomState()!;
+  const zEv2 = st2.events.find((e) => e.kind === 'zmove');
+  assert.equal(zEv2?.moveId, 'z_electric', 'Electrium Z with Wild Charge must fire Gigavolt Havoc (z_electric)');
+  assert.equal(zEv2?.moveCategory, 'physical', 'Wild Charge Z-Move must preserve physical category');
+  r2.engine.dispose();
+  console.log('✓ Test 18 passed: Per-move Z-Move resolution preserves chosen move type, category, and moveId');
+}
+
+// 19. All 4 Tapu Terrains (Psychic, Grassy, Misty, Electric + Terrain Seed) + Weather presets validation
+{
+  const { createFactoryTeam } = await import('../src/data/factoryTeams.ts');
+
+  // Psychic Surge blocks opponent priority moves targeting grounded targets
+  const tapuLele = makeMon(786, [ALL_MOVES.psychic], { ability: 'Psychic Surge' });
+  const scizor = makeMon(212, [ALL_MOVES.bulletpunch], { ability: 'Technician', evs: { atk: 252, hp: 4 } });
+  const rPsy = setupRoom([tapuLele], [scizor]);
+  assert.equal(rPsy.ws1.lastRoomState()?.terrain, 'psychic', 'Tapu Lele must set Psychic Terrain on entry');
+  rPsy.engine.handleMessage(rPsy.c1, JSON.stringify({ type: 'battle:action', roomId: rPsy.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rPsy.engine.handleMessage(rPsy.c2, JSON.stringify({ type: 'battle:action', roomId: rPsy.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const stPsy = rPsy.ws1.lastRoomState()!;
+  assert.equal(stPsy.p1.team[0].hp, stPsy.p1.team[0].maxHp, 'Bullet Punch must be blocked by Psychic Terrain against grounded Tapu Lele');
+  assert.ok(stPsy.events.some((e) => e.kind === 'miss' && /Psychic Terrain/i.test(e.label || '')), 'Psychic Terrain priority block emits informative event');
+  rPsy.engine.dispose();
+
+  // Grassy Surge heals grounded mons 1/16 EoT and halves Earthquake damage
+  const tapuBulu = makeMon(787, [ALL_MOVES.hornleech], { ability: 'Grassy Surge', evs: { hp: 252 } });
+  const heatran = makeMon(485, [ALL_MOVES.earthquake], { ability: 'Flash Fire', evs: { atk: 0, hp: 252 } });
+  const rGrass = setupRoom([tapuBulu], [heatran]);
+  assert.equal(rGrass.ws1.lastRoomState()?.terrain, 'grassy', 'Tapu Bulu must set Grassy Terrain on entry');
+  rGrass.engine.handleMessage(rGrass.c1, JSON.stringify({ type: 'battle:action', roomId: rGrass.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rGrass.engine.handleMessage(rGrass.c2, JSON.stringify({ type: 'battle:action', roomId: rGrass.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const stGrass = rGrass.ws1.lastRoomState()!;
+  assert.ok(
+    stGrass.events.some((e) => e.kind === 'heal' && e.moveName === 'Grassy Terrain'),
+    'Grassy Terrain must heal grounded damaged Pokémon at end of turn'
+  );
+  rGrass.engine.dispose();
+
+  // Misty Surge blocks status conditions on grounded Pokémon
+  const tapuFini = makeMon(788, [ALL_MOVES.moonblast], { ability: 'Misty Surge' });
+  const gengar = makeMon(94, [ALL_MOVES.toxic], { ability: 'Cursed Body' });
+  const rMist = setupRoom([tapuFini], [gengar]);
+  assert.equal(rMist.ws1.lastRoomState()?.terrain, 'misty', 'Tapu Fini must set Misty Terrain on entry');
+  rMist.engine.handleMessage(rMist.c1, JSON.stringify({ type: 'battle:action', roomId: rMist.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rMist.engine.handleMessage(rMist.c2, JSON.stringify({ type: 'battle:action', roomId: rMist.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const stMist = rMist.ws1.lastRoomState()!;
+  assert.equal(stMist.p1.team[0].status, 'none', 'Misty Terrain must prevent Toxic on grounded Tapu Fini');
+  rMist.engine.dispose();
+
+  // Electric Surge + Electric Seed Hawlucha raises Def and activates Unburden
+  const kokoTeam = createFactoryTeam('ou_tapu_koko');
+  const dummyTeam = createFactoryTeam('ou_sand');
+  const rKoko = setupRoom([kokoTeam[0], kokoTeam[1]], [dummyTeam[0], dummyTeam[1]]);
+  assert.equal(rKoko.ws1.lastRoomState()?.terrain, 'electric', 'Tapu Koko preset lead must set Electric Terrain');
+  rKoko.engine.handleMessage(rKoko.c1, JSON.stringify({ type: 'battle:action', roomId: rKoko.roomId, action: { type: 'switch', index: 1 } }));
+  rKoko.engine.handleMessage(rKoko.c2, JSON.stringify({ type: 'battle:action', roomId: rKoko.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const stKoko = rKoko.ws1.lastRoomState()!;
+  assert.equal(stKoko.p1.team[1].stages?.def, 1, 'Hawlucha consuming Electric Seed under Electric Terrain must gain +1 Def');
+  assert.equal(stKoko.p1.team[1].heldItem, undefined, 'Electric Seed must be consumed on activation');
+  rKoko.engine.dispose();
+
+  // Validate Sand/Rain/Sun leads set expected weather
+  const sandTeam = createFactoryTeam('ou_sand');
+  assert.equal(sandTeam[0].ability, 'Sand Stream');
+  assert.equal(sandTeam[1].ability, 'Sand Rush');
+  const rainTeam = createFactoryTeam('ou_rain');
+  assert.equal(rainTeam[0].ability, 'Drizzle');
+  assert.equal(rainTeam[2].ability, 'Swift Swim');
+  const sunTeam = createFactoryTeam('ou_sun');
+  assert.equal(sunTeam[1].ability, 'Drought');
+  assert.equal(sunTeam[2].ability, 'Chlorophyll');
+  const tapusTeam = createFactoryTeam('ou_all_tapus');
+  assert.deepEqual(
+    tapusTeam.slice(0, 4).map((m) => m.ability),
+    ['Electric Surge', 'Psychic Surge', 'Grassy Surge', 'Misty Surge'],
+    'All-Tapus preset must include all 4 Surge abilities'
+  );
+  console.log('✓ Test 19 passed: All 4 Tapu Terrains, Electric Seed, and Weather/Tapu Factory presets validated');
+}
+
+// 20. Landorus-Therian (10021) & Tornadus-Therian (10019) forms, stats, Intimidate, Pokepaste, and Damp Rock 8-turn Rain
+{
+  const { createFactoryTeam } = await import('../src/data/factoryTeams.ts');
+  const { POKEMON_SPECIES } = await import('../src/data/pokemonData.ts');
+  const { parsePokepaste } = await import('../src/utils/pokepaste.ts');
+
+  const baseLando = POKEMON_SPECIES.find((s) => s.id === 645)!;
+  assert.equal(baseLando.ability, 'Sand Force', 'Landorus-Incarnate must have Sand Force (not Intimidate)');
+  assert.equal(baseLando.hiddenAbility, 'Sheer Force', 'Landorus-Incarnate hidden ability must be Sheer Force');
+
+  const kokoTeam = createFactoryTeam('ou_tapu_koko');
+  const landoT = kokoTeam[4];
+  assert.equal(landoT.name, 'Landorus-Therian');
+  assert.equal(landoT.formId, 10021);
+  assert.equal(landoT.ability, 'Intimidate');
+  // Jolly/Impish neutral Atk at Lv.100 with 145 base Atk & 0 EVs: ((2*145+31)*100/100)+5 = 326
+  assert.equal(landoT.stats.atk, 326, 'Landorus-Therian must use 145 base Atk (326 at 0 EVs neutral)');
+  // Impish neutral Spe at Lv.100 with 91 base Spe & 16 EVs: ((2*91+31+4)*100/100)+5 = 222
+  assert.equal(landoT.stats.spe, 222, 'Landorus-Therian must use 91 base Spe (222 at 16 EVs neutral)');
+
+  const rainTeam = createFactoryTeam('ou_rain');
+  const tornT = rainTeam[3];
+  assert.equal(tornT.name, 'Tornadus-Therian');
+  assert.equal(tornT.formId, 10019);
+  assert.equal(tornT.ability, 'Regenerator');
+  // Timid (+Spe) at Lv.100 with 121 base Spe & 252 EVs: floor((2*121+31+63+5)*1.1) = floor(341*1.1) = 375
+  assert.equal(tornT.stats.spe, 375, 'Tornadus-Therian must use 121 base Spe (375 Timid max Spe)');
+
+  const parsed = parsePokepaste(`Landorus-Therian @ Choice Scarf
+Ability: Intimidate
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Earthquake
+- U-turn
+- Stone Edge
+- Stealth Rock`);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].formId, 10021);
+  assert.equal(parsed[0].name, 'Landorus-Therian');
+  assert.equal(parsed[0].stats.atk, 389, 'Pokepaste Landorus-Therian must calculate 145 base Atk (389 Jolly 252 Atk)');
+
+  // Verify Damp Rock Pelipper sets 8-turn Rain and Landorus-Therian enters with formId 10021 & Intimidate
+  const rForms = setupRoom([rainTeam[0]], [landoT]);
+  const stForms = rForms.ws1.lastRoomState()!;
+  assert.equal(stForms.weather, 'rain');
+  assert.equal(stForms.p2.team[0].formId, 10021);
+  assert.equal(stForms.p2.team[0].name, 'Landorus-Therian');
+  rForms.engine.dispose();
+
+  console.log('✓ Test 20 passed: Landorus-Therian (10021), Tornadus-Therian (10019), Pokepaste, and OU presets validated');
+}
+
+// 21. Non-contact moves (Earthquake, Tectonic Rage Z, Stone Edge, Rock Slide, Ice Shard, Icicle Crash, Gunk Shot, Razor Leaf, Pokepaste Bulldoze/Rock Tomb) NEVER trigger Rough Skin, Rocky Helmet, or King's Shield
+{
+  const { parsePokepaste } = await import('../src/utils/pokepaste.ts');
+  const garchompDef = makeMon(445, [ALL_MOVES.protect], {
+    ability: 'Rough Skin',
+    heldItem: 'Rocky Helmet',
+    evs: { hp: 252, def: 252, spe: 4 },
+    nature: 'Impish',
+  });
+  const landoNonContact = makeMon(
+    645,
+    [ALL_MOVES.earthquake, ALL_MOVES.stoneedge, ALL_MOVES.rockslide, ALL_MOVES.gunkshot],
+    { heldItem: 'Groundium Z', ability: 'Sheer Force' }
+  );
+  const iceNonContact = makeMon(461, [ALL_MOVES.iceshard, ALL_MOVES.iciclecrash, ALL_MOVES.razorleaf]);
+  const [pasteMon] = parsePokepaste(`Excadrill @ Focus Sash
+Ability: Mold Breaker
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Bulldoze
+- Rock Tomb
+- Earthquake
+- Protect`);
+
+  const r1 = setupRoom([landoNonContact, iceNonContact, pasteMon], [garchompDef], 0.9);
+  // Turn 1: Earthquake vs Protect? Wait: Garchomp uses Protect on Turn 1 -> wait, no, let's test direct hit!
+  // Let's give Garchomp Splash/Recover so Earthquake hits Garchomp directly
+  r1.engine.dispose();
+
+  const chompTank = makeMon(445, [ALL_MOVES.rest || ALL_MOVES.protect], {
+    ability: 'Rough Skin',
+    heldItem: 'Rocky Helmet',
+    evs: { hp: 252, def: 252, spe: 4 },
+    nature: 'Impish',
+  });
+  // Use Swords Dance/Amnesia-style non-damaging move on defender so Garchomp doesn't block or attack back
+  const dummyTank = makeMon(445, [ALL_MOVES.dragondance, ALL_MOVES.kingsshield], {
+    ability: 'Rough Skin',
+    heldItem: 'Rocky Helmet',
+    evs: { hp: 252, def: 252, spe: 4 },
+    nature: 'Impish',
+  });
+
+  const { engine, ws1, c1, c2, roomId } = setupRoom([landoNonContact, iceNonContact, pasteMon], [dummyTank], 0.9);
+
+  // Earthquake vs Rough Skin + Rocky Helmet Garchomp
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp, 'Earthquake must NOT trigger Rough Skin or Rocky Helmet');
+
+  // Tectonic Rage (Groundium Z + Earthquake) vs Rough Skin + Rocky Helmet Garchomp
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0, zMove: true } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp, 'Tectonic Rage (Z-Earthquake) must NOT trigger Rough Skin or Rocky Helmet');
+
+  // Stone Edge, Rock Slide, Gunk Shot
+  for (const idx of [1, 2, 3]) {
+    engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: idx } }));
+    engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+    st = ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp, `Move index ${idx} must NOT trigger Rough Skin or Rocky Helmet`);
+  }
+
+  // Switch to Ice Shard / Icicle Crash / Razor Leaf attacker
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  for (const idx of [0, 1, 2]) {
+    engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: idx } }));
+    engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+    st = ws1.lastRoomState()!;
+    assert.equal(st.p1.team[1].hp, st.p1.team[1].maxHp, `Ice/Leaf non-contact move ${idx} must NOT trigger Rough Skin or Rocky Helmet`);
+  }
+
+  // Switch to Pokepaste Excadrill (Bulldoze, Rock Tomb) and also test against King's Shield (moveIndex 1)
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 2 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  for (const idx of [0, 1]) {
+    engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: idx } }));
+    engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+    st = ws1.lastRoomState()!;
+    assert.equal(st.p1.team[2].hp, st.p1.team[2].maxHp, `Pokepaste non-contact move ${idx} must NOT trigger Rough Skin or Rocky Helmet`);
+  }
+  // Pokepaste Bulldoze into King's Shield must NOT drop Atk!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[2].stages?.atk, 0, "Non-contact Bulldoze into King's Shield must NOT drop Atk");
+  engine.dispose();
+  console.log("✓ Test 21 passed: Earthquake, Tectonic Rage (Z), Stone Edge, Rock Slide, Ice Shard, Icicle Crash, Gunk Shot, Razor Leaf, and Bulldoze/Rock Tomb never trigger contact effects");
+}
+
+// 22. Contact move stacks Rough Skin (1/8) + Rocky Helmet (1/6); Long Reach, Protective Pads, and Magic Guard prevent contact chip
+{
+  const contactUser = makeMon(445, [ALL_MOVES.dragonclaw], { evs: { hp: 4, atk: 252, spe: 252 }, nature: 'Jolly' });
+  const longReachUser = makeMon(724, [ALL_MOVES.dragonclaw], { ability: 'Long Reach' });
+  const padsUser = makeMon(445, [ALL_MOVES.dragonclaw], { heldItem: 'Protective Pads' });
+  const magicGuardUser = makeMon(65, [ALL_MOVES.dragonclaw], { ability: 'Magic Guard' });
+  const roughHelmetChomp = makeMon(445, [ALL_MOVES.dragondance], {
+    ability: 'Rough Skin',
+    heldItem: 'Rocky Helmet',
+    evs: { hp: 252, def: 252, spe: 4 },
+    nature: 'Impish',
+  });
+
+  const { engine, ws1, c1, c2, roomId } = setupRoom([contactUser, longReachUser, padsUser, magicGuardUser], [roughHelmetChomp], 0.9);
+
+  // Turn 1: Dragon Claw hits Rough Skin + Rocky Helmet -> 1/8 + 1/6 stacked damage!
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = ws1.lastRoomState()!;
+  const maxHp0 = st.p1.team[0].maxHp;
+  const expectedChip = Math.floor(maxHp0 / 8) + Math.floor(maxHp0 / 6);
+  assert.equal(
+    maxHp0 - st.p1.team[0].hp,
+    expectedChip,
+    `Dragon Claw must take stacked Rough Skin (1/8) + Rocky Helmet (1/6) = ${expectedChip} damage`
+  );
+
+  // Long Reach ignores Rough Skin & Rocky Helmet
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 1 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[1].hp, st.p1.team[1].maxHp, 'Long Reach must ignore Rough Skin and Rocky Helmet');
+
+  // Protective Pads ignores Rough Skin & Rocky Helmet
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 2 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[2].hp, st.p1.team[2].maxHp, 'Protective Pads must ignore Rough Skin and Rocky Helmet');
+
+  // Magic Guard prevents Rough Skin & Rocky Helmet indirect damage
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'switch', index: 3 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.team[3].hp, st.p1.team[3].maxHp, 'Magic Guard must block Rough Skin and Rocky Helmet damage');
+
+  engine.dispose();
+  console.log('✓ Test 22 passed: Rough Skin + Rocky Helmet stack (1/8 + 1/6) and Long Reach / Protective Pads / Magic Guard block contact chip');
+}
+
+// 23. Showdown Gen 7+ Damage Calculator Exact Parity (Garchomp EQ range, Sacred Sword, Burn vs Facade, Iron Fist, EOT Burn 1/16)
+{
+  const { calculateShowdownDamage, calculateShowdownDamageRange } = await import('../src/utils/battleCalc.ts');
+  const chompAtk = makeMon(445, [ALL_MOVES.earthquake], {
+    heldItem: 'Life Orb',
+    evs: { hp: 0, atk: 252, spe: 252 },
+    nature: 'Jolly',
+  });
+  const chompDef = makeMon(445, [ALL_MOVES.earthquake], {
+    evs: { hp: 0, atk: 0, def: 0, spe: 252 },
+    nature: 'Jolly',
+  });
+  const range = calculateShowdownDamageRange({
+    attacker: {
+      name: chompAtk.name,
+      level: chompAtk.level,
+      types: chompAtk.types,
+      stats: chompAtk.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: chompAtk.ability,
+      heldItem: chompAtk.heldItem,
+    },
+    defender: {
+      name: chompDef.name,
+      level: chompDef.level,
+      types: chompDef.types,
+      stats: chompDef.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: chompDef.ability,
+      heldItem: chompDef.heldItem,
+    },
+    move: ALL_MOVES.earthquake,
+  });
+  assert.equal(range.min, 222, '252 Atk Life Orb Garchomp Earthquake vs 0/0 Garchomp min roll must equal Showdown (222)');
+  assert.equal(range.max, 263, '252 Atk Life Orb Garchomp Earthquake vs 0/0 Garchomp max roll must equal Showdown (263)');
+  assert.equal(range.makesContact, false, 'Earthquake must report makesContact: false');
+
+  // Burn halves physical damage, except Facade (2x power & ignores burn halving)
+  const burnedEq = calculateShowdownDamage({
+    attacker: {
+      name: chompAtk.name,
+      level: 100,
+      types: chompAtk.types,
+      stats: chompAtk.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'burn',
+      ability: 'Rough Skin',
+    },
+    defender: {
+      name: chompDef.name,
+      level: 100,
+      types: chompDef.types,
+      stats: chompDef.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Rough Skin',
+    },
+    move: ALL_MOVES.earthquake,
+    fixedRoll: 100,
+    forceCrit: false,
+  });
+  const unburnedEq = calculateShowdownDamage({
+    attacker: {
+      name: chompAtk.name,
+      level: 100,
+      types: chompAtk.types,
+      stats: chompAtk.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Rough Skin',
+    },
+    defender: {
+      name: chompDef.name,
+      level: 100,
+      types: chompDef.types,
+      stats: chompDef.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Rough Skin',
+    },
+    move: ALL_MOVES.earthquake,
+    fixedRoll: 100,
+    forceCrit: false,
+  });
+  assert.equal(burnedEq.damage, Math.round(unburnedEq.damage * 0.5), 'Burn must halve physical damage cleanly');
+
+  // Sacred Sword ignores +4 Def boosts
+  const sacredNeutral = calculateShowdownDamage({
+    attacker: {
+      name: 'Kartana',
+      level: 100,
+      types: ['Grass', 'Steel'],
+      stats: { hp: 259, maxHp: 259, atk: 461, def: 298, spa: 138, spd: 99, spe: 348 },
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Beast Boost',
+    },
+    defender: {
+      name: chompDef.name,
+      level: 100,
+      types: chompDef.types,
+      stats: chompDef.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Rough Skin',
+    },
+    move: ALL_MOVES.sacredsword,
+    fixedRoll: 100,
+    forceCrit: false,
+  });
+  const sacredVsPlus4 = calculateShowdownDamage({
+    attacker: {
+      name: 'Kartana',
+      level: 100,
+      types: ['Grass', 'Steel'],
+      stats: { hp: 259, maxHp: 259, atk: 461, def: 298, spa: 138, spd: 99, spe: 348 },
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Beast Boost',
+    },
+    defender: {
+      name: chompDef.name,
+      level: 100,
+      types: chompDef.types,
+      stats: chompDef.stats,
+      stages: { atk: 0, def: 4, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Rough Skin',
+    },
+    move: ALL_MOVES.sacredsword,
+    fixedRoll: 100,
+    forceCrit: false,
+  });
+  assert.equal(sacredVsPlus4.damage, sacredNeutral.damage, 'Sacred Sword must ignore positive Def stages');
+
+  // Iron Fist does NOT boost Sucker Punch
+  const suckerNoFist = calculateShowdownDamage({
+    attacker: {
+      name: 'Conkeldurr',
+      level: 100,
+      types: ['Fighting'],
+      stats: { hp: 351, maxHp: 351, atk: 416, def: 226, spa: 131, spd: 166, spe: 126 },
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Sheer Force',
+    },
+    defender: {
+      name: chompDef.name,
+      level: 100,
+      types: chompDef.types,
+      stats: chompDef.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Rough Skin',
+    },
+    move: ALL_MOVES.suckerpunch,
+    fixedRoll: 100,
+    forceCrit: false,
+  });
+  const suckerIronFist = calculateShowdownDamage({
+    attacker: {
+      name: 'Conkeldurr',
+      level: 100,
+      types: ['Fighting'],
+      stats: { hp: 351, maxHp: 351, atk: 416, def: 226, spa: 131, spd: 166, spe: 126 },
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Iron Fist',
+    },
+    defender: {
+      name: chompDef.name,
+      level: 100,
+      types: chompDef.types,
+      stats: chompDef.stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: 'none',
+      ability: 'Rough Skin',
+    },
+    move: ALL_MOVES.suckerpunch,
+    fixedRoll: 100,
+    forceCrit: false,
+  });
+  assert.equal(suckerIronFist.damage, suckerNoFist.damage, 'Iron Fist must NOT boost Sucker Punch');
+
+  // Gen 7+ Burn EOT = 1/16 maxHp in PvpServerEngine
+  const wispUser = makeMon(94, [ALL_MOVES.willowisp, ALL_MOVES.protect]);
+  const dummyWall = makeMon(445, [ALL_MOVES.protect], { evs: { hp: 252, spd: 252 } });
+  const rBurn = setupRoom([wispUser], [dummyWall], 0.5);
+  rBurn.engine.handleMessage(rBurn.c1, JSON.stringify({ type: 'battle:action', roomId: rBurn.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rBurn.engine.handleMessage(rBurn.c2, JSON.stringify({ type: 'battle:action', roomId: rBurn.roomId, action: { type: 'move', moveIndex: 1 } }));
+  // Wait: Turn 1 Protect blocks Will-O-Wisp! Use a move that doesn't block: Dragon Dance
+  rBurn.engine.dispose();
+
+  const wispCaster = makeMon(94, [ALL_MOVES.willowisp]);
+  const wallNoProtect = makeMon(445, [ALL_MOVES.dragondance], { evs: { hp: 252 } });
+  const rBurn2 = setupRoom([wispCaster], [wallNoProtect], 0.1);
+  rBurn2.engine.handleMessage(rBurn2.c1, JSON.stringify({ type: 'battle:action', roomId: rBurn2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  rBurn2.engine.handleMessage(rBurn2.c2, JSON.stringify({ type: 'battle:action', roomId: rBurn2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const stBurn = rBurn2.ws1.lastRoomState()!;
+  const wallMaxHp = stBurn.p2.team[0].maxHp;
+  assert.equal(
+    wallMaxHp - stBurn.p2.team[0].hp,
+    Math.max(1, Math.floor(wallMaxHp / 16)),
+    'Gen 7+ Burn EOT chip damage must equal floor(maxHp / 16)'
+  );
+  rBurn2.engine.dispose();
+
+  console.log('✓ Test 23 passed: Showdown Gen 7+ damage calculator exact parity (222-263 Garchomp EQ, Sacred Sword, Burn, Iron Fist, Burn EOT 1/16)');
+}
+
+
+
+

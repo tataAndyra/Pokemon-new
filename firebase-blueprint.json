@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "TrainerSave": {
+      "title": "TrainerSave",
+      "description": "Private cloud save state for a player's Pokémon progression, inventory, team, and PC Box",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "trainerName": { "type": "string", "maxLength": 24 },
+        "currentZoneId": { "type": "string", "maxLength": 64 },
+        "playerPos": { "type": "object" },
+        "customization": { "type": "object" },
+        "badges": { "type": "array" },
+        "defeatedNpcs": { "type": "array" },
+        "minedNodes": { "type": "array" },
+        "pickedBerries": { "type": "array" },
+        "caughtSpeciesIds": { "type": "array" },
+        "pokedollars": { "type": "number" },
+        "gems": { "type": "number" },
+        "casinoCoins": { "type": "number" },
+        "pvpElo": { "type": "number" },
+        "pvpPoints": { "type": "number" },
+        "pvpWins": { "type": "number" },
+        "pvpLosses": { "type": "number" },
+        "spriteMode": { "type": "string", "enum": ["2d", "3d_showdown"] },
+        "party": { "type": "array" },
+        "pcBox": { "type": "array" },
+        "inventoryCounts": { "type": "object" },
+        "fishingLevel": { "type": "number" },
+        "fishingExp": { "type": "number" },
+        "miningLevel": { "type": "number" },
+        "miningExp": { "type": "number" },
+        "huntingLevel": { "type": "number" },
+        "huntingExp": { "type": "number" },
+        "trainerLevel": { "type": "number" },
+        "lastGoldRushClaim": { "type": "number" },
+        "claimedRegionStarters": { "type": "array" },
+        "storyIntroSeen": { "type": "boolean" },
+        "visitedStoryRegions": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["ownerUid", "trainerName", "currentZoneId", "pokedollars", "gems", "party", "createdAt", "updatedAt"]
+    },
+    "PublicTrainerCard": {
+      "title": "PublicTrainerCard",
+      "description": "Public leaderboard summary without any PII",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "trainerName": { "type": "string", "maxLength": 24 },
+        "elo": { "type": "number" },
+        "wins": { "type": "number" },
+        "losses": { "type": "number" },
+        "badgesCount": { "type": "number" },
+        "caughtCount": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "trainerName", "elo", "wins", "losses", "badgesCount", "caughtCount"]
+    },
+    "GlobalChatMessage": {
+      "title": "GlobalChatMessage",
+      "description": "Global online trainer chat message",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "maxLength": 32 },
+        "text": { "type": "string", "maxLength": 240 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["senderName", "text", "uid", "createdAt"]
+    },
+    "UserPresence": {
+      "title": "UserPresence",
+      "description": "Real-time multiplayer overworld presence of a player",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 64 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "zoneId": { "type": "string", "maxLength": 64 },
+        "region": { "type": "string", "maxLength": 32 },
+        "lastSeen": { "type": "number" }
+      },
+      "required": ["uid", "username", "x", "y", "zoneId", "region", "lastSeen"]
+    },
+    "MarketListing": {
+      "title": "MarketListing",
+      "description": "Global online player-to-player Marketplace listing for items and Pokémon",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "sellerUid": { "type": "string", "maxLength": 128 },
+        "sellerName": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "enum": ["pokemon", "item"] },
+        "pokemon": { "type": "object" },
+        "item": { "type": "object" },
+        "price": { "type": "number" },
+        "currency": { "type": "string", "enum": ["pokedollars", "gems"] },
+        "status": { "type": "string", "enum": ["active", "sold", "cancelled"] },
+        "buyerUid": { "type": "string", "maxLength": 128 },
+        "buyerName": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "sellerUid", "sellerName", "type", "price", "currency", "status", "createdAt", "updatedAt"]
+    },
+    "MarketPayout": {
+      "title": "MarketPayout",
+      "description": "Automatic seller payout credit generated atomically when a listing sells",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "sellerUid": { "type": "string", "maxLength": 128 },
+        "buyerUid": { "type": "string", "maxLength": 128 },
+        "buyerName": { "type": "string", "maxLength": 32 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["pokedollars", "gems"] },
+        "summary": { "type": "string", "maxLength": 120 },
+        "claimed": { "type": "boolean" },
+        "createdAt": { "type": "number" },
+        "claimedAt": { "type": "number" }
+      },
+      "required": ["id", "listingId", "sellerUid", "buyerUid", "buyerName", "amount", "currency", "summary", "claimed", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/saves/{userId}": {
+      "schema": { "$ref": "#/entities/TrainerSave" },
+      "description": "Private cloud save documents strictly owned by the user"
+    },
+    "/trainers/{userId}": {
+      "schema": { "$ref": "#/entities/PublicTrainerCard" },
+      "description": "Public trainer leaderboard profiles without PII"
+    },
+    "/global_chat/{messageId}": {
+      "schema": { "$ref": "#/entities/GlobalChatMessage" },
+      "description": "Global online trainer chat"
+    },
+    "/presences/{uid}": {
+      "schema": { "$ref": "#/entities/UserPresence" },
+      "description": "Live multiplayer user presence"
+    },
+    "/market_listings/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketListing" },
+      "description": "Global P2P Marketplace listings for items and Pokémon"
+    },
+    "/market_payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/MarketPayout" },
+      "description": "Escrow payouts generated on purchase for sellers to claim"
+    }
+  }
+}

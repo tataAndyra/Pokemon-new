@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Remix Remix Remix Pokémon Zenith Chronicles",
+  "description": "Ultimate open-world Pokémon fan game featuring regions from Gen 1 to Gen 7, PvE exploration, advanced PvP battle system with Mega Evolutions and Z-Moves, marketplace, casino, and dynamic seasonal events.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

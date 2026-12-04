@@ -1,0 +1,989 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Item, PokemonInstance, StatBlock } from '../types/game';
+import { POKEMON_SPECIES } from '../data/pokemonData';
+import { calculateStats, TYPE_COLORS } from '../data/typeChart';
+import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
+import { getHpBarGradient, getStatusUi } from '../utils/battleUi';
+import { evolvePokemonInstance, levelUpWithCandy } from '../utils/progression';
+import { RARITY_STYLE, SOURCE_LABEL } from '../utils/rarity';
+import { getPokemonFallbackUrl, getPokemonSpriteUrl } from '../utils/sprites';
+import { sound } from '../utils/audio';
+import { ItemIcon } from './ItemIcon';
+import {
+  ArrowLeftRight,
+  Backpack,
+  CircleDot,
+  Hammer,
+  Heart,
+  KeyRound,
+  Search,
+  Store,
+  Users,
+  X,
+} from 'lucide-react';
+
+interface Props {
+  inventory: Item[];
+  party: PokemonInstance[];
+  pokedollars: number;
+  gems: number;
+  badgesCount: number;
+  mountMode: 'walk' | 'bike' | 'surf';
+  onSetParty: (newParty: PokemonInstance[]) => void;
+  onConsumeItem: (itemId: string, qty?: number) => void;
+  onGrantItem: (itemId: string, qty: number) => void;
+  onRegisterCaughtSpecies?: (speciesIds: number[]) => void;
+  onUseKeyTool: (itemId: string) => void;
+  addNotification: (msg: string) => void;
+  onOpenTeam?: () => void;
+  onOpenCrafting?: () => void;
+  onClose: () => void;
+}
+
+type BagTab = 'all' | 'heal' | 'balls' | 'gear' | 'keys';
+type ActionMode = 'use' | 'equip';
+
+const POTION_HEAL_MAP: Record<string, { hp: number; full?: boolean }> = {
+  potion: { hp: 50 },
+  superpotion: { hp: 100 },
+  hyperpotion: { hp: 200 },
+  fullrestore: { hp: 99999, full: true },
+};
+
+const STONE_EVOLUTION_MAP: Record<string, Record<number, number>> = {
+  firestone: { 133: 136, 58: 59, 37: 38 },
+  waterstone: { 133: 134, 120: 121 },
+  thunderstone: { 133: 135, 25: 26 },
+  leafstone: { 44: 45 },
+  moonstone: { 35: 36, 39: 40 },
+};
+
+const HEAL_BERRY_IDS = new Set([
+  'oranberry',
+  'sitrusberry',
+  'cheriberry',
+  'chestoberry',
+  'pechaberry',
+  'rawstberry',
+  'aspearberry',
+  'lumberry',
+  'leppaberry',
+  'enigmaberry',
+]);
+
+function getSellPrice(item: Item): number {
+  if (item.id === 'starpiece') return 1500;
+  if (item.price > 0) return Math.max(25, Math.floor(item.price * 0.5));
+  if (item.gemPrice && item.gemPrice > 0) return Math.max(150, item.gemPrice * 25);
+  if (item.rarity === 'legendary') return 900;
+  if (item.rarity === 'epic') return 450;
+  if (item.rarity === 'rare') return 250;
+  if (item.rarity === 'uncommon') return 120;
+  return 60;
+}
+
+function getCategoryLabel(item: Item): string {
+  if (item.category === 'potion') return 'Cura';
+  if (item.category === 'ball') return 'Poké Ball';
+  if (item.category === 'berry') return 'Berry';
+  if (item.category === 'held') return 'Equipável';
+  if (item.category === 'stone') return 'Pedra Evolutiva';
+  if (item.category === 'vitamin') return 'Treino';
+  if (item.category === 'rare') return 'Relíquia';
+  if (item.category === 'material') return 'Minério / Forja';
+  if (item.category === 'charm') return 'Charm Ativo';
+  return 'Ferramenta';
+}
+
+export const BagInventory: React.FC<Props> = ({
+  inventory,
+  party,
+  pokedollars,
+  gems,
+  badgesCount,
+  mountMode,
+  onSetParty,
+  onConsumeItem,
+  onGrantItem,
+  onRegisterCaughtSpecies,
+  onUseKeyTool,
+  addNotification,
+  onOpenTeam,
+  onOpenCrafting,
+  onClose,
+}) => {
+  const [tab, setTab] = useState<BagTab>('all');
+  const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [actionMode, setActionMode] = useState<ActionMode>('use');
+  const [feedback, setFeedback] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
+
+  const isKeyUnlocked = (item: Item) =>
+    item.count > 0 ||
+    (item.id === 'bicycle' && badgesCount >= 1) ||
+    (item.id === 'surfboard' && badgesCount >= 2);
+
+  const backpackItems = useMemo(
+    () => inventory.filter((i) => i.count > 0 && i.category !== 'key' && i.category !== 'charm'),
+    [inventory]
+  );
+
+  const keyAndCharmItems = useMemo(
+    () =>
+      inventory.filter(
+        (i) =>
+          (i.category === 'key' && isKeyUnlocked(i)) ||
+          (i.category === 'charm' && i.count > 0)
+      ),
+    [inventory, badgesCount]
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list =
+      tab === 'keys'
+        ? keyAndCharmItems
+        : backpackItems.filter((item) => {
+            if (tab === 'heal') {
+              return item.category === 'potion' || (item.category === 'berry' && HEAL_BERRY_IDS.has(item.id));
+            }
+            if (tab === 'balls') {
+              return item.category === 'ball';
+            }
+            if (tab === 'gear') {
+              return (
+                item.category === 'held' ||
+                item.category === 'stone' ||
+                item.category === 'vitamin' ||
+                item.category === 'rare' ||
+                item.category === 'material' ||
+                (item.category === 'berry' && !HEAL_BERRY_IDS.has(item.id))
+              );
+            }
+            return true;
+          });
+
+    if (!q) return list;
+    return list.filter((i) => i.name.toLowerCase().includes(q) || i.description.toLowerCase().includes(q));
+  }, [tab, search, backpackItems, keyAndCharmItems]);
+
+  const selectedItem =
+    filteredItems.find((i) => i.id === selectedId) || filteredItems[0] || null;
+
+  useEffect(() => {
+    if (selectedItem && selectedItem.id !== selectedId) {
+      setSelectedId(selectedItem.id);
+    } else if (!selectedItem && selectedId) {
+      setSelectedId('');
+    }
+  }, [selectedItem, selectedId]);
+
+  const berryMeta = selectedItem ? BERRY_MAP[selectedItem.id] : undefined;
+  const canUseOnPokemon = Boolean(
+    selectedItem &&
+      (selectedItem.category === 'potion' ||
+        selectedItem.category === 'stone' ||
+        selectedItem.category === 'vitamin' ||
+        selectedItem.id === 'abilitypatch' ||
+        selectedItem.id === 'bottlecap' ||
+        (selectedItem.category === 'berry' &&
+          Boolean(
+            berryMeta?.healHp ||
+              berryMeta?.healPct ||
+              berryMeta?.cureStatus ||
+              berryMeta?.restorePp ||
+              berryMeta?.evStat ||
+              berryMeta?.expGain
+          )))
+  );
+  const canEquipHeld = Boolean(
+    selectedItem &&
+      (selectedItem.category === 'held' ||
+        Boolean(
+          berryMeta &&
+            (berryMeta.resistType ||
+              selectedItem.id === 'oranberry' ||
+              selectedItem.id === 'sitrusberry' ||
+              selectedItem.id === 'lumberry')
+        ))
+  );
+  const isMarketSellable = Boolean(
+    selectedItem &&
+      selectedItem.category !== 'key' &&
+      selectedItem.category !== 'charm' &&
+      selectedItem.count > 0
+  );
+
+  useEffect(() => {
+    if (!selectedItem) return;
+    if (canUseOnPokemon) {
+      setActionMode('use');
+    } else if (canEquipHeld) {
+      setActionMode('equip');
+    } else {
+      setActionMode('use');
+    }
+  }, [selectedItem?.id, canUseOnPokemon, canEquipHeld]);
+
+  const pushFeedback = (text: string, tone: 'ok' | 'warn' = 'ok') => {
+    setFeedback({ text, tone });
+    addNotification(text);
+  };
+
+  const updatePartyPokemon = (updated: PokemonInstance) => {
+    onSetParty(party.map((p) => (p.uid === updated.uid ? updated : p)));
+  };
+
+  const getPokemonTargetStatus = (
+    pk: PokemonInstance,
+    item: Item,
+    mode: ActionMode
+  ): { ok: boolean; hint: string } => {
+    if (mode === 'equip') {
+      if (pk.heldItem === item.id) return { ok: false, hint: 'Já equipado' };
+      return { ok: true, hint: pk.heldItem ? 'Trocar' : 'Equipar' };
+    }
+
+    if (item.category === 'potion') {
+      const pot = POTION_HEAL_MAP[item.id];
+      if (!pot) return { ok: false, hint: 'Indisponível' };
+      if (pk.stats.hp <= 0) return { ok: false, hint: 'Desmaiado' };
+      if (pot.full) {
+        if (pk.stats.hp >= pk.stats.maxHp && pk.status === 'none') {
+          return { ok: false, hint: 'Saudável' };
+        }
+        return { ok: true, hint: 'Restaurar' };
+      }
+      if (pk.stats.hp >= pk.stats.maxHp) return { ok: false, hint: 'HP cheio' };
+      return { ok: true, hint: `+${Math.min(pot.hp, pk.stats.maxHp - pk.stats.hp)} HP` };
+    }
+
+    if (item.category === 'berry') {
+      const preview = applyBerryOutOfBattle(pk, item.id);
+      if (!preview.changed) return { ok: false, hint: 'Sem efeito' };
+      return { ok: true, hint: 'Aplicar' };
+    }
+
+    if (item.id === 'rarecandy') {
+      return pk.level >= 100 ? { ok: false, hint: 'Nv.100' } : { ok: true, hint: '+1 Nível' };
+    }
+
+    if (item.id === 'protein' || item.id === 'calcium' || item.id === 'carbos') {
+      const statKey: keyof StatBlock =
+        item.id === 'protein' ? 'atk' : item.id === 'calcium' ? 'spa' : 'spe';
+      const totalEvs = Object.values(pk.evs).reduce((a, b) => a + b, 0);
+      if (totalEvs >= 510 || pk.evs[statKey] >= 252) return { ok: false, hint: 'EV máx.' };
+      return { ok: true, hint: `+10 ${statKey.toUpperCase()}` };
+    }
+
+    if (item.id === 'abilitypatch') {
+      return pk.isHiddenAbility ? { ok: false, hint: 'Já HA' } : { ok: true, hint: 'Hidden' };
+    }
+
+    if (item.id === 'bottlecap') {
+      const allMax = Object.values(pk.ivs).every((v) => v >= 31);
+      return allMax ? { ok: false, hint: 'IVs 31' } : { ok: true, hint: 'Max IVs' };
+    }
+
+    if (item.category === 'stone') {
+      const targetId = STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
+      const evoSp = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
+      return evoSp ? { ok: true, hint: `-> ${evoSp.name}` } : { ok: false, hint: 'Incompatível' };
+    }
+
+    return { ok: false, hint: '—' };
+  };
+
+  const handleApplyToPokemon = (pk: PokemonInstance) => {
+    if (!selectedItem || selectedItem.count <= 0) return;
+    const item = selectedItem;
+    const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
+
+    if (actionMode === 'equip') {
+      if (pk.heldItem === item.id) {
+        pushFeedback(`${pk.name} já está segurando ${item.name}.`, 'warn');
+        return;
+      }
+      sound.playClick();
+      const prevHeldId = pk.heldItem;
+      if (prevHeldId) {
+        onGrantItem(prevHeldId, 1);
+      }
+      onConsumeItem(item.id, 1);
+      updatePartyPokemon({ ...pk, heldItem: item.id });
+      const prevName = prevHeldId
+        ? inventory.find((i) => i.id === prevHeldId)?.name || prevHeldId
+        : null;
+      pushFeedback(
+        prevName
+          ? `${item.name} equipado em ${pk.name} (${prevName} devolvido à mochila).`
+          : `${item.name} equipado em ${pk.name}!`
+      );
+      return;
+    }
+
+    if (item.category === 'potion') {
+      const pot = POTION_HEAL_MAP[item.id];
+      if (!pot) return;
+      if (pk.stats.hp <= 0) {
+        pushFeedback(`${pk.name} está desmaiado! Recupere no Centro Pokémon.`, 'warn');
+        return;
+      }
+      if (pot.full) {
+        if (pk.stats.hp >= pk.stats.maxHp && pk.status === 'none') {
+          pushFeedback(`${pk.name} já está com HP e status perfeitos.`, 'warn');
+          return;
+        }
+        sound.playHeal();
+        onConsumeItem(item.id, 1);
+        updatePartyPokemon({
+          ...pk,
+          status: 'none',
+          stats: { ...pk.stats, hp: pk.stats.maxHp },
+        });
+        pushFeedback(`${item.name} restaurou ${pk.name} completamente!`);
+        return;
+      }
+
+      if (pk.stats.hp >= pk.stats.maxHp) {
+        pushFeedback(`${pk.name} já está com o HP cheio.`, 'warn');
+        return;
+      }
+      const nextHp = Math.min(pk.stats.maxHp, pk.stats.hp + pot.hp);
+      const healed = nextHp - pk.stats.hp;
+      sound.playHeal();
+      onConsumeItem(item.id, 1);
+      updatePartyPokemon({
+        ...pk,
+        stats: { ...pk.stats, hp: nextHp },
+      });
+      pushFeedback(`${pk.name} recuperou +${healed} HP com ${item.name}!`);
+      return;
+    }
+
+    if (item.category === 'berry') {
+      const res = applyBerryOutOfBattle(pk, item.id);
+      if (!res.changed) {
+        pushFeedback(res.message, 'warn');
+        return;
+      }
+      sound.playHeal();
+      onConsumeItem(item.id, 1);
+      updatePartyPokemon(res.pokemon);
+      if (res.evolvedIds.length > 0) {
+        onRegisterCaughtSpecies?.(res.evolvedIds);
+      }
+      pushFeedback(res.message);
+      return;
+    }
+
+    if (item.id === 'rarecandy') {
+      if (pk.level >= 100) {
+        pushFeedback(`${pk.name} já está no Nível 100.`, 'warn');
+        return;
+      }
+      sound.playBadge();
+      onConsumeItem(item.id, 1);
+      const res = levelUpWithCandy(pk);
+      updatePartyPokemon(res.pokemon);
+      if (res.evolvedIds.length > 0) {
+        onRegisterCaughtSpecies?.(res.evolvedIds);
+      }
+      pushFeedback(res.notifications[0] || `${pk.name} subiu para Nv.${res.pokemon.level}!`);
+      return;
+    }
+
+    if (item.id === 'protein' || item.id === 'calcium' || item.id === 'carbos') {
+      if (!sp) return;
+      const statKey: keyof StatBlock =
+        item.id === 'protein' ? 'atk' : item.id === 'calcium' ? 'spa' : 'spe';
+      const totalEvs = Object.values(pk.evs).reduce((a, b) => a + b, 0);
+      if (totalEvs >= 510 || pk.evs[statKey] >= 252) {
+        pushFeedback(`Limite de EVs atingido para ${pk.name}.`, 'warn');
+        return;
+      }
+      sound.playClick();
+      onConsumeItem(item.id, 1);
+      const nextEvs = { ...pk.evs, [statKey]: Math.min(252, pk.evs[statKey] + 10) };
+      const nextStats = calculateStats(sp, pk.level, pk.ivs, nextEvs, pk.nature);
+      updatePartyPokemon({
+        ...pk,
+        evs: nextEvs,
+        stats: { ...nextStats, hp: Math.min(nextStats.maxHp, pk.stats.hp) },
+      });
+      pushFeedback(`+10 EV em ${statKey.toUpperCase()} aplicado em ${pk.name}!`);
+      return;
+    }
+
+    if (item.id === 'abilitypatch') {
+      if (!sp) return;
+      if (pk.isHiddenAbility) {
+        pushFeedback(`${pk.name} já possui Hidden Ability (${pk.ability}).`, 'warn');
+        return;
+      }
+      sound.playShiny();
+      onConsumeItem(item.id, 1);
+      updatePartyPokemon({ ...pk, ability: sp.hiddenAbility, isHiddenAbility: true });
+      pushFeedback(`${pk.name} recebeu a Hidden Ability: ${sp.hiddenAbility}!`);
+      return;
+    }
+
+    if (item.id === 'bottlecap') {
+      if (!sp) return;
+      if (Object.values(pk.ivs).every((v) => v >= 31)) {
+        pushFeedback(`${pk.name} já tem todos os IVs em 31/31.`, 'warn');
+        return;
+      }
+      sound.playShiny();
+      onConsumeItem(item.id, 1);
+      const maxIvs: StatBlock = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+      const nextStats = calculateStats(sp, pk.level, maxIvs, pk.evs, pk.nature);
+      updatePartyPokemon({
+        ...pk,
+        ivs: maxIvs,
+        stats: {
+          ...nextStats,
+          hp:
+            pk.stats.hp > 0
+              ? Math.min(nextStats.maxHp, pk.stats.hp + Math.max(0, nextStats.maxHp - pk.stats.maxHp))
+              : 0,
+        },
+      });
+      pushFeedback(`IVs de ${pk.name} maximizados para 31/31!`);
+      return;
+    }
+
+    if (item.category === 'stone') {
+      const targetId = STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
+      const evoTarget = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
+      if (!evoTarget) {
+        pushFeedback(`${item.name} não é compatível com ${pk.name}.`, 'warn');
+        return;
+      }
+      sound.playBadge();
+      onConsumeItem(item.id, 1);
+      const evolved = evolvePokemonInstance(pk, evoTarget);
+      updatePartyPokemon(evolved);
+      onRegisterCaughtSpecies?.([evoTarget.id]);
+      pushFeedback(`${pk.name} evoluiu para ${evoTarget.name}!`);
+    }
+  };
+
+  const handleUnequip = (pk: PokemonInstance) => {
+    if (!pk.heldItem) return;
+    const oldName = inventory.find((i) => i.id === pk.heldItem)?.name || pk.heldItem;
+    sound.playClick();
+    onGrantItem(pk.heldItem, 1);
+    updatePartyPokemon({ ...pk, heldItem: undefined });
+    pushFeedback(`${oldName} removido de ${pk.name} e guardado na mochila.`);
+  };
+
+  const totalOwnedCount = backpackItems.reduce((sum, i) => sum + i.count, 0);
+
+  return (
+    <div
+      className="fixed inset-0 bg-slate-950/70 backdrop-blur-[2px] z-40 flex items-center justify-center p-3 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-slate-900 border border-slate-700/90 rounded-2xl max-w-[740px] w-full max-h-[82vh] flex flex-col overflow-hidden shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Compact Mini Backpack Header */}
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/35 flex items-center justify-center shrink-0">
+              <Backpack className="w-4 h-4 text-sky-400" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display font-bold text-base text-white leading-tight truncate">
+                Mochila
+              </h2>
+              <div className="text-[11px] text-slate-400 flex items-center gap-1.5 tabular-nums">
+                <span>{backpackItems.length} tipos</span>
+                <span aria-hidden="true">·</span>
+                <span>{totalOwnedCount} unid.</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-amber-300 font-mono font-semibold">
+                  ${pokedollars.toLocaleString()}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="text-cyan-300 font-mono font-semibold">{gems} Gemas</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {onOpenCrafting && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onOpenCrafting();
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-[11px] font-semibold text-amber-200 flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition"
+              >
+                <Hammer className="w-3.5 h-3.5 text-amber-400" />
+                <span>Forja</span>
+              </button>
+            )}
+            {onOpenTeam && (
+              <button
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  onOpenTeam();
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition"
+              >
+                <Users className="w-3.5 h-3.5 text-amber-400" />
+                <span>Equipe</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                onClose();
+              }}
+              aria-label="Fechar mochila"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Category Filter Tabs */}
+        <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-slate-800/80 bg-slate-950/50 shrink-0 overflow-x-auto">
+          <div className="flex items-center gap-1 shrink-0">
+            {(
+              [
+                { id: 'all', label: 'Tudo', icon: Backpack },
+                { id: 'heal', label: 'Cura', icon: Heart },
+                { id: 'balls', label: 'Poké Balls', icon: CircleDot },
+                { id: 'gear', label: 'Equipar', icon: ArrowLeftRight },
+                { id: 'keys', label: 'Chaves', icon: KeyRound },
+              ] as const
+            ).map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    setTab(t.id);
+                    setFeedback(null);
+                  }}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition ${
+                    active
+                      ? 'bg-sky-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-36 sm:w-44 shrink-0">
+            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar item..."
+              className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+            />
+          </div>
+        </div>
+
+        {/* Two-Pane Compact Mini Backpack Body */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+          {/* Left: Owned Item List */}
+          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-800 overflow-y-auto p-2.5 flex flex-col gap-1.5 max-h-[210px] md:max-h-none bg-slate-950/35">
+            {filteredItems.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center px-4 py-8 text-xs text-slate-400">
+                <span>Nenhum item nesta categoria.</span>
+                <span className="text-[11px] text-slate-500 mt-1">
+                  Compre no PokéMart ou colha Berries pelo mapa.
+                </span>
+              </div>
+            ) : (
+              filteredItems.map((item) => {
+                const isSelected = selectedItem?.id === item.id;
+                const rStyle = RARITY_STYLE[item.rarity];
+                const isKeyOrCharm = item.category === 'key' || item.category === 'charm';
+                const isBikeOn = item.id === 'bicycle' && mountMode === 'bike';
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setSelectedId(item.id);
+                      setFeedback(null);
+                    }}
+                    className={`w-full text-left px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2.5 cursor-pointer transition ${
+                      isSelected
+                        ? 'bg-slate-800 border-sky-400/70'
+                        : 'bg-slate-900/75 border-slate-800/90 hover:border-slate-700 hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center p-1 shrink-0">
+                        <ItemIcon itemId={item.id} className="w-full h-full" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-white truncate">{item.name}</div>
+                        <div className="text-[10px] text-slate-400 truncate">
+                          {getCategoryLabel(item)} · {rStyle.label}
+                        </div>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
+                        isBikeOn
+                          ? 'text-emerald-300'
+                          : isKeyOrCharm
+                          ? 'text-sky-300'
+                          : 'text-amber-300'
+                      }`}
+                    >
+                      {isKeyOrCharm ? (isBikeOn ? 'Em uso' : 'Ativo') : `x${item.count}`}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          {/* Right: Inspector, Actions & Mini Party Target List */}
+          <div className="md:col-span-7 overflow-y-auto p-3.5 flex flex-col gap-3">
+            {!selectedItem ? (
+              <div className="flex-1 flex items-center justify-center text-xs text-slate-500 py-8">
+                Selecione um item na lista para ver as ações.
+              </div>
+            ) : (
+              <>
+                {/* Item Header */}
+                <div className="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-800/80">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center p-1.5 shrink-0">
+                      <ItemIcon itemId={selectedItem.id} className="w-full h-full" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-display font-bold text-sm text-white truncate">
+                          {selectedItem.name}
+                        </h3>
+                        {selectedItem.category !== 'key' && selectedItem.category !== 'charm' && (
+                          <span className="font-mono text-xs font-bold text-amber-300 tabular-nums shrink-0">
+                            x{selectedItem.count}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span>{RARITY_STYLE[selectedItem.rarity].label}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{SOURCE_LABEL[selectedItem.source]}</span>
+                        {isMarketSellable && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-emerald-300 font-mono tabular-nums">
+                              Valor base: ${getSellPrice(selectedItem).toLocaleString()}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-300 mt-1.5 leading-snug">
+                        {selectedItem.description}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Inline Action Mode Selector */}
+                {(canUseOnPokemon || canEquipHeld) && (
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {canUseOnPokemon && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          setActionMode('use');
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap ${
+                          actionMode === 'use'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }`}
+                      >
+                        <Heart className="w-3.5 h-3.5" /> Usar
+                      </button>
+                    )}
+                    {canEquipHeld && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          setActionMode('equip');
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap ${
+                          actionMode === 'equip'
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }`}
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" /> Equipar / Trocar
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Feedback Line */}
+                {feedback && (
+                  <div
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${
+                      feedback.tone === 'ok'
+                        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
+                        : 'bg-amber-500/10 border-amber-500/35 text-amber-200'
+                    }`}
+                  >
+                    {feedback.text}
+                  </div>
+                )}
+
+                {/* Key Tool Quick Action */}
+                {selectedItem.category === 'key' && (
+                  <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex flex-col gap-2.5">
+                    {selectedItem.id === 'bicycle' ||
+                    selectedItem.id === 'oldrod' ||
+                    selectedItem.id === 'goodrod' ||
+                    selectedItem.id === 'superrod' ||
+                    selectedItem.id === 'supremerod' ||
+                    selectedItem.id === 'pickaxe' ||
+                    selectedItem.id === 'steelpickaxe' ||
+                    selectedItem.id === 'platinumpickaxe' ||
+                    selectedItem.id === 'masterpickaxe' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          onUseKeyTool(selectedItem.id);
+                        }}
+                        className={`w-full py-2 px-4 rounded-lg text-xs font-bold cursor-pointer transition ${
+                          selectedItem.id === 'bicycle' && mountMode === 'bike'
+                            ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                            : 'bg-sky-600 hover:bg-sky-500 text-white'
+                        }`}
+                      >
+                        {selectedItem.id === 'bicycle'
+                          ? mountMode === 'bike'
+                            ? 'Desmontar da Bicicleta [B]'
+                            : 'Montar na Bicicleta [B]'
+                          : selectedItem.id.endsWith('rod')
+                          ? `Usar ${selectedItem.name} [F]`
+                          : `Usar ${selectedItem.name} [E]`}
+                      </button>
+                    ) : (
+                      <div className="text-xs text-slate-400">
+                        Artefato passivo ativo automaticamente quando o requisito é atendido.
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Charm Info */}
+                {selectedItem.category === 'charm' && (
+                  <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs text-emerald-300">
+                    Bônus permanente ativo na sua conta de treinador.
+                  </div>
+                )}
+
+                {/* Poké Ball Note */}
+                {selectedItem.category === 'ball' && (
+                  <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
+                    Use durante batalhas contra Pokémon selvagens para capturar.
+                  </div>
+                )}
+
+                {/* Party Target Selector for Use / Equip */}
+                {((actionMode === 'use' && canUseOnPokemon) ||
+                  (actionMode === 'equip' && canEquipHeld)) && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <span>
+                        {actionMode === 'equip'
+                          ? 'Clique em um Pokémon para equipar ou trocar o item:'
+                          : 'Clique no Pokémon para aplicar:'}
+                      </span>
+                      <span className="tabular-nums">{party.length}/6</span>
+                    </div>
+
+                    {party.length === 0 ? (
+                      <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-center text-xs text-slate-400">
+                        Você ainda não possui Pokémon na equipe.
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-1.5">
+                        {party.map((pk) => {
+                          const statusUi = getStatusUi(pk.status);
+                          const hpPct = Math.max(
+                            0,
+                            Math.min(100, Math.round((pk.stats.hp / Math.max(1, pk.stats.maxHp)) * 100))
+                          );
+                          const heldObj = pk.heldItem
+                            ? inventory.find((i) => i.id === pk.heldItem)
+                            : undefined;
+                          const targetState = getPokemonTargetStatus(pk, selectedItem, actionMode);
+
+                          return (
+                            <div
+                              key={pk.uid}
+                              onClick={() => handleApplyToPokemon(pk)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  handleApplyToPokemon(pk);
+                                }
+                              }}
+                              className={`px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2.5 transition ${
+                                targetState.ok
+                                  ? 'bg-slate-950/90 border-slate-800 hover:border-emerald-400/70 hover:bg-slate-800/70 cursor-pointer'
+                                  : 'bg-slate-950/45 border-slate-800/70 opacity-75 cursor-pointer'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <img
+                                  src={getPokemonSpriteUrl(pk.speciesId, {
+                                    mode: '3d_showdown',
+                                    shiny: pk.shiny,
+                                    side: 'front',
+                                  })}
+                                  onError={(e) => {
+                                    const img = e.currentTarget;
+                                    const fb = getPokemonFallbackUrl(pk.speciesId, pk.shiny);
+                                    if (img.src !== fb) img.src = fb;
+                                  }}
+                                  alt={pk.name}
+                                  referrerPolicy="no-referrer"
+                                  className="w-9 h-9 object-contain shrink-0"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      {pk.shiny && (
+                                        <span className="inline-flex items-center justify-center px-1 text-[9px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded shrink-0">
+                                          S
+                                        </span>
+                                      )}
+                                      <span className="text-xs font-bold text-white truncate">
+                                        {pk.name}
+                                      </span>
+                                      <span className="text-[10px] font-mono text-slate-400 tabular-nums shrink-0">
+                                        Nv.{pk.level}
+                                      </span>
+                                      {statusUi && (
+                                        <span className="text-[10px] font-mono font-bold text-amber-300 shrink-0">
+                                          {statusUi.code}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <span className="text-[10px] font-mono text-slate-300 tabular-nums shrink-0">
+                                      {pk.stats.hp}/{pk.stats.maxHp}
+                                    </span>
+                                  </div>
+
+                                  <div className="mt-1 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                                    <div
+                                      className={`h-full bg-gradient-to-r ${getHpBarGradient(
+                                        pk.stats.hp,
+                                        pk.stats.maxHp,
+                                        pk.status
+                                      )} transition-all duration-200`}
+                                      style={{ width: `${hpPct}%` }}
+                                    />
+                                  </div>
+
+                                  <div className="mt-1 flex items-center justify-between gap-2 text-[10px]">
+                                    <span className="text-slate-400 truncate flex items-center gap-1">
+                                      {heldObj ? (
+                                        <>
+                                          <ItemIcon itemId={heldObj.id} className="w-3.5 h-3.5 shrink-0" />
+                                          <span className="truncate">Segurando: {heldObj.name}</span>
+                                        </>
+                                      ) : (
+                                        pk.types.filter(Boolean).map((t) => (
+                                          <span
+                                            key={t}
+                                            className="mr-1.5 font-semibold"
+                                            style={{ color: TYPE_COLORS[t!] }}
+                                          >
+                                            {t}
+                                          </span>
+                                        ))
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {heldObj && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleUnequip(pk);
+                                    }}
+                                    title={`Remover ${heldObj.name}`}
+                                    className="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-slate-300 cursor-pointer"
+                                  >
+                                    Tirar
+                                  </button>
+                                )}
+                                <span
+                                  className={`px-2 py-1 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                                    targetState.ok
+                                      ? actionMode === 'equip'
+                                        ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                      : 'bg-slate-900 text-slate-500 border border-slate-800'
+                                  }`}
+                                >
+                                  {targetState.hint}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {isMarketSellable && (
+                  <div className="bg-slate-950/60 border border-slate-800/90 rounded-xl px-3 py-2.5 flex items-center gap-2 text-[11px] text-slate-400">
+                    <Store className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>
+                      Para comprar ou vender itens no comércio global, visite um PokéMart / Marketplace nas cidades.
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

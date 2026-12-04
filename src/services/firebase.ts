@@ -1,0 +1,755 @@
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  sendEmailVerification,
+  signOut,
+  onAuthStateChanged,
+  type User,
+} from 'firebase/auth';
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  getDocFromServer,
+  setDoc,
+  updateDoc,
+  getDocs,
+  addDoc,
+  runTransaction,
+  onSnapshot,
+  collection,
+  query,
+  where,
+  orderBy,
+  limit,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
+import type {
+  MarketplaceListing,
+  MarketPayout,
+  PokemonInstance,
+  RegionId,
+  SpriteMode,
+  TrainerCustomization,
+} from '../types/game';
+
+const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const auth = getAuth(app);
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+// Required startup connection probe
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+testConnection();
+
+export interface CloudSaveData {
+  ownerUid: string;
+  trainerName: string;
+  currentZoneId: string;
+  playerPos: { x: number; y: number };
+  customization: TrainerCustomization;
+  badges: string[];
+  defeatedNpcs: string[];
+  minedNodes: string[];
+  pickedBerries: string[];
+  caughtSpeciesIds: number[];
+  pokedollars: number;
+  gems: number;
+  casinoCoins: number;
+  pvpElo: number;
+  pvpPoints?: number;
+  pvpWins: number;
+  pvpLosses: number;
+  spriteMode: SpriteMode;
+  party: PokemonInstance[];
+  pcBox: PokemonInstance[];
+  inventoryCounts: Record<string, number>;
+  fishingLevel: number;
+  fishingExp: number;
+  miningLevel: number;
+  miningExp: number;
+  huntingLevel: number;
+  huntingExp: number;
+  trainerLevel: number;
+  lastGoldRushClaim: number;
+  claimedRegionStarters?: RegionId[];
+  storyIntroSeen?: boolean;
+  visitedStoryRegions?: RegionId[];
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PublicTrainerCard {
+  uid: string;
+  trainerName: string;
+  elo: number;
+  wins: number;
+  losses: number;
+  badgesCount: number;
+  caughtCount: number;
+}
+
+function sanitizePokemonForCloud(pk: PokemonInstance): PokemonInstance {
+  const cleanMoves = (pk.moves || []).slice(0, 4).map((m) => ({
+    id: String(m.id),
+    name: String(m.name),
+    type: m.type,
+    category: m.category,
+    power: Number(m.power) || 0,
+    accuracy: Number(m.accuracy) || 100,
+    pp: Number(m.pp) || 0,
+    maxPp: Number(m.maxPp) || 1,
+    description: String(m.description || ''),
+    ...(m.effect ? { effect: m.effect } : {}),
+    ...(m.isZMove ? { isZMove: true } : {}),
+    ...(m.isSpread ? { isSpread: true } : {}),
+    ...(typeof m.priority === 'number' ? { priority: m.priority } : {}),
+  }));
+
+  const cleaned: PokemonInstance = {
+    uid: String(pk.uid),
+    speciesId: Number(pk.speciesId),
+    name: String(pk.name),
+    level: Math.max(1, Math.min(100, Number(pk.level) || 1)),
+    exp: Math.max(0, Number(pk.exp) || 0),
+    expToNext: Math.max(1, Number(pk.expToNext) || 40),
+    types: pk.types.filter(Boolean) as PokemonInstance['types'],
+    stats: { ...pk.stats },
+    ivs: { ...pk.ivs },
+    evs: { ...pk.evs },
+    nature: String(pk.nature || 'Hardy'),
+    ability: String(pk.ability || 'Overgrow'),
+    isHiddenAbility: Boolean(pk.isHiddenAbility),
+    shiny: Boolean(pk.shiny),
+    sprite: String(pk.sprite || ''),
+    moves: cleanMoves,
+    status: pk.status || 'none',
+    ot: String(pk.ot || 'Red'),
+  };
+  if (pk.heldItem) {
+    cleaned.heldItem = String(pk.heldItem);
+  }
+  return cleaned;
+}
+
+export function subscribeAuth(cb: (user: User | null) => void) {
+  return onAuthStateChanged(auth, cb);
+}
+
+export async function signInWithGoogle(): Promise<User> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const cred = await signInWithPopup(auth, provider);
+  return cred.user;
+}
+
+export async function loginWithEmailPassword(email: string, password: string): Promise<User> {
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export async function registerWithEmailPassword(
+  email: string,
+  password: string,
+  trainerName: string
+): Promise<User> {
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  const cleanName = trainerName.trim().slice(0, 24) || 'Treinador';
+  await updateProfile(cred.user, { displayName: cleanName });
+  try {
+    await sendEmailVerification(cred.user);
+  } catch {
+    // Non-blocking if email verification delivery fails in preview
+  }
+  return cred.user;
+}
+
+export async function logoutFirebase(): Promise<void> {
+  await signOut(auth);
+}
+
+export async function loadCloudTrainerSave(uid: string): Promise<CloudSaveData | null> {
+  const path = `saves/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'saves', uid));
+    if (!snap.exists()) return null;
+    return snap.data() as CloudSaveData;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function saveCloudTrainerSave(
+  uid: string,
+  payload: Omit<CloudSaveData, 'ownerUid' | 'createdAt' | 'updatedAt'>
+): Promise<void> {
+  const savePath = `saves/${uid}`;
+  const publicPath = `trainers/${uid}`;
+
+  const cleanName = (payload.trainerName || 'Red').trim().slice(0, 24) || 'Red';
+  const cleanInventoryCounts: Record<string, number> = {};
+  Object.entries(payload.inventoryCounts || {}).slice(0, 150).forEach(([k, v]) => {
+    const num = Math.max(0, Math.floor(Number(v) || 0));
+    if (num > 0) cleanInventoryCounts[k.slice(0, 48)] = num;
+  });
+
+  const validRegions: RegionId[] = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola'];
+  const normalizeRegions = (arr?: RegionId[]): RegionId[] =>
+    Array.from(new Set((arr || []).filter((r): r is RegionId => validRegions.includes(r)))).slice(0, 7);
+
+  const normalizedClaimedStarters = normalizeRegions(payload.claimedRegionStarters);
+  const normalizedVisitedRegions = normalizeRegions(payload.visitedStoryRegions);
+
+  const normalizedCore = {
+    trainerName: cleanName,
+    currentZoneId: String(payload.currentZoneId || 'kanto_pallet').slice(0, 64),
+    playerPos: {
+      x: Math.max(0, Math.min(200, Math.round(Number(payload.playerPos?.x) || 15))),
+      y: Math.max(0, Math.min(200, Math.round(Number(payload.playerPos?.y) || 11))),
+    },
+    customization: {
+      name: cleanName,
+      skinColor: String(payload.customization?.skinColor || '#f5d0a9').slice(0, 24),
+      hairColor: String(payload.customization?.hairColor || '#1e293b').slice(0, 24),
+      jacketColor: String(payload.customization?.jacketColor || '#dc2626').slice(0, 24),
+      hatStyle: ([
+        'classic', 'visor', 'alola', 'beanie', 'bandana', 'fedora',
+        'crown', 'beret', 'headphones', 'straw_hat', 'helmet', 'none',
+      ].includes(payload.customization?.hatStyle)
+        ? payload.customization.hatStyle
+        : 'classic') as TrainerCustomization['hatStyle'],
+      pantsColor: String(payload.customization?.pantsColor || '#1e3a8a').slice(0, 24),
+      shoeColor: String(payload.customization?.shoeColor || '#1e293b').slice(0, 24),
+      hairStyle: ([
+        'spiky', 'short', 'long', 'ponytail', 'curly',
+        'twin_tails', 'mohawk', 'bob', 'braids',
+      ].includes(payload.customization?.hairStyle || '')
+        ? payload.customization?.hairStyle
+        : 'spiky') as NonNullable<TrainerCustomization['hairStyle']>,
+      jacketStyle: ([
+        'sport', 'hoodie', 'coat', 'vest', 'kimono',
+      ].includes(payload.customization?.jacketStyle || '')
+        ? payload.customization?.jacketStyle
+        : 'sport') as NonNullable<TrainerCustomization['jacketStyle']>,
+      faceAccessory: ([
+        'none', 'glasses', 'sunglasses', 'goggles', 'scarf', 'bandaid',
+      ].includes(payload.customization?.faceAccessory || '')
+        ? payload.customization?.faceAccessory
+        : 'none') as NonNullable<TrainerCustomization['faceAccessory']>,
+      hatColor: String(payload.customization?.hatColor || payload.customization?.jacketColor || '#dc2626').slice(0, 24),
+      backpackColor: String(payload.customization?.backpackColor || '#b45309').slice(0, 24),
+      eyeColor: String(payload.customization?.eyeColor || '#0f172a').slice(0, 24),
+    },
+    badges: (payload.badges || []).slice(0, 64).map(String),
+    defeatedNpcs: (payload.defeatedNpcs || []).slice(0, 500).map(String),
+    minedNodes: (payload.minedNodes || []).slice(0, 500).map(String),
+    pickedBerries: (payload.pickedBerries || []).slice(0, 500).map(String),
+    caughtSpeciesIds: (payload.caughtSpeciesIds || []).slice(0, 850).map(Number),
+    pokedollars: Math.max(0, Math.min(100000000, Math.floor(Number(payload.pokedollars) || 0))),
+    gems: Math.max(0, Math.min(10000000, Math.floor(Number(payload.gems) || 0))),
+    casinoCoins: Math.max(0, Math.min(10000000, Math.floor(Number(payload.casinoCoins) || 0))),
+    pvpElo: Math.max(0, Math.min(10000, Math.floor(Number(payload.pvpElo) || 1200))),
+    pvpPoints: Math.max(0, Math.min(1000000, Math.floor(Number(payload.pvpPoints) || 0))),
+    pvpWins: Math.max(0, Math.min(100000, Math.floor(Number(payload.pvpWins) || 0))),
+    pvpLosses: Math.max(0, Math.min(100000, Math.floor(Number(payload.pvpLosses) || 0))),
+    spriteMode: '3d_showdown' as SpriteMode,
+    party: (payload.party || []).slice(0, 6).map(sanitizePokemonForCloud),
+    pcBox: (payload.pcBox || []).slice(0, 300).map(sanitizePokemonForCloud),
+    inventoryCounts: cleanInventoryCounts,
+    fishingLevel: Math.max(1, Math.min(100, Math.floor(Number(payload.fishingLevel) || 1))),
+    fishingExp: Math.max(0, Math.min(100000000, Math.floor(Number(payload.fishingExp) || 0))),
+    miningLevel: Math.max(1, Math.min(100, Math.floor(Number(payload.miningLevel) || 1))),
+    miningExp: Math.max(0, Math.min(100000000, Math.floor(Number(payload.miningExp) || 0))),
+    huntingLevel: Math.max(1, Math.min(100, Math.floor(Number(payload.huntingLevel) || 1))),
+    huntingExp: Math.max(0, Math.min(100000000, Math.floor(Number(payload.huntingExp) || 0))),
+    trainerLevel: Math.max(1, Math.min(100, Math.floor(Number(payload.trainerLevel) || 1))),
+    lastGoldRushClaim: Math.max(0, Math.min(9999999999999, Math.floor(Number(payload.lastGoldRushClaim) || 0))),
+    claimedRegionStarters: normalizedClaimedStarters,
+    storyIntroSeen: Boolean(payload.storyIntroSeen),
+    visitedStoryRegions: normalizedVisitedRegions.length > 0 ? normalizedVisitedRegions : (['kanto'] as RegionId[]),
+  };
+
+  try {
+    const saveRef = doc(db, 'saves', uid);
+    const existingSnap = await getDoc(saveRef);
+    if (!existingSnap.exists()) {
+      await setDoc(saveRef, {
+        ownerUid: uid,
+        ...normalizedCore,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(saveRef, {
+        ...normalizedCore,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, savePath);
+  }
+
+  try {
+    const trainerRef = doc(db, 'trainers', uid);
+    const trainerSnap = await getDoc(trainerRef);
+    const publicPayload = {
+      trainerName: cleanName,
+      elo: normalizedCore.pvpElo,
+      wins: normalizedCore.pvpWins,
+      losses: normalizedCore.pvpLosses,
+      badgesCount: normalizedCore.badges.length,
+      caughtCount: normalizedCore.caughtSpeciesIds.length,
+      updatedAt: serverTimestamp(),
+    };
+    if (!trainerSnap.exists()) {
+      await setDoc(trainerRef, {
+        uid,
+        ...publicPayload,
+      });
+    } else {
+      await updateDoc(trainerRef, publicPayload);
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, publicPath);
+  }
+}
+
+export async function fetchPublicTrainers(): Promise<PublicTrainerCard[]> {
+  const path = 'trainers';
+  try {
+    const q = query(collection(db, path), where('elo', '>=', 0), orderBy('elo', 'desc'), limit(20));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as PublicTrainerCard);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+export interface ChatMessage {
+  id?: string;
+  senderName: string;
+  text: string;
+  uid: string;
+  createdAt: number;
+}
+
+export async function sendGlobalChatMessage(senderName: string, text: string, uid: string): Promise<void> {
+  const path = 'global_chat';
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Autenticação necessária para enviar mensagens no Chat Global.');
+  }
+  const cleanSender = senderName.trim().slice(0, 24) || 'Treinador';
+  const cleanText = text.trim().slice(0, 200);
+  if (!cleanText) return;
+  const authorUid = uid && uid === currentUser.uid ? uid : currentUser.uid;
+  try {
+    await addDoc(collection(db, path), {
+      senderName: cleanSender,
+      text: cleanText,
+      uid: authorUid,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeGlobalChat(onMessages: (msgs: ChatMessage[]) => void) {
+  const path = 'global_chat';
+  if (!auth.currentUser) {
+    return () => {};
+  }
+  try {
+    const q = query(
+      collection(db, path),
+      where('createdAt', '>=', Timestamp.fromDate(new Date('2020-01-01T00:00:00Z'))),
+      orderBy('createdAt', 'desc'),
+      limit(50)
+    );
+    return onSnapshot(
+      q,
+      (snapshot) => {
+        const list: ChatMessage[] = [];
+        snapshot.forEach((docSnap) => {
+          const raw = docSnap.data() as {
+            senderName?: unknown;
+            text?: unknown;
+            uid?: unknown;
+            createdAt?: unknown;
+          };
+          let ts = Date.now();
+          if (typeof raw.createdAt === 'number') {
+            ts = raw.createdAt;
+          } else if (
+            raw.createdAt &&
+            typeof raw.createdAt === 'object' &&
+            'toMillis' in raw.createdAt &&
+            typeof (raw.createdAt as { toMillis: () => number }).toMillis === 'function'
+          ) {
+            ts = (raw.createdAt as { toMillis: () => number }).toMillis();
+          }
+          list.push({
+            id: docSnap.id,
+            senderName: String(raw.senderName || 'Treinador'),
+            text: String(raw.text || ''),
+            uid: String(raw.uid || ''),
+            createdAt: ts,
+          });
+        });
+        onMessages(list.reverse());
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, path);
+      }
+    );
+  } catch (err) {
+    console.error('Failed to subscribe to global chat:', err);
+    return () => {};
+  }
+}
+
+export interface OnlinePresence {
+  uid: string;
+  username: string;
+  x: number;
+  y: number;
+  zoneId: string;
+  region: string;
+  lastSeen: number;
+}
+
+export async function updateOnlinePresence(
+  uid: string,
+  username: string,
+  x: number,
+  y: number,
+  zoneId: string,
+  region: string
+): Promise<void> {
+  const path = `presences/${uid}`;
+  if (!auth.currentUser) return;
+  try {
+    await setDoc(doc(db, 'presences', uid), {
+      uid,
+      username: username.slice(0, 32),
+      x: Number(x) || 0,
+      y: Number(y) || 0,
+      zoneId: String(zoneId),
+      region: String(region),
+      lastSeen: Date.now(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeZonePresences(zoneId: string, onPresences: (presences: OnlinePresence[]) => void) {
+  const path = 'presences';
+  try {
+    const q = query(collection(db, path), where('zoneId', '==', zoneId));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list: OnlinePresence[] = [];
+        const now = Date.now();
+        snap.forEach((d) => {
+          const data = d.data() as OnlinePresence;
+          if (now - (data.lastSeen || 0) < 45000) {
+            list.push(data);
+          }
+        });
+        onPresences(list);
+      },
+      (err) => {
+        console.error('Presence sync error:', err);
+      }
+    );
+  } catch (err) {
+    console.error('Failed to subscribe presences:', err);
+    return () => {};
+  }
+}
+
+export function subscribeGlobalMarketListings(
+  onListings: (listings: MarketplaceListing[]) => void
+) {
+  const path = 'market_listings';
+  if (!auth.currentUser) {
+    return () => {};
+  }
+  try {
+    const q = query(collection(db, path), where('status', '==', 'active'), limit(120));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list: MarketplaceListing[] = [];
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() as MarketplaceListing;
+          list.push({ ...data, id: docSnap.id });
+        });
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        onListings(list);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, path);
+      }
+    );
+  } catch (err) {
+    console.error('Failed to subscribe global marketplace:', err);
+    return () => {};
+  }
+}
+
+export async function createGlobalMarketListing(input: {
+  sellerName: string;
+  type: 'pokemon' | 'item';
+  pokemon?: PokemonInstance;
+  item?: { id: string; name: string; count: number; icon: string; description: string };
+  price: number;
+  currency: 'pokedollars' | 'gems';
+}): Promise<MarketplaceListing> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Faça login online para anunciar no Marketplace Global.');
+  }
+  const listingId = `mkt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const path = `market_listings/${listingId}`;
+  const now = Date.now();
+  const cleanSeller = input.sellerName.trim().slice(0, 32) || 'Treinador';
+  const cleanPrice = Math.max(1, Math.min(100000000, Math.floor(input.price)));
+
+  const docPayload: MarketplaceListing = {
+    id: listingId,
+    sellerUid: user.uid,
+    sellerName: cleanSeller,
+    type: input.type,
+    price: cleanPrice,
+    currency: input.currency,
+    status: 'active',
+    createdAt: now,
+    updatedAt: now,
+    ...(input.type === 'pokemon' && input.pokemon
+      ? { pokemon: sanitizePokemonForCloud(input.pokemon) }
+      : {}),
+    ...(input.type === 'item' && input.item
+      ? {
+          item: {
+            id: String(input.item.id).slice(0, 48),
+            name: String(input.item.name).slice(0, 64),
+            count: Math.max(1, Math.min(999, Math.floor(input.item.count))),
+            icon: String(input.item.icon || '📦').slice(0, 16),
+            description: String(input.item.description || '').slice(0, 300),
+          },
+        }
+      : {}),
+  };
+
+  try {
+    await setDoc(doc(db, 'market_listings', listingId), docPayload);
+    return docPayload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function cancelGlobalMarketListing(listingId: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Autenticação necessária para cancelar anúncio.');
+  }
+  const path = `market_listings/${listingId}`;
+  try {
+    await updateDoc(doc(db, 'market_listings', listingId), {
+      status: 'cancelled',
+      updatedAt: Date.now(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function purchaseGlobalMarketListing(
+  listingId: string,
+  buyerName: string
+): Promise<MarketplaceListing> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Autenticação necessária para comprar no Marketplace Global.');
+  }
+  const path = `market_listings/${listingId}`;
+  const cleanBuyer = buyerName.trim().slice(0, 32) || 'Treinador';
+
+  try {
+    return await runTransaction(db, async (tx) => {
+      const listingRef = doc(db, 'market_listings', listingId);
+      const snap = await tx.get(listingRef);
+      if (!snap.exists()) {
+        throw new Error('Este anúncio não existe mais.');
+      }
+      const data = snap.data() as MarketplaceListing;
+      if (data.status !== 'active') {
+        throw new Error('Este anúncio já foi vendido ou cancelado por outro jogador.');
+      }
+      if (!data.sellerUid || data.sellerUid === user.uid) {
+        throw new Error('Você não pode comprar o seu próprio anúncio.');
+      }
+
+      const now = Date.now();
+      tx.update(listingRef, {
+        status: 'sold',
+        buyerUid: user.uid,
+        buyerName: cleanBuyer,
+        updatedAt: now,
+      });
+
+      const summary =
+        data.type === 'pokemon' && data.pokemon
+          ? `${data.pokemon.name} (Nv.${data.pokemon.level})`
+          : data.item
+          ? `${data.item.count}x ${data.item.name}`
+          : 'Anúncio Marketplace';
+
+      const payoutRef = doc(db, 'market_payouts', listingId);
+      const payoutPayload: MarketPayout = {
+        id: listingId,
+        listingId,
+        sellerUid: data.sellerUid,
+        buyerUid: user.uid,
+        buyerName: cleanBuyer,
+        amount: data.price,
+        currency: data.currency,
+        summary: summary.slice(0, 120),
+        claimed: false,
+        createdAt: now,
+      };
+      tx.set(payoutRef, payoutPayload);
+
+      return {
+        ...data,
+        id: listingId,
+        status: 'sold',
+        buyerUid: user.uid,
+        buyerName: cleanBuyer,
+        updatedAt: now,
+      };
+    });
+  } catch (err) {
+    if (err instanceof Error && (err.message.includes('anúncio') || err.message.includes('próprio'))) {
+      throw err;
+    }
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeUnclaimedMarketPayouts(
+  uid: string,
+  onUnclaimed: (payouts: MarketPayout[]) => void
+) {
+  const path = 'market_payouts';
+  if (!auth.currentUser || auth.currentUser.uid !== uid) {
+    return () => {};
+  }
+  try {
+    const q = query(collection(db, path), where('sellerUid', '==', uid), limit(50));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const unclaimed: MarketPayout[] = [];
+        snap.forEach((docSnap) => {
+          const data = docSnap.data() as MarketPayout;
+          if (!data.claimed) {
+            unclaimed.push({ ...data, id: docSnap.id });
+          }
+        });
+        onUnclaimed(unclaimed);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, path);
+      }
+    );
+  } catch (err) {
+    console.error('Failed to subscribe market payouts:', err);
+    return () => {};
+  }
+}
+
+export async function markMarketPayoutClaimed(payoutId: string): Promise<void> {
+  const path = `market_payouts/${payoutId}`;
+  try {
+    await updateDoc(doc(db, 'market_payouts', payoutId), {
+      claimed: true,
+      claimedAt: Date.now(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+

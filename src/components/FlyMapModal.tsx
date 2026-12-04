@@ -1,0 +1,553 @@
+import React, { useState } from 'react';
+import { WORLD_ZONES, ZONE_ORDER } from '../data/worldMaps';
+import { getZoneHighlights } from '../data/interiors';
+import { BADGES, POKEMON_SPECIES, REGION_LABELS } from '../data/pokemonData';
+import { RegionId } from '../types/game';
+import { sound } from '../utils/audio';
+import { Map as MapIcon, Lock, Navigation, Trophy, Compass, X } from 'lucide-react';
+
+interface Props {
+  currentZoneId: string;
+  badges: string[];
+  defeatedNpcs: string[];
+  onFlyToZone: (zoneId: string) => void;
+  onClose: () => void;
+}
+
+const REGION_ORDER: RegionId[] = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola'];
+
+interface RegionMapNode {
+  zoneId: string;
+  x: number;
+  y: number;
+  kind: 'route' | 'gym' | 'league';
+  shortLabel?: string;
+  labelPos?: 'bottom' | 'top';
+  compact?: boolean;
+}
+
+interface RegionGeoConfig {
+  bg: string;
+  landPath: string;
+  landFill: string;
+  landStroke: string;
+  accentPath: string;
+  seaPath?: string;
+  nodes: RegionMapNode[];
+}
+
+const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
+  kanto: {
+    bg: 'from-sky-950 via-cyan-950 to-slate-950',
+    landPath:
+      'M40,66 Q145,26 285,38 L525,44 Q572,62 566,144 Q562,238 498,274 L416,314 Q356,312 318,274 Q282,258 260,236 L220,248 Q186,258 148,252 Q118,236 112,196 Q62,186 40,136 Z M108,298 Q138,284 168,300 Q176,328 140,338 Q102,332 108,298 Z',
+    landFill: '#14532d',
+    landStroke: '#4ade80',
+    accentPath:
+      'M148,238 L148,162 L148,72 L356,74 L388,38 M356,74 L474,92 L502,158 M148,162 L64,96 M356,74 L356,158 L356,238 L502,238 L502,158 M246,158 L502,158 M246,158 L278,242 L384,294 L316,294 M384,294 L502,238',
+    seaPath: 'M148,238 L138,318 L258,316 L384,294',
+    nodes: [
+      { zoneId: 'kanto_indigo', x: 64, y: 96, kind: 'league', shortLabel: 'Planalto Índigo', labelPos: 'top' },
+      { zoneId: 'kanto_route22_victory', x: 104, y: 132, kind: 'route', shortLabel: 'Rotas 22–23 & Victory', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_pewter', x: 148, y: 72, kind: 'gym', shortLabel: 'Pewter', labelPos: 'top' },
+      { zoneId: 'kanto_viridian_forest', x: 148, y: 118, kind: 'route', shortLabel: 'Floresta Viridian', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_viridian', x: 148, y: 162, kind: 'gym', shortLabel: 'Viridian', labelPos: 'bottom' },
+      { zoneId: 'kanto_route1', x: 148, y: 200, kind: 'route', shortLabel: 'Rota 1', labelPos: 'bottom', compact: true },
+      { zoneId: 'kanto_pallet', x: 148, y: 238, kind: 'route', shortLabel: 'Pallet Town', labelPos: 'bottom' },
+      { zoneId: 'kanto_route21', x: 143, y: 278, kind: 'route', shortLabel: 'Rota 21 Mar', labelPos: 'bottom', compact: true },
+      { zoneId: 'kanto_cinnabar', x: 138, y: 318, kind: 'gym', shortLabel: 'Cinnabar', labelPos: 'bottom' },
+      { zoneId: 'kanto_route3', x: 202, y: 72, kind: 'route', shortLabel: 'Rota 3', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_mt_moon', x: 252, y: 72, kind: 'route', shortLabel: 'Monte Moon', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_route4', x: 302, y: 73, kind: 'route', shortLabel: 'Rota 4', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_cerulean', x: 356, y: 74, kind: 'gym', shortLabel: 'Cerulean', labelPos: 'top' },
+      { zoneId: 'kanto_nugget_cape', x: 388, y: 38, kind: 'route', shortLabel: 'Ponte Pepita & Bill', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_rock_tunnel', x: 474, y: 92, kind: 'route', shortLabel: 'Túnel Rocha & Usina', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_route5', x: 356, y: 116, kind: 'route', shortLabel: 'Rota 5', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_saffron', x: 356, y: 158, kind: 'gym', shortLabel: 'Saffron', labelPos: 'top' },
+      { zoneId: 'kanto_route6', x: 356, y: 198, kind: 'route', shortLabel: 'Rota 6', labelPos: 'bottom', compact: true },
+      { zoneId: 'kanto_vermilion', x: 356, y: 238, kind: 'gym', shortLabel: 'Vermilion', labelPos: 'bottom' },
+      { zoneId: 'kanto_route7', x: 300, y: 158, kind: 'route', shortLabel: 'Rota 7', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_celadon', x: 246, y: 158, kind: 'gym', shortLabel: 'Celadon', labelPos: 'top' },
+      { zoneId: 'kanto_cycling_road', x: 278, y: 242, kind: 'route', shortLabel: 'Ciclovia (16–18)', labelPos: 'bottom', compact: true },
+      { zoneId: 'kanto_route8', x: 428, y: 158, kind: 'route', shortLabel: 'Rota 8', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_lavender', x: 502, y: 158, kind: 'route', shortLabel: 'Lavender', labelPos: 'top' },
+      { zoneId: 'kanto_route11', x: 426, y: 238, kind: 'route', shortLabel: 'Rota 11 & Diglett', labelPos: 'bottom', compact: true },
+      { zoneId: 'kanto_route12_15', x: 502, y: 238, kind: 'route', shortLabel: 'Ponte Silêncio (12–15)', labelPos: 'bottom', compact: true },
+      { zoneId: 'kanto_fuchsia', x: 384, y: 294, kind: 'gym', shortLabel: 'Fuchsia', labelPos: 'bottom' },
+      { zoneId: 'kanto_safari_zone', x: 316, y: 294, kind: 'route', shortLabel: 'Zona do Safari', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_seafoam', x: 258, y: 316, kind: 'route', shortLabel: 'Seafoam (19–20)', labelPos: 'bottom', compact: true },
+    ],
+  },
+  johto: {
+    bg: 'from-amber-950 via-stone-900 to-slate-950',
+    landPath:
+      'M65,95 Q185,48 335,62 L525,74 Q575,98 565,185 Q555,278 440,304 Q285,318 145,268 Q78,225 65,95 Z',
+    landFill: '#78350f',
+    landStroke: '#fbbf24',
+    accentPath:
+      'M495,245 L410,175 L345,270 L245,215 L130,175 M410,175 L375,95 L500,115 M245,215 L375,95 M130,175 L145,80 L375,95',
+    seaPath: 'M130,175 Q95,235 160,275 L245,215',
+    nodes: [
+      { zoneId: 'johto_route29', x: 495, y: 245, kind: 'route', shortLabel: 'New Bark & Rota 29', labelPos: 'bottom' },
+      { zoneId: 'johto_violet', x: 410, y: 175, kind: 'route', shortLabel: 'Violet & Sprout', labelPos: 'top', compact: true },
+      { zoneId: 'johto_ilex', x: 345, y: 270, kind: 'route', shortLabel: 'Azalea & Ilex', labelPos: 'bottom', compact: true },
+      { zoneId: 'johto_goldenrod', x: 245, y: 215, kind: 'gym', shortLabel: 'Goldenrod & Ecruteak', labelPos: 'bottom' },
+      { zoneId: 'johto_olivine', x: 130, y: 175, kind: 'route', shortLabel: 'Olivine & Cianwood', labelPos: 'top', compact: true },
+      { zoneId: 'johto_mahogany', x: 375, y: 95, kind: 'route', shortLabel: 'Mahogany & Lago Fúria', labelPos: 'top', compact: true },
+      { zoneId: 'johto_blackthorn', x: 500, y: 115, kind: 'route', shortLabel: 'Blackthorn & Dragões', labelPos: 'bottom', compact: true },
+      { zoneId: 'johto_silver', x: 145, y: 80, kind: 'league', shortLabel: 'Monte Silver', labelPos: 'top' },
+    ],
+  },
+  hoenn: {
+    bg: 'from-teal-950 via-cyan-950 to-slate-950',
+    landPath:
+      'M72,115 Q195,55 345,78 Q465,75 495,148 Q455,212 345,195 Q255,232 165,285 Q82,272 72,115 Z M405,205 Q475,182 495,232 Q465,282 405,260 Z M510,145 Q575,135 580,195 Q555,248 505,222 Z',
+    landFill: '#065f46',
+    landStroke: '#2dd4bf',
+    accentPath: 'M115,250 L175,205 L235,155 L165,95 L315,105 L410,135 M235,155 L315,105',
+    seaPath: 'M175,205 Q290,260 445,225 L540,185 M410,135 L445,225',
+    nodes: [
+      { zoneId: 'hoenn_route101', x: 115, y: 250, kind: 'route', shortLabel: 'Littleroot & Rota 104', labelPos: 'bottom' },
+      { zoneId: 'hoenn_slateport', x: 175, y: 205, kind: 'route', shortLabel: 'Porto Slateport', labelPos: 'bottom', compact: true },
+      { zoneId: 'hoenn_mauville', x: 235, y: 155, kind: 'route', shortLabel: 'Mauville', labelPos: 'top', compact: true },
+      { zoneId: 'hoenn_chimney', x: 165, y: 95, kind: 'route', shortLabel: 'Mt. Chimney & Lavaridge', labelPos: 'top', compact: true },
+      { zoneId: 'hoenn_fortree', x: 315, y: 105, kind: 'route', shortLabel: 'Fortree', labelPos: 'top', compact: true },
+      { zoneId: 'hoenn_lilycove', x: 410, y: 135, kind: 'route', shortLabel: 'Lilycove & Mt. Pyre', labelPos: 'top', compact: true },
+      { zoneId: 'hoenn_sootopolis', x: 445, y: 225, kind: 'gym', shortLabel: 'Sootopolis', labelPos: 'bottom' },
+      { zoneId: 'hoenn_evergrande', x: 540, y: 185, kind: 'league', shortLabel: 'Ever Grande', labelPos: 'top' },
+    ],
+  },
+  sinnoh: {
+    bg: 'from-slate-900 via-blue-950 to-slate-950',
+    landPath:
+      'M135,125 Q235,50 385,60 Q485,82 475,180 Q465,280 345,295 Q205,305 135,235 Z M75,95 Q125,78 135,132 Q105,165 70,135 Z M478,90 Q545,75 555,145 Q520,185 478,150 Z',
+    landFill: '#1e3a8a',
+    landStroke: '#93c5fd',
+    accentPath:
+      'M160,255 L210,175 L310,165 L410,195 L505,125 M310,165 L315,75',
+    seaPath: 'M210,175 L105,120 M410,195 Q470,170 505,125',
+    nodes: [
+      { zoneId: 'sinnoh_route209', x: 160, y: 255, kind: 'route', shortLabel: 'Twinleaf & Rota 209', labelPos: 'bottom' },
+      { zoneId: 'sinnoh_eterna_forest', x: 210, y: 175, kind: 'route', shortLabel: 'Floresta Eterna', labelPos: 'top', compact: true },
+      { zoneId: 'sinnoh_iron_island', x: 105, y: 120, kind: 'route', shortLabel: 'Ilha de Ferro', labelPos: 'top', compact: true },
+      { zoneId: 'sinnoh_veilstone', x: 410, y: 195, kind: 'route', shortLabel: 'Veilstone', labelPos: 'bottom', compact: true },
+      { zoneId: 'sinnoh_coronet', x: 310, y: 165, kind: 'gym', shortLabel: 'Mt. Coronet & Sunyshore', labelPos: 'bottom' },
+      { zoneId: 'sinnoh_snowpoint', x: 315, y: 75, kind: 'route', shortLabel: 'Snowpoint', labelPos: 'top', compact: true },
+      { zoneId: 'sinnoh_league', x: 505, y: 125, kind: 'league', shortLabel: 'Liga Sinnoh', labelPos: 'top' },
+    ],
+  },
+  unova: {
+    bg: 'from-emerald-950 via-slate-900 to-slate-950',
+    landPath:
+      'M85,135 Q200,55 365,78 Q515,60 565,145 Q545,282 390,295 Q220,310 95,245 Z',
+    landFill: '#064e3b',
+    landStroke: '#34d399',
+    accentPath:
+      'M215,245 L295,210 L320,145 L415,105 L515,80 M295,210 L145,195 L160,115 L320,145',
+    seaPath: 'M215,245 Q255,275 295,210',
+    nodes: [
+      { zoneId: 'unova_route4', x: 215, y: 245, kind: 'route', shortLabel: 'Nuvema & Deserto', labelPos: 'bottom' },
+      { zoneId: 'unova_castelia', x: 295, y: 210, kind: 'route', shortLabel: 'Porto Castelia', labelPos: 'bottom', compact: true },
+      { zoneId: 'unova_pinwheel', x: 145, y: 195, kind: 'route', shortLabel: 'Floresta Pinwheel', labelPos: 'top', compact: true },
+      { zoneId: 'unova_nimbasa', x: 320, y: 145, kind: 'gym', shortLabel: 'Nimbasa & Opelucid', labelPos: 'top' },
+      { zoneId: 'unova_chargestone', x: 160, y: 115, kind: 'route', shortLabel: 'Caverna Chargestone', labelPos: 'top', compact: true },
+      { zoneId: 'unova_dragonspiral', x: 415, y: 105, kind: 'route', shortLabel: 'Torre Dragonspiral', labelPos: 'top', compact: true },
+      { zoneId: 'unova_league', x: 515, y: 80, kind: 'league', shortLabel: 'Palácio Liga N', labelPos: 'top' },
+    ],
+  },
+  kalos: {
+    bg: 'from-purple-950 via-indigo-950 to-slate-950',
+    landPath:
+      'M105,125 Q265,48 445,78 Q565,128 542,248 Q410,318 215,295 Q85,255 105,125 Z',
+    landFill: '#4c1d95',
+    landStroke: '#c4b5fd',
+    accentPath:
+      'M220,250 L145,205 L165,135 L315,165 L430,195 L505,115 M315,165 L265,95',
+    seaPath: 'M145,205 Q125,165 165,135',
+    nodes: [
+      { zoneId: 'kalos_route5', x: 220, y: 250, kind: 'route', shortLabel: 'Vaniville & Rota 5', labelPos: 'bottom' },
+      { zoneId: 'kalos_santalune', x: 145, y: 205, kind: 'route', shortLabel: 'Floresta Santalune', labelPos: 'bottom', compact: true },
+      { zoneId: 'kalos_shalour', x: 165, y: 135, kind: 'route', shortLabel: 'Baía Shalour', labelPos: 'top', compact: true },
+      { zoneId: 'kalos_lumiose', x: 315, y: 165, kind: 'gym', shortLabel: 'Lumiose & Anistar', labelPos: 'bottom' },
+      { zoneId: 'kalos_laverre', x: 265, y: 95, kind: 'route', shortLabel: 'Laverre', labelPos: 'top', compact: true },
+      { zoneId: 'kalos_snowbelle', x: 430, y: 195, kind: 'route', shortLabel: 'Snowbelle & Terminus', labelPos: 'bottom', compact: true },
+      { zoneId: 'kalos_league', x: 505, y: 115, kind: 'league', shortLabel: 'Câmara Radiante', labelPos: 'top' },
+    ],
+  },
+  alola: {
+    bg: 'from-cyan-950 via-teal-950 to-slate-950',
+    landPath:
+      'M75,105 Q135,70 185,115 Q175,168 115,168 Q68,152 75,105 Z M215,92 Q285,78 302,155 Q292,222 225,215 Q195,168 215,92 Z M320,162 Q368,150 375,188 Q345,205 318,185 Z M415,82 Q525,68 565,138 Q568,238 475,258 Q405,215 415,82 Z M98,230 Q175,212 205,262 Q178,308 112,292 Q85,265 98,230 Z',
+    landFill: '#0f766e',
+    landStroke: '#5eead4',
+    accentPath: 'M255,110 L250,195 M465,115 L505,215',
+    seaPath: 'M125,120 L255,110 M250,195 L345,175 M250,195 L465,115 M465,115 L145,255 L505,215',
+    nodes: [
+      { zoneId: 'alola_melemele', x: 125, y: 120, kind: 'route', shortLabel: 'Ilha Melemele', labelPos: 'top' },
+      { zoneId: 'alola_brooklet', x: 255, y: 110, kind: 'route', shortLabel: 'Colina Brooklet', labelPos: 'top', compact: true },
+      { zoneId: 'alola_konikoni', x: 250, y: 195, kind: 'route', shortLabel: 'Konikoni & Wela', labelPos: 'bottom', compact: true },
+      { zoneId: 'alola_aether', x: 345, y: 175, kind: 'route', shortLabel: 'Paraíso Aether', labelPos: 'bottom', compact: true },
+      { zoneId: 'alola_ulaula', x: 465, y: 115, kind: 'route', shortLabel: 'Ilha Ula’ula', labelPos: 'top', compact: true },
+      { zoneId: 'alola_poni', x: 145, y: 255, kind: 'route', shortLabel: 'Ilha Poni', labelPos: 'bottom', compact: true },
+      { zoneId: 'alola_lanakila', x: 505, y: 215, kind: 'league', shortLabel: 'Monte Lanakila', labelPos: 'bottom' },
+    ],
+  },
+};
+
+export const FlyMapModal: React.FC<Props> = ({
+  currentZoneId,
+  badges,
+  defeatedNpcs,
+  onFlyToZone,
+  onClose,
+}) => {
+  const initialZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
+  const [activeRegion, setActiveRegion] = useState<RegionId>(initialZone.region);
+  const [selectedZoneId, setSelectedZoneId] = useState<string>(initialZone.id);
+  const [hoveredZoneId, setHoveredZoneId] = useState<string | null>(null);
+
+  const geo = REGION_MAPS[activeRegion];
+  const selectedZone =
+    WORLD_ZONES[selectedZoneId]?.region === activeRegion
+      ? WORLD_ZONES[selectedZoneId]
+      : WORLD_ZONES[geo.nodes[0].zoneId];
+
+  const unlocked = badges.length >= selectedZone.requiredBadges;
+  const isCurrent = currentZoneId === selectedZone.id;
+  const hl = getZoneHighlights(selectedZone.id);
+  const zoneBadge = hl.badgeId ? BADGES.find((b) => b.id === hl.badgeId) : undefined;
+  const earnedBadge = zoneBadge ? badges.includes(zoneBadge.id) : false;
+  const champDefeated = hl.championId ? defeatedNpcs.includes(hl.championId) : false;
+
+  const uniqueWildSpecies = Array.from(
+    new Set(selectedZone.wildPool.map((w) => w.speciesId))
+  )
+    .map((id) => POKEMON_SPECIES.find((s) => s.id === id))
+    .filter(Boolean);
+
+  return (
+    <div className="fixed inset-0 bg-slate-950/88 z-40 flex items-center justify-center p-3 sm:p-5">
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 gap-3 flex-wrap">
+          <div className="flex items-center gap-3">
+            <MapIcon className="w-5 h-5 text-sky-400" />
+            <div>
+              <h2 className="font-display font-bold text-base sm:text-lg text-white">Mapa Geográfico Regional [M]</h2>
+              <p className="text-xs text-slate-400">
+                Selecione uma região e clique em uma cidade, rota, caverna ou liga para ver Pokémon selvagens e voar
+              </p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Region Tabs */}
+        <div className="px-5 py-2.5 bg-slate-950/70 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto">
+          {REGION_ORDER.map((reg) => {
+            const isActive = activeRegion === reg;
+            const regZones = ZONE_ORDER.map((id) => WORLD_ZONES[id]).filter((z) => z.region === reg);
+            const hasAccess = badges.length >= Math.min(...regZones.map((z) => z.requiredBadges));
+            const isPlayerHere = initialZone.region === reg;
+            return (
+              <button
+                key={reg}
+                onClick={() => {
+                  sound.playClick();
+                  setActiveRegion(reg);
+                  setSelectedZoneId(REGION_MAPS[reg].nodes[0].zoneId);
+                }}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition cursor-pointer ${
+                  isActive
+                    ? 'bg-sky-600 text-white shadow'
+                    : hasAccess
+                    ? 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                    : 'bg-slate-950 text-slate-500 border border-slate-800/60'
+                }`}
+              >
+                {!hasAccess && <Lock className="w-3 h-3 text-rose-400" />}
+                <span>{REGION_LABELS[reg]}</span>
+                {isPlayerHere && <span className="w-2 h-2 rounded-full bg-amber-400" />}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Content: Illustrated Regional Map + Zone Inspector */}
+        <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Illustrated SVG Regional Map */}
+          <div className="lg:col-span-8 flex flex-col gap-3">
+            <div className={`rounded-2xl border border-slate-700/80 bg-gradient-to-br ${geo.bg} relative overflow-hidden min-h-[300px] flex items-center justify-center shadow-inner`}>
+              {/* Subtle Map Grid */}
+              <svg viewBox="0 0 640 360" className="w-full h-full select-none">
+                <defs>
+                  <pattern id="mapgrid" width="32" height="32" patternUnits="userSpaceOnUse">
+                    <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+                  </pattern>
+                </defs>
+                <rect width="640" height="360" fill="url(#mapgrid)" />
+
+                {/* Continent / Island Mass */}
+                <path
+                  d={geo.landPath}
+                  fill={geo.landFill}
+                  fillOpacity="0.88"
+                  stroke={geo.landStroke}
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                />
+
+                {/* Sea Routes */}
+                {geo.seaPath && (
+                  <path
+                    d={geo.seaPath}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth="3.5"
+                    strokeDasharray="6 6"
+                    strokeLinecap="round"
+                    opacity="0.78"
+                  />
+                )}
+
+                {/* Land Route Connections */}
+                <path
+                  d={geo.accentPath}
+                  fill="none"
+                  stroke="#facc15"
+                  strokeWidth="3.5"
+                  strokeDasharray="7 5"
+                  strokeLinecap="round"
+                  opacity="0.8"
+                />
+
+                {/* Compass Watermark */}
+                <g transform="translate(595, 44)" opacity="0.58">
+                  <circle cx="0" cy="0" r="19" fill="rgba(15,23,42,0.72)" stroke="#94a3b8" strokeWidth="1.5" />
+                  <text x="0" y="-5" textAnchor="middle" fill="#facc15" fontSize="10" fontWeight="bold">N</text>
+                  <text x="0" y="12" textAnchor="middle" fill="#94a3b8" fontSize="8">S</text>
+                </g>
+
+                {/* Base Map Nodes */}
+                {geo.nodes.map((node) => {
+                  const z = WORLD_ZONES[node.zoneId];
+                  if (!z) return null;
+                  const nodeUnlocked = badges.length >= z.requiredBadges;
+                  const isSelected = selectedZone.id === node.zoneId;
+                  const isHere = currentZoneId === node.zoneId;
+                  const fill =
+                    !nodeUnlocked
+                      ? '#475569'
+                      : node.kind === 'league'
+                      ? '#eab308'
+                      : node.kind === 'gym'
+                      ? '#0ea5e9'
+                      : '#10b981';
+                  const radius = node.compact ? 6.8 : 11;
+
+                  return (
+                    <g
+                      key={node.zoneId}
+                      transform={`translate(${node.x}, ${node.y})`}
+                      onClick={() => {
+                        sound.playClick();
+                        setSelectedZoneId(node.zoneId);
+                      }}
+                      onMouseEnter={() => setHoveredZoneId(node.zoneId)}
+                      onMouseLeave={() => setHoveredZoneId((prev) => (prev === node.zoneId ? null : prev))}
+                      className="cursor-pointer"
+                    >
+                      {isHere && (
+                        <circle cx="0" cy="0" r={radius + 6} fill="none" stroke="#facc15" strokeWidth="2.4" strokeDasharray="4 3" />
+                      )}
+                      {isSelected && (
+                        <circle cx="0" cy="0" r={radius + 4} fill="rgba(255,255,255,0.22)" stroke="#ffffff" strokeWidth="2" />
+                      )}
+                      <circle cx="0" cy="0" r={radius} fill={fill} stroke="#0f172a" strokeWidth={node.compact ? 2 : 2.5} />
+                      {!node.compact && (
+                        <text x="0" y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="bold">
+                          {!nodeUnlocked ? '🔒' : node.kind === 'league' ? '♛' : node.kind === 'gym' ? '★' : '•'}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+
+                {/* Labels Layer (non-compact permanent labels + hovered/selected/current compact labels on top) */}
+                {geo.nodes.map((node) => {
+                  const z = WORLD_ZONES[node.zoneId];
+                  if (!z) return null;
+                  const isSelected = selectedZone.id === node.zoneId;
+                  const isHovered = hoveredZoneId === node.zoneId;
+                  const isHere = currentZoneId === node.zoneId;
+                  const showLabel = !node.compact || isSelected || isHovered || isHere;
+                  if (!showLabel) return null;
+                  const labelText = node.shortLabel || z.name.split('&')[0].trim();
+                  const labelW = Math.max(70, Math.min(142, labelText.length * 6.0 + 14));
+                  const labelY = node.labelPos === 'top' ? (node.compact ? -26 : -32) : (node.compact ? 11 : 15);
+                  const textY = labelY + 11.5;
+
+                  return (
+                    <g key={`lbl_${node.zoneId}`} transform={`translate(${node.x}, ${node.y})`} pointerEvents="none">
+                      <rect
+                        x={-labelW / 2}
+                        y={labelY}
+                        width={labelW}
+                        height="16"
+                        rx="5"
+                        fill={isSelected || isHovered ? 'rgba(15,23,42,0.97)' : 'rgba(15,23,42,0.85)'}
+                        stroke={isSelected || isHovered ? '#38bdf8' : 'rgba(148,163,184,0.35)'}
+                        strokeWidth="1"
+                      />
+                      <text x="0" y={textY} textAnchor="middle" fill="#f8fafc" fontSize="8.8" fontWeight="bold">
+                        {labelText}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              <div className="absolute top-3 left-3 bg-slate-950/85 border border-slate-700/70 rounded-xl px-3 py-1.5 text-xs font-bold text-sky-300 flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5" /> {REGION_LABELS[activeRegion]} ({geo.nodes.length} áreas)
+              </div>
+
+              <div className="absolute bottom-3 left-3 flex items-center gap-3 bg-slate-950/85 border border-slate-800 rounded-xl px-3 py-1.5 text-[10px] text-slate-300">
+                <span><strong className="text-emerald-400">•</strong> Rota / Área</span>
+                <span><strong className="text-sky-400">★</strong> Ginásio</span>
+                <span><strong className="text-amber-400">♛</strong> Liga E4</span>
+              </div>
+            </div>
+
+            {/* Quick Location Strip for easy selection of all routes/caves/cities */}
+            {geo.nodes.length > 4 && (
+              <div className="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                {geo.nodes.map((node) => {
+                  const z = WORLD_ZONES[node.zoneId];
+                  if (!z) return null;
+                  const nodeUnlocked = badges.length >= z.requiredBadges;
+                  const isSel = selectedZone.id === node.zoneId;
+                  const isCur = currentZoneId === node.zoneId;
+                  return (
+                    <button
+                      key={`chip_${node.zoneId}`}
+                      onClick={() => {
+                        sound.playClick();
+                        setSelectedZoneId(node.zoneId);
+                      }}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer flex items-center gap-1 ${
+                        isSel
+                          ? 'bg-sky-600 text-white'
+                          : isCur
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          : nodeUnlocked
+                          ? 'bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                          : 'bg-slate-950 text-slate-500 border border-slate-800/60'
+                      }`}
+                    >
+                      {!nodeUnlocked && <Lock className="w-2.5 h-2.5 text-rose-400" />}
+                      <span>{node.shortLabel || z.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Right Inspector Panel */}
+          <div className="lg:col-span-4 bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-4">
+            <div className="flex flex-col gap-3">
+              <div>
+                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 mb-1">
+                  <span>{selectedZone.region.toUpperCase()}</span>
+                  {!unlocked ? (
+                    <span className="text-rose-400 flex items-center gap-1">
+                      <Lock className="w-3 h-3" /> Requer {selectedZone.requiredBadges} Insíg.
+                    </span>
+                  ) : isCurrent ? (
+                    <span className="text-sky-300 font-bold">Você está aqui</span>
+                  ) : (
+                    <span className="text-emerald-400">Acesso Liberado</span>
+                  )}
+                </div>
+                <h3 className="font-display font-bold text-lg text-white leading-snug">{selectedZone.name}</h3>
+                <p className="text-xs text-slate-400 mt-0.5">{selectedZone.subtitle}</p>
+              </div>
+
+              {zoneBadge && (
+                <div
+                  className={`text-xs px-3 py-2 rounded-xl border ${
+                    earnedBadge
+                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                      : 'bg-slate-900 border-slate-800 text-amber-300'
+                  }`}
+                >
+                  {zoneBadge.icon} <strong>{zoneBadge.name}</strong> · Líder {zoneBadge.leader} {earnedBadge ? '✓ Conquistada' : ''}
+                </div>
+              )}
+
+              {hl.championName && (
+                <div
+                  className={`text-xs px-3 py-2 rounded-xl border flex items-center gap-2 ${
+                    champDefeated
+                      ? 'bg-amber-500/15 border-amber-400/50 text-amber-300'
+                      : 'bg-slate-900 border-slate-800 text-purple-300'
+                  }`}
+                >
+                  <Trophy className="w-4 h-4 shrink-0" />
+                  <span>{hl.championName} {champDefeated ? '· ✓ Derrotado' : '· Elite Four & Campeão'}</span>
+                </div>
+              )}
+
+              {/* Wild Pokemon Preview */}
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  Pokémon Selvagens da Área
+                </div>
+                {uniqueWildSpecies.length === 0 ? (
+                  <p className="text-xs text-slate-500">Área urbana pacífica.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {uniqueWildSpecies.map((sp) => (
+                      <div
+                        key={sp!.id}
+                        title={sp!.name}
+                        className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 flex items-center gap-1.5"
+                      >
+                        <img src={sp!.sprite} alt={sp!.name} referrerPolicy="no-referrer" className="w-6 h-6 object-contain" />
+                        <span className="text-[11px] text-slate-200">{sp!.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <button
+              disabled={!unlocked || isCurrent}
+              onClick={() => {
+                sound.playShiny();
+                onFlyToZone(selectedZone.id);
+              }}
+              className={`w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+                isCurrent
+                  ? 'bg-sky-600/35 text-sky-200 cursor-default'
+                  : unlocked
+                  ? 'bg-sky-600 hover:bg-sky-500 text-white shadow-lg'
+                  : 'bg-slate-900 text-slate-500 cursor-not-allowed'
+              }`}
+            >
+              <Navigation className="w-4 h-4" />
+              {isCurrent
+                ? 'Você Já Está Aqui'
+                : unlocked
+                ? `Voar para ${selectedZone.name.split('&')[0].trim()}`
+                : `Requer ${selectedZone.requiredBadges} Insígnia(s)`}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
