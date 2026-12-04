@@ -1,5 +1,6 @@
 import {
   Direction,
+  GymThemeId,
   MapBuilding,
   MapNpc,
   NpcRole,
@@ -9,6 +10,69 @@ import {
   TrainerHatStyle,
   TrainerJacketStyle,
 } from '../types/game';
+
+export function resolveGymTheme(input?: {
+  id?: string;
+  label?: string;
+  name?: string;
+  accentColor?: string;
+  gymTheme?: GymThemeId;
+}): GymThemeId {
+  if (!input) return 'ground';
+  if (input.gymTheme) return input.gymTheme;
+  const id = (input.id || '').toLowerCase();
+  const label = `${input.label || ''} ${input.name || ''}`.toLowerCase();
+
+  if (
+    id.includes('league') ||
+    label.includes('liga') ||
+    label.includes('elite four') ||
+    label.includes('monte silver') ||
+    label.includes('palácio de unova') ||
+    label.includes('câmara radiante')
+  ) {
+    return 'league';
+  }
+  if (id.includes('tournament') || label.includes('torneio')) return 'tournament';
+  if (id.includes('pew_gym') || label.includes('pewter') || label.includes('brock')) return 'rock';
+  if (
+    id.includes('cer_gym') ||
+    id.includes('hoe_gym') ||
+    label.includes('cerulean') ||
+    label.includes('misty') ||
+    label.includes('sootopolis') ||
+    label.includes('wallace')
+  ) {
+    return 'water';
+  }
+  if (
+    id.includes('ver_gym') ||
+    id.includes('sin_gym') ||
+    label.includes('vermilion') ||
+    label.includes('surge') ||
+    label.includes('sunyshore') ||
+    label.includes('volkner')
+  ) {
+    return 'electric';
+  }
+  if (id.includes('cel_gym') || label.includes('celadon') || label.includes('erika')) return 'grass';
+  if (id.includes('fuc_gym') || label.includes('fuchsia') || label.includes('koga')) return 'poison';
+  if (
+    id.includes('saf_gym') ||
+    id.includes('kal_gym') ||
+    label.includes('saffron') ||
+    label.includes('sabrina') ||
+    label.includes('anistar') ||
+    label.includes('olympia')
+  ) {
+    return 'psychic';
+  }
+  if (id.includes('cin_gym') || label.includes('cinnabar') || label.includes('blaine')) return 'fire';
+  if (id.includes('vir_gym') || label.includes('viridian') || label.includes('giovanni')) return 'ground';
+  if (id.includes('joh_gym') || label.includes('ecruteak') || label.includes('morty')) return 'ghost';
+  if (id.includes('uno_gym') || label.includes('opelucid') || label.includes('iris')) return 'dragon';
+  return 'ground';
+}
 
 function shade(hex: string, amt: number): string {
   const clean = hex.replace('#', '');
@@ -70,6 +134,21 @@ export function styleFromNpc(
   hairColor: string,
   npc?: Partial<Pick<MapNpc, 'hairStyle' | 'jacketStyle' | 'hatStyle' | 'hatColor' | 'pantsColor'>>
 ): CharacterRenderStyle {
+  const defaultHat: TrainerHatStyle | 'nurse' =
+    role === 'nurse'
+      ? 'nurse'
+      : role === 'mart' || role === 'market'
+      ? 'classic'
+      : role === 'travel_boat' || role === 'travel_train'
+      ? 'visor'
+      : role === 'fossil_reviver'
+      ? 'straw_hat'
+      : role === 'move_tutor'
+      ? 'bandana'
+      : role === 'egg_tutor' || role === 'daycare'
+      ? 'beret'
+      : 'none';
+
   return {
     skin: '#f5d0a9',
     hair: hairColor,
@@ -78,7 +157,7 @@ export function styleFromNpc(
       npc?.pantsColor ||
       (role === 'nurse'
         ? '#fbcfe8'
-        : role === 'professor'
+        : role === 'professor' || role === 'fossil_reviver'
         ? '#334155'
         : role === 'champion'
         ? '#0f172a'
@@ -86,10 +165,15 @@ export function styleFromNpc(
     shoes: '#1e293b',
     eyeColor: '#0f172a',
     hairStyle: npc?.hairStyle || (role === 'nurse' ? 'long' : 'spiky'),
-    jacketStyle: npc?.jacketStyle || (role === 'professor' ? 'coat' : 'sport'),
-    faceAccessory: 'none',
-    hatStyle:
-      npc?.hatStyle || (role === 'nurse' ? 'nurse' : role === 'mart' || role === 'market' ? 'classic' : 'none'),
+    jacketStyle:
+      npc?.jacketStyle ||
+      (role === 'professor' || role === 'fossil_reviver' || role === 'move_relearner'
+        ? 'coat'
+        : role === 'daycare' || role === 'egg_tutor'
+        ? 'vest'
+        : 'sport'),
+    faceAccessory: role === 'move_relearner' || role === 'fossil_reviver' ? 'glasses' : 'none',
+    hatStyle: npc?.hatStyle || defaultHat,
     hatColor: npc?.hatColor || (role === 'nurse' ? '#ffffff' : jacketColor),
     role,
   };
@@ -1339,61 +1423,676 @@ export function drawBuilding(
     ctx.arc(mcx, mcy + 2, 3.5, Math.PI, Math.PI * 2);
     ctx.fill();
   } else if (b.kind === 'gym' || b.kind === 'league') {
-    const isLeague = b.kind === 'league';
-    const accent = b.accentColor || (isLeague ? '#f59e0b' : '#d97706');
+    const theme = resolveGymTheme(b);
+    const isLeague = b.kind === 'league' || theme === 'league';
+    const cx = bx + bw / 2;
 
-    // Grand temple marble pillars & facade
-    ctx.fillStyle = isLeague ? '#fef3c7' : '#f1f5f9';
+    const paletteMap: Record<
+      GymThemeId,
+      {
+        wall: string;
+        wallDark: string;
+        trim: string;
+        roof: string;
+        roofDark: string;
+        glow: string;
+        pillar: string;
+        door: string;
+        emblemBg: string;
+      }
+    > = {
+      rock: {
+        wall: '#d6cbb9',
+        wallDark: '#9c8c74',
+        trim: '#78350f',
+        roof: '#a16207',
+        roofDark: '#713f12',
+        glow: '#fbbf24',
+        pillar: '#b8a992',
+        door: '#451a03',
+        emblemBg: '#422006',
+      },
+      water: {
+        wall: '#e0f2fe',
+        wallDark: '#7dd3fc',
+        trim: '#0369a1',
+        roof: '#0284c7',
+        roofDark: '#0c4a6e',
+        glow: '#38bdf8',
+        pillar: '#bae6fd',
+        door: '#082f49',
+        emblemBg: '#0c4a6e',
+      },
+      electric: {
+        wall: '#334155',
+        wallDark: '#1e293b',
+        trim: '#facc15',
+        roof: '#eab308',
+        roofDark: '#a16207',
+        glow: '#fde047',
+        pillar: '#64748b',
+        door: '#0f172a',
+        emblemBg: '#1e293b',
+      },
+      grass: {
+        wall: '#f0fdf4',
+        wallDark: '#bbf7d0',
+        trim: '#15803d',
+        roof: '#16a34a',
+        roofDark: '#14532d',
+        glow: '#4ade80',
+        pillar: '#dcfce7',
+        door: '#14532d',
+        emblemBg: '#052e16',
+      },
+      poison: {
+        wall: '#312e81',
+        wallDark: '#1e1b4b',
+        trim: '#c084fc',
+        roof: '#7e22ce',
+        roofDark: '#4c1d95',
+        glow: '#d8b4fe',
+        pillar: '#4338ca',
+        door: '#0f0720',
+        emblemBg: '#2e1065',
+      },
+      psychic: {
+        wall: '#2e1065',
+        wallDark: '#1e1b4b',
+        trim: '#e879f9',
+        roof: '#9333ea',
+        roofDark: '#581c87',
+        glow: '#f0abfc',
+        pillar: '#6d28d9',
+        door: '#170a33',
+        emblemBg: '#3b0764',
+      },
+      fire: {
+        wall: '#450a0a',
+        wallDark: '#270707',
+        trim: '#f97316',
+        roof: '#dc2626',
+        roofDark: '#7f1d1d',
+        glow: '#fb923c',
+        pillar: '#7f1d1d',
+        door: '#1c0505',
+        emblemBg: '#450a0a',
+      },
+      ground: {
+        wall: '#27272a',
+        wallDark: '#18181b',
+        trim: '#d97706',
+        roof: '#92400e',
+        roofDark: '#451a03',
+        glow: '#f59e0b',
+        pillar: '#52525b',
+        door: '#09090b',
+        emblemBg: '#27272a',
+      },
+      ghost: {
+        wall: '#1e1b4b',
+        wallDark: '#0f0c29',
+        trim: '#a78bfa',
+        roof: '#5b21b6',
+        roofDark: '#2e1065',
+        glow: '#c4b5fd',
+        pillar: '#3730a3',
+        door: '#09071a',
+        emblemBg: '#1e1b4b',
+      },
+      dragon: {
+        wall: '#1e293b',
+        wallDark: '#0f172a',
+        trim: '#f43f5e',
+        roof: '#be185d',
+        roofDark: '#831843',
+        glow: '#fb7185',
+        pillar: '#475569',
+        door: '#090d16',
+        emblemBg: '#500724',
+      },
+      tournament: {
+        wall: '#f8fafc',
+        wallDark: '#cbd5e1',
+        trim: '#ef4444',
+        roof: '#dc2626',
+        roofDark: '#991b1b',
+        glow: '#fde047',
+        pillar: '#e2e8f0',
+        door: '#1e293b',
+        emblemBg: '#7f1d1d',
+      },
+      league: {
+        wall: '#fefce8',
+        wallDark: '#fde68a',
+        trim: '#eab308',
+        roof: b.accentColor || '#b91c1c',
+        roofDark: '#450a0a',
+        glow: '#fde047',
+        pillar: '#fcd34d',
+        door: '#1e1b4b',
+        emblemBg: '#451a03',
+      },
+    };
+    const pal = paletteMap[theme];
+
+    // 1. Stone / Marble Entrance Plinth & Steps
+    ctx.fillStyle = pal.wallDark;
     ctx.beginPath();
-    ctx.roundRect(bx + 4, wallY - 6, bw - 8, wallH + 4, 8);
-    ctx.fill();
-    ctx.strokeStyle = isLeague ? '#78350f' : '#334155';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Stone / Gold architectural pillars
-    ctx.fillStyle = isLeague ? '#fde68a' : '#cbd5e1';
-    ctx.fillRect(bx + 12, wallY, 14, wallH - 2);
-    ctx.fillRect(bx + bw - 26, wallY, 14, wallH - 2);
-    ctx.strokeRect(bx + 12, wallY, 14, wallH - 2);
-    ctx.strokeRect(bx + bw - 26, wallY, 14, wallH - 2);
-
-    // Grand Double Doors
-    ctx.fillStyle = isLeague ? '#312e81' : '#0f172a';
-    ctx.beginPath();
-    ctx.roundRect(bx + bw / 2 - 18, wallY + 8, 36, wallH - 10, [14, 14, 0, 0]);
-    ctx.fill();
-    ctx.stroke();
-    ctx.strokeStyle = isLeague ? '#fbbf24' : '#facc15';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx + bw / 2 - 14, wallY + 12, 12, wallH - 16);
-    ctx.strokeRect(bx + bw / 2 + 2, wallY + 12, 12, wallH - 16);
-
-    // Majestic Triangular Pediment Roof
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(bx - 4, wallY);
-    ctx.lineTo(bx + bw / 2, by + 2);
-    ctx.lineTo(bx + bw + 4, wallY);
-    ctx.closePath();
+    ctx.roundRect(bx + 2, by + bh - 12, bw - 4, 14, 5);
     ctx.fill();
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Glowing Crest / Plaque
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.roundRect(bx + bw / 2 - 42, wallY - 26, 84, 22, 6);
-    ctx.fill();
-    ctx.strokeStyle = accent;
+    // Central stairs leading up to grand doors
+    const doorW = bw >= 220 ? 44 : 32;
+    const stepH = 10;
+    ctx.fillStyle = pal.pillar;
+    ctx.fillRect(cx - doorW / 2 - 4, by + bh - stepH, doorW + 8, stepH);
+    ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.5;
+    ctx.strokeRect(cx - doorW / 2 - 4, by + bh - stepH, doorW + 8, stepH);
+    ctx.strokeRect(cx - doorW / 2 - 2, by + bh - stepH + 4, doorW + 4, 3);
+
+    // 2. Main Facade Body with depth bevel & masonry/paneling
+    const facadeTop = wallY - 6;
+    const facadeH = wallH + 1;
+    const wallGrad = ctx.createLinearGradient(bx, facadeTop, bx, facadeTop + facadeH);
+    wallGrad.addColorStop(0, pal.wall);
+    wallGrad.addColorStop(1, pal.wallDark);
+    ctx.fillStyle = wallGrad;
+    ctx.beginPath();
+    ctx.roundRect(bx + 6, facadeTop, bw - 12, facadeH, [6, 6, 4, 4]);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    ctx.fillStyle = isLeague ? '#fde047' : '#facc15';
-    ctx.font = 'bold 11px Outfit, sans-serif';
+    // Theme-specific wall texture & architectural side wings
+    if (theme === 'rock') {
+      // Rugged carved stone blocks
+      ctx.strokeStyle = 'rgba(69, 26, 3, 0.3)';
+      ctx.lineWidth = 1.3;
+      for (let ry = facadeTop + 12; ry < facadeTop + facadeH - 10; ry += 14) {
+        ctx.beginPath();
+        ctx.moveTo(bx + 10, ry);
+        ctx.lineTo(bx + bw - 10, ry);
+        ctx.stroke();
+      }
+      // Side monolith boulders
+      ctx.fillStyle = '#78716c';
+      ctx.beginPath();
+      ctx.arc(bx + 12, by + bh - 18, 12, 0, Math.PI * 2);
+      ctx.arc(bx + bw - 12, by + bh - 18, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (theme === 'water') {
+      // Animated cascading twin water fountains flanking the doors
+      const flowShift = (timeSec * 28) % 14;
+      for (const sideX of [bx + 26, bx + bw - 48]) {
+        ctx.fillStyle = '#0c4a6e';
+        ctx.beginPath();
+        ctx.roundRect(sideX, facadeTop + 10, 22, facadeH - 16, 6);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(sideX + 4, facadeTop + 13, 14, facadeH - 22);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+        for (let wy = facadeTop + 14 + (flowShift % 10); wy < facadeTop + facadeH - 12; wy += 11) {
+          ctx.fillRect(sideX + 6, wy, 10, 3.5);
+        }
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(sideX, facadeTop + 10, 22, facadeH - 16);
+      }
+    } else if (theme === 'electric') {
+      // Twin Copper Tesla Pylons with animated lightning arcs
+      const sparkAlpha = 0.55 + 0.45 * Math.sin(timeSec * 14);
+      for (const pxPos of [bx + 18, bx + bw - 18]) {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(pxPos - 6, facadeTop - 16, 12, facadeH + 10);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(pxPos - 6, facadeTop - 16, 12, facadeH + 10);
+        // Copper rings
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(pxPos - 8, facadeTop - 6, 16, 4);
+        ctx.fillRect(pxPos - 8, facadeTop + 8, 16, 4);
+        // Glowing coil orb
+        ctx.fillStyle = `rgba(253, 224, 71, ${sparkAlpha})`;
+        ctx.beginPath();
+        ctx.arc(pxPos, facadeTop - 19, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+      }
+      // Stained yellow-blue windows
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(bx + 36, facadeTop + 14, 20, 20);
+      ctx.fillRect(bx + bw - 56, facadeTop + 14, 20, 20);
+    } else if (theme === 'grass') {
+      // Conservatory glass arches + flowering vines
+      ctx.fillStyle = '#bbf7d0';
+      ctx.beginPath();
+      ctx.roundRect(bx + 20, facadeTop + 10, 32, 34, [14, 14, 2, 2]);
+      ctx.roundRect(bx + bw - 52, facadeTop + 10, 32, 34, [14, 14, 2, 2]);
+      ctx.fill();
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      // Hanging blossoms
+      const blossomCols = ['#f472b6', '#fb7185', '#fde047'];
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(bx + 18 + i * ((bw - 36) / 5), facadeTop + 4, 8, 0, Math.PI);
+        ctx.fill();
+        ctx.fillStyle = blossomCols[i % blossomCols.length];
+        ctx.beginPath();
+        ctx.arc(bx + 18 + i * ((bw - 36) / 5), facadeTop + 7, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 'poison') {
+      // Ninja dojo shoji screens & glowing toxic violet lanterns
+      ctx.fillStyle = '#ddd6fe';
+      ctx.fillRect(bx + 24, facadeTop + 12, 26, 28);
+      ctx.fillRect(bx + bw - 50, facadeTop + 12, 26, 28);
+      ctx.strokeStyle = '#1e1b4b';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(bx + 24, facadeTop + 12, 26, 28);
+      ctx.strokeRect(bx + bw - 50, facadeTop + 12, 26, 28);
+      // Shoji lattice lines
+      ctx.beginPath();
+      ctx.moveTo(bx + 37, facadeTop + 12);
+      ctx.lineTo(bx + 37, facadeTop + 40);
+      ctx.moveTo(bx + bw - 37, facadeTop + 12);
+      ctx.lineTo(bx + bw - 37, facadeTop + 40);
+      ctx.stroke();
+      const lGlow = 0.7 + 0.3 * Math.sin(timeSec * 3.5);
+      for (const lx of [bx + 14, bx + bw - 14]) {
+        ctx.fillStyle = `rgba(192, 132, 252, ${lGlow})`;
+        ctx.beginPath();
+        ctx.ellipse(lx, facadeTop + 18, 6, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+      }
+    } else if (theme === 'psychic') {
+      // Floating levitating arcane crystals flanking entrance
+      const floatOff = Math.sin(timeSec * 3) * 3.5;
+      for (const kx of [bx + 34, bx + bw - 34]) {
+        ctx.fillStyle = '#0f0720';
+        ctx.beginPath();
+        ctx.arc(kx, facadeTop + 26, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e879f9';
+        ctx.beginPath();
+        ctx.moveTo(kx, facadeTop + 12 + floatOff);
+        ctx.lineTo(kx + 8, facadeTop + 25 + floatOff);
+        ctx.lineTo(kx, facadeTop + 37 + floatOff);
+        ctx.lineTo(kx - 8, facadeTop + 25 + floatOff);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fdf4ff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    } else if (theme === 'fire') {
+      // Twin Volcanic Flame Braziers with flickering fire
+      for (const fx of [bx + 32, bx + bw - 32]) {
+        ctx.fillStyle = '#292524';
+        ctx.fillRect(fx - 10, facadeTop + 28, 20, facadeH - 34);
+        ctx.strokeStyle = '#0f172a';
+        ctx.strokeRect(fx - 10, facadeTop + 28, 20, facadeH - 34);
+        const flicker = Math.sin(timeSec * 12 + fx) * 3;
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.moveTo(fx - 9, facadeTop + 28);
+        ctx.quadraticCurveTo(fx - 6, facadeTop + 4, fx + flicker * 0.4, facadeTop + 2);
+        ctx.quadraticCurveTo(fx + 6, facadeTop + 4, fx + 9, facadeTop + 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(fx - 5, facadeTop + 28);
+        ctx.quadraticCurveTo(fx, facadeTop + 10, fx + flicker * 0.25, facadeTop + 10);
+        ctx.quadraticCurveTo(fx + 5, facadeTop + 12, fx + 5, facadeTop + 28);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (theme === 'ground') {
+      // Sleek obsidian headquarters with golden armor-plate windows & 'G' insignia
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(bx + 12, facadeTop + 4, bw - 24, 5);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(bx + 24, facadeTop + 18, 28, 16);
+      ctx.fillRect(bx + bw - 52, facadeTop + 18, 28, 16);
+      ctx.strokeStyle = '#09090b';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(bx + 24, facadeTop + 18, 28, 16);
+      ctx.strokeRect(bx + bw - 52, facadeTop + 18, 28, 16);
+    } else if (theme === 'ghost') {
+      // Gothic cathedral arched stained-glass windows + floating spectral wisps
+      for (const gx of [bx + 24, bx + bw - 50]) {
+        ctx.fillStyle = '#6d28d9';
+        ctx.beginPath();
+        ctx.roundRect(gx, facadeTop + 10, 26, 32, [13, 13, 2, 2]);
+        ctx.fill();
+        ctx.strokeStyle = '#c4b5fd';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      const wispY = Math.sin(timeSec * 2.5) * 4;
+      for (const wx of [bx + 14, bx + bw - 14]) {
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.78)';
+        ctx.beginPath();
+        ctx.arc(wx, facadeTop + 16 + wispY, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 'dragon') {
+      // Twin Dragon-scale pillars & crimson stained eyes
+      for (const dx of [bx + 22, bx + bw - 48]) {
+        ctx.fillStyle = '#9f1239';
+        ctx.beginPath();
+        ctx.moveTo(dx, facadeTop + 34);
+        ctx.lineTo(dx + 13, facadeTop + 10);
+        ctx.lineTo(dx + 26, facadeTop + 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fda4af';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    } else if (isLeague || theme === 'tournament') {
+      // Royal championship vertical tapestries & golden fluted marble columns
+      for (const bxPos of [bx + 22, bx + bw - 42]) {
+        ctx.fillStyle = pal.roof;
+        ctx.fillRect(bxPos, facadeTop + 8, 20, facadeH - 16);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bxPos, facadeTop + 8, 20, facadeH - 16);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(bxPos + 10, facadeTop + 22, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 3. Structural Corner Pillars with Capitals
+    const pW = bw >= 220 ? 14 : 10;
+    for (const pxPos of [bx + 8, bx + bw - 8 - pW]) {
+      ctx.fillStyle = pal.pillar;
+      ctx.fillRect(pxPos, facadeTop, pW, facadeH);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pxPos, facadeTop, pW, facadeH);
+      ctx.fillStyle = pal.trim;
+      ctx.fillRect(pxPos - 2, facadeTop, pW + 4, 6);
+      ctx.fillRect(pxPos - 2, facadeTop + facadeH - 6, pW + 4, 6);
+    }
+
+    // 4. Grand Double Entrance Portal
+    const doorX = cx - doorW / 2;
+    const doorY = facadeTop + 10;
+    const doorH = facadeH - 10;
+    ctx.fillStyle = pal.door;
+    ctx.beginPath();
+    ctx.roundRect(doorX, doorY, doorW, doorH, [16, 16, 0, 0]);
+    ctx.fill();
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    // Door inner panels & brass handles
+    ctx.strokeStyle = pal.glow;
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(doorX + 4, doorY + 7, doorW / 2 - 6, doorH - 12);
+    ctx.strokeRect(cx + 2, doorY + 7, doorW / 2 - 6, doorH - 12);
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(cx - 4, doorY + doorH * 0.56, 2.1, 0, Math.PI * 2);
+    ctx.arc(cx + 4, doorY + doorH * 0.56, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. Thematic Multi-Tiered Roof Silhouette
+    const roofGrad = ctx.createLinearGradient(bx, by, bx, wallY);
+    roofGrad.addColorStop(0, pal.roof);
+    roofGrad.addColorStop(1, pal.roofDark);
+    ctx.fillStyle = roofGrad;
+
+    if (theme === 'poison' || theme === 'ghost') {
+      // Sweeping Japanese Pagoda / Gothic Eaves
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, wallY + 2);
+      ctx.quadraticCurveTo(bx + 18, by + 26, cx, by + 2);
+      ctx.quadraticCurveTo(bx + bw - 18, by + 26, bx + bw + 6, wallY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      // Upper second-tier spire cap
+      ctx.fillStyle = pal.trim;
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, by + 20);
+      ctx.lineTo(cx, by - 2);
+      ctx.lineTo(cx + 26, by + 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (theme === 'dragon') {
+      // Flared Horned Dragon Wings Roof
+      ctx.beginPath();
+      ctx.moveTo(bx - 10, wallY - 12);
+      ctx.lineTo(bx + 16, by + 16);
+      ctx.lineTo(cx, by + 2);
+      ctx.lineTo(bx + bw - 16, by + 16);
+      ctx.lineTo(bx + bw + 10, wallY - 12);
+      ctx.lineTo(bx + bw + 2, wallY + 2);
+      ctx.lineTo(bx - 2, wallY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+    } else if (isLeague || theme === 'water' || theme === 'psychic') {
+      // Royal Observatory / Palatial Dome + Gable Arch
+      ctx.beginPath();
+      ctx.roundRect(bx + 2, by + 16, bw - 4, roofH - 14, [24, 24, 6, 6]);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      // Glowing upper cupola dome
+      ctx.fillStyle = pal.trim;
+      ctx.beginPath();
+      ctx.arc(cx, by + 22, bw >= 220 ? 34 : 24, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (theme === 'grass') {
+      // Botanical Arched Glasshouse Dome Roof
+      ctx.beginPath();
+      ctx.roundRect(bx - 2, by + 8, bw + 4, roofH - 6, [34, 34, 6, 6]);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      ctx.strokeStyle = '#bbf7d0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx + 24, by + 10);
+      ctx.lineTo(bx + 24, wallY - 2);
+      ctx.moveTo(bx + bw - 24, by + 10);
+      ctx.lineTo(bx + bw - 24, wallY - 2);
+      ctx.stroke();
+    } else {
+      // Grand Stepped Pediment Roof (Rock, Electric, Fire, Ground, Tournament)
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, wallY + 2);
+      ctx.lineTo(bx + 22, by + 14);
+      ctx.lineTo(cx, by + 2);
+      ctx.lineTo(bx + bw - 22, by + 14);
+      ctx.lineTo(bx + bw + 6, wallY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      // Golden / Colored Roof Ridge Trim
+      ctx.strokeStyle = pal.trim;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bx + 6, wallY - 2);
+      ctx.lineTo(bx + bw - 6, wallY - 2);
+      ctx.stroke();
+    }
+
+    // 6. Central Glowing Theme Crest Medallion (clean iconic badge symbol)
+    const crestY = by + roofH * 0.56;
+    const crestR = bw >= 220 ? 18 : 14;
+    ctx.fillStyle = pal.emblemBg;
+    ctx.beginPath();
+    ctx.arc(cx, crestY, crestR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.glow;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Draw vector type symbol inside crest medallion
+    ctx.save();
+    ctx.translate(cx, crestY);
+    ctx.fillStyle = pal.glow;
+    ctx.strokeStyle = pal.glow;
+    ctx.lineWidth = 2;
+    if (theme === 'rock') {
+      // Octagon Boulder Badge
+      ctx.beginPath();
+      ctx.moveTo(-6, -9);
+      ctx.lineTo(6, -9);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(6, 9);
+      ctx.lineTo(-6, 9);
+      ctx.lineTo(-10, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'water') {
+      // Cascade Water Droplet
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.bezierCurveTo(9, 0, 8, 9, 0, 9);
+      ctx.bezierCurveTo(-8, 9, -9, 0, 0, -10);
+      ctx.fill();
+    } else if (theme === 'electric') {
+      // Lightning Bolt
+      ctx.beginPath();
+      ctx.moveTo(2, -10);
+      ctx.lineTo(-6, 1);
+      ctx.lineTo(0, 1);
+      ctx.lineTo(-2, 10);
+      ctx.lineTo(6, -1);
+      ctx.lineTo(0, -1);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'grass') {
+      // Rainbow Flower Petals
+      for (let a = 0; a < 6; a++) {
+        const ang = (Math.PI * 2 * a) / 6;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * 5.5, Math.sin(ang) * 5.5, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme === 'poison') {
+      // Ninja Shuriken / Soul Heart
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 === 0 ? 9 : 3.5;
+        const ang = (Math.PI * i) / 4;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'psychic') {
+      // All-Seeing Psychic Ring + Core
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 10, 5.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme === 'fire') {
+      // Volcano Flame
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(9, -1, 6, 8);
+      ctx.lineTo(0, 5);
+      ctx.lineTo(-6, 8);
+      ctx.quadraticCurveTo(-9, -1, 0, -10);
+      ctx.fill();
+    } else if (theme === 'ground') {
+      // Earth Diamond
+      ctx.beginPath();
+      ctx.moveTo(0, -9);
+      ctx.lineTo(9, 0);
+      ctx.lineTo(0, 9);
+      ctx.lineTo(-9, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'ghost') {
+      // Crescent Spectral Moon
+      ctx.beginPath();
+      ctx.arc(-1, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.emblemBg;
+      ctx.beginPath();
+      ctx.arc(3, -2, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme === 'dragon') {
+      // Twin Dragon Fang Emblem
+      ctx.beginPath();
+      ctx.moveTo(-7, -7);
+      ctx.lineTo(0, 9);
+      ctx.lineTo(7, -7);
+      ctx.lineTo(0, -2);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Championship Crown (League / Tournament)
+      ctx.beginPath();
+      ctx.moveTo(-8, 6);
+      ctx.lineTo(-8, -4);
+      ctx.lineTo(-3, 1);
+      ctx.lineTo(0, -7);
+      ctx.lineTo(3, 1);
+      ctx.lineTo(8, -4);
+      ctx.lineTo(8, 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Compact architectural nameplate beneath roof trim
+    const plaqueW = Math.min(bw - 44, isLeague ? 98 : 88);
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.roundRect(cx - plaqueW / 2, wallY - 12, plaqueW, 16, 5);
+    ctx.fill();
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = pal.glow;
+    ctx.font = 'bold 9.5px Outfit, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(isLeague ? '♛ LIGA SUPREMA ♛' : '★ GINÁSIO OFICIAL ★', bx + bw / 2, wallY - 11);
+    ctx.fillText(
+      isLeague ? '♛ LIGA POKÉMON ♛' : theme === 'tournament' ? '⚔️ TORNEIO ⚔️' : '★ GINÁSIO ★',
+      cx,
+      wallY - 1
+    );
   } else if (b.kind === 'casino') {
     // Neon purple & gold Game Corner
     ctx.fillStyle = '#3b0764';
@@ -1424,45 +2123,337 @@ export function drawBuilding(
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 2;
     ctx.strokeRect(bx + bw / 2 - 16, by + bh - 32, 32, 30);
-  } else {
-    // Cozy House / Lab
-    const roofCol = b.kind === 'lab' ? '#b45309' : '#e11d48';
-    ctx.fillStyle = '#fef3c7';
+  } else if (b.kind === 'lab') {
+    // High-tech Regional Research Laboratory (Elm, Birch, Rowan, Juniper, Sycamore, Kukui, Oak)
+    const cx = bx + bw / 2;
+    ctx.fillStyle = '#f1f5f9';
     ctx.beginPath();
-    ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 8);
+    ctx.roundRect(bx + 4, wallY - 6, bw - 8, wallH + 4, 7);
     ctx.fill();
-    ctx.strokeStyle = '#451a03';
+    ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    // Warm lit windows & wooden door
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(bx + 16, wallY + 12, 22, 18);
-    ctx.fillRect(bx + bw - 38, wallY + 12, 22, 18);
-    ctx.strokeRect(bx + 16, wallY + 12, 22, 18);
-    ctx.strokeRect(bx + bw - 38, wallY + 12, 22, 18);
+    // Lab emerald/teal accent plinth
+    ctx.fillStyle = '#0f766e';
+    ctx.fillRect(bx + 6, by + bh - 10, bw - 12, 6);
 
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(bx + bw / 2 - 13, wallY + 14, 26, wallH - 16);
-    ctx.strokeRect(bx + bw / 2 - 13, wallY + 14, 26, wallH - 16);
+    // Panoramic laboratory glass windows
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(bx + 14, wallY + 8, Math.max(18, bw * 0.2), 18);
+    ctx.fillRect(bx + bw - Math.max(32, bw * 0.2 + 14), wallY + 8, Math.max(18, bw * 0.2), 18);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(bx + 14, wallY + 8, Math.max(18, bw * 0.2), 18);
+    ctx.strokeRect(bx + bw - Math.max(32, bw * 0.2 + 14), wallY + 8, Math.max(18, bw * 0.2), 18);
 
-    // Brick Chimney
-    ctx.fillStyle = '#991b1b';
-    ctx.fillRect(bx + bw - 32, by + 2, 14, 24);
-    ctx.strokeRect(bx + bw - 32, by + 2, 14, 24);
+    // Automatic sliding glass lab entrance
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cx - 14, wallY + 11, 28, wallH - 15);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(cx - 11, wallY + 13, 10, wallH - 19);
+    ctx.fillRect(cx + 1, wallY + 13, 10, wallH - 19);
 
-    // Shingled Gabled Roof
-    ctx.fillStyle = roofCol;
+    // Flat metallic pitched lab roof + solar array + spinning wind/radar vane
+    const labRoofGrad = ctx.createLinearGradient(bx, by, bx, wallY);
+    labRoofGrad.addColorStop(0, '#0d9488');
+    labRoofGrad.addColorStop(1, '#115e59');
+    ctx.fillStyle = labRoofGrad;
     ctx.beginPath();
-    ctx.moveTo(bx - 2, wallY);
-    ctx.lineTo(bx + 16, by + 6);
-    ctx.lineTo(bx + bw - 16, by + 6);
-    ctx.lineTo(bx + bw + 2, wallY);
+    ctx.moveTo(bx - 2, wallY - 2);
+    ctx.lineTo(bx + 12, by + 8);
+    ctx.lineTo(bx + bw - 12, by + 8);
+    ctx.lineTo(bx + bw + 2, wallY - 2);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#451a03';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.4;
     ctx.stroke();
+
+    // Rooftop solar panel skylight
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(bx + 22, by + 15, bw * 0.34, 14);
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(bx + 22, by + 15, bw * 0.34, 14);
+
+    // Spinning sensor dish on right wing
+    const dishX = bx + bw - 26;
+    const dishY = by + 12;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(dishX, dishY + 10);
+    ctx.lineTo(dishX, dishY - 6);
+    ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(dishX + Math.sin(timeSec * 3) * 4, dishY - 7, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    const lbl = (b.label || '').toLowerCase();
+    const cx = bx + bw / 2;
+
+    if (lbl.includes('farol')) {
+      // Coastal Lighthouse with animated sweeping golden searchlight beam
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(bx + 8, wallY - 12, bw - 16, wallH + 10, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      // Maritime navy stripe
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(bx + 10, wallY + 4, bw - 20, 12);
+      // Warm brass doorway
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 12, wallY + 16, 24, wallH - 18);
+      ctx.strokeRect(cx - 12, wallY + 16, 24, wallH - 18);
+      // Lighthouse tower & lantern room
+      const tw = 38;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.roundRect(cx - tw / 2, by + 10, tw, wallY - by - 10, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(cx - tw / 2 - 4, by + 12);
+      ctx.lineTo(cx, by - 8);
+      ctx.lineTo(cx + tw / 2 + 4, by + 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Sweeping golden beacon glow
+      const sweep = Math.sin(timeSec * 2.1);
+      ctx.save();
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(cx, by + 16);
+      ctx.lineTo(cx + sweep * 85 - 18, by + 48);
+      ctx.lineTo(cx + sweep * 85 + 18, by + 48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(cx, by + 16, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (
+      lbl.includes('torre') ||
+      lbl.includes('santuário') ||
+      lbl.includes('covil') ||
+      lbl.includes('altar') ||
+      lbl.includes('templo')
+    ) {
+      // Sacred Eastern Pagoda / Shrine / Dragon Tower / Celestial Altar
+      const isIce = lbl.includes('templo') || lbl.includes('nevado');
+      const isDragon = lbl.includes('covil') || lbl.includes('dragão') || lbl.includes('dragonspiral');
+      const isGhost = lbl.includes('pyre') || lbl.includes('santuário');
+      const isSunMoon = lbl.includes('altar');
+      const roofCol = isIce
+        ? '#0284c7'
+        : isDragon
+        ? '#be123c'
+        : isGhost
+        ? '#6d28d9'
+        : isSunMoon
+        ? '#d97706'
+        : '#b45309';
+      const wallCol = isIce ? '#e0f2fe' : isDragon ? '#1e293b' : '#fef3c7';
+
+      ctx.fillStyle = wallCol;
+      ctx.beginPath();
+      ctx.roundRect(bx + 8, wallY - 6, bw - 16, wallH + 4, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Glowing shrine lanterns & sacred doors
+      ctx.fillStyle = isIce ? '#38bdf8' : '#f59e0b';
+      ctx.fillRect(bx + 18, wallY + 10, 12, 16);
+      ctx.fillRect(bx + bw - 30, wallY + 10, 12, 16);
+      ctx.strokeRect(bx + 18, wallY + 10, 12, 16);
+      ctx.strokeRect(bx + bw - 30, wallY + 10, 12, 16);
+
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(cx - 14, wallY + 12, 28, wallH - 14);
+      ctx.strokeRect(cx - 14, wallY + 12, 28, wallH - 14);
+
+      // Two-tiered sweeping pagoda eaves
+      ctx.fillStyle = roofCol;
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, wallY);
+      ctx.quadraticCurveTo(cx, wallY - 12, bx + bw + 6, wallY);
+      ctx.lineTo(bx + bw - 14, by + 16);
+      ctx.lineTo(bx + 14, by + 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Upper pagoda spire crown
+      ctx.beginPath();
+      ctx.moveTo(bx + 14, by + 18);
+      ctx.lineTo(cx, by - 4);
+      ctx.lineTo(bx + bw - 14, by + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(cx, by - 4, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (lbl.includes('observatório') || lbl.includes('conservatório')) {
+      // Geodesic Astronomical Observatory / Aether Bio-Conservatory
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.roundRect(bx + 6, wallY - 4, bw - 12, wallH + 2, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Cyan glass dome arch
+      const domeGrad = ctx.createRadialGradient(cx - 10, by + 16, 4, cx, wallY, bw * 0.48);
+      domeGrad.addColorStop(0, '#bae6fd');
+      domeGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = domeGrad;
+      ctx.beginPath();
+      ctx.arc(cx, wallY + 2, bw * 0.42, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(cx - 13, wallY + 12, 26, wallH - 14);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(cx - 10, wallY + 14, 20, wallH - 18);
+    } else if (lbl.includes('mansão') || lbl.includes('boneca')) {
+      // Gothic Haunted Mansion / Mystic Dollhouse
+      const isDoll = lbl.includes('boneca');
+      ctx.fillStyle = isDoll ? '#fbcfe8' : '#312e81';
+      ctx.beginPath();
+      ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Stained arch windows
+      ctx.fillStyle = isDoll ? '#f472b6' : '#c084fc';
+      ctx.beginPath();
+      ctx.roundRect(bx + 16, wallY + 10, 18, 20, [9, 9, 2, 2]);
+      ctx.roundRect(bx + bw - 34, wallY + 10, 18, 20, [9, 9, 2, 2]);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(cx - 13, wallY + 13, 26, wallH - 15);
+      ctx.strokeRect(cx - 13, wallY + 13, 26, wallH - 15);
+
+      // Steep gothic roof
+      ctx.fillStyle = isDoll ? '#be185d' : '#1e1b4b';
+      ctx.beginPath();
+      ctx.moveTo(bx - 2, wallY);
+      ctx.lineTo(cx, by + 2);
+      ctx.lineTo(bx + bw + 2, wallY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (
+      lbl.includes('museu') ||
+      lbl.includes('biblioteca') ||
+      lbl.includes('estaleiro') ||
+      lbl.includes('guilda') ||
+      lbl.includes('dojo') ||
+      lbl.includes('estúdio') ||
+      lbl.includes('batalha') ||
+      lbl.includes('bazar')
+    ) {
+      // Civic Guild Hall / Museum / Dojo / Battle Studio
+      const accent = lbl.includes('dojo')
+        ? '#dc2626'
+        : lbl.includes('estaleiro') || lbl.includes('biblioteca')
+        ? '#0369a1'
+        : lbl.includes('estúdio')
+        ? '#7c3aed'
+        : '#d97706';
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Pillars & wide gallery windows
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(bx + 14, wallY + 10, 22, 18);
+      ctx.fillRect(bx + bw - 36, wallY + 10, 22, 18);
+      ctx.strokeRect(bx + 14, wallY + 10, 22, 18);
+      ctx.strokeRect(bx + bw - 36, wallY + 10, 22, 18);
+
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(cx - 14, wallY + 13, 28, wallH - 15);
+      ctx.strokeRect(cx - 14, wallY + 13, 28, wallH - 15);
+
+      // Flat cornice roof with colored banner pennant
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.moveTo(bx - 2, wallY);
+      ctx.lineTo(bx + 14, by + 6);
+      ctx.lineTo(bx + bw - 14, by + 6);
+      ctx.lineTo(bx + bw + 2, wallY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.roundRect(cx - 16, by + 11, 32, 10, 3);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Cozy Residential House / Cottage / Cabin
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(bx + 16, wallY + 12, 22, 18);
+      ctx.fillRect(bx + bw - 38, wallY + 12, 22, 18);
+      ctx.strokeRect(bx + 16, wallY + 12, 22, 18);
+      ctx.strokeRect(bx + bw - 38, wallY + 12, 22, 18);
+
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(bx + bw / 2 - 13, wallY + 14, 26, wallH - 16);
+      ctx.strokeRect(bx + bw / 2 - 13, wallY + 14, 26, wallH - 16);
+
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(bx + bw - 32, by + 2, 14, 24);
+      ctx.strokeRect(bx + bw - 32, by + 2, 14, 24);
+
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.moveTo(bx - 2, wallY);
+      ctx.lineTo(bx + 16, by + 6);
+      ctx.lineTo(bx + bw - 16, by + 6);
+      ctx.lineTo(bx + bw + 2, wallY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
   }
 
   // Optional label ribbon

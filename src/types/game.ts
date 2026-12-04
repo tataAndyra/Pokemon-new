@@ -320,7 +320,31 @@ export type NpcRole =
   | 'casino'
   | 'market'
   | 'event_warden'
+  | 'move_tutor'
+  | 'egg_tutor'
+  | 'move_relearner'
+  | 'move_deleter'
+  | 'nature_expert'
+  | 'travel_boat'
+  | 'travel_train'
+  | 'daycare'
+  | 'fossil_reviver'
+  | 'relic_buyer'
   | 'guide';
+
+export type GymThemeId =
+  | 'rock'
+  | 'water'
+  | 'electric'
+  | 'grass'
+  | 'poison'
+  | 'psychic'
+  | 'fire'
+  | 'ground'
+  | 'ghost'
+  | 'dragon'
+  | 'tournament'
+  | 'league';
 
 export interface MapNpc {
   id: string;
@@ -344,6 +368,7 @@ export interface MapNpc {
   rewardMoney?: number;
   rewardGems?: number;
   isDouble?: boolean;
+  sightRange?: number;
 }
 
 export interface MapPortal {
@@ -373,6 +398,7 @@ export interface MapBuilding {
   h: number; // height in tiles (e.g. 3)
   label?: string;
   accentColor?: string;
+  gymTheme?: GymThemeId;
 }
 
 export interface MapSign {
@@ -399,6 +425,7 @@ export interface WorldMapZone {
   isInterior?: boolean;
   parentZoneId?: string;
   returnPos?: { x: number; y: number };
+  gymTheme?: GymThemeId;
   palette: {
     grass: string;
     grassAlt: string;
@@ -449,6 +476,16 @@ export type ActiveModal =
   | 'factory_teams'
   | 'vermilion_tournaments'
   | 'crafting'
+  | 'move_tutor'
+  | 'egg_tutor'
+  | 'move_relearner'
+  | 'move_deleter'
+  | 'nature_expert'
+  | 'travel_boat'
+  | 'travel_train'
+  | 'daycare'
+  | 'fossil_reviver'
+  | 'relic_buyer'
   | 'options'
   | 'pause';
 

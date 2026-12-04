@@ -1,16 +1,36 @@
-import React, { useState, useEffect } from 'react';
-import { PokemonInstance, Item, StatBlock } from '../types/game';
+import React, { useState, useEffect, useRef } from 'react';
+import { PokemonInstance, Item, StatBlock, Move } from '../types/game';
 import { POKEMON_SPECIES } from '../data/pokemonData';
-import { calculateStats, expForNextLevel, TYPE_COLORS } from '../data/typeChart';
+import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS } from '../data/typeChart';
+import { getAbilityDescription } from '../data/abilities';
+import { getRelearnableMovesForPokemon } from '../data/pveServices';
 import { levelUpWithCandy, evolvePokemonInstance } from '../utils/progression';
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { sound } from '../utils/audio';
-import { Users, ArrowUpCircle, Monitor, Search, X, Trash2, RotateCcw, Check } from 'lucide-react';
+import {
+  Users,
+  ArrowUpCircle,
+  Monitor,
+  Search,
+  X,
+  Trash2,
+  RotateCcw,
+  Check,
+  ChevronUp,
+  ChevronDown,
+  ArrowLeftRight,
+  Swords,
+  BarChart3,
+  Backpack,
+  Sparkles,
+} from 'lucide-react';
 import { ItemIcon } from './ItemIcon';
 
 const EV_RESET_COST = 500;
 const EV_STAT_KEYS: (keyof StatBlock)[] = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+
+type InspectorTab = 'moves' | 'stats' | 'items';
 
 interface Props {
   mode: 'team' | 'pc';
@@ -32,6 +52,12 @@ function sumStats(block: StatBlock): number {
   return block.hp + block.atk + block.def + block.spa + block.spd + block.spe;
 }
 
+const CATEGORY_LABEL: Record<Move['category'], { label: string; cls: string }> = {
+  physical: { label: 'Físico', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/40' },
+  special: { label: 'Especial', cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
+  status: { label: 'Status', cls: 'bg-slate-600/30 text-slate-300 border-slate-500/40' },
+};
+
 export const TeamPC: React.FC<Props> = ({
   mode,
   party,
@@ -52,7 +78,17 @@ export const TeamPC: React.FC<Props> = ({
   );
   const [pcSearch, setPcSearch] = useState('');
   const [confirmReleasePk, setConfirmReleasePk] = useState<PokemonInstance | null>(null);
-  const selected = party.find((p) => p.uid === selectedUid) || pcBox.find((p) => p.uid === selectedUid) || party[0];
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('moves');
+  const [swapMoveSlotIdx, setSwapMoveSlotIdx] = useState<number | null>(null);
+  const [mobilePane, setMobilePane] = useState<'list' | 'detail'>('list');
+  const inspectorScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const selected =
+    party.find((p) => p.uid === selectedUid) ||
+    pcBox.find((p) => p.uid === selectedUid) ||
+    party[0] ||
+    pcBox[0];
+
   const [draftEvs, setDraftEvs] = useState<StatBlock>(() =>
     selected ? { ...selected.evs } : { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
   );
@@ -61,6 +97,7 @@ export const TeamPC: React.FC<Props> = ({
     if (selected) {
       setDraftEvs({ ...selected.evs });
     }
+    setSwapMoveSlotIdx(null);
   }, [
     selected?.uid,
     selected?.evs.hp,
@@ -71,6 +108,16 @@ export const TeamPC: React.FC<Props> = ({
     selected?.evs.spe,
   ]);
 
+  const handleSelectPokemon = (uid: string) => {
+    sound.playClick();
+    setSelectedUid(uid);
+    setSwapMoveSlotIdx(null);
+    setMobilePane('detail');
+    if (inspectorScrollRef.current) {
+      inspectorScrollRef.current.scrollTop = 0;
+    }
+  };
+
   const filteredPcBox = pcBox.filter((p) =>
     p.name.toLowerCase().includes(pcSearch.trim().toLowerCase())
   );
@@ -80,6 +127,46 @@ export const TeamPC: React.FC<Props> = ({
     onSetPcBox(pcBox.map((p) => (p.uid === updated.uid ? updated : p)));
   };
 
+  // === MOVE REORDERING & SWAPPING ===
+  const handleMoveReorder = (slotIndex: number, direction: -1 | 1) => {
+    if (!selected) return;
+    const targetIndex = slotIndex + direction;
+    if (targetIndex < 0 || targetIndex >= selected.moves.length) return;
+    sound.playClick();
+    const nextMoves = [...selected.moves];
+    const [picked] = nextMoves.splice(slotIndex, 1);
+    nextMoves.splice(targetIndex, 0, picked);
+    updatePokemon({ ...selected, moves: nextMoves });
+  };
+
+  const handleReplaceMoveSlot = (slotIndex: number, newMove: Move) => {
+    if (!selected) return;
+    const alreadyIndex = selected.moves.findIndex((m) => m.id === newMove.id);
+    if (alreadyIndex >= 0 && alreadyIndex !== slotIndex) {
+      // If user clicked a move already in another slot, swap positions directly
+      const nextMoves = [...selected.moves];
+      const temp = nextMoves[slotIndex];
+      nextMoves[slotIndex] = nextMoves[alreadyIndex];
+      nextMoves[alreadyIndex] = temp;
+      sound.playClick();
+      updatePokemon({ ...selected, moves: nextMoves });
+      setSwapMoveSlotIdx(null);
+      return;
+    }
+    sound.playBadge();
+    const nextMoves = [...selected.moves];
+    const freshMove: Move = { ...newMove, pp: newMove.maxPp };
+    if (slotIndex >= nextMoves.length && nextMoves.length < 4) {
+      nextMoves.push(freshMove);
+    } else {
+      nextMoves[slotIndex] = freshMove;
+    }
+    updatePokemon({ ...selected, moves: nextMoves });
+    setSwapMoveSlotIdx(null);
+    addNotification(`⚔️ ${selected.name} equipou o golpe ${freshMove.name} no Slot ${slotIndex + 1}!`);
+  };
+
+  // === EV DISTRIBUTION & RESET ===
   const applyEvsToPokemon = (pk: PokemonInstance, nextEvs: StatBlock): PokemonInstance => {
     const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
     if (!sp) return pk;
@@ -91,7 +178,7 @@ export const TeamPC: React.FC<Props> = ({
       spd: Math.max(0, Math.min(252, Math.floor(nextEvs.spd || 0))),
       spe: Math.max(0, Math.min(252, Math.floor(nextEvs.spe || 0))),
     };
-    const nextStats = calculateStats(sp, pk.level, pk.ivs, clampedEvs, pk.nature);
+    const nextStats = calculateStats(sp, pk.level, pk.ivs, clampedEvs, pk.nature, undefined, pk.formId);
     const wasFullHp = pk.stats.hp >= pk.stats.maxHp;
     const nextHp =
       pk.stats.hp <= 0
@@ -193,6 +280,17 @@ export const TeamPC: React.FC<Props> = ({
     onSetParty(copy);
   };
 
+  const reorderPartyMember = (uid: string, delta: -1 | 1) => {
+    const idx = party.findIndex((p) => p.uid === uid);
+    const target = idx + delta;
+    if (idx < 0 || target < 0 || target >= party.length) return;
+    sound.playClick();
+    const copy = [...party];
+    const [picked] = copy.splice(idx, 1);
+    copy.splice(target, 0, picked);
+    onSetParty(copy);
+  };
+
   const moveToPc = (pk: PokemonInstance) => {
     if (party.length <= 1) {
       addNotification('Você precisa manter pelo menos 1 Pokémon na equipe ativa!');
@@ -273,7 +371,7 @@ export const TeamPC: React.FC<Props> = ({
       sound.playShiny();
       onConsumeItem(itemId);
       const maxIvs: StatBlock = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
-      const nextStats = calculateStats(sp, selected.level, maxIvs, selected.evs, selected.nature);
+      const nextStats = calculateStats(sp, selected.level, maxIvs, selected.evs, selected.nature, undefined, selected.formId);
       updatePokemon({
         ...selected,
         ivs: maxIvs,
@@ -307,7 +405,7 @@ export const TeamPC: React.FC<Props> = ({
       onConsumeItem(itemId);
       const inc = Math.min(10, 252 - selected.evs[statKey], 510 - totalEvs);
       const nextEvs = { ...selected.evs, [statKey]: selected.evs[statKey] + inc };
-      const nextStats = calculateStats(sp, selected.level, selected.ivs, nextEvs, selected.nature);
+      const nextStats = calculateStats(sp, selected.level, selected.ivs, nextEvs, selected.nature, undefined, selected.formId);
       updatePokemon({
         ...selected,
         evs: nextEvs,
@@ -356,38 +454,44 @@ export const TeamPC: React.FC<Props> = ({
   const expPct = selected ? (selected.level >= 100 ? 100 : Math.min(100, Math.round((selected.exp / expCap) * 100))) : 0;
 
   const isSelectedInPc = Boolean(selected && pcBox.some((p) => p.uid === selected.uid));
+  const selectedPartyIndex = selected ? party.findIndex((p) => p.uid === selected.uid) : -1;
   const savedEvTotal = selected ? sumStats(selected.evs) : 0;
   const draftEvTotal = sumStats(draftEvs);
+  const ivTotal = selected ? sumStats(selected.ivs) : 0;
+  const ivPercent = Math.round((ivTotal / 186) * 100);
   const hasPendingEvDraft = Boolean(
     selected && EV_STAT_KEYS.some((k) => draftEvs[k] !== selected.evs[k])
   );
   const previewStats =
     selected && selectedSpecies
-      ? calculateStats(selectedSpecies, selected.level, selected.ivs, draftEvs, selected.nature)
+      ? calculateStats(selectedSpecies, selected.level, selected.ivs, draftEvs, selected.nature, undefined, selected.formId)
       : selected?.stats;
+  const natureInfo = selected ? NATURES[selected.nature] || { label: selected.nature } : undefined;
+  const relearnablePool =
+    selected && selectedSpecies ? getRelearnableMovesForPokemon(selectedSpecies, selected.level) : [];
+  const levelUpMoveIdSet = new Set(relearnablePool.map((r) => r.move.id));
 
   return (
-    <div className="fixed inset-0 bg-slate-950/85 z-40 flex items-center justify-center p-4">
-      <div className="relative bg-slate-900 border border-slate-700 rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
-          <div className="flex items-center gap-3">
+    <div className="fixed inset-0 bg-slate-950/85 z-40 flex items-center justify-center p-2 sm:p-4">
+      <div className="relative bg-slate-900 border border-slate-700 rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+        {/* Top Modal Bar */}
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800 gap-2">
+          <div className="flex items-center gap-3 min-w-0">
             {mode === 'pc' ? (
-              <Monitor className="w-5 h-5 text-cyan-400" />
+              <Monitor className="w-5 h-5 text-cyan-400 shrink-0" />
             ) : (
-              <Users className="w-5 h-5 text-amber-400" />
+              <Users className="w-5 h-5 text-amber-400 shrink-0" />
             )}
-            <div>
-              <h2 className="font-display font-bold text-lg text-white">
-                {mode === 'pc' ? 'PC do Centro Pokémon · Armazenamento' : 'Equipe Ativa'}
+            <div className="min-w-0">
+              <h2 className="font-display font-bold text-base sm:text-lg text-white truncate">
+                {mode === 'pc' ? 'PC do Centro Pokémon · Box & Equipe' : 'Equipe Ativa · Status & Golpes'}
               </h2>
-              <p className="text-xs text-slate-400">
-                {mode === 'pc'
-                  ? `Gerencie a Box (${pcBox.length} guardados), guarde, traga ou descarte na lixeira`
-                  : 'Gerencie IVs, distribuição livre de EVs, Itens Equipados e ordem da equipe'}
+              <p className="text-[11px] sm:text-xs text-slate-400 truncate">
+                Clique em qualquer Pokémon para inspecionar informações, reordenar ou trocar golpes e distribuir EVs
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <span className="text-xs font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg">
               ${pokedollars.toLocaleString()}
             </span>
@@ -397,46 +501,91 @@ export const TeamPC: React.FC<Props> = ({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left: Party & PC */}
-          <div className="lg:col-span-7 flex flex-col gap-5">
+        {/* Mobile Switcher (< lg screens) so info is always immediately visible when clicking a Pokémon */}
+        <div className="lg:hidden flex items-center gap-2 px-4 py-2 bg-slate-950/80 border-b border-slate-800">
+          <button
+            type="button"
+            onClick={() => setMobilePane('list')}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+              mobilePane === 'list'
+                ? 'bg-amber-500 text-slate-950'
+                : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            Equipe & Box ({party.length}/6)
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePane('detail')}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition truncate px-2 ${
+              mobilePane === 'detail'
+                ? 'bg-cyan-500 text-slate-950'
+                : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            {selected ? `Detalhes: ${selected.name}` : 'Detalhes & Golpes'}
+          </button>
+        </div>
+
+        {/* Main 2-Column Workspace */}
+        <div className="flex-1 overflow-y-auto lg:overflow-hidden p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left: Party & PC List */}
+          <div
+            className={`lg:col-span-6 lg:overflow-y-auto lg:pr-1 flex flex-col gap-4 ${
+              mobilePane === 'detail' ? 'hidden lg:flex' : 'flex'
+            }`}
+          >
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
                 Equipe Ativa ({party.length}/6)
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {party.map((p, idx) => {
                   const held = p.heldItem ? inventory.find((i) => i.id === p.heldItem) : undefined;
+                  const isSelected = selected?.uid === p.uid;
                   return (
                     <div
                       key={p.uid}
-                      onClick={() => { sound.playClick(); setSelectedUid(p.uid); }}
-                      className={`p-3.5 rounded-xl border cursor-pointer transition flex items-center gap-3 ${
-                        selected?.uid === p.uid ? 'bg-red-600/15 border-amber-400' : 'bg-slate-950/70 border-slate-800 hover:border-slate-600'
+                      onClick={() => handleSelectPokemon(p.uid)}
+                      className={`p-3 rounded-xl border cursor-pointer transition flex items-center gap-2.5 ${
+                        isSelected
+                          ? 'bg-red-600/15 border-amber-400 ring-1 ring-amber-400/40'
+                          : 'bg-slate-950/70 border-slate-800 hover:border-slate-600'
                       }`}
                     >
-                      <img src={p.sprite} alt={p.name} referrerPolicy="no-referrer" className="w-14 h-14 object-contain" />
+                      <img src={p.sprite} alt={p.name} referrerPolicy="no-referrer" className="w-13 h-13 object-contain shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-1">
                           <span className="font-bold text-sm text-white truncate">
-                            {idx === 0 ? '★ ' : ''}{p.shiny ? <span className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">S</span> : ''}{p.name}
+                            {idx === 0 ? '★ ' : ''}
+                            {p.shiny ? (
+                              <span className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">
+                                S
+                              </span>
+                            ) : (
+                              ''
+                            )}
+                            {p.name}
                           </span>
-                          <span className="text-xs font-mono text-slate-400">Nv.{p.level}</span>
+                          <span className="text-xs font-mono text-slate-400 shrink-0">Nv.{p.level}</span>
                         </div>
-                        <div className="text-[11px] font-mono text-emerald-400 flex items-center gap-2">
+                        <div className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5 mt-0.5">
                           <span>{p.stats.hp}/{p.stats.maxHp} HP</span>
                           {held && (
                             <span className="inline-flex items-center gap-1 text-[10px] text-amber-300 bg-amber-500/15 px-1.5 py-0.5 rounded border border-amber-500/30">
-                              <ItemIcon itemId={held.id} className="w-3.5 h-3.5" />
+                              <ItemIcon itemId={held.id} className="w-3 h-3" />
                             </span>
                           )}
                         </div>
-                        <div className="flex gap-1 mt-1">
-                          {p.types.map((t) => (
-                            <span key={t} className="text-[10px] px-1.5 py-0.5 rounded text-white font-bold" style={{ backgroundColor: TYPE_COLORS[t!] }}>
-                              {t}
-                            </span>
-                          ))}
+                        <div className="flex items-center justify-between gap-1 mt-1">
+                          <div className="flex gap-1">
+                            {p.types.map((t) => (
+                              <span key={t} className="text-[10px] px-1.5 py-0.5 rounded text-white font-bold" style={{ backgroundColor: TYPE_COLORS[t!] }}>
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                          <span className="text-[10px] font-mono text-slate-500">{p.moves.length} golpes</span>
                         </div>
                       </div>
                     </div>
@@ -464,13 +613,15 @@ export const TeamPC: React.FC<Props> = ({
                     </div>
                   )}
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[320px] overflow-y-auto pr-1">
                   {filteredPcBox.map((p) => (
                     <div
                       key={p.uid}
-                      onClick={() => { sound.playClick(); setSelectedUid(p.uid); }}
+                      onClick={() => handleSelectPokemon(p.uid)}
                       className={`relative group p-2.5 rounded-xl border cursor-pointer flex flex-col items-center text-center transition ${
-                        selected?.uid === p.uid ? 'bg-cyan-500/15 border-cyan-400' : 'bg-slate-950/60 border-slate-800 hover:border-slate-600'
+                        selected?.uid === p.uid
+                          ? 'bg-cyan-500/15 border-cyan-400 ring-1 ring-cyan-400/40'
+                          : 'bg-slate-950/60 border-slate-800 hover:border-slate-600'
                       }`}
                     >
                       <button
@@ -487,7 +638,16 @@ export const TeamPC: React.FC<Props> = ({
                         <Trash2 className="w-3 h-3" />
                       </button>
                       <img src={p.sprite} alt={p.name} referrerPolicy="no-referrer" className="w-12 h-12 object-contain" />
-                      <span className="text-xs font-bold text-white truncate w-full flex items-center justify-center">{p.shiny ? <span className="inline-flex items-center justify-center px-1 py-0.2 text-[9px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">S</span> : ''}{p.name}</span>
+                      <span className="text-xs font-bold text-white truncate w-full flex items-center justify-center">
+                        {p.shiny ? (
+                          <span className="inline-flex items-center justify-center px-1 py-0.2 text-[9px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">
+                            S
+                          </span>
+                        ) : (
+                          ''
+                        )}
+                        {p.name}
+                      </span>
                       <span className="text-[10px] font-mono text-slate-400">Nv.{p.level}</span>
                     </div>
                   ))}
@@ -507,22 +667,44 @@ export const TeamPC: React.FC<Props> = ({
                 <Monitor className="w-5 h-5 text-cyan-400 shrink-0" />
                 <div className="text-xs text-slate-300">
                   <span className="font-bold text-cyan-300">Box do PC ({pcBox.length} guardados):</span>{' '}
-                  Entre em qualquer Centro Pokémon e acesse o terminal <strong>PC</strong> à direita do balcão para ver todos os capturados, guardar, retirar ou liberar Pokémon na lixeira.
+                  Entre em qualquer Centro Pokémon e acesse o terminal <strong>PC</strong> à direita do balcão para gerenciar a Box ou descartar Pokémon.
                 </div>
               </div>
             )}
           </div>
 
-          {/* Right: Detailed IV/EV, Held Item & Training */}
-          <div className="lg:col-span-5 bg-slate-950/80 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
+          {/* Right: Complete Pokémon Inspector (Info, Moveset Reorder/Swap, EV/IVs, Items) */}
+          <div
+            ref={inspectorScrollRef}
+            className={`lg:col-span-6 lg:overflow-y-auto bg-slate-950/85 border border-slate-800 rounded-2xl p-4 sm:p-5 flex-col gap-4 ${
+              mobilePane === 'list' ? 'hidden lg:flex' : 'flex'
+            }`}
+          >
             {selected ? (
               <>
-                <div className="flex items-center gap-4 border-b border-slate-800 pb-4">
-                  <img src={selected.sprite} alt={selected.name} referrerPolicy="no-referrer" className="w-20 h-20 object-contain shrink-0" />
+                {/* Pinned Identity & Info Header */}
+                <div className="flex items-start gap-3.5 border-b border-slate-800 pb-4">
+                  <div className="relative bg-slate-900/90 border border-slate-800 rounded-xl p-2 shrink-0">
+                    <img
+                      src={selected.sprite}
+                      alt={selected.name}
+                      referrerPolicy="no-referrer"
+                      className="w-20 h-20 object-contain"
+                    />
+                    <span className="block text-center text-[10px] font-mono text-slate-500 mt-0.5">
+                      #{String(selected.speciesId).padStart(3, '0')}
+                    </span>
+                  </div>
+
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display font-bold text-xl text-white truncate">
-                        {selected.shiny ? <span className="inline-flex items-center justify-center px-1.5 py-0.2 text-xs font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1.5">S</span> : ''}{selected.name}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <h3 className="font-display font-bold text-lg sm:text-xl text-white truncate flex items-center gap-1.5">
+                        {selected.shiny && (
+                          <span className="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded">
+                            SHINY
+                          </span>
+                        )}
+                        <span>{selected.name}</span>
                       </h3>
                       {selectedRarity && (
                         <span className={`text-[10px] font-mono font-bold shrink-0 ${selectedRarity.textColor}`}>
@@ -530,17 +712,47 @@ export const TeamPC: React.FC<Props> = ({
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-amber-400 font-semibold">
-                      Nv.{selected.level} · Natureza {selected.nature}
+
+                    <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                      {selected.types.map((t) => (
+                        <span
+                          key={t}
+                          className="text-[10px] px-2 py-0.5 rounded font-bold text-white"
+                          style={{ backgroundColor: TYPE_COLORS[t!] }}
+                        >
+                          {t}
+                        </span>
+                      ))}
+                      {selectedSpecies && (
+                        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                          {selectedSpecies.region}
+                        </span>
+                      )}
+                      <span className="text-[10px] font-mono text-slate-400">
+                        OT: <strong className="text-slate-200">{selected.ot || 'Treinador'}</strong>
+                      </span>
                     </div>
+
+                    <div className="text-xs text-amber-300 font-semibold mt-1.5">
+                      Nv.{selected.level} · HP {selected.stats.hp}/{selected.stats.maxHp} · {natureInfo?.label || selected.nature}
+                    </div>
+
                     <div className="text-xs text-slate-300 mt-0.5">
-                      Habilidade: <span className="font-semibold text-cyan-300">{selected.ability}</span>
-                      {selected.isHiddenAbility && <span className="ml-1 text-amber-400 font-bold">(Oculta)</span>}
+                      Habilidade:{' '}
+                      <span className="font-semibold text-cyan-300">{selected.ability}</span>
+                      {selected.isHiddenAbility && (
+                        <span className="ml-1 text-amber-400 font-bold">(Oculta)</span>
+                      )}
                     </div>
+
                     <div className="mt-2">
                       <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1 tabular-nums">
                         <span>EXP</span>
-                        <span>{selected.level >= 100 ? 'MÁX (Nv.100)' : `${selected.exp} / ${expCap} (${expPct}%)`}</span>
+                        <span>
+                          {selected.level >= 100
+                            ? 'MÁX (Nv.100)'
+                            : `${selected.exp} / ${expCap} (${expPct}%)`}
+                        </span>
                       </div>
                       <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                         <div
@@ -549,6 +761,7 @@ export const TeamPC: React.FC<Props> = ({
                         />
                       </div>
                     </div>
+
                     {selectedSpecies?.evolvesTo && selectedEvoTarget && (
                       <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
                         <span className="text-[11px] font-mono text-emerald-300">
@@ -567,234 +780,541 @@ export const TeamPC: React.FC<Props> = ({
                   </div>
                 </div>
 
-                {/* Held Item Slot */}
-                <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-300 uppercase">Item Equipado (Held Item)</span>
-                    {selectedHeldObj ? (
-                      <button
-                        onClick={unequipHeldItem}
-                        className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 cursor-pointer"
-                      >
-                        Desequipar
-                      </button>
-                    ) : (
-                      <span className="text-[11px] text-slate-500">Nenhum</span>
+                {/* Inspector Sub-Tabs */}
+                <div className="grid grid-cols-3 gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setInspectorTab('moves');
+                    }}
+                    className={`py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                      inspectorTab === 'moves'
+                        ? 'bg-amber-500 text-slate-950 shadow'
+                        : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    <Swords className="w-3.5 h-3.5" />
+                    <span>Golpes & Info</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setInspectorTab('stats');
+                    }}
+                    className={`py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                      inspectorTab === 'stats'
+                        ? 'bg-emerald-500 text-slate-950 shadow'
+                        : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    <span>IVs & EVs</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setInspectorTab('items');
+                    }}
+                    className={`py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                      inspectorTab === 'items'
+                        ? 'bg-cyan-500 text-slate-950 shadow'
+                        : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    <Backpack className="w-3.5 h-3.5" />
+                    <span>Itens & Berries</span>
+                  </button>
+                </div>
+
+                {/* TAB 1: MOVES & SPECIES INFO */}
+                {inspectorTab === 'moves' && (
+                  <div className="flex flex-col gap-3">
+                    {/* Ability & Held Summary Card */}
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-cyan-300 flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Habilidade: {selected.ability}
+                        </span>
+                        {selectedHeldObj && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md">
+                            <ItemIcon itemId={selectedHeldObj.id} className="w-3.5 h-3.5" />
+                            {selectedHeldObj.name}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        {getAbilityDescription(selected.ability)}
+                      </p>
+                      {selectedSpecies && (
+                        <div className="flex flex-wrap gap-2 pt-1.5 mt-1 border-t border-slate-800/80 text-[10px] font-mono text-slate-400">
+                          <span>Base HP: <strong className="text-slate-200">{selectedSpecies.baseStats.hp}</strong></span>
+                          <span>Atk: <strong className="text-slate-200">{selectedSpecies.baseStats.atk}</strong></span>
+                          <span>Def: <strong className="text-slate-200">{selectedSpecies.baseStats.def}</strong></span>
+                          <span>SpA: <strong className="text-slate-200">{selectedSpecies.baseStats.spa}</strong></span>
+                          <span>SpD: <strong className="text-slate-200">{selectedSpecies.baseStats.spd}</strong></span>
+                          <span>Spe: <strong className="text-slate-200">{selectedSpecies.baseStats.spe}</strong></span>
+                          <span className="text-amber-300">Total BST: {sumStats(selectedSpecies.baseStats)}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Active 4 Moves List with Reorder & Swap */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-300 uppercase">
+                        Sequência de Golpes ({selected.moves.length}/4)
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        Use ↑ ↓ para ordenar ou Trocar Golpe
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      {selected.moves.map((mv, idx) => {
+                        const catMeta = CATEGORY_LABEL[mv.category];
+                        const isSpecialMove = !levelUpMoveIdSet.has(mv.id);
+                        const isSwapping = swapMoveSlotIdx === idx;
+                        return (
+                          <div
+                            key={`${mv.id}-${idx}`}
+                            className={`bg-slate-900 border rounded-xl p-2.5 transition ${
+                              isSwapping ? 'border-amber-400 bg-amber-500/10' : 'border-slate-800'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[11px] font-mono font-bold text-slate-500 w-4">
+                                  #{idx + 1}
+                                </span>
+                                <span
+                                  className="text-[10px] font-bold text-white px-2 py-0.5 rounded shrink-0"
+                                  style={{ backgroundColor: TYPE_COLORS[mv.type] }}
+                                >
+                                  {mv.type}
+                                </span>
+                                <span className="font-bold text-sm text-white truncate">
+                                  {mv.name}
+                                </span>
+                                {isSpecialMove && (
+                                  <span
+                                    title="Golpe aprendido via Tutor/Egg/Especial"
+                                    className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 shrink-0"
+                                  >
+                                    Tutor/Egg
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  title="Mover para cima"
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveReorder(idx, -1)}
+                                  className="p-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Mover para baixo"
+                                  disabled={idx === selected.moves.length - 1}
+                                  onClick={() => handleMoveReorder(idx, 1)}
+                                  className="p-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    sound.playClick();
+                                    setSwapMoveSlotIdx(isSwapping ? null : idx);
+                                  }}
+                                  className={`px-2 py-1 rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer transition ${
+                                    isSwapping
+                                      ? 'bg-amber-500 text-slate-950'
+                                      : 'bg-cyan-600/25 hover:bg-cyan-600/40 text-cyan-200 border border-cyan-500/30'
+                                  }`}
+                                >
+                                  <ArrowLeftRight className="w-3 h-3" />
+                                  <span>{isSwapping ? 'Fechar' : 'Trocar'}</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 flex-wrap mt-1.5 pl-6 text-[11px] font-mono">
+                              <span className={`text-[10px] px-1.5 py-0.5 rounded border font-sans font-semibold ${catMeta.cls}`}>
+                                {catMeta.label}
+                              </span>
+                              <span className="text-slate-300">
+                                Poder: <strong className="text-white">{mv.power > 0 ? mv.power : '—'}</strong>
+                              </span>
+                              <span className="text-slate-300">
+                                Prec.: <strong className="text-white">{mv.accuracy}%</strong>
+                              </span>
+                              <span className="text-emerald-300">
+                                PP: {mv.pp}/{mv.maxPp}
+                              </span>
+                              {mv.priority && mv.priority !== 0 && (
+                                <span className="text-amber-300 font-bold">
+                                  Prio {mv.priority > 0 ? `+${mv.priority}` : mv.priority}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-1 pl-6">
+                              {mv.description}
+                            </p>
+                          </div>
+                        );
+                      })}
+
+                      {selected.moves.length < 4 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.playClick();
+                            setSwapMoveSlotIdx(selected.moves.length);
+                          }}
+                          className="w-full py-2 rounded-xl border border-dashed border-cyan-500/40 bg-cyan-500/5 hover:bg-cyan-500/15 text-cyan-300 text-xs font-bold cursor-pointer transition"
+                        >
+                          + Adicionar Golpe ao Slot #{selected.moves.length + 1}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Inline Move Swapper Picker */}
+                    {swapMoveSlotIdx !== null && (
+                      <div className="bg-slate-900 border border-amber-500/40 rounded-xl p-3 flex flex-col gap-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-amber-300">
+                            Escolher golpe da espécie para o Slot #{swapMoveSlotIdx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSwapMoveSlotIdx(null)}
+                            className="text-[11px] text-slate-400 hover:text-white cursor-pointer"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1">
+                          {relearnablePool.map(({ move, learnLevel }) => {
+                            const equippedAt = selected.moves.findIndex((m) => m.id === move.id);
+                            const isCurrentSlot = equippedAt === swapMoveSlotIdx;
+                            return (
+                              <button
+                                key={move.id}
+                                type="button"
+                                disabled={isCurrentSlot}
+                                onClick={() => handleReplaceMoveSlot(swapMoveSlotIdx, move)}
+                                className={`text-left p-2 rounded-lg border transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                                  equippedAt >= 0
+                                    ? 'bg-slate-800/80 border-cyan-500/40 hover:border-cyan-400'
+                                    : 'bg-slate-950/80 border-slate-800 hover:border-amber-400'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <span className="font-bold text-xs text-white truncate">
+                                    {move.name}
+                                  </span>
+                                  <span
+                                    className="text-[9px] font-bold text-white px-1.5 py-0.5 rounded shrink-0"
+                                    style={{ backgroundColor: TYPE_COLORS[move.type] }}
+                                  >
+                                    {move.type}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mt-1">
+                                  <span>
+                                    Nv.{learnLevel} · {move.power > 0 ? `${move.power} Pow` : 'Status'}
+                                  </span>
+                                  {equippedAt >= 0 && (
+                                    <span className="text-cyan-300 font-bold">
+                                      {isCurrentSlot ? 'Atual' : `Slot #${equippedAt + 1}`}
+                                    </span>
+                                  )}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[10px] text-slate-400">
+                          💡 Quer golpes competitivos extras ou Egg Moves? Fale com os NPCs <strong>Tutor de Golpes</strong>, <strong>Tutor Egg Moves</strong> e <strong>Lembrador</strong> espalhados pelas cidades!
+                        </p>
+                      </div>
                     )}
                   </div>
-                  {selectedHeldObj && (
-                    <div className="text-xs text-amber-300 font-semibold bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
-                      <ItemIcon itemId={selectedHeldObj.id} className="w-4 h-4 shrink-0" />
-                      <span>{selectedHeldObj.name}</span>
-                    </div>
-                  )}
-                  {heldOptions.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
-                      {heldOptions.map((it) => (
-                        <button
-                          key={it.id}
-                          onClick={() => equipHeldItem(it.id)}
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-[11px] font-semibold text-cyan-200 cursor-pointer flex items-center gap-1.5"
-                        >
-                          <ItemIcon itemId={it.id} className="w-4 h-4 shrink-0" />
-                          <span>Equipar {it.name} ({it.count})</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {!hasBracelet && (
-                    <div className="text-[10px] text-amber-400/90">
-                      ⌚ Requer o <strong>Bracelete Mega & Z-Ring</strong> (aba Relíquias do Mercado) para ativar Mega/Z-Move em batalha.
-                    </div>
-                  )}
-                </div>
+                )}
 
-                {/* Stats / IVs / Free EV Allocator + 500-coin EV Reset */}
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div>
-                      <div className="text-xs font-bold text-slate-300 uppercase">
-                        Atributos, IVs e Distribuição de EVs
-                      </div>
-                      <div className="text-[11px] font-mono text-emerald-300 tabular-nums">
-                        Total EVs: {draftEvTotal}/510 · Restantes: {Math.max(0, 510 - draftEvTotal)}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleResetEvs}
-                      disabled={savedEvTotal <= 0}
-                      title="Zera todos os EVs salvos deste Pokémon por $500 moedas"
-                      className="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 disabled:opacity-40 disabled:cursor-not-allowed border border-rose-500/40 text-rose-200 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Resetar EVs (${EV_RESET_COST})</span>
-                    </button>
-                  </div>
-
-                  <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 text-xs font-mono tabular-nums">
-                    <div className="grid grid-cols-12 gap-1 text-[10px] text-slate-500 uppercase pb-1 border-b border-slate-800">
-                      <span className="col-span-2">Stat</span>
-                      <span className="col-span-2 text-right">Total</span>
-                      <span className="col-span-1 text-right">IV</span>
-                      <span className="col-span-2 text-right">EV</span>
-                      <span className="col-span-5 text-right">Distribuir</span>
-                    </div>
-                    {EV_STAT_KEYS.map((k) => {
-                      const statVal = previewStats
-                        ? k === 'hp'
-                          ? previewStats.maxHp
-                          : previewStats[k]
-                        : k === 'hp'
-                        ? selected.stats.maxHp
-                        : selected.stats[k];
-                      const currentEv = draftEvs[k];
-                      const savedFloor = selected.evs[k];
-                      const canMinus = currentEv > savedFloor;
-                      const canPlus = currentEv < 252 && draftEvTotal < 510;
-                      return (
-                        <div key={k} className="grid grid-cols-12 gap-1 items-center">
-                          <span className="col-span-2 uppercase font-bold text-slate-300">{k}</span>
-                          <span className="col-span-2 text-right text-white font-bold">{statVal}</span>
-                          <span
-                            className={`col-span-1 text-right ${
-                              selected.ivs[k] === 31 ? 'text-amber-400 font-bold' : 'text-cyan-300'
-                            }`}
-                          >
-                            {selected.ivs[k]}
-                          </span>
-                          <span
-                            className={`col-span-2 text-right font-bold ${
-                              currentEv !== savedFloor ? 'text-amber-300' : 'text-emerald-400'
-                            }`}
-                          >
-                            {currentEv}
-                          </span>
-                          <div className="col-span-5 flex items-center justify-end gap-1">
-                            <button
-                              type="button"
-                              disabled={!canMinus}
-                              onClick={() => adjustDraftEv(k, -10)}
-                              className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[10px] text-slate-200 cursor-pointer disabled:cursor-not-allowed"
-                            >
-                              -10
-                            </button>
-                            <button
-                              type="button"
-                              disabled={!canMinus}
-                              onClick={() => adjustDraftEv(k, -1)}
-                              className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[10px] text-slate-200 cursor-pointer disabled:cursor-not-allowed"
-                            >
-                              -1
-                            </button>
-                            <button
-                              type="button"
-                              disabled={!canPlus}
-                              onClick={() => adjustDraftEv(k, 1)}
-                              className="px-1.5 py-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600/50 disabled:opacity-30 text-[10px] text-emerald-200 cursor-pointer disabled:cursor-not-allowed"
-                            >
-                              +1
-                            </button>
-                            <button
-                              type="button"
-                              disabled={!canPlus}
-                              onClick={() => adjustDraftEv(k, 10)}
-                              className="px-1.5 py-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600/50 disabled:opacity-30 text-[10px] text-emerald-200 cursor-pointer disabled:cursor-not-allowed"
-                            >
-                              +10
-                            </button>
-                            <button
-                              type="button"
-                              disabled={!canPlus}
-                              onClick={() => adjustDraftEv(k, 252)}
-                              className="px-1.5 py-0.5 rounded bg-cyan-600/30 hover:bg-cyan-600/50 disabled:opacity-30 text-[10px] text-cyan-200 cursor-pointer disabled:cursor-not-allowed"
-                            >
-                              MAX
-                            </button>
-                          </div>
+                {/* TAB 2: STATS, IVs & FREE EV ALLOCATOR */}
+                {inspectorTab === 'stats' && (
+                  <div className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div>
+                        <div className="text-xs font-bold text-slate-300 uppercase">
+                          Atributos, IVs ({ivTotal}/186 · {ivPercent}%) e EVs
                         </div>
-                      );
-                    })}
-                  </div>
-
-                  {hasPendingEvDraft && (
-                    <div className="flex items-center gap-2">
+                        <div className="text-[11px] font-mono text-emerald-300 tabular-nums">
+                          Total EVs: {draftEvTotal}/510 · Restantes: {Math.max(0, 510 - draftEvTotal)}
+                        </div>
+                      </div>
                       <button
                         type="button"
-                        onClick={handleSaveDraftEvs}
-                        className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+                        onClick={handleResetEvs}
+                        disabled={savedEvTotal <= 0}
+                        title="Zera todos os EVs salvos deste Pokémon por $500 moedas"
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 disabled:opacity-40 disabled:cursor-not-allowed border border-rose-500/40 text-rose-200 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition"
                       >
-                        <Check className="w-4 h-4" /> Confirmar EVs ({draftEvTotal}/510)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sound.playClick();
-                          setDraftEvs({ ...selected.evs });
-                        }}
-                        className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer transition"
-                      >
-                        Desfazer
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Resetar EVs (${EV_RESET_COST})</span>
                       </button>
                     </div>
-                  )}
-                </div>
 
-                {/* Training Items */}
-                {usefulItems.length > 0 && (
-                  <div>
-                    <div className="text-xs font-bold text-slate-400 uppercase mb-2">Aplicar Item de Treinamento</div>
-                    <div className="flex flex-wrap gap-2">
-                      {usefulItems.map((it) => (
+                    <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 text-xs font-mono tabular-nums">
+                      <div className="grid grid-cols-12 gap-1 text-[10px] text-slate-500 uppercase pb-1 border-b border-slate-800">
+                        <span className="col-span-2">Stat</span>
+                        <span className="col-span-2 text-right">Total</span>
+                        <span className="col-span-1 text-right">IV</span>
+                        <span className="col-span-2 text-right">EV</span>
+                        <span className="col-span-5 text-right">Distribuir</span>
+                      </div>
+                      {EV_STAT_KEYS.map((k) => {
+                        const statVal = previewStats
+                          ? k === 'hp'
+                            ? previewStats.maxHp
+                            : previewStats[k]
+                          : k === 'hp'
+                          ? selected.stats.maxHp
+                          : selected.stats[k];
+                        const currentEv = draftEvs[k];
+                        const savedFloor = selected.evs[k];
+                        const canMinus = currentEv > savedFloor;
+                        const canPlus = currentEv < 252 && draftEvTotal < 510;
+                        const natUp = natureInfo && 'up' in natureInfo && natureInfo.up === k;
+                        const natDown = natureInfo && 'down' in natureInfo && natureInfo.down === k;
+                        return (
+                          <div key={k} className="grid grid-cols-12 gap-1 items-center">
+                            <span className="col-span-2 uppercase font-bold text-slate-300 flex items-center gap-0.5">
+                              <span>{k}</span>
+                              {natUp && <span className="text-emerald-400 text-[10px]">▲</span>}
+                              {natDown && <span className="text-rose-400 text-[10px]">▼</span>}
+                            </span>
+                            <span className="col-span-2 text-right text-white font-bold">{statVal}</span>
+                            <span
+                              className={`col-span-1 text-right ${
+                                selected.ivs[k] === 31 ? 'text-amber-400 font-bold' : 'text-cyan-300'
+                              }`}
+                            >
+                              {selected.ivs[k]}
+                            </span>
+                            <span
+                              className={`col-span-2 text-right font-bold ${
+                                currentEv !== savedFloor ? 'text-amber-300' : 'text-emerald-400'
+                              }`}
+                            >
+                              {currentEv}
+                            </span>
+                            <div className="col-span-5 flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                disabled={!canMinus}
+                                onClick={() => adjustDraftEv(k, -10)}
+                                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[10px] text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+                              >
+                                -10
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!canMinus}
+                                onClick={() => adjustDraftEv(k, -1)}
+                                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[10px] text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+                              >
+                                -1
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!canPlus}
+                                onClick={() => adjustDraftEv(k, 1)}
+                                className="px-1.5 py-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600/50 disabled:opacity-30 text-[10px] text-emerald-200 cursor-pointer disabled:cursor-not-allowed"
+                              >
+                                +1
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!canPlus}
+                                onClick={() => adjustDraftEv(k, 10)}
+                                className="px-1.5 py-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600/50 disabled:opacity-30 text-[10px] text-emerald-200 cursor-pointer disabled:cursor-not-allowed"
+                              >
+                                +10
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!canPlus}
+                                onClick={() => adjustDraftEv(k, 252)}
+                                className="px-1.5 py-0.5 rounded bg-cyan-600/30 hover:bg-cyan-600/50 disabled:opacity-30 text-[10px] text-cyan-200 cursor-pointer disabled:cursor-not-allowed"
+                              >
+                                MAX
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {hasPendingEvDraft && (
+                      <div className="flex items-center gap-2">
                         <button
-                          key={it.id}
-                          onClick={() => applyItem(it.id)}
-                          className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-white cursor-pointer flex items-center gap-1.5"
+                          type="button"
+                          onClick={handleSaveDraftEvs}
+                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
                         >
-                          <ItemIcon itemId={it.id} className="w-4 h-4 shrink-0" />
-                          <span>{it.name} ({it.count})</span>
+                          <Check className="w-4 h-4" /> Confirmar EVs ({draftEvTotal}/510)
                         </button>
-                      ))}
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sound.playClick();
+                            setDraftEvs({ ...selected.evs });
+                          }}
+                          className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer transition"
+                        >
+                          Desfazer
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Out-of-Battle Berries */}
-                {ownedBerries.length > 0 && (
-                  <div>
-                    <div className="text-xs font-bold text-emerald-400 uppercase mb-2">Alimentar com Berry (HP / Status / EV / EXP)</div>
-                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
-                      {ownedBerries.map((it) => (
-                        <button
-                          key={it.id}
-                          onClick={() => applyItem(it.id)}
-                          title={it.description}
-                          className="px-2.5 py-1 bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-700/60 rounded-lg text-[11px] font-semibold text-emerald-100 cursor-pointer flex items-center gap-1.5"
-                        >
-                          <ItemIcon itemId={it.id} className="w-4 h-4 shrink-0" />
-                          <span>{it.name} ({it.count})</span>
-                        </button>
-                      ))}
+                {/* TAB 3: HELD ITEMS, TRAINING ITEMS & BERRIES */}
+                {inspectorTab === 'items' && (
+                  <div className="flex flex-col gap-3">
+                    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-slate-300 uppercase">Item Equipado (Held Item)</span>
+                        {selectedHeldObj ? (
+                          <button
+                            onClick={unequipHeldItem}
+                            className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 cursor-pointer"
+                          >
+                            Desequipar
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-slate-500">Nenhum</span>
+                        )}
+                      </div>
+                      {selectedHeldObj && (
+                        <div className="text-xs text-amber-300 font-semibold bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+                          <ItemIcon itemId={selectedHeldObj.id} className="w-4 h-4 shrink-0" />
+                          <span>{selectedHeldObj.name}</span>
+                        </div>
+                      )}
+                      {heldOptions.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                          {heldOptions.map((it) => (
+                            <button
+                              key={it.id}
+                              onClick={() => equipHeldItem(it.id)}
+                              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-[11px] font-semibold text-cyan-200 cursor-pointer flex items-center gap-1.5"
+                            >
+                              <ItemIcon itemId={it.id} className="w-4 h-4 shrink-0" />
+                              <span>Equipar {it.name} ({it.count})</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {!hasBracelet && (
+                        <div className="text-[10px] text-amber-400/90">
+                          ⌚ Requer o <strong>Bracelete Mega & Z-Ring</strong> (aba Relíquias do Mercado) para ativar Mega/Z-Move em batalha.
+                        </div>
+                      )}
                     </div>
+
+                    {usefulItems.length > 0 && (
+                      <div>
+                        <div className="text-xs font-bold text-slate-400 uppercase mb-2">Aplicar Item de Treinamento</div>
+                        <div className="flex flex-wrap gap-2">
+                          {usefulItems.map((it) => (
+                            <button
+                              key={it.id}
+                              onClick={() => applyItem(it.id)}
+                              className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs font-semibold text-white cursor-pointer flex items-center gap-1.5"
+                            >
+                              <ItemIcon itemId={it.id} className="w-4 h-4 shrink-0" />
+                              <span>{it.name} ({it.count})</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {ownedBerries.length > 0 && (
+                      <div>
+                        <div className="text-xs font-bold text-emerald-400 uppercase mb-2">Alimentar com Berry (HP / Status / EV / EXP)</div>
+                        <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                          {ownedBerries.map((it) => (
+                            <button
+                              key={it.id}
+                              onClick={() => applyItem(it.id)}
+                              title={it.description}
+                              className="px-2.5 py-1 bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-700/60 rounded-lg text-[11px] font-semibold text-emerald-100 cursor-pointer flex items-center gap-1.5"
+                            >
+                              <ItemIcon itemId={it.id} className="w-4 h-4 shrink-0" />
+                              <span>{it.name} ({it.count})</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {heldOptions.length === 0 && usefulItems.length === 0 && ownedBerries.length === 0 && (
+                      <div className="text-xs text-slate-500 text-center py-4 bg-slate-900/60 rounded-xl border border-slate-800">
+                        Nenhum item equipável, vitamina ou berry disponível na mochila no momento.
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Team/PC Swap & Trash Actions */}
-                <div className="flex gap-2 pt-2 mt-auto">
-                  {party.some((p) => p.uid === selected.uid) ? (
+                {/* Team/PC Swap, Reorder Party & Trash Actions */}
+                <div className="flex flex-wrap gap-2 pt-3 mt-auto border-t border-slate-800/80">
+                  {selectedPartyIndex >= 0 ? (
                     <>
-                      {party[0]?.uid !== selected.uid && (
+                      {selectedPartyIndex > 0 && (
                         <button
                           onClick={() => makeLead(selected.uid)}
-                          className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer"
+                          className="flex-1 min-w-[130px] py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <ArrowUpCircle className="w-4 h-4" /> Tornar Líder
                         </button>
                       )}
+                      {party.length > 1 && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            title="Subir posição na equipe"
+                            disabled={selectedPartyIndex === 0}
+                            onClick={() => reorderPartyMember(selected.uid, -1)}
+                            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            <ChevronUp className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Descer posição na equipe"
+                            disabled={selectedPartyIndex === party.length - 1}
+                            onClick={() => reorderPartyMember(selected.uid, 1)}
+                            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            <ChevronDown className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
                       {mode === 'pc' && party.length > 1 && (
                         <button
                           onClick={() => moveToPc(selected)}
-                          className="flex-1 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl text-xs cursor-pointer"
+                          className="flex-1 min-w-[130px] py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl text-xs cursor-pointer"
                         >
                           Guardar no PC
                         </button>
@@ -804,7 +1324,7 @@ export const TeamPC: React.FC<Props> = ({
                     <>
                       <button
                         onClick={() => moveToParty(selected)}
-                        className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer"
+                        className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer"
                       >
                         Trazer para Equipe Ativa
                       </button>
@@ -814,7 +1334,7 @@ export const TeamPC: React.FC<Props> = ({
                           sound.playClick();
                           setConfirmReleasePk(selected);
                         }}
-                        className="px-4 py-2.5 bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+                        className="px-4 py-2 bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
                       >
                         <Trash2 className="w-4 h-4" /> Lixeira
                       </button>
@@ -822,7 +1342,11 @@ export const TeamPC: React.FC<Props> = ({
                   ) : null}
                 </div>
               </>
-            ) : null}
+            ) : (
+              <div className="py-12 text-center text-xs text-slate-500">
+                Selecione um Pokémon na lista ao lado para ver detalhes, golpes e EVs.
+              </div>
+            )}
           </div>
         </div>
 
@@ -885,4 +1409,3 @@ export const TeamPC: React.FC<Props> = ({
     </div>
   );
 };
-

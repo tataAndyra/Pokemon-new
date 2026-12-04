@@ -81,6 +81,10 @@ import { GlobalChat } from './components/GlobalChat';
 import { StoryCutsceneModal, RegionalStarterModal } from './components/StoryModals';
 import { OptionsModal } from './components/OptionsModal';
 import { CraftingModal } from './components/CraftingModal';
+import { MoveServicesModal } from './components/MoveServicesModal';
+import { TravelModal } from './components/TravelModal';
+import { DaycareFossilRelicModal } from './components/DaycareFossilRelicModal';
+import type { TransportStop } from './data/travelRoutes';
 import {
   CraftingRecipe,
   ORE_RESPAWN_MS,
@@ -167,6 +171,7 @@ export default function App() {
   });
   const [pvpWins, setPvpWins] = useState(0);
   const [pvpLosses, setPvpLosses] = useState(0);
+  const lastSeenServerPvpPointsRef = useRef<number | null>(null);
 
   const handleClaimGoldRush = () => {
     const now = Date.now();
@@ -502,13 +507,20 @@ export default function App() {
     }
   }, [pvpSocket.room, activeModal]);
 
-  // Sync PvP Points awarded by Vermilion official tournaments from the authoritative server
+  // Sync PvP Points awarded by Vermilion official tournaments from the authoritative server (delta-safe when spending in PvE tutors)
   useEffect(() => {
     const selfId = pvpSocket.lobby?.selfId;
     if (!selfId) return;
     const selfOnline = pvpSocket.lobby?.onlinePlayers.find((p) => p.clientId === selfId);
-    if (selfOnline && selfOnline.pvpPoints > pvpPoints) {
-      setPvpPoints(selfOnline.pvpPoints);
+    if (!selfOnline) return;
+    const prevServer = lastSeenServerPvpPointsRef.current;
+    lastSeenServerPvpPointsRef.current = selfOnline.pvpPoints;
+    if (prevServer === null) {
+      if (selfOnline.pvpPoints > pvpPoints) {
+        setPvpPoints(selfOnline.pvpPoints);
+      }
+    } else if (selfOnline.pvpPoints > prevServer) {
+      setPvpPoints((cur) => cur + (selfOnline.pvpPoints - prevServer));
     }
   }, [pvpSocket.lobby, pvpPoints]);
 
@@ -1312,6 +1324,22 @@ export default function App() {
       setActiveModal('events');
       return;
     }
+    if (
+      npc.role === 'move_tutor' ||
+      npc.role === 'egg_tutor' ||
+      npc.role === 'move_relearner' ||
+      npc.role === 'move_deleter' ||
+      npc.role === 'nature_expert' ||
+      npc.role === 'travel_boat' ||
+      npc.role === 'travel_train' ||
+      npc.role === 'daycare' ||
+      npc.role === 'fossil_reviver' ||
+      npc.role === 'relic_buyer'
+    ) {
+      sound.playClick();
+      setActiveModal(npc.role);
+      return;
+    }
 
     const profOffer = Object.values(REGIONAL_STARTER_OFFERS).find((o) => o.professorId === npc.id);
     if (profOffer) {
@@ -1355,7 +1383,7 @@ export default function App() {
         (maxLv, mon) => Math.max(maxLv, mon.level),
         0
       );
-      if (npcMinLevel >= 10 && highestPartyLevel < npcMinLevel) {
+      if ((npc.role === 'gym_leader' || isLeagueChallenge) && npcMinLevel >= 10 && highestPartyLevel < npcMinLevel) {
         sound.playHit();
         setDialogue({
           speaker: npc.name,
@@ -2549,6 +2577,109 @@ export default function App() {
           spriteMode={spriteMode}
           onSelectStarter={handleSelectRegionalStarter}
           onClose={() => setActiveStarterOffer(null)}
+        />
+      )}
+
+      {(activeModal === 'move_tutor' ||
+        activeModal === 'egg_tutor' ||
+        activeModal === 'move_relearner' ||
+        activeModal === 'move_deleter' ||
+        activeModal === 'nature_expert') && (
+        <MoveServicesModal
+          mode={activeModal}
+          party={party}
+          pcBox={pcBox}
+          pokedollars={pokedollars}
+          pvpPoints={pvpPoints}
+          gems={gems}
+          onSpendCurrency={(currency, amount) => {
+            if (amount <= 0) return true;
+            if (currency === 'pokedollars') {
+              if (pokedollars < amount) return false;
+              setPokedollars((p) => p - amount);
+              return true;
+            }
+            if (currency === 'pvpPoints') {
+              if (pvpPoints < amount) return false;
+              setPvpPoints((pts) => Math.max(0, pts - amount));
+              return true;
+            }
+            if (gems < amount) return false;
+            setGems((g) => Math.max(0, g - amount));
+            return true;
+          }}
+          onUpdatePokemon={(updated) => {
+            setParty((prev) => prev.map((p) => (p.uid === updated.uid ? updated : p)));
+            setPcBox((prev) => prev.map((p) => (p.uid === updated.uid ? updated : p)));
+          }}
+          addNotification={addNotification}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {(activeModal === 'travel_boat' || activeModal === 'travel_train') && (
+        <TravelModal
+          mode={activeModal}
+          currentZoneId={activeInteriorZone?.parentZoneId || currentZoneId}
+          badgesCount={badges.length}
+          pokedollars={pokedollars}
+          onTravel={(stop: TransportStop) => {
+            if (badges.length < stop.requiredBadges) {
+              addNotification(`Requer ${stop.requiredBadges} Insígnias para viajar até ${stop.title}!`);
+              return;
+            }
+            if (pokedollars < stop.ticketPrice) {
+              addNotification('PokéDollars insuficientes para a passagem!');
+              return;
+            }
+            if (stop.ticketPrice > 0) {
+              setPokedollars((p) => p - stop.ticketPrice);
+            }
+            sound.playHeal();
+            setActiveInteriorZone(null);
+            setMountMode('walk');
+            setCurrentZoneId(stop.zoneId);
+            setPlayerPos({ x: stop.arrivalX, y: stop.arrivalY });
+            setActiveModal(null);
+            addNotification(
+              `${activeModal === 'travel_boat' ? '⚓ Desembarcou' : '🚆 Chegou'} em ${stop.title}!`
+            );
+            triggerRegionStoryIfNew(stop.region);
+          }}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {(activeModal === 'daycare' ||
+        activeModal === 'fossil_reviver' ||
+        activeModal === 'relic_buyer') && (
+        <DaycareFossilRelicModal
+          mode={activeModal}
+          party={party}
+          pcBox={pcBox}
+          inventory={inventory}
+          pokedollars={pokedollars}
+          gems={gems}
+          trainerName={customization.name}
+          onSpendPokedollars={(amt) => setPokedollars((p) => Math.max(0, p - amt))}
+          onSpendGems={(amt) => setGems((g) => Math.max(0, g - amt))}
+          onGrantPokedollars={(amt) => setPokedollars((p) => p + amt)}
+          onGrantGems={(amt) => setGems((g) => g + amt)}
+          onConsumeItem={(id, qty) => consumeItem(id, qty)}
+          onReceivePokemon={(pk) => {
+            setCaughtSpeciesIds((prev) =>
+              prev.includes(pk.speciesId) ? prev : [...prev, pk.speciesId]
+            );
+            if (party.length < 6) {
+              setParty((p) => [...p, pk]);
+              addNotification(`🎉 ${pk.name} entrou para sua Equipe!`);
+            } else {
+              setPcBox((b) => [...b, pk]);
+              addNotification(`💻 ${pk.name} foi enviado para o seu PC Box!`);
+            }
+          }}
+          addNotification={addNotification}
+          onClose={() => setActiveModal(null)}
         />
       )}
 

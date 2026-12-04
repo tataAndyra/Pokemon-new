@@ -11,6 +11,7 @@ import {
   PokemonInstance,
   ActiveHordeOutbreak,
   SpriteMode,
+  GymThemeId,
 } from '../types/game';
 import { sound } from '../utils/audio';
 import { getOverworldFieldEffects } from '../utils/fieldAbilities';
@@ -20,6 +21,7 @@ import {
   styleFromCustomization,
   styleFromNpc,
   drawBuilding,
+  resolveGymTheme,
 } from '../utils/worldArt';
 import {
   getCachedSpriteMetrics,
@@ -280,6 +282,11 @@ export const OverworldCanvas: React.FC<Props> = ({
       didHit1: boolean;
       didHit2: boolean;
     },
+    trainerAggro: null as null | {
+      npc: MapNpc;
+      elapsed: number;
+      duration: number;
+    },
   });
 
   const followerSpriteMode: SpriteMode =
@@ -407,6 +414,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       s.waterJumpers = [];
       s.fishing = null;
       s.mining = null;
+      s.trainerAggro = null;
       if (zone.isInterior && s.mountMode === 'bike') {
         s.mountMode = 'walk';
         setMountMode('walk');
@@ -568,7 +576,7 @@ export const OverworldCanvas: React.FC<Props> = ({
 
   const handleActionPress = () => {
     const cb = callbacksRef.current;
-    if (simRef.current.fishing || simRef.current.mining) return;
+    if (simRef.current.fishing || simRef.current.mining || simRef.current.trainerAggro) return;
     if (cb.dialogue) {
       sound.playClick();
       cb.onAdvanceDialogue();
@@ -658,7 +666,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         }
         return;
       }
-      if (tile === 'water' || tile === 'deep_water') {
+      if ((tile === 'water' || tile === 'deep_water') && !cb.zone.isInterior) {
         if (cb.hasSurf) {
           s.mountMode = 'surf';
           cb.setMountMode('surf');
@@ -731,7 +739,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         return;
       }
       const cb = callbacksRef.current;
-      if (cb.modalOpen || simRef.current.fishing || simRef.current.mining) return;
+      if (cb.modalOpen || simRef.current.fishing || simRef.current.mining || simRef.current.trainerAggro) return;
       const key = e.key.toLowerCase();
       const ow = cb.settings.overworldHotkeys;
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
@@ -833,11 +841,38 @@ export const OverworldCanvas: React.FC<Props> = ({
       if (x < 0 || y < 0 || x >= z.width || y >= z.height) return false;
       const tile = getSafeTile(z, x, y);
       if (SOLID_TILES.has(tile)) return false;
-      if ((tile === 'water' || tile === 'deep_water') && !cb.hasSurf) return false;
+      if ((tile === 'water' || tile === 'deep_water') && (z.isInterior || !cb.hasSurf)) return false;
       if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
       if (z.signs.some((sg) => sg.x === x && sg.y === y)) return false;
       if (z.npcs.some((n) => n.x === x && n.y === y)) return false;
       return true;
+    };
+
+    const findLineOfSightTrainer = (
+      z: WorldMapZone,
+      gx: number,
+      gy: number,
+      defeatedNpcsList: string[]
+    ): MapNpc | null => {
+      for (const npc of z.npcs) {
+        if (npc.role !== 'trainer' || !npc.team || npc.team.length === 0) continue;
+        if (defeatedNpcsList.includes(npc.id)) continue;
+        const range = npc.sightRange ?? (z.isInterior ? 4 : 3);
+        const dx = npc.dir === 'left' ? -1 : npc.dir === 'right' ? 1 : 0;
+        const dy = npc.dir === 'up' ? -1 : npc.dir === 'down' ? 1 : 0;
+        for (let step = 1; step <= range; step++) {
+          const cx = npc.x + dx * step;
+          const cy = npc.y + dy * step;
+          if (cx < 0 || cy < 0 || cx >= z.width || cy >= z.height) break;
+          if (cx === gx && cy === gy) return npc;
+          const tile = getSafeTile(z, cx, cy);
+          if (SOLID_TILES.has(tile) || tile === 'water' || tile === 'deep_water') break;
+          if (z.buildings.some((b) => cx >= b.x && cx < b.x + b.w && cy >= b.y && cy < b.y + b.h)) break;
+          if (z.signs.some((sg) => sg.x === cx && sg.y === cy)) break;
+          if (z.npcs.some((other) => other.id !== npc.id && other.x === cx && other.y === cy)) break;
+        }
+      }
+      return null;
     };
 
     const updateContextHint = () => {
@@ -1219,6 +1254,17 @@ export const OverworldCanvas: React.FC<Props> = ({
         return;
       }
 
+      if (s.trainerAggro) {
+        s.heldKeys.clear();
+        s.trainerAggro.elapsed += dt;
+        if (s.trainerAggro.elapsed >= s.trainerAggro.duration) {
+          const aggroNpc = s.trainerAggro.npc;
+          s.trainerAggro = null;
+          cb.onInteractNpc(aggroNpc);
+        }
+        return;
+      }
+
       if (cb.dialogue) {
         s.heldKeys.clear();
         return;
@@ -1296,6 +1342,21 @@ export const OverworldCanvas: React.FC<Props> = ({
           if (portal) {
             cb.onPortalEnter(portal.targetZoneId, portal.targetX, portal.targetY, portal.requiredBadges);
             return;
+          }
+
+          if (cb.hasPokemon && !cb.dialogue && !cb.modalOpen) {
+            const spottedBy = findLineOfSightTrainer(cb.zone, s.gridX, s.gridY, cb.defeatedNpcs);
+            if (spottedBy) {
+              s.heldKeys.clear();
+              if (spottedBy.x < s.gridX) s.dir = 'left';
+              else if (spottedBy.x > s.gridX) s.dir = 'right';
+              else if (spottedBy.y < s.gridY) s.dir = 'up';
+              else if (spottedBy.y > s.gridY) s.dir = 'down';
+              sound.playBite();
+              s.trainerAggro = { npc: spottedBy, elapsed: 0, duration: 0.62 };
+              updateContextHint();
+              return;
+            }
           }
 
           if (landedTile === 'water' || landedTile === 'deep_water') {
@@ -1579,7 +1640,12 @@ export const OverworldCanvas: React.FC<Props> = ({
 
     const getStaticGroundCanvas = (z: WorldMapZone): HTMLCanvasElement => {
       const scale = Math.min(2, window.devicePixelRatio || 1);
-      const key = `${z.id}:${z.isInterior ? 'int' : 'ext'}:${z.width}x${z.height}:${z.palette.grass}:${z.palette.path}:${z.palette.water}:${scale}`;
+      const gymTheme: GymThemeId | null =
+        z.gymTheme ||
+        (z.id.includes('_gym') || z.id.includes('_league') || z.id.includes('tournament')
+          ? resolveGymTheme(z)
+          : null);
+      const key = `${z.id}:${z.isInterior ? 'int' : 'ext'}:${gymTheme || 'std'}:${z.width}x${z.height}:${z.palette.grass}:${z.palette.path}:${z.palette.water}:${scale}`;
       if (cachedGroundCanvas && cachedGroundKey === key) {
         return cachedGroundCanvas;
       }
@@ -1606,13 +1672,100 @@ export const OverworldCanvas: React.FC<Props> = ({
           z.id.includes('power_plant') ||
           Boolean(z.subtitle?.startsWith('Pesquisa & Pokédex'));
         const isCasino = z.id.includes('_casino');
-        const isHouse = !isCenter && !isMart && !isLab && !isCasino && (z.id.includes('_house') || z.palette.grass === '#fef3c7');
+        const isHouse = !isCenter && !isMart && !isLab && !isCasino && !gymTheme && (z.id.includes('_house') || z.palette.grass === '#fef3c7');
 
         // 1. Continuous seamless interior flooring (zero tile grid)
         g.fillStyle = isHouse ? '#f8d98c' : z.palette.grass;
         g.fillRect(0, 0, mapW, mapH);
 
-        if (isHouse) {
+        if (gymTheme) {
+          // Thematic Gym & League Arena Floor Design
+          if (gymTheme === 'grass') {
+            // Botanical conservatory sunlit parquet & stone mosaic
+            const plankH = 18;
+            for (let py = 0; py < mapH; py += plankH) {
+              const rowIdx = Math.floor(py / plankH);
+              g.fillStyle = rowIdx % 2 === 0 ? 'rgba(22, 163, 74, 0.08)' : 'rgba(255, 255, 255, 0.16)';
+              g.fillRect(0, py, mapW, plankH);
+              g.fillStyle = 'rgba(21, 128, 61, 0.12)';
+              g.fillRect(0, py + plankH - 1, mapW, 1);
+            }
+          } else if (gymTheme === 'electric') {
+            // Conductive steel tech grid
+            g.strokeStyle = 'rgba(250, 204, 21, 0.14)';
+            g.lineWidth = 1.2;
+            for (let gx = TILE_SIZE; gx < mapW; gx += TILE_SIZE) {
+              g.beginPath();
+              g.moveTo(gx, 0);
+              g.lineTo(gx, mapH);
+              g.stroke();
+            }
+            for (let gy = TILE_SIZE; gy < mapH; gy += TILE_SIZE) {
+              g.beginPath();
+              g.moveTo(0, gy);
+              g.lineTo(mapW, gy);
+              g.stroke();
+            }
+          } else if (gymTheme === 'poison') {
+            // Tatami Dojo weave lines
+            g.strokeStyle = 'rgba(192, 132, 252, 0.12)';
+            g.lineWidth = 1.4;
+            for (let gy = TILE_SIZE; gy < mapH; gy += TILE_SIZE * 2) {
+              g.beginPath();
+              g.moveTo(0, gy);
+              g.lineTo(mapW, gy);
+              g.stroke();
+            }
+            for (let gx = TILE_SIZE * 2; gx < mapW; gx += TILE_SIZE * 2) {
+              g.beginPath();
+              g.moveTo(gx, 0);
+              g.lineTo(gx, mapH);
+              g.stroke();
+            }
+          } else if (gymTheme === 'ghost') {
+            // Haunted creaky indigo floorboards
+            const plankH = 16;
+            for (let py = 0; py < mapH; py += plankH) {
+              const rowIdx = Math.floor(py / plankH);
+              g.fillStyle = rowIdx % 2 === 0 ? 'rgba(139, 92, 246, 0.07)' : 'rgba(15, 23, 42, 0.2)';
+              g.fillRect(0, py, mapW, plankH);
+            }
+          } else if (gymTheme === 'rock' || gymTheme === 'ground' || gymTheme === 'fire') {
+            // Chiseled natural cavern/stone flagstones
+            for (let y = 0; y < z.height; y++) {
+              for (let x = 0; x < z.width; x++) {
+                const h = tileHash(x, y, 71);
+                if (h > 0.55) {
+                  g.fillStyle = gymTheme === 'fire' ? 'rgba(249, 115, 22, 0.07)' : 'rgba(255, 255, 255, 0.04)';
+                  g.beginPath();
+                  g.roundRect(x * TILE_SIZE + 4, y * TILE_SIZE + 4, TILE_SIZE - 8, TILE_SIZE - 8, 6);
+                  g.fill();
+                }
+              }
+            }
+          }
+
+          // Center Battle Arena Emblem Ring in Gyms & Leagues
+          const arenaCx = mapW / 2;
+          const arenaCy = mapH * 0.52;
+          g.save();
+          g.strokeStyle = z.palette.pathBorder;
+          g.globalAlpha = 0.28;
+          g.lineWidth = 4;
+          g.beginPath();
+          g.arc(arenaCx, arenaCy, TILE_SIZE * 2.1, 0, Math.PI * 2);
+          g.stroke();
+          g.beginPath();
+          g.arc(arenaCx, arenaCy, TILE_SIZE * 0.65, 0, Math.PI * 2);
+          g.stroke();
+          g.beginPath();
+          g.moveTo(arenaCx - TILE_SIZE * 2.1, arenaCy);
+          g.lineTo(arenaCx - TILE_SIZE * 0.65, arenaCy);
+          g.moveTo(arenaCx + TILE_SIZE * 0.65, arenaCy);
+          g.lineTo(arenaCx + TILE_SIZE * 2.1, arenaCy);
+          g.stroke();
+          g.restore();
+        } else if (isHouse) {
           const plankH = 14;
           for (let py = 0; py < mapH; py += plankH) {
             const rowIdx = Math.floor(py / plankH);
@@ -1662,6 +1815,97 @@ export const OverworldCanvas: React.FC<Props> = ({
         fillAutoTileRegion(g, z, (tx, ty) => z.tiles[ty]?.[tx] === 'path', 2, 10, 8);
         g.fillStyle = z.palette.path;
         fillAutoTileRegion(g, z, (tx, ty) => z.tiles[ty]?.[tx] === 'path', 5, 8, 6);
+
+        // 3. Indoor Water Pools / Magma Basins / Cosmic Void
+        const hasIndoorFluid = (tx: number, ty: number) => {
+          const t = z.tiles[ty]?.[tx];
+          return t === 'water' || t === 'deep_water' || t === 'bridge';
+        };
+        if (gymTheme === 'fire') {
+          g.fillStyle = '#450a0a';
+          fillAutoTileRegion(g, z, hasIndoorFluid, 0, 12, 10);
+          g.fillStyle = '#b91c1c';
+          fillAutoTileRegion(g, z, hasIndoorFluid, 4, 10, 8);
+          g.fillStyle = '#ea580c';
+          fillAutoTileRegion(g, z, (tx, ty) => z.tiles[ty]?.[tx] === 'deep_water', 7, 8, 6);
+        } else if (gymTheme === 'psychic') {
+          g.fillStyle = '#1e1b4b';
+          fillAutoTileRegion(g, z, hasIndoorFluid, 0, 12, 10);
+          g.fillStyle = '#090418';
+          fillAutoTileRegion(g, z, hasIndoorFluid, 4, 10, 8);
+        } else {
+          g.fillStyle = '#bae6fd';
+          fillAutoTileRegion(g, z, hasIndoorFluid, 0, 12, 10);
+          g.fillStyle = z.palette.water || '#0284c7';
+          fillAutoTileRegion(g, z, hasIndoorFluid, 4, 10, 8);
+          g.fillStyle = '#0369a1';
+          fillAutoTileRegion(g, z, (tx, ty) => z.tiles[ty]?.[tx] === 'deep_water', 7, 8, 6);
+        }
+
+        // 4. Indoor Bridges / Catwalks
+        for (let y = 0; y < z.height; y++) {
+          for (let x = 0; x < z.width; x++) {
+            if (getSafeTile(z, x, y) !== 'bridge') continue;
+            const px = x * TILE_SIZE;
+            const py = y * TILE_SIZE;
+            g.fillStyle = 'rgba(0,0,0,0.34)';
+            g.fillRect(px + 2, py + 3, TILE_SIZE - 4, TILE_SIZE);
+            if (gymTheme === 'psychic') {
+              g.fillStyle = '#4c1d95';
+              g.fillRect(px + 2, py, TILE_SIZE - 4, TILE_SIZE);
+              g.fillStyle = '#a855f7';
+              g.fillRect(px + 5, py + 3, TILE_SIZE - 10, TILE_SIZE - 6);
+              g.fillStyle = '#f0abfc';
+              g.fillRect(px + 2, py, 3, TILE_SIZE);
+              g.fillRect(px + TILE_SIZE - 5, py, 3, TILE_SIZE);
+            } else if (gymTheme === 'fire') {
+              g.fillStyle = '#292524';
+              g.fillRect(px + 2, py, TILE_SIZE - 4, TILE_SIZE);
+              g.fillStyle = '#57534e';
+              g.fillRect(px + 5, py + 2, TILE_SIZE - 10, TILE_SIZE - 4);
+              g.fillStyle = '#f97316';
+              g.fillRect(px + 2, py, 3, TILE_SIZE);
+              g.fillRect(px + TILE_SIZE - 5, py, 3, TILE_SIZE);
+            } else {
+              g.fillStyle = '#78350f';
+              g.fillRect(px + 2, py, TILE_SIZE - 4, TILE_SIZE);
+              for (let b = 2; b < TILE_SIZE; b += 11) {
+                g.fillStyle = b % 22 === 2 ? '#b45309' : '#d97706';
+                g.beginPath();
+                g.roundRect(px + 5, py + b, TILE_SIZE - 10, 8.5, 2.5);
+                g.fill();
+              }
+              g.fillStyle = '#fde047';
+              g.fillRect(px + 3, py, 3, TILE_SIZE);
+              g.fillRect(px + TILE_SIZE - 6, py, 3, TILE_SIZE);
+            }
+          }
+        }
+
+        // 5. Indoor Boulders (Rock / Ground Gyms)
+        for (let y = 0; y < z.height; y++) {
+          for (let x = 0; x < z.width; x++) {
+            if (getSafeTile(z, x, y) !== 'rock') continue;
+            const px = x * TILE_SIZE;
+            const py = y * TILE_SIZE;
+            g.fillStyle = 'rgba(0,0,0,0.3)';
+            g.beginPath();
+            g.ellipse(px + 22, py + 36, 17, 6.5, 0, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = '#44403c';
+            g.beginPath();
+            g.arc(px + 18, py + 25, 13, 0, Math.PI * 2);
+            g.arc(px + 28, py + 26, 11, 0, Math.PI * 2);
+            g.arc(px + 22, py + 17, 12, 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = '#78716c';
+            g.beginPath();
+            g.arc(px + 18, py + 24, 10.5, 0, Math.PI * 2);
+            g.arc(px + 27, py + 25, 8.5, 0, Math.PI * 2);
+            g.arc(px + 22, py + 16, 9.5, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
       } else {
         // OUTDOOR ANIME PAINTERLY TERRAIN
         // 1. Seamless Meadow Base
@@ -2266,68 +2510,90 @@ export const OverworldCanvas: React.FC<Props> = ({
 
           if (tile === 'water' || tile === 'deep_water') {
             const isDeep = tile === 'deep_water';
-            const wave = Math.sin(timeSec * 2.2 + x * 0.85 + y * 0.65) * 4.5;
-            const causticShift = (timeSec * 14 + x * 17 + y * 11) % TILE_SIZE;
-
-            // Subtle drifting water caustics
-            ctx.fillStyle = isDeep ? 'rgba(56, 189, 248, 0.13)' : 'rgba(224, 242, 254, 0.18)';
-            ctx.beginPath();
-            ctx.ellipse(
-              px + 12 + Math.sin(timeSec * 1.4 + y) * 5,
-              py + 16 + ((causticShift * 0.25) % 10),
-              11,
-              4.2,
-              -0.35,
-              0,
-              Math.PI * 2
-            );
-            ctx.fill();
-
-            // Lapping shoreline foam along non-water land borders
-            const foamPulse = Math.sin(timeSec * 2.6 + x * 0.9 + y * 0.7) * 1.4;
-            ctx.strokeStyle = 'rgba(240, 249, 255, 0.55)';
-            ctx.lineWidth = 1.6;
-            ctx.lineCap = 'round';
-            if (!isWaterTile(z, x, y - 1)) {
+            const interiorTheme = z.isInterior ? resolveGymTheme(z) : null;
+            if (interiorTheme === 'fire') {
+              const lavaPulse = 0.65 + 0.35 * Math.sin(timeSec * 3.1 + x * 1.1 + y * 0.9);
+              ctx.fillStyle = `rgba(251, 146, 60, ${0.42 * lavaPulse})`;
               ctx.beginPath();
-              ctx.moveTo(px + 6, py + 4 + foamPulse * 0.6);
-              ctx.quadraticCurveTo(px + 22, py + 2.5 - foamPulse * 0.6, px + TILE_SIZE - 6, py + 4 + foamPulse * 0.6);
-              ctx.stroke();
-            }
-            if (!isWaterTile(z, x, y + 1)) {
-              ctx.beginPath();
-              ctx.moveTo(px + 7, py + TILE_SIZE - 4 - foamPulse * 0.5);
-              ctx.quadraticCurveTo(px + 22, py + TILE_SIZE - 2.5 + foamPulse * 0.5, px + TILE_SIZE - 7, py + TILE_SIZE - 4 - foamPulse * 0.5);
-              ctx.stroke();
-            }
-            if (!isWaterTile(z, x - 1, y)) {
-              ctx.beginPath();
-              ctx.moveTo(px + 4 + foamPulse * 0.5, py + 7);
-              ctx.quadraticCurveTo(px + 2.5 - foamPulse * 0.5, py + 22, px + 4 + foamPulse * 0.5, py + TILE_SIZE - 7);
-              ctx.stroke();
-            }
-            if (!isWaterTile(z, x + 1, y)) {
-              ctx.beginPath();
-              ctx.moveTo(px + TILE_SIZE - 4 - foamPulse * 0.5, py + 7);
-              ctx.quadraticCurveTo(px + TILE_SIZE - 2.5 + foamPulse * 0.5, py + 22, px + TILE_SIZE - 4 - foamPulse * 0.5, py + TILE_SIZE - 7);
-              ctx.stroke();
-            }
-
-            // Curved glistening surface wave crests
-            ctx.strokeStyle = isDeep ? 'rgba(186, 230, 253, 0.34)' : 'rgba(255, 255, 255, 0.46)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(px + 7 + wave, py + 14);
-            ctx.quadraticCurveTo(px + 15 + wave, py + 11.5, px + 23 + wave, py + 14);
-            ctx.moveTo(px + 16 - wave * 0.8, py + 30);
-            ctx.quadraticCurveTo(px + 22 - wave * 0.8, py + 28, px + 29 - wave * 0.8, py + 30);
-            ctx.stroke();
-
-            if (Math.sin(timeSec * 3.1 + x * 2.1 + y * 1.7) > 0.8) {
-              ctx.fillStyle = 'rgba(255,255,255,0.82)';
-              ctx.beginPath();
-              ctx.arc(px + 22 - wave * 0.4, py + 21, 1.8, 0, Math.PI * 2);
+              ctx.ellipse(px + 22, py + 22, 14, 7, 0.2, 0, Math.PI * 2);
               ctx.fill();
+              if (Math.sin(timeSec * 4.5 + x * 2.7 + y) > 0.55) {
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(px + 16 + Math.sin(timeSec + x) * 6, py + 18, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else if (interiorTheme === 'psychic') {
+              const starPulse = 0.55 + 0.45 * Math.sin(timeSec * 3.4 + x * 2 + y * 1.3);
+              ctx.fillStyle = `rgba(240, 171, 252, ${starPulse})`;
+              ctx.beginPath();
+              ctx.arc(px + 12 + (x % 3) * 7, py + 14 + (y % 2) * 11, 2, 0, Math.PI * 2);
+              ctx.arc(px + 30 - (y % 3) * 5, py + 28 - (x % 2) * 7, 1.5, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              const wave = Math.sin(timeSec * 2.2 + x * 0.85 + y * 0.65) * 4.5;
+              const causticShift = (timeSec * 14 + x * 17 + y * 11) % TILE_SIZE;
+
+              // Subtle drifting water caustics
+              ctx.fillStyle = isDeep ? 'rgba(56, 189, 248, 0.13)' : 'rgba(224, 242, 254, 0.18)';
+              ctx.beginPath();
+              ctx.ellipse(
+                px + 12 + Math.sin(timeSec * 1.4 + y) * 5,
+                py + 16 + ((causticShift * 0.25) % 10),
+                11,
+                4.2,
+                -0.35,
+                0,
+                Math.PI * 2
+              );
+              ctx.fill();
+
+              // Lapping shoreline foam along non-water land borders
+              const foamPulse = Math.sin(timeSec * 2.6 + x * 0.9 + y * 0.7) * 1.4;
+              ctx.strokeStyle = 'rgba(240, 249, 255, 0.55)';
+              ctx.lineWidth = 1.6;
+              ctx.lineCap = 'round';
+              if (!isWaterTile(z, x, y - 1)) {
+                ctx.beginPath();
+                ctx.moveTo(px + 6, py + 4 + foamPulse * 0.6);
+                ctx.quadraticCurveTo(px + 22, py + 2.5 - foamPulse * 0.6, px + TILE_SIZE - 6, py + 4 + foamPulse * 0.6);
+                ctx.stroke();
+              }
+              if (!isWaterTile(z, x, y + 1)) {
+                ctx.beginPath();
+                ctx.moveTo(px + 7, py + TILE_SIZE - 4 - foamPulse * 0.5);
+                ctx.quadraticCurveTo(px + 22, py + TILE_SIZE - 2.5 + foamPulse * 0.5, px + TILE_SIZE - 7, py + TILE_SIZE - 4 - foamPulse * 0.5);
+                ctx.stroke();
+              }
+              if (!isWaterTile(z, x - 1, y)) {
+                ctx.beginPath();
+                ctx.moveTo(px + 4 + foamPulse * 0.5, py + 7);
+                ctx.quadraticCurveTo(px + 2.5 - foamPulse * 0.5, py + 22, px + 4 + foamPulse * 0.5, py + TILE_SIZE - 7);
+                ctx.stroke();
+              }
+              if (!isWaterTile(z, x + 1, y)) {
+                ctx.beginPath();
+                ctx.moveTo(px + TILE_SIZE - 4 - foamPulse * 0.5, py + 7);
+                ctx.quadraticCurveTo(px + TILE_SIZE - 2.5 + foamPulse * 0.5, py + 22, px + TILE_SIZE - 4 - foamPulse * 0.5, py + TILE_SIZE - 7);
+                ctx.stroke();
+              }
+
+              // Curved glistening surface wave crests
+              ctx.strokeStyle = isDeep ? 'rgba(186, 230, 253, 0.34)' : 'rgba(255, 255, 255, 0.46)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(px + 7 + wave, py + 14);
+              ctx.quadraticCurveTo(px + 15 + wave, py + 11.5, px + 23 + wave, py + 14);
+              ctx.moveTo(px + 16 - wave * 0.8, py + 30);
+              ctx.quadraticCurveTo(px + 22 - wave * 0.8, py + 28, px + 29 - wave * 0.8, py + 30);
+              ctx.stroke();
+
+              if (Math.sin(timeSec * 3.1 + x * 2.1 + y * 1.7) > 0.8) {
+                ctx.fillStyle = 'rgba(255,255,255,0.82)';
+                ctx.beginPath();
+                ctx.arc(px + 22 - wave * 0.4, py + 21, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+              }
             }
           } else if (tile === 'tall_grass') {
             const { wind, rustleWave, partingSpread } = computeBushSway(x, y, false);
@@ -2589,53 +2855,110 @@ export const OverworldCanvas: React.FC<Props> = ({
               z.id.includes('power_plant') ||
               Boolean(z.subtitle?.startsWith('Pesquisa & Pokédex'));
             const isCasino = z.id.includes('_casino');
-            const isHouse = !isCenter && !isMart && !isLab && !isCasino && (z.id.includes('_house') || z.palette.grass === '#fef3c7');
-            ctx.fillStyle = isHouse ? '#78350f' : isCenter ? '#be123c' : isMart ? '#1d4ed8' : isCasino ? '#2e1065' : '#1e293b';
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.fillStyle = isHouse ? '#b45309' : isCenter ? '#fda4af' : isMart ? '#93c5fd' : isLab ? '#e2e8f0' : isCasino ? '#581c87' : '#334155';
-            ctx.fillRect(px, py + 6, TILE_SIZE, TILE_SIZE - 14);
-            ctx.fillStyle = isHouse ? '#451a03' : '#0f172a';
-            ctx.fillRect(px, py + TILE_SIZE - 6, TILE_SIZE, 6);
-            if (y === 1) {
-              if (x % 4 === 2) {
-                ctx.fillStyle = isCasino ? '#facc15' : '#bae6fd';
-                ctx.fillRect(px + 8, py + 8, TILE_SIZE - 16, 20);
-                ctx.strokeStyle = isHouse ? '#451a03' : '#475569';
-                ctx.lineWidth = 1.6;
-                ctx.strokeRect(px + 8, py + 8, TILE_SIZE - 16, 20);
-                if (!isCasino) {
+            const gymTheme: GymThemeId | null =
+              z.gymTheme ||
+              (z.id.includes('_gym') || z.id.includes('_league') || z.id.includes('tournament')
+                ? resolveGymTheme(z)
+                : null);
+            const isHouse =
+              !isCenter &&
+              !isMart &&
+              !isLab &&
+              !isCasino &&
+              !gymTheme &&
+              (z.id.includes('_house') || z.palette.grass === '#fef3c7');
+
+            const gymWallColors: Record<GymThemeId, [string, string, string]> = {
+              rock: ['#78350f', '#a8a29e', '#fbbf24'],
+              water: ['#0369a1', '#38bdf8', '#e0f2fe'],
+              electric: ['#1e293b', '#475569', '#fde047'],
+              grass: ['#14532d', '#4ade80', '#f472b6'],
+              poison: ['#2e1065', '#6b21a8', '#c084fc'],
+              psychic: ['#1e1b4b', '#6d28d9', '#f0abfc'],
+              fire: ['#450a0a', '#991b1b', '#fb923c'],
+              ground: ['#18181b', '#3f3f46', '#f59e0b'],
+              ghost: ['#0f0720', '#4c1d95', '#a78bfa'],
+              dragon: ['#450a0a', '#9f1239', '#fda4af'],
+              tournament: ['#7f1d1d', '#dc2626', '#fde047'],
+              league: ['#312e81', '#b91c1c', '#fde047'],
+            };
+
+            if (gymTheme) {
+              const [topCol, midCol, emblemCol] = gymWallColors[gymTheme];
+              ctx.fillStyle = topCol;
+              ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+              ctx.fillStyle = midCol;
+              ctx.fillRect(px, py + 6, TILE_SIZE, TILE_SIZE - 14);
+              ctx.fillStyle = '#090d16';
+              ctx.fillRect(px, py + TILE_SIZE - 6, TILE_SIZE, 6);
+              if (y === 1 && x > 0 && x < z.width - 1) {
+                if (x % 4 === 2) {
+                  // Grand Elemental Banner on Gym Wall
+                  ctx.fillStyle = topCol;
+                  ctx.fillRect(px + 9, py + 7, TILE_SIZE - 18, 25);
+                  ctx.strokeStyle = emblemCol;
+                  ctx.lineWidth = 1.6;
+                  ctx.strokeRect(px + 9, py + 7, TILE_SIZE - 18, 25);
+                  ctx.fillStyle = emblemCol;
                   ctx.beginPath();
-                  ctx.moveTo(px + 22, py + 8);
-                  ctx.lineTo(px + 22, py + 28);
-                  ctx.stroke();
-                }
-              } else if (x % 4 === 0 && x > 0 && x < z.width - 1) {
-                if (isMart) {
-                  ctx.fillStyle = '#1e3a8a';
-                  ctx.fillRect(px + 6, py + 10, TILE_SIZE - 12, 18);
-                  ctx.fillStyle = '#ef4444';
-                  ctx.fillRect(px + 9, py + 12, 6, 6);
-                  ctx.fillStyle = '#facc15';
-                  ctx.fillRect(px + 18, py + 12, 6, 6);
-                  ctx.fillStyle = '#38bdf8';
-                  ctx.fillRect(px + 27, py + 12, 6, 6);
-                } else if (isHouse || isLab) {
-                  ctx.fillStyle = '#451a03';
-                  ctx.fillRect(px + 7, py + 9, TILE_SIZE - 14, 20);
-                  ctx.fillStyle = '#ef4444';
-                  ctx.fillRect(px + 10, py + 12, 5, 13);
-                  ctx.fillStyle = '#22c55e';
-                  ctx.fillRect(px + 17, py + 12, 5, 13);
-                  ctx.fillStyle = '#38bdf8';
-                  ctx.fillRect(px + 24, py + 12, 6, 13);
-                } else if (isCenter) {
-                  ctx.fillStyle = '#ffffff';
-                  ctx.beginPath();
-                  ctx.roundRect(px + 12, py + 10, 20, 18, 4);
+                  ctx.arc(px + 22, py + 19, 5, 0, Math.PI * 2);
                   ctx.fill();
-                  ctx.fillStyle = '#e11d48';
-                  ctx.fillRect(px + 20, py + 13, 4, 12);
-                  ctx.fillRect(px + 16, py + 17, 12, 4);
+                } else if (x % 4 === 0) {
+                  // Sconce / Stained Window
+                  ctx.fillStyle = emblemCol;
+                  ctx.beginPath();
+                  ctx.roundRect(px + 14, py + 10, 16, 18, [8, 8, 2, 2]);
+                  ctx.fill();
+                }
+              }
+            } else {
+              ctx.fillStyle = isHouse ? '#78350f' : isCenter ? '#be123c' : isMart ? '#1d4ed8' : isCasino ? '#2e1065' : '#1e293b';
+              ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+              ctx.fillStyle = isHouse ? '#b45309' : isCenter ? '#fda4af' : isMart ? '#93c5fd' : isLab ? '#e2e8f0' : isCasino ? '#581c87' : '#334155';
+              ctx.fillRect(px, py + 6, TILE_SIZE, TILE_SIZE - 14);
+              ctx.fillStyle = isHouse ? '#451a03' : '#0f172a';
+              ctx.fillRect(px, py + TILE_SIZE - 6, TILE_SIZE, 6);
+              if (y === 1) {
+                if (x % 4 === 2) {
+                  ctx.fillStyle = isCasino ? '#facc15' : '#bae6fd';
+                  ctx.fillRect(px + 8, py + 8, TILE_SIZE - 16, 20);
+                  ctx.strokeStyle = isHouse ? '#451a03' : '#475569';
+                  ctx.lineWidth = 1.6;
+                  ctx.strokeRect(px + 8, py + 8, TILE_SIZE - 16, 20);
+                  if (!isCasino) {
+                    ctx.beginPath();
+                    ctx.moveTo(px + 22, py + 8);
+                    ctx.lineTo(px + 22, py + 28);
+                    ctx.stroke();
+                  }
+                } else if (x % 4 === 0 && x > 0 && x < z.width - 1) {
+                  if (isMart) {
+                    ctx.fillStyle = '#1e3a8a';
+                    ctx.fillRect(px + 6, py + 10, TILE_SIZE - 12, 18);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(px + 9, py + 12, 6, 6);
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(px + 18, py + 12, 6, 6);
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fillRect(px + 27, py + 12, 6, 6);
+                  } else if (isHouse || isLab) {
+                    ctx.fillStyle = '#451a03';
+                    ctx.fillRect(px + 7, py + 9, TILE_SIZE - 14, 20);
+                    ctx.fillStyle = '#ef4444';
+                    ctx.fillRect(px + 10, py + 12, 5, 13);
+                    ctx.fillStyle = '#22c55e';
+                    ctx.fillRect(px + 17, py + 12, 5, 13);
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fillRect(px + 24, py + 12, 6, 13);
+                  } else if (isCenter) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.roundRect(px + 12, py + 10, 20, 18, 4);
+                    ctx.fill();
+                    ctx.fillStyle = '#e11d48';
+                    ctx.fillRect(px + 20, py + 13, 4, 12);
+                    ctx.fillRect(px + 16, py + 17, 12, 4);
+                  }
                 }
               }
             }
@@ -2665,7 +2988,18 @@ export const OverworldCanvas: React.FC<Props> = ({
               z.id.includes('power_plant') ||
               Boolean(z.subtitle?.startsWith('Pesquisa & Pokédex'));
             const isCasino = z.id.includes('_casino');
-            const isHouse = !isCenter && !isMart && !isLab && !isCasino && (z.id.includes('_house') || z.palette.grass === '#fef3c7');
+            const gymTheme: GymThemeId | null =
+              z.gymTheme ||
+              (z.id.includes('_gym') || z.id.includes('_league') || z.id.includes('tournament')
+                ? resolveGymTheme(z)
+                : null);
+            const isHouse =
+              !isCenter &&
+              !isMart &&
+              !isLab &&
+              !isCasino &&
+              !gymTheme &&
+              (z.id.includes('_house') || z.palette.grass === '#fef3c7');
             if (isMart) {
               ctx.fillStyle = '#1e3a8a';
               ctx.beginPath();
@@ -2732,7 +3066,112 @@ export const OverworldCanvas: React.FC<Props> = ({
               ctx.beginPath();
               ctx.arc(px + 28, py + 19, 4.5, 0, Math.PI * 2);
               ctx.fill();
+            } else if (gymTheme === 'electric') {
+              // Crackling Tesla Coil Pylon
+              ctx.fillStyle = '#1e293b';
+              ctx.beginPath();
+              ctx.roundRect(px + 8, py + 10, TILE_SIZE - 16, TILE_SIZE - 14, 6);
+              ctx.fill();
+              ctx.fillStyle = '#facc15';
+              ctx.fillRect(px + 12, py + 16, TILE_SIZE - 24, 5);
+              ctx.fillStyle = Math.sin(timeSec * 14 + x) > 0 ? '#fef08a' : '#38bdf8';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 11, 7, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (gymTheme === 'grass') {
+              // Lush Conservatory Planter Tree / Blossom Bush
+              ctx.fillStyle = '#78350f';
+              ctx.beginPath();
+              ctx.roundRect(px + 9, py + 22, TILE_SIZE - 18, 15, 4);
+              ctx.fill();
+              ctx.fillStyle = '#15803d';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 16, 12, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = (x + y) % 2 === 0 ? '#f472b6' : '#fde047';
+              ctx.beginPath();
+              ctx.arc(px + 18, py + 14, 3, 0, Math.PI * 2);
+              ctx.arc(px + 26, py + 17, 2.8, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (gymTheme === 'fire') {
+              // Blazing Volcanic Stone Brazier
+              ctx.fillStyle = '#292524';
+              ctx.beginPath();
+              ctx.roundRect(px + 8, py + 18, TILE_SIZE - 16, 20, 5);
+              ctx.fill();
+              const fl = Math.sin(timeSec * 12 + x) * 2.5;
+              ctx.fillStyle = '#ea580c';
+              ctx.beginPath();
+              ctx.moveTo(px + 13, py + 20);
+              ctx.quadraticCurveTo(px + 22 + fl, py + 2, px + 31, py + 20);
+              ctx.fill();
+              ctx.fillStyle = '#fde047';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 16, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (gymTheme === 'psychic') {
+              // Levitating Arcane Crystal
+              const fl = Math.sin(timeSec * 3.2 + x + y) * 3;
+              ctx.fillStyle = 'rgba(0,0,0,0.4)';
+              ctx.beginPath();
+              ctx.ellipse(px + 22, py + 36, 10, 4, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#e879f9';
+              ctx.beginPath();
+              ctx.moveTo(px + 22, py + 6 + fl);
+              ctx.lineTo(px + 32, py + 20 + fl);
+              ctx.lineTo(px + 22, py + 32 + fl);
+              ctx.lineTo(px + 12, py + 20 + fl);
+              ctx.closePath();
+              ctx.fill();
+            } else if (gymTheme === 'water') {
+              // Marble Pool Fountain Pillar
+              ctx.fillStyle = '#0369a1';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 22, 14, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#bae6fd';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 20, 9, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 17 + Math.sin(timeSec * 5 + x) * 1.5, 4, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (gymTheme === 'poison' || gymTheme === 'ghost') {
+              // Ninja Dojo Barrier / Spectral Lantern Pedestal
+              ctx.fillStyle = '#2e1065';
+              ctx.beginPath();
+              ctx.roundRect(px + 7, py + 8, TILE_SIZE - 14, TILE_SIZE - 12, 6);
+              ctx.fill();
+              ctx.fillStyle = gymTheme === 'poison' ? '#c084fc' : '#a78bfa';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 20, 6 + Math.sin(timeSec * 4 + x) * 1.2, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (gymTheme === 'dragon') {
+              // Crimson Dragon Statue Pillar
+              ctx.fillStyle = '#881337';
+              ctx.beginPath();
+              ctx.roundRect(px + 6, py + 6, TILE_SIZE - 12, TILE_SIZE - 10, 6);
+              ctx.fill();
+              ctx.fillStyle = '#fda4af';
+              ctx.beginPath();
+              ctx.moveTo(px + 13, py + 13);
+              ctx.lineTo(px + 22, py + 29);
+              ctx.lineTo(px + 31, py + 13);
+              ctx.fill();
+            } else if (gymTheme === 'rock' || gymTheme === 'ground') {
+              // Golden / Obsidian Fossil Monolith Statue
+              ctx.fillStyle = gymTheme === 'rock' ? '#78716c' : '#27272a';
+              ctx.beginPath();
+              ctx.roundRect(px + 7, py + 6, TILE_SIZE - 14, TILE_SIZE - 10, 5);
+              ctx.fill();
+              ctx.fillStyle = '#f59e0b';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 20, 6, 0, Math.PI * 2);
+              ctx.fill();
             } else {
+              // Championship / League Golden Poké Ball Pedestal
               ctx.fillStyle = '#334155';
               ctx.beginPath();
               ctx.roundRect(px + 5, py + 6, TILE_SIZE - 10, TILE_SIZE - 10, 6);
@@ -2743,7 +3182,7 @@ export const OverworldCanvas: React.FC<Props> = ({
               ctx.fill();
               ctx.fillStyle = '#facc15';
               ctx.beginPath();
-              ctx.arc(px + 22, py + 19, 5, 0, Math.PI * 2);
+              ctx.arc(px + 22, py + 19, 5.5, 0, Math.PI * 2);
               ctx.fill();
             }
           } else if (tile === 'slot_machine') {
@@ -3022,6 +3461,36 @@ export const OverworldCanvas: React.FC<Props> = ({
             } else if (npc.role === 'event_warden') {
               tag = `⚡ ${npc.name}`;
               tagColor = '#fdba74';
+            } else if (npc.role === 'move_tutor') {
+              tag = `🎓 ${npc.name}`;
+              tagColor = '#fbbf24';
+            } else if (npc.role === 'egg_tutor') {
+              tag = `🥚 ${npc.name}`;
+              tagColor = '#f472b6';
+            } else if (npc.role === 'move_relearner') {
+              tag = `📘 ${npc.name}`;
+              tagColor = '#38bdf8';
+            } else if (npc.role === 'move_deleter') {
+              tag = `🧹 ${npc.name}`;
+              tagColor = '#fb7185';
+            } else if (npc.role === 'nature_expert') {
+              tag = `🌿 ${npc.name}`;
+              tagColor = '#34d399';
+            } else if (npc.role === 'travel_boat') {
+              tag = `⚓ ${npc.name}`;
+              tagColor = '#7dd3fc';
+            } else if (npc.role === 'travel_train') {
+              tag = `🚆 ${npc.name}`;
+              tagColor = '#fcd34d';
+            } else if (npc.role === 'daycare') {
+              tag = `🐣 ${npc.name}`;
+              tagColor = '#f9a8d4';
+            } else if (npc.role === 'fossil_reviver') {
+              tag = `🦴 ${npc.name}`;
+              tagColor = '#fdba74';
+            } else if (npc.role === 'relic_buyer') {
+              tag = `💎 ${npc.name}`;
+              tagColor = '#67e8f9';
             } else if (npc.role === 'trainer' && !defeated) {
               tag = `! ${npc.name}`;
               tagColor = '#fca5a5';
@@ -3066,6 +3535,37 @@ export const OverworldCanvas: React.FC<Props> = ({
       drawables.sort((a, b) => a.sortY - b.sortY);
       for (const item of drawables) {
         item.draw();
+      }
+
+      // 2.4 Classic Trainer Line-of-Sight Aggro Exclamation Bubble ('!')
+      if (s.trainerAggro) {
+        const { npc, elapsed } = s.trainerAggro;
+        const ax = npc.x * TILE_SIZE + 22;
+        const ay = npc.y * TILE_SIZE - 26;
+        const bounce = elapsed < 0.18 ? 0.65 + (elapsed / 0.18) * 0.55 : 1.05 + Math.sin(elapsed * 18) * 0.05;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.scale(bounce, bounce);
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(-14, -18, 28, 24, 7);
+        ctx.fill();
+        ctx.stroke();
+        // Speech pointer
+        ctx.beginPath();
+        ctx.moveTo(-4, 6);
+        ctx.lineTo(0, 11);
+        ctx.lineTo(4, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = '900 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', 0, 1);
+        ctx.restore();
       }
 
       // 2.5 Classic Pokemon Fishing Rod, Bobber, Water Ripples & '...' / '!' Bubble
