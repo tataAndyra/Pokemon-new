@@ -206,7 +206,7 @@ export type ItemSource = 'mart' | 'casino' | 'gems' | 'reward' | 'craft';
 export interface Item {
   id: string;
   name: string;
-  category: 'ball' | 'potion' | 'berry' | 'charm' | 'held' | 'stone' | 'vitamin' | 'rare' | 'material' | 'key';
+  category: 'ball' | 'potion' | 'berry' | 'charm' | 'held' | 'stone' | 'vitamin' | 'rare' | 'material' | 'key' | 'tm' | 'hm';
   rarity: ItemRarity;
   source: ItemSource;
   description: string;
@@ -391,7 +391,7 @@ export interface WildSpawnEntry {
 
 export interface MapBuilding {
   id: string;
-  kind: 'pokecenter' | 'pokemart' | 'gym' | 'league' | 'lab' | 'casino' | 'house';
+  kind: 'pokecenter' | 'pokemart' | 'gym' | 'league' | 'lab' | 'casino' | 'house' | 'ship';
   x: number; // top-left tile X
   y: number; // top-left tile Y
   w: number; // width in tiles (e.g. 4)

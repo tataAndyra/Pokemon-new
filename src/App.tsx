@@ -957,11 +957,23 @@ export default function App() {
     setParty(save.party || []);
     setPcBox(save.pcBox || []);
     const counts = save.inventoryCounts || {};
+    const saveBadges = save.badges || [];
     const starterToolIds = new Set(['oldrod', 'pickaxe', 'megabracelet']);
+    const autoUnlockedIds = new Set<string>();
+    if (saveBadges.includes('boulder') || saveBadges.length >= 1) autoUnlockedIds.add('bicycle');
+    if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('surfboard');
+    if (saveBadges.length >= 1) autoUnlockedIds.add('hm01');
+    if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('hm03');
+    if (saveBadges.length >= 3) autoUnlockedIds.add('hm02');
+    if (saveBadges.length >= 4) autoUnlockedIds.add('hm04');
+    if (saveBadges.length >= 6) autoUnlockedIds.add('hm05');
     setInventory(
       INITIAL_ITEMS.map((item) => ({
         ...item,
-        count: Math.max(starterToolIds.has(item.id) ? 1 : 0, counts[item.id] ?? 0),
+        count: Math.max(
+          starterToolIds.has(item.id) || autoUnlockedIds.has(item.id) ? 1 : 0,
+          counts[item.id] ?? 0
+        ),
       }))
     );
     setActiveInteriorZone(null);
@@ -1307,6 +1319,20 @@ export default function App() {
   };
 
   const handleInteractNpc = (npc: MapNpc) => {
+    if (npc.id === 'ss_anne_captain' && !hasItem('hm01')) {
+      grantItem('hm01', 1);
+      sound.playBadge();
+      addNotification('💽 Recebeu HM01 · Body Slam (Reutilizável) do Capitão do S.S. Anne!');
+      setDialogue({
+        speaker: npc.name,
+        lines: [
+          ...npc.dialogue,
+          'Receba a HM01 (Body Slam)! HMs são discos reutilizáveis na Mochila que nunca somem após ensinar seus Pokémon!',
+        ],
+        index: 0,
+      });
+      return;
+    }
     if (npc.role === 'nurse' || npc.healsParty) {
       healAllParty();
       setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
@@ -1800,11 +1826,29 @@ export default function App() {
 
     if (battle.badgeReward && !badges.includes(battle.badgeReward)) {
       const badgeObj = BADGES.find((b) => b.id === battle.badgeReward);
+      const nextBadgeCount = badges.length + 1;
       setBadges((prev) => [...prev, battle.badgeReward!]);
       if (battle.badgeReward === 'boulder' && !hasItem('bicycle')) grantItem('bicycle', 1);
       if (battle.badgeReward === 'cascade' && !hasItem('surfboard')) grantItem('surfboard', 1);
+      const hmUnlocks: Array<{ cond: boolean; id: string; label: string }> = [
+        { cond: nextBadgeCount >= 1, id: 'hm01', label: 'HM01 · Body Slam' },
+        { cond: battle.badgeReward === 'cascade' || nextBadgeCount >= 2, id: 'hm03', label: 'HM03 · Surf' },
+        { cond: nextBadgeCount >= 3, id: 'hm02', label: 'HM02 · Air Slash' },
+        { cond: nextBadgeCount >= 4, id: 'hm04', label: 'HM04 · Superpower' },
+        { cond: nextBadgeCount >= 6, id: 'hm05', label: 'HM05 · Waterfall' },
+      ];
+      const unlockedLabels: string[] = [];
+      hmUnlocks.forEach((u) => {
+        if (u.cond && !hasItem(u.id)) {
+          grantItem(u.id, 1);
+          unlockedLabels.push(u.label);
+        }
+      });
       sound.playBadge();
       addNotification(`🏅 Conquistou ${badgeObj?.icon || ''} ${badgeObj?.name || 'Nova Insígnia'}! ${badgeObj?.unlocks || ''}`);
+      if (unlockedLabels.length > 0) {
+        addNotification(`💽 HM Desbloqueada: ${unlockedLabels.join(', ')} (Mochila → TMs & HMs)!`);
+      }
     } else if (battle.mode === 'pvp') {
       const greedElo = hasItem('greedcharm') ? 1.1 : 1;
       const delta = Math.round((battle.pvpEloDelta || 25) * greedElo);

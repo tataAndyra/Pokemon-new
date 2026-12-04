@@ -190,12 +190,19 @@ export function drawCharacter(
   walkPhase: number,
   moving: boolean,
   style: CharacterRenderStyle,
-  mountMode: 'walk' | 'bike' | 'surf' = 'walk'
+  mountMode: 'walk' | 'bike' | 'surf' = 'walk',
+  timeSec = 0
 ) {
   const cx = px + 22;
+  const isSurf = mountMode === 'surf';
+  const surfWave = isSurf ? Math.sin(timeSec * 4.4 + walkPhase * 0.4) : 0;
   const stride = moving ? Math.sin(walkPhase) : 0;
-  const bob = moving ? Math.abs(Math.sin(walkPhase)) * (mountMode === 'bike' ? 1.0 : 2.4) : 0;
-  const yOff = mountMode === 'bike' ? -4 : mountMode === 'surf' ? -2 : 0;
+  const bob = isSurf
+    ? (moving ? Math.abs(Math.sin(walkPhase)) * 1.4 : 0)
+    : moving
+    ? Math.abs(Math.sin(walkPhase)) * (mountMode === 'bike' ? 1.0 : 2.4)
+    : 0;
+  const yOff = mountMode === 'bike' ? -4 : isSurf ? -3.5 + surfWave * 2.2 : 0;
   const shoeCol = style.shoes || '#1e293b';
   const hairStyle = style.hairStyle || 'spiky';
   const jacketStyle = style.jacketStyle || 'sport';
@@ -206,21 +213,113 @@ export function drawCharacter(
   const backDir = -facing;
 
   ctx.save();
+  if (isSurf) {
+    const tilt = isSide
+      ? facing * (moving ? 0.065 : 0.025) + surfWave * 0.025
+      : surfWave * 0.03;
+    ctx.translate(cx, py + 24);
+    ctx.rotate(tilt);
+    ctx.translate(-cx, -(py + 24));
+  }
 
   // Mount or ground shadow
-  if (mountMode === 'surf') {
-    ctx.fillStyle = '#0ea5e9';
+  if (isSurf) {
+    const surfBaseY = py + 36.5 + surfWave * 2.2;
+    const ripplePulse = (timeSec * 1.35) % 1;
+    const rippleR = 16 + ripplePulse * 11;
+    const rippleAlpha = Math.max(0.08, (1 - ripplePulse) * 0.65);
+
+    // Expanding concentric ocean ripple around the surf mount
+    ctx.strokeStyle = `rgba(224, 242, 254, ${rippleAlpha})`;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(cx, py + 37, 19, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#e0f2fe';
-    ctx.lineWidth = 2;
+    ctx.ellipse(cx, surfBaseY + 2, rippleR, rippleR * 0.38, 0, 0, Math.PI * 2);
     ctx.stroke();
-    // Surfboard stripe
-    ctx.fillStyle = '#facc15';
+
+    // Secondary trailing water wake foam when moving
+    if (moving) {
+      const wakeDirX = dir === 'left' ? 1 : dir === 'right' ? -1 : 0;
+      const wakeDirY = dir === 'up' ? 1 : dir === 'down' ? -1 : 0;
+      for (let w = 0; w < 3; w++) {
+        const wOff = ((timeSec * 20 + w * 6) % 16) + 5;
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.7 - w * 0.2})`;
+        ctx.beginPath();
+        ctx.ellipse(
+          cx + wakeDirX * wOff + (w - 1) * wakeDirY * 4,
+          surfBaseY + 2 + wakeDirY * wOff * 0.55,
+          Math.max(2, 6 - w * 1.4),
+          Math.max(1.5, 3 - w * 0.5),
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+    }
+
+    // Hydro-Wave Surfboard / Lapras-Rider Hull oriented by facing direction
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(cx, py + 37, 11, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, surfBaseY + 3.5, isSide ? 20 : 14, isSide ? 6.5 : 8.5, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    if (isSide) {
+      // Sleek directional side-profile surfboard with raised bow nose & tail fin
+      const noseX = cx + facing * 19;
+      const tailX = cx - facing * 17;
+      ctx.fillStyle = '#0ea5e9';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(tailX, surfBaseY - 2);
+      ctx.quadraticCurveTo(cx, surfBaseY - 8.5, noseX, surfBaseY - 1.5);
+      ctx.quadraticCurveTo(cx + facing * 8, surfBaseY + 6.5, tailX - facing * 1, surfBaseY + 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Golden racing stripe + hydro stabilizer fin
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.ellipse(cx + facing * 2, surfBaseY - 1.5, 10, 2.2, facing * -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Side fin & splash crest at bow
+      ctx.fillStyle = '#0369a1';
+      ctx.beginPath();
+      ctx.moveTo(cx - facing * 5, surfBaseY + 2);
+      ctx.lineTo(cx - facing * 9, surfBaseY + 7);
+      ctx.lineTo(cx - facing * 1, surfBaseY + 4.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(noseX - facing * 2, surfBaseY + 1, 2.4 + Math.sin(timeSec * 10) * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Vertical / isometric front-back surfboard
+      const noseY = dir === 'down' ? surfBaseY + 8.5 : surfBaseY - 7.5;
+      ctx.fillStyle = '#0ea5e9';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, surfBaseY, 12.5, 8.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Central fin stripe & grip pad
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.ellipse(cx, surfBaseY, 4.2, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // White spray foam at leading edge
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.ellipse(cx, noseY, 7, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (mountMode === 'bike') {
     // Ground shadow matched to bike orientation (narrow front/back, wide side profile)
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -491,6 +590,37 @@ export function drawCharacter(
       ctx.beginPath();
       ctx.roundRect(cx - 8, leftFootY - 1, 5.4, 3.6, 1.5);
       ctx.roundRect(cx + 2.6, rightFootY - 1, 5.4, 3.6, 1.5);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (mountMode === 'surf') {
+    // Athletic balanced surfing stance with feet planted on the surfboard
+    const stanceY = py + 29 + surfWave * 2.2;
+    ctx.fillStyle = style.pants;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.2;
+    if (isSide) {
+      ctx.beginPath();
+      ctx.roundRect(cx - 7.5, stanceY, 5.2, 6.2, 2);
+      ctx.roundRect(cx + 2, stanceY - 0.5, 5.2, 6.5, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = shoeCol;
+      ctx.beginPath();
+      ctx.roundRect(cx - 8.2, stanceY + 4.2, 6.5, 3.6, 1.5);
+      ctx.roundRect(cx + 1.5, stanceY + 4.2, 6.5, 3.6, 1.5);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.roundRect(cx - 7.5, stanceY, 5.2, 6.5, 2);
+      ctx.roundRect(cx + 2.3, stanceY, 5.2, 6.5, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = shoeCol;
+      ctx.beginPath();
+      ctx.roundRect(cx - 8, stanceY + 4.5, 6.2, 3.6, 1.5);
+      ctx.roundRect(cx + 1.8, stanceY + 4.5, 6.2, 3.6, 1.5);
       ctx.fill();
       ctx.stroke();
     }
@@ -2191,7 +2321,7 @@ export function drawBuilding(
     ctx.arc(dishX + Math.sin(timeSec * 3) * 4, dishY - 7, 3.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-  } else {
+  } else if (b.kind !== 'ship') {
     const lbl = (b.label || '').toLowerCase();
     const cx = bx + bw / 2;
 
@@ -2454,6 +2584,137 @@ export function drawBuilding(
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
+  } else {
+    // Luxurious Ocean Liner / Ferry Ship (S.S. Anne, S.S. Aqua, S.S. Tidal, Royal Unova)
+    const cx = bx + bw / 2;
+    const shipBob = Math.sin(timeSec * 1.9) * 1.8;
+    const hullAccent = b.accentColor || '#dc2626';
+
+    // Gentle harbor ripples around ship waterline
+    const wavePulse = (timeSec * 1.2) % 1;
+    ctx.strokeStyle = `rgba(224, 242, 254, ${0.45 * (1 - wavePulse)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, by + bh - 8, bw * (0.48 + wavePulse * 0.06), 14 + wavePulse * 4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(0, shipBob);
+
+    // Tapered ocean-liner lower crimson/navy keel & white upper hull
+    const hullBottom = by + bh - 12;
+    const hullTop = by + bh * 0.48;
+    ctx.fillStyle = hullAccent;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(bx + 18, hullBottom);
+    ctx.lineTo(bx + bw - 18, hullBottom);
+    ctx.lineTo(bx + bw - 4, hullTop + 14);
+    ctx.lineTo(bx + 4, hullTop + 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(bx + 4, hullTop + 14);
+    ctx.lineTo(bx + bw - 4, hullTop + 14);
+    ctx.lineTo(bx + bw + 4, hullTop - 10);
+    ctx.lineTo(bx - 4, hullTop - 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold luxury hull trim line
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(bx + 4, hullTop + 10, bw - 8, 4);
+
+    // Glowing brass porthole windows along the hull
+    const portCount = Math.max(5, Math.floor((bw - 40) / 28));
+    for (let i = 0; i < portCount; i++) {
+      const pxPort = bx + 24 + i * ((bw - 48) / Math.max(1, portCount - 1));
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(pxPort, hullTop + 1, 5.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(pxPort, hullTop + 1, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Upper wooden promenade & white passenger cabin deck
+    const cabinX = bx + 22;
+    const cabinW = bw - 44;
+    const cabinY = by + 22;
+    const cabinH = hullTop - cabinY - 8;
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(bx + 10, hullTop - 14, bw - 20, 6);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.roundRect(cabinX, cabinY, cabinW, Math.max(18, cabinH), 6);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Cabin blue panoramic bridge windows
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(cabinX + 10, cabinY + 6, cabinW - 20, 9);
+    ctx.strokeRect(cabinX + 10, cabinY + 6, cabinW - 20, 9);
+
+    // Twin iconic ocean-liner smokestacks with drifting steam puffs
+    const stackPositions = [cx - cabinW * 0.22, cx + cabinW * 0.22];
+    for (let sIdx = 0; sIdx < stackPositions.length; sIdx++) {
+      const sx = stackPositions[sIdx];
+      ctx.fillStyle = hullAccent;
+      ctx.beginPath();
+      ctx.roundRect(sx - 9, by + 4, 18, 20, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(sx - 9, by + 4, 18, 6);
+
+      // Animated rising steam puffs
+      for (let p = 0; p < 3; p++) {
+        const prog = ((timeSec * 0.75 + p * 0.33 + sIdx * 0.17) % 1);
+        ctx.fillStyle = `rgba(248, 250, 252, ${0.62 * (1 - prog)})`;
+        ctx.beginPath();
+        ctx.arc(sx - prog * 14, by + 2 - prog * 22, 4 + prog * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Center Captain's Mast & Maritime Pennant
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(cx, by + 22);
+    ctx.lineTo(cx, by - 4);
+    ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(cx, by - 4);
+    ctx.lineTo(cx + 18, by + 2 + Math.sin(timeSec * 5) * 1.5);
+    ctx.lineTo(cx, by + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Boarding Gangplank / Door centered at bottom edge matching player door tile
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.roundRect(cx - 16, by + bh - 16, 32, 18, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(cx - 11, by + bh - 12, 22, 3);
+    ctx.fillRect(cx - 11, by + bh - 6, 22, 3);
+
+    ctx.restore();
   }
 
   // Optional label ribbon

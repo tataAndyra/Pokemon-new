@@ -667,7 +667,9 @@ export const OverworldCanvas: React.FC<Props> = ({
         return;
       }
       if ((tile === 'water' || tile === 'deep_water') && !cb.zone.isInterior) {
-        if (cb.hasSurf) {
+        if (s.mountMode === 'surf') {
+          if (cb.hasRod) startFishing(fx, fy);
+        } else if (cb.hasSurf) {
           s.mountMode = 'surf';
           cb.setMountMode('surf');
           s.moving = true;
@@ -680,7 +682,13 @@ export const OverworldCanvas: React.FC<Props> = ({
         } else if (cb.hasRod) {
           startFishing(fx, fy);
         }
+        return;
       }
+    }
+
+    const curTile = getSafeTile(cb.zone, s.gridX, s.gridY);
+    if ((curTile === 'water' || curTile === 'deep_water') && !cb.zone.isInterior && cb.hasRod) {
+      startFishing(s.gridX, s.gridY);
     }
   };
 
@@ -948,15 +956,28 @@ export const OverworldCanvas: React.FC<Props> = ({
           return;
         }
         if (tile === 'water' || tile === 'deep_water') {
-          cb.setContextHint(
-            cb.hasSurf ? `[Espaço] Surfar · [${fishKeyLabel}] Pescar` : `[${fishKeyLabel}] Pescar na Água`
-          );
+          if (s.mountMode === 'surf') {
+            cb.setContextHint(
+              cb.hasRod ? `[${fishKeyLabel} / Espaço] Pescar Surfando` : 'Surfando nas Águas'
+            );
+          } else {
+            cb.setContextHint(
+              cb.hasSurf
+                ? `[Espaço] Surfar · [${fishKeyLabel}] Pescar`
+                : `[${fishKeyLabel} / Espaço] Pescar na Água`
+            );
+          }
           return;
         }
         if (tile === 'badge_gate') {
           cb.setContextHint(`Portão Bloqueado · Derrote o Líder de Ginásio`);
           return;
         }
+      }
+      const curTile = getSafeTile(cb.zone, s.gridX, s.gridY);
+      if ((curTile === 'water' || curTile === 'deep_water') && !cb.zone.isInterior && cb.hasRod) {
+        cb.setContextHint(`[${fishKeyLabel} / Espaço] Pescar Surfando`);
+        return;
       }
       cb.setContextHint(null);
     };
@@ -1284,6 +1305,20 @@ export const OverworldCanvas: React.FC<Props> = ({
       if (s.moving) {
         s.moveProgress += dt * speedTilesPerSec;
         s.walkPhase += dt * speedTilesPerSec * Math.PI;
+        if (s.mountMode === 'surf' && Math.random() < dt * 22) {
+          const wakeX = s.dir === 'left' ? 1 : s.dir === 'right' ? -1 : 0;
+          const wakeY = s.dir === 'up' ? 1 : s.dir === 'down' ? -1 : 0;
+          s.particles.push({
+            x: s.renderX * TILE_SIZE + 22 + wakeX * 8 + (Math.random() - 0.5) * 14,
+            y: s.renderY * TILE_SIZE + 36 + wakeY * 6 + (Math.random() - 0.5) * 6,
+            vx: wakeX * 26 + (Math.random() - 0.5) * 24,
+            vy: wakeY * 18 - 10 - Math.random() * 14,
+            life: 0.34,
+            maxLife: 0.34,
+            color: Math.random() < 0.5 ? '#bae6fd' : '#ffffff',
+            size: 3 + Math.random() * 1.4,
+          });
+        }
         if (s.moveProgress >= 1) {
           s.moving = false;
           s.moveProgress = 0;
@@ -3527,7 +3562,8 @@ export const OverworldCanvas: React.FC<Props> = ({
             s.walkPhase,
             s.moving,
             styleFromCustomization(cb.customization),
-            s.mountMode
+            s.mountMode,
+            timeSec
           );
         },
       });
@@ -3573,8 +3609,10 @@ export const OverworldCanvas: React.FC<Props> = ({
         const f = s.fishing;
         const handX = px + (s.dir === 'left' ? 12 : s.dir === 'right' ? 32 : 26);
         const handY = py + 22;
-        const waterX = f.targetX * TILE_SIZE + 22;
-        const waterY = f.targetY * TILE_SIZE + 24;
+        const fishingSameTile = f.targetX === s.gridX && f.targetY === s.gridY;
+        const { dx: fishDx, dy: fishDy } = getFacingTile(0, 0, s.dir);
+        const waterX = f.targetX * TILE_SIZE + 22 + (fishingSameTile ? fishDx * 26 : 0);
+        const waterY = f.targetY * TILE_SIZE + 24 + (fishingSameTile ? fishDy * 22 : 0);
 
         let rodTipX = handX + (s.dir === 'left' ? -20 : s.dir === 'right' ? 20 : 8);
         let rodTipY = handY - 18;

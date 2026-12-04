@@ -2303,6 +2303,79 @@ export const BADGES: Badge[] = [
   { id: 'alola_champ', name: 'Cristal Z da Liga Alola', region: 'alola', leader: 'Kukui', icon: '☀️', description: 'Monte Lanakila (Alola)', unlocks: 'Título de Campeão Mundial & Raids Lendárias' },
 ];
 
+export interface TmHmEntry {
+  itemId: string;
+  code: string;
+  move: Move;
+  isHm: boolean;
+  compatibleTypes?: ElementType[];
+  price: number;
+  minBadges: number;
+  rarity: 'common' | 'uncommon' | 'rare' | 'epic';
+}
+
+export const TM_HM_ENTRIES: TmHmEntry[] = [
+  // === HMs OFICIAIS (Reutilizáveis · Nunca somem da Mochila) ===
+  { itemId: 'hm01', code: 'HM01', move: ALL_MOVES.bodyslam, isHm: true, price: 0, minBadges: 1, rarity: 'rare' },
+  { itemId: 'hm02', code: 'HM02', move: ALL_MOVES.airslash, isHm: true, compatibleTypes: ['Flying', 'Dragon', 'Bug', 'Fairy', 'Psychic', 'Normal'], price: 0, minBadges: 3, rarity: 'rare' },
+  { itemId: 'hm03', code: 'HM03', move: ALL_MOVES.surf, isHm: true, compatibleTypes: ['Water', 'Ice', 'Dragon', 'Ground', 'Normal'], price: 0, minBadges: 2, rarity: 'rare' },
+  { itemId: 'hm04', code: 'HM04', move: ALL_MOVES.superpower, isHm: true, compatibleTypes: ['Fighting', 'Normal', 'Rock', 'Ground', 'Steel', 'Dragon', 'Dark', 'Water'], price: 0, minBadges: 4, rarity: 'epic' },
+  { itemId: 'hm05', code: 'HM05', move: ALL_MOVES.waterfall, isHm: true, compatibleTypes: ['Water', 'Dragon', 'Ice'], price: 0, minBadges: 6, rarity: 'rare' },
+
+  // === TMs OFICIAIS DO POKÉMART & COMPETITIVO ===
+  { itemId: 'tm_protect', code: 'TM17', move: ALL_MOVES.protect, isHm: false, price: 1500, minBadges: 0, rarity: 'uncommon' },
+  { itemId: 'tm_toxic', code: 'TM06', move: ALL_MOVES.toxic, isHm: false, price: 2000, minBadges: 1, rarity: 'uncommon' },
+  { itemId: 'tm_thunderwave', code: 'TM73', move: ALL_MOVES.thunderwave, isHm: false, compatibleTypes: ['Electric', 'Psychic', 'Fairy', 'Normal', 'Steel', 'Ghost'], price: 2000, minBadges: 1, rarity: 'uncommon' },
+  { itemId: 'tm_rockslide', code: 'TM80', move: ALL_MOVES.rockslide, isHm: false, compatibleTypes: ['Rock', 'Ground', 'Fighting', 'Normal', 'Steel', 'Dragon', 'Fire'], price: 2800, minBadges: 1, rarity: 'uncommon' },
+  { itemId: 'tm_brickbreak', code: 'TM31', move: ALL_MOVES.brickbreak, isHm: false, compatibleTypes: ['Fighting', 'Normal', 'Dark', 'Steel', 'Rock', 'Ground', 'Dragon', 'Fire', 'Electric'], price: 2800, minBadges: 2, rarity: 'uncommon' },
+  { itemId: 'tm_scald', code: 'TM55', move: ALL_MOVES.scald, isHm: false, compatibleTypes: ['Water', 'Fire', 'Ice'], price: 3400, minBadges: 2, rarity: 'rare' },
+  { itemId: 'tm_gigadrain', code: 'TM19', move: ALL_MOVES.gigadrain, isHm: false, compatibleTypes: ['Grass', 'Bug', 'Poison', 'Ghost'], price: 3200, minBadges: 2, rarity: 'rare' },
+  { itemId: 'tm_uturn', code: 'TM89', move: ALL_MOVES.uturn, isHm: false, compatibleTypes: ['Bug', 'Flying', 'Fighting', 'Dark', 'Normal', 'Psychic', 'Grass', 'Fire', 'Water'], price: 3400, minBadges: 2, rarity: 'rare' },
+  { itemId: 'tm_voltswitch', code: 'TM72', move: ALL_MOVES.voltswitch, isHm: false, compatibleTypes: ['Electric', 'Steel', 'Bug'], price: 3400, minBadges: 3, rarity: 'rare' },
+  { itemId: 'tm_swordsdance', code: 'TM75', move: ALL_MOVES.swordsdance, isHm: false, compatibleTypes: ['Normal', 'Fighting', 'Steel', 'Bug', 'Grass', 'Dark', 'Ground', 'Rock', 'Dragon', 'Fire', 'Water'], price: 3800, minBadges: 3, rarity: 'rare' },
+  { itemId: 'tm_calmmind', code: 'TM04', move: ALL_MOVES.calmmind, isHm: false, compatibleTypes: ['Psychic', 'Fairy', 'Ghost', 'Water', 'Electric', 'Fire', 'Ice', 'Dragon'], price: 3800, minBadges: 3, rarity: 'rare' },
+  { itemId: 'tm_roost', code: 'TM51', move: ALL_MOVES.roost, isHm: false, compatibleTypes: ['Flying', 'Dragon', 'Bug'], price: 3200, minBadges: 3, rarity: 'rare' },
+  { itemId: 'tm_thunderbolt', code: 'TM24', move: ALL_MOVES.thunderbolt, isHm: false, compatibleTypes: ['Electric', 'Normal', 'Steel', 'Psychic', 'Ghost', 'Dragon'], price: 4200, minBadges: 3, rarity: 'rare' },
+  { itemId: 'tm_flamethrower', code: 'TM35', move: ALL_MOVES.flamethrower, isHm: false, compatibleTypes: ['Fire', 'Dragon', 'Rock', 'Ground', 'Normal', 'Ghost'], price: 4200, minBadges: 4, rarity: 'rare' },
+  { itemId: 'tm_icebeam', code: 'TM13', move: ALL_MOVES.icebeam, isHm: false, compatibleTypes: ['Ice', 'Water', 'Normal', 'Psychic', 'Dragon', 'Electric'], price: 4200, minBadges: 4, rarity: 'rare' },
+  { itemId: 'tm_psychic', code: 'TM29', move: ALL_MOVES.psychic, isHm: false, compatibleTypes: ['Psychic', 'Fairy', 'Ghost', 'Bug', 'Poison', 'Electric'], price: 4200, minBadges: 4, rarity: 'rare' },
+  { itemId: 'tm_shadowball', code: 'TM30', move: ALL_MOVES.shadowball, isHm: false, compatibleTypes: ['Ghost', 'Psychic', 'Dark', 'Normal', 'Fairy', 'Poison'], price: 4000, minBadges: 4, rarity: 'rare' },
+  { itemId: 'tm_sludgebomb', code: 'TM36', move: ALL_MOVES.sludgebomb, isHm: false, compatibleTypes: ['Poison', 'Grass', 'Bug', 'Ghost', 'Water', 'Ground'], price: 4000, minBadges: 4, rarity: 'rare' },
+  { itemId: 'tm_energyball', code: 'TM53', move: ALL_MOVES.energyball, isHm: false, compatibleTypes: ['Grass', 'Bug', 'Poison', 'Psychic', 'Fairy', 'Ghost'], price: 4000, minBadges: 4, rarity: 'rare' },
+  { itemId: 'tm_darkpulse', code: 'TM97', move: ALL_MOVES.darkpulse, isHm: false, compatibleTypes: ['Dark', 'Ghost', 'Psychic', 'Poison', 'Dragon', 'Fire'], price: 4000, minBadges: 5, rarity: 'rare' },
+  { itemId: 'tm_flashcannon', code: 'TM91', move: ALL_MOVES.flashcannon, isHm: false, compatibleTypes: ['Steel', 'Rock', 'Electric', 'Water', 'Ice'], price: 4200, minBadges: 5, rarity: 'rare' },
+  { itemId: 'tm_dazzlinggleam', code: 'TM99', move: ALL_MOVES.dazzlinggleam, isHm: false, compatibleTypes: ['Fairy', 'Psychic', 'Grass', 'Electric', 'Normal'], price: 4200, minBadges: 5, rarity: 'rare' },
+  { itemId: 'tm_ironhead', code: 'TM88', move: ALL_MOVES.ironhead, isHm: false, compatibleTypes: ['Steel', 'Rock', 'Ground', 'Dragon', 'Normal', 'Fighting'], price: 4400, minBadges: 5, rarity: 'rare' },
+  { itemId: 'tm_dragonclaw', code: 'TM02', move: ALL_MOVES.dragonclaw, isHm: false, compatibleTypes: ['Dragon', 'Fire', 'Rock', 'Ground', 'Dark', 'Steel'], price: 4600, minBadges: 6, rarity: 'epic' },
+  { itemId: 'tm_earthquake', code: 'TM26', move: ALL_MOVES.earthquake, isHm: false, compatibleTypes: ['Ground', 'Rock', 'Steel', 'Fighting', 'Dragon', 'Fire', 'Water', 'Normal'], price: 5500, minBadges: 6, rarity: 'epic' },
+  { itemId: 'tm_stoneedge', code: 'TM71', move: ALL_MOVES.stoneedge, isHm: false, compatibleTypes: ['Rock', 'Ground', 'Fighting', 'Steel', 'Dragon'], price: 5200, minBadges: 7, rarity: 'epic' },
+];
+
+export const TM_HM_BY_ITEM_ID: Record<string, TmHmEntry> = Object.fromEntries(
+  TM_HM_ENTRIES.map((e) => [e.itemId, e])
+);
+
+export function canSpeciesLearnTmHm(species: PokemonSpecies, itemId: string): boolean {
+  const entry = TM_HM_BY_ITEM_ID[itemId];
+  if (!entry) return false;
+  if (species.id === 151 || species.id === 493) return true; // Mew & Arceus aprendem qualquer TM/HM
+  if (!entry.compatibleTypes || entry.compatibleTypes.length === 0) return true;
+  return species.types.some((t) => Boolean(t && entry.compatibleTypes!.includes(t)));
+}
+
+const TM_HM_ITEMS: Item[] = TM_HM_ENTRIES.map((e) => ({
+  id: e.itemId,
+  name: `${e.code} · ${e.move.name}`,
+  category: e.isHm ? 'hm' : 'tm',
+  rarity: e.rarity,
+  source: e.isHm ? 'reward' : 'mart',
+  minBadges: e.minBadges,
+  description: `${e.isHm ? 'HM Reutilizável (não gasta)' : 'TM de uso único'} · Ensina ${e.move.name} (${e.move.type}${e.move.power > 0 ? `, Poder ${e.move.power}` : ', Status'}). ${e.move.description}`,
+  price: e.price,
+  icon: e.isHm ? '💽' : '💿',
+  count: 0,
+}));
+
 export const INITIAL_ITEMS: Item[] = [
   // PokéMart Oficial (Preços & Raridades autênticos estilo PokéMart / Dept. Store)
   { id: 'pokeball', name: 'Poké Ball', category: 'ball', rarity: 'common', source: 'mart', minBadges: 0, description: 'Esfera padrão para capturar Pokémon selvagens (taxa 1.0×).', price: 200, icon: '🔴', count: 15 },
@@ -2362,6 +2435,9 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'bicycle', name: 'Bicycle (Mach)', category: 'key', rarity: 'rare', source: 'reward', description: 'Item-Chave · Dobra a velocidade de viagem [B]. Prêmio de Brock.', price: 0, icon: '🚲', count: 0 },
   { id: 'surfboard', name: 'HM Surf Board', category: 'key', rarity: 'rare', source: 'reward', description: 'Item-Chave · Navegue sobre rios e mares. Prêmio de Misty.', price: 0, icon: '🏄', count: 0 },
   { id: 'megabracelet', name: 'Key Stone (Mega Ring & Z-Ring)', category: 'key', rarity: 'epic', source: 'gems', description: 'Artefato-Chave · Ativa Mega Evolução e Z-Moves com item equipado no Pokémon.', price: 0, gemPrice: 60, icon: '⌚', count: 0 },
+
+  // TMs & HMs Completos
+  ...TM_HM_ITEMS,
 
   // Materiais de Forja & Mineração
   { id: 'copperore', name: 'Minério de Cobre', category: 'material', rarity: 'common', source: 'craft', description: 'Minério básico extraído em rochas de Nv.1+. Usado para forjar varas e ligas.', price: 320, icon: '🪨', count: 0 },

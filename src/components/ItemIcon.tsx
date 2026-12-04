@@ -1,4 +1,6 @@
 import React, { useId } from 'react';
+import { TM_HM_BY_ITEM_ID } from '../data/pokemonData';
+import { TYPE_COLORS } from '../data/typeChart';
 
 interface ItemIconProps {
   itemId: string;
@@ -455,6 +457,61 @@ export const ItemIcon: React.FC<ItemIconProps> = ({ itemId, className = 'w-6 h-6
           <line x1="32" y1="8" x2="32" y2="56" stroke="#f8fafc" strokeWidth="4" />
           <path d="M 23 26 H 41 M 22 36 H 42" stroke="#fde047" strokeWidth="3" />
         </g>
+      </svg>
+    );
+  }
+
+  // === TMs & HMs (OPTICAL MOVE DISCS) ===
+  const tmHmEntry = TM_HM_BY_ITEM_ID[id];
+  if (tmHmEntry) {
+    const typeColor = TYPE_COLORS[tmHmEntry.move.type] || '#38bdf8';
+    const isHm = tmHmEntry.isHm;
+    return (
+      <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id={`disc-${uid}`} cx="34%" cy="28%" r="72%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+            <stop offset="28%" stopColor={typeColor} />
+            <stop offset="82%" stopColor={typeColor} stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#0f172a" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="32" cy="57" rx="18" ry="3.5" fill="rgba(0,0,0,0.35)" />
+        <circle
+          cx="32"
+          cy="31"
+          r="24"
+          fill={`url(#disc-${uid})`}
+          stroke={isHm ? '#fde047' : '#0f172a'}
+          strokeWidth={isHm ? '2.6' : '2.2'}
+        />
+        <circle cx="32" cy="31" r="19" stroke="rgba(255,255,255,0.28)" strokeWidth="1.2" strokeDasharray="10 6" />
+        <path d="M 16 17 L 26 26 M 38 36 L 48 45" stroke="rgba(255,255,255,0.38)" strokeWidth="4" strokeLinecap="round" />
+        {/* Center Spindle Hub */}
+        <circle cx="32" cy="31" r="9.5" fill="#e2e8f0" stroke="#0f172a" strokeWidth="1.8" />
+        <circle cx="32" cy="31" r="4.2" fill="#0f172a" />
+        {/* HM / TM Tag */}
+        <rect
+          x="18"
+          y="42"
+          width="28"
+          height="13"
+          rx="4"
+          fill={isHm ? '#f59e0b' : '#0f172a'}
+          stroke={isHm ? '#fef08a' : '#94a3b8'}
+          strokeWidth="1.4"
+        />
+        <text
+          x="32"
+          y="51.2"
+          textAnchor="middle"
+          fill={isHm ? '#0f172a' : '#f8fafc'}
+          fontSize="8.5"
+          fontWeight="900"
+          fontFamily="monospace"
+        >
+          {tmHmEntry.code}
+        </text>
       </svg>
     );
   }

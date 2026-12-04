@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Item, PokemonInstance, StatBlock } from '../types/game';
-import { POKEMON_SPECIES } from '../data/pokemonData';
+import { POKEMON_SPECIES, TM_HM_BY_ITEM_ID, canSpeciesLearnTmHm } from '../data/pokemonData';
 import { calculateStats, TYPE_COLORS } from '../data/typeChart';
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { getHpBarGradient, getStatusUi } from '../utils/battleUi';
@@ -13,6 +13,7 @@ import {
   ArrowLeftRight,
   Backpack,
   CircleDot,
+  Disc3,
   Hammer,
   Heart,
   KeyRound,
@@ -40,7 +41,7 @@ interface Props {
   onClose: () => void;
 }
 
-type BagTab = 'all' | 'heal' | 'balls' | 'gear' | 'keys';
+type BagTab = 'all' | 'heal' | 'balls' | 'tms' | 'gear' | 'keys';
 type ActionMode = 'use' | 'equip';
 
 const POTION_HEAL_MAP: Record<string, { hp: number; full?: boolean }> = {
@@ -85,6 +86,8 @@ function getSellPrice(item: Item): number {
 function getCategoryLabel(item: Item): string {
   if (item.category === 'potion') return 'Cura';
   if (item.category === 'ball') return 'Poké Ball';
+  if (item.category === 'tm') return 'TM (Golpe)';
+  if (item.category === 'hm') return 'HM (Reutilizável)';
   if (item.category === 'berry') return 'Berry';
   if (item.category === 'held') return 'Equipável';
   if (item.category === 'stone') return 'Pedra Evolutiva';
@@ -117,6 +120,7 @@ export const BagInventory: React.FC<Props> = ({
   const [selectedId, setSelectedId] = useState<string>('');
   const [actionMode, setActionMode] = useState<ActionMode>('use');
   const [feedback, setFeedback] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
+  const [pendingTmTarget, setPendingTmTarget] = useState<{ pokemonUid: string; itemId: string } | null>(null);
 
   const isKeyUnlocked = (item: Item) =>
     item.count > 0 ||
@@ -150,6 +154,9 @@ export const BagInventory: React.FC<Props> = ({
             if (tab === 'balls') {
               return item.category === 'ball';
             }
+            if (tab === 'tms') {
+              return item.category === 'tm' || item.category === 'hm';
+            }
             if (tab === 'gear') {
               return (
                 item.category === 'held' ||
@@ -179,11 +186,14 @@ export const BagInventory: React.FC<Props> = ({
   }, [selectedItem, selectedId]);
 
   const berryMeta = selectedItem ? BERRY_MAP[selectedItem.id] : undefined;
+  const selectedTmEntry = selectedItem ? TM_HM_BY_ITEM_ID[selectedItem.id] : undefined;
   const canUseOnPokemon = Boolean(
     selectedItem &&
       (selectedItem.category === 'potion' ||
         selectedItem.category === 'stone' ||
         selectedItem.category === 'vitamin' ||
+        selectedItem.category === 'tm' ||
+        selectedItem.category === 'hm' ||
         selectedItem.id === 'abilitypatch' ||
         selectedItem.id === 'bottlecap' ||
         (selectedItem.category === 'berry' &&
@@ -211,10 +221,12 @@ export const BagInventory: React.FC<Props> = ({
     selectedItem &&
       selectedItem.category !== 'key' &&
       selectedItem.category !== 'charm' &&
+      selectedItem.category !== 'hm' &&
       selectedItem.count > 0
   );
 
   useEffect(() => {
+    setPendingTmTarget(null);
     if (!selectedItem) return;
     if (canUseOnPokemon) {
       setActionMode('use');
@@ -289,6 +301,19 @@ export const BagInventory: React.FC<Props> = ({
       const targetId = STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
       const evoSp = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
       return evoSp ? { ok: true, hint: `-> ${evoSp.name}` } : { ok: false, hint: 'Incompatível' };
+    }
+
+    if (item.category === 'tm' || item.category === 'hm') {
+      const entry = TM_HM_BY_ITEM_ID[item.id];
+      const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
+      if (!entry || !sp) return { ok: false, hint: 'Incompatível' };
+      if (pk.moves.some((m) => m.id === entry.move.id)) {
+        return { ok: false, hint: 'Já conhece' };
+      }
+      if (!canSpeciesLearnTmHm(sp, item.id)) {
+        return { ok: false, hint: 'Incompatível' };
+      }
+      return { ok: true, hint: pk.moves.length >= 4 ? 'Substituir' : 'Ensinar' };
     }
 
     return { ok: false, hint: '—' };
@@ -466,7 +491,54 @@ export const BagInventory: React.FC<Props> = ({
       updatePartyPokemon(evolved);
       onRegisterCaughtSpecies?.([evoTarget.id]);
       pushFeedback(`${pk.name} evoluiu para ${evoTarget.name}!`);
+      return;
     }
+
+    if (item.category === 'tm' || item.category === 'hm') {
+      const entry = TM_HM_BY_ITEM_ID[item.id];
+      if (!entry || !sp) return;
+      if (pk.moves.some((m) => m.id === entry.move.id)) {
+        pushFeedback(`${pk.name} já conhece ${entry.move.name}!`, 'warn');
+        return;
+      }
+      if (!canSpeciesLearnTmHm(sp, item.id)) {
+        pushFeedback(`${pk.name} não é compatível com ${entry.code} · ${entry.move.name}.`, 'warn');
+        return;
+      }
+      if (pk.moves.length < 4) {
+        sound.playBadge();
+        const learnedMove = { ...entry.move, pp: entry.move.maxPp };
+        updatePartyPokemon({ ...pk, moves: [...pk.moves, learnedMove] });
+        if (!entry.isHm) onConsumeItem(item.id, 1);
+        setPendingTmTarget(null);
+        pushFeedback(
+          `${pk.name} aprendeu ${entry.move.name} (${entry.code})${entry.isHm ? ' · HM preservada!' : '!'}`
+        );
+        return;
+      }
+      sound.playClick();
+      setPendingTmTarget((prev) =>
+        prev && prev.pokemonUid === pk.uid && prev.itemId === item.id
+          ? null
+          : { pokemonUid: pk.uid, itemId: item.id }
+      );
+    }
+  };
+
+  const handleReplaceTmMove = (pk: PokemonInstance, slotIdx: number) => {
+    if (!selectedItem || !selectedTmEntry) return;
+    if (slotIdx < 0 || slotIdx >= pk.moves.length) return;
+    const oldMove = pk.moves[slotIdx];
+    const nextMoves = pk.moves.map((m, idx) =>
+      idx === slotIdx ? { ...selectedTmEntry.move, pp: selectedTmEntry.move.maxPp } : m
+    );
+    sound.playBadge();
+    updatePartyPokemon({ ...pk, moves: nextMoves });
+    if (!selectedTmEntry.isHm) onConsumeItem(selectedItem.id, 1);
+    setPendingTmTarget(null);
+    pushFeedback(
+      `${pk.name} esqueceu ${oldMove.name} e aprendeu ${selectedTmEntry.move.name} (${selectedTmEntry.code})!`
+    );
   };
 
   const handleUnequip = (pk: PokemonInstance) => {
@@ -562,6 +634,7 @@ export const BagInventory: React.FC<Props> = ({
                 { id: 'all', label: 'Tudo', icon: Backpack },
                 { id: 'heal', label: 'Cura', icon: Heart },
                 { id: 'balls', label: 'Poké Balls', icon: CircleDot },
+                { id: 'tms', label: 'TMs & HMs', icon: Disc3 },
                 { id: 'gear', label: 'Equipar', icon: ArrowLeftRight },
                 { id: 'keys', label: 'Chaves', icon: KeyRound },
               ] as const
@@ -576,6 +649,7 @@ export const BagInventory: React.FC<Props> = ({
                     sound.playClick();
                     setTab(t.id);
                     setFeedback(null);
+                    setPendingTmTarget(null);
                   }}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition ${
                     active
@@ -649,14 +723,20 @@ export const BagInventory: React.FC<Props> = ({
 
                     <span
                       className={`font-mono text-xs font-bold tabular-nums shrink-0 ${
-                        isBikeOn
+                        isBikeOn || item.category === 'hm'
                           ? 'text-emerald-300'
                           : isKeyOrCharm
                           ? 'text-sky-300'
                           : 'text-amber-300'
                       }`}
                     >
-                      {isKeyOrCharm ? (isBikeOn ? 'Em uso' : 'Ativo') : `x${item.count}`}
+                      {isKeyOrCharm
+                        ? isBikeOn
+                          ? 'Em uso'
+                          : 'Ativo'
+                        : item.category === 'hm'
+                        ? 'HM ∞'
+                        : `x${item.count}`}
                     </span>
                   </button>
                 );
@@ -683,10 +763,17 @@ export const BagInventory: React.FC<Props> = ({
                         <h3 className="font-display font-bold text-sm text-white truncate">
                           {selectedItem.name}
                         </h3>
-                        {selectedItem.category !== 'key' && selectedItem.category !== 'charm' && (
-                          <span className="font-mono text-xs font-bold text-amber-300 tabular-nums shrink-0">
-                            x{selectedItem.count}
+                        {selectedItem.category === 'hm' ? (
+                          <span className="font-mono text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.5 rounded shrink-0">
+                            HM · ∞
                           </span>
+                        ) : (
+                          selectedItem.category !== 'key' &&
+                          selectedItem.category !== 'charm' && (
+                            <span className="font-mono text-xs font-bold text-amber-300 tabular-nums shrink-0">
+                              x{selectedItem.count}
+                            </span>
+                          )
                         )}
                       </div>
                       <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
@@ -705,6 +792,35 @@ export const BagInventory: React.FC<Props> = ({
                       <p className="text-xs text-slate-300 mt-1.5 leading-snug">
                         {selectedItem.description}
                       </p>
+                      {selectedTmEntry && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                          <span
+                            className="px-2 py-0.5 rounded font-bold text-white"
+                            style={{ backgroundColor: TYPE_COLORS[selectedTmEntry.move.type] }}
+                          >
+                            {selectedTmEntry.move.type}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">
+                            {selectedTmEntry.move.category === 'physical'
+                              ? 'Físico'
+                              : selectedTmEntry.move.category === 'special'
+                              ? 'Especial'
+                              : 'Status'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-slate-900 text-amber-300 border border-slate-800 font-mono">
+                            Poder {selectedTmEntry.move.power > 0 ? selectedTmEntry.move.power : '—'} · Prec. {selectedTmEntry.move.accuracy}% · PP {selectedTmEntry.move.maxPp}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded border ${
+                              selectedTmEntry.isHm
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                                : 'bg-sky-500/15 text-sky-300 border-sky-500/35'
+                            }`}
+                          >
+                            {selectedTmEntry.isHm ? 'HM Reutilizável ∞' : 'TM de uso único'}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -844,125 +960,175 @@ export const BagInventory: React.FC<Props> = ({
                             : undefined;
                           const targetState = getPokemonTargetStatus(pk, selectedItem, actionMode);
 
+                          const isPickingTmSlot =
+                            pendingTmTarget?.pokemonUid === pk.uid &&
+                            pendingTmTarget?.itemId === selectedItem.id &&
+                            Boolean(selectedTmEntry);
+
                           return (
-                            <div
-                              key={pk.uid}
-                              onClick={() => handleApplyToPokemon(pk)}
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  handleApplyToPokemon(pk);
-                                }
-                              }}
-                              className={`px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2.5 transition ${
-                                targetState.ok
-                                  ? 'bg-slate-950/90 border-slate-800 hover:border-emerald-400/70 hover:bg-slate-800/70 cursor-pointer'
-                                  : 'bg-slate-950/45 border-slate-800/70 opacity-75 cursor-pointer'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <img
-                                  src={getPokemonSpriteUrl(pk.speciesId, {
-                                    mode: '3d_showdown',
-                                    shiny: pk.shiny,
-                                    side: 'front',
-                                  })}
-                                  onError={(e) => {
-                                    const img = e.currentTarget;
-                                    const fb = getPokemonFallbackUrl(pk.speciesId, pk.shiny);
-                                    if (img.src !== fb) img.src = fb;
-                                  }}
-                                  alt={pk.name}
-                                  referrerPolicy="no-referrer"
-                                  className="w-9 h-9 object-contain shrink-0"
-                                />
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                      {pk.shiny && (
-                                        <span className="inline-flex items-center justify-center px-1 text-[9px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded shrink-0">
-                                          S
-                                        </span>
-                                      )}
-                                      <span className="text-xs font-bold text-white truncate">
-                                        {pk.name}
-                                      </span>
-                                      <span className="text-[10px] font-mono text-slate-400 tabular-nums shrink-0">
-                                        Nv.{pk.level}
-                                      </span>
-                                      {statusUi && (
-                                        <span className="text-[10px] font-mono font-bold text-amber-300 shrink-0">
-                                          {statusUi.code}
-                                        </span>
-                                      )}
-                                    </div>
-                                    <span className="text-[10px] font-mono text-slate-300 tabular-nums shrink-0">
-                                      {pk.stats.hp}/{pk.stats.maxHp}
-                                    </span>
-                                  </div>
-
-                                  <div className="mt-1 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                                    <div
-                                      className={`h-full bg-gradient-to-r ${getHpBarGradient(
-                                        pk.stats.hp,
-                                        pk.stats.maxHp,
-                                        pk.status
-                                      )} transition-all duration-200`}
-                                      style={{ width: `${hpPct}%` }}
-                                    />
-                                  </div>
-
-                                  <div className="mt-1 flex items-center justify-between gap-2 text-[10px]">
-                                    <span className="text-slate-400 truncate flex items-center gap-1">
-                                      {heldObj ? (
-                                        <>
-                                          <ItemIcon itemId={heldObj.id} className="w-3.5 h-3.5 shrink-0" />
-                                          <span className="truncate">Segurando: {heldObj.name}</span>
-                                        </>
-                                      ) : (
-                                        pk.types.filter(Boolean).map((t) => (
-                                          <span
-                                            key={t}
-                                            className="mr-1.5 font-semibold"
-                                            style={{ color: TYPE_COLORS[t!] }}
-                                          >
-                                            {t}
+                            <div key={pk.uid} className="flex flex-col gap-1.5">
+                              <div
+                                onClick={() => handleApplyToPokemon(pk)}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    handleApplyToPokemon(pk);
+                                  }
+                                }}
+                                className={`px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2.5 transition ${
+                                  isPickingTmSlot
+                                    ? 'bg-slate-800 border-amber-400/70 cursor-pointer'
+                                    : targetState.ok
+                                    ? 'bg-slate-950/90 border-slate-800 hover:border-emerald-400/70 hover:bg-slate-800/70 cursor-pointer'
+                                    : 'bg-slate-950/45 border-slate-800/70 opacity-75 cursor-pointer'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                  <img
+                                    src={getPokemonSpriteUrl(pk.speciesId, {
+                                      mode: '3d_showdown',
+                                      shiny: pk.shiny,
+                                      side: 'front',
+                                    })}
+                                    onError={(e) => {
+                                      const img = e.currentTarget;
+                                      const fb = getPokemonFallbackUrl(pk.speciesId, pk.shiny);
+                                      if (img.src !== fb) img.src = fb;
+                                    }}
+                                    alt={pk.name}
+                                    referrerPolicy="no-referrer"
+                                    className="w-9 h-9 object-contain shrink-0"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5 min-w-0">
+                                        {pk.shiny && (
+                                          <span className="inline-flex items-center justify-center px-1 text-[9px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded shrink-0">
+                                            S
                                           </span>
-                                        ))
-                                      )}
-                                    </span>
+                                        )}
+                                        <span className="text-xs font-bold text-white truncate">
+                                          {pk.name}
+                                        </span>
+                                        <span className="text-[10px] font-mono text-slate-400 tabular-nums shrink-0">
+                                          Nv.{pk.level}
+                                        </span>
+                                        {statusUi && (
+                                          <span className="text-[10px] font-mono font-bold text-amber-300 shrink-0">
+                                            {statusUi.code}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <span className="text-[10px] font-mono text-slate-300 tabular-nums shrink-0">
+                                        {pk.stats.hp}/{pk.stats.maxHp}
+                                      </span>
+                                    </div>
+
+                                    <div className="mt-1 h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                                      <div
+                                        className={`h-full bg-gradient-to-r ${getHpBarGradient(
+                                          pk.stats.hp,
+                                          pk.stats.maxHp,
+                                          pk.status
+                                        )} transition-all duration-200`}
+                                        style={{ width: `${hpPct}%` }}
+                                      />
+                                    </div>
+
+                                    <div className="mt-1 flex items-center justify-between gap-2 text-[10px]">
+                                      <span className="text-slate-400 truncate flex items-center gap-1">
+                                        {heldObj ? (
+                                          <>
+                                            <ItemIcon itemId={heldObj.id} className="w-3.5 h-3.5 shrink-0" />
+                                            <span className="truncate">Segurando: {heldObj.name}</span>
+                                          </>
+                                        ) : (
+                                          pk.types.filter(Boolean).map((t) => (
+                                            <span
+                                              key={t}
+                                              className="mr-1.5 font-semibold"
+                                              style={{ color: TYPE_COLORS[t!] }}
+                                            >
+                                              {t}
+                                            </span>
+                                          ))
+                                        )}
+                                      </span>
+                                    </div>
                                   </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {heldObj && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleUnequip(pk);
+                                      }}
+                                      title={`Remover ${heldObj.name}`}
+                                      className="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-slate-300 cursor-pointer"
+                                    >
+                                      Tirar
+                                    </button>
+                                  )}
+                                  <span
+                                    className={`px-2 py-1 rounded-md text-[10px] font-bold whitespace-nowrap ${
+                                      targetState.ok
+                                        ? actionMode === 'equip'
+                                          ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                                          : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                        : 'bg-slate-900 text-slate-500 border border-slate-800'
+                                    }`}
+                                  >
+                                    {targetState.hint}
+                                  </span>
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                {heldObj && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleUnequip(pk);
-                                    }}
-                                    title={`Remover ${heldObj.name}`}
-                                    className="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-slate-300 cursor-pointer"
-                                  >
-                                    Tirar
-                                  </button>
-                                )}
-                                <span
-                                  className={`px-2 py-1 rounded-md text-[10px] font-bold whitespace-nowrap ${
-                                    targetState.ok
-                                      ? actionMode === 'equip'
-                                        ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                      : 'bg-slate-900 text-slate-500 border border-slate-800'
-                                  }`}
-                                >
-                                  {targetState.hint}
-                                </span>
-                              </div>
+                              {isPickingTmSlot && selectedTmEntry && (
+                                <div className="bg-slate-900/95 border border-amber-500/40 rounded-xl p-2.5 flex flex-col gap-2">
+                                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                                    <span className="font-bold text-amber-200">
+                                      Escolha qual golpe substituir por {selectedTmEntry.move.name}:
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPendingTmTarget(null)}
+                                      className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 cursor-pointer"
+                                    >
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-1.5">
+                                    {pk.moves.map((mv, slotIdx) => (
+                                      <button
+                                        key={`${pk.uid}-${mv.id}-${slotIdx}`}
+                                        type="button"
+                                        onClick={() => handleReplaceTmMove(pk, slotIdx)}
+                                        className="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-amber-500/15 border border-slate-800 hover:border-amber-400/60 text-left transition cursor-pointer"
+                                      >
+                                        <div className="flex items-center justify-between gap-1">
+                                          <span className="text-[11px] font-bold text-white truncate">
+                                            {mv.name}
+                                          </span>
+                                          <span
+                                            className="px-1.5 py-0.5 rounded text-[9px] font-bold text-white shrink-0"
+                                            style={{ backgroundColor: TYPE_COLORS[mv.type] }}
+                                          >
+                                            {mv.type}
+                                          </span>
+                                        </div>
+                                        <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                                          {mv.power > 0 ? `Poder ${mv.power}` : 'Status'} · PP {mv.maxPp}
+                                        </div>
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           );
                         })}

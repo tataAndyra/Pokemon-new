@@ -133,6 +133,13 @@ export function getRelearnableMovesForPokemon(species: PokemonSpecies, level: nu
   return Array.from(byId.values()).sort((a, b) => a.learnLevel - b.learnLevel);
 }
 
+export {
+  TM_HM_ENTRIES,
+  TM_HM_BY_ITEM_ID,
+  canSpeciesLearnTmHm,
+  type TmHmEntry,
+} from './pokemonData';
+
 export interface FossilEntry {
   id: string;
   fossilName: string;

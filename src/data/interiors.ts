@@ -1491,6 +1491,100 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       dialogue: ['As flautas sagradas despertam golpes ancestrais esquecidos antes do desafio da Liga Mundial!'],
     },
   ],
+  'kanto_vermilion:ver_ss_anne': [
+    {
+      id: 'ss_anne_captain', name: 'Capitão do S.S. Anne', role: 'guide', healsParty: true, x: 8, y: 3, dir: 'down',
+      jacketColor: '#0369a1', hairColor: '#cbd5e1', jacketStyle: 'coat', hatStyle: 'visor', hatColor: '#fef08a',
+      dialogue: [
+        'Bem-vindo a bordo do luxuoso S.S. Anne, Comandante!',
+        'Nosso médico de bordo curou toda a sua equipe e desbloqueamos o HM01 (Body Slam) na sua Mochila!',
+        'Explore o salão principal — treinadores nobres e marinheiros adoram batalhar no convés antes de zarpamos!',
+      ],
+    },
+    {
+      id: 'ss_anne_sailor', name: 'Marinheiro Phillip', role: 'trainer', x: 4, y: 7, dir: 'right', sightRange: 3,
+      jacketColor: '#0284c7', hairColor: '#f8fafc',
+      dialogue: ['Os marujos do S.S. Anne treinam duro no Atlântico! Mostre sua força no convés!'],
+      team: [{ speciesId: 72, level: 18 }, { speciesId: 66, level: 19 }, { speciesId: 90, level: 19 }],
+      rewardMoney: 2300,
+    },
+    {
+      id: 'ss_anne_gentleman', name: 'Cavalheiro Arthur', role: 'trainer', x: 13, y: 7, dir: 'left', sightRange: 3,
+      jacketColor: '#b45309', hairColor: '#451a03', jacketStyle: 'coat',
+      dialogue: ['Uma festa de batalhas digna dos salões do S.S. Anne! En garde!'],
+      team: [{ speciesId: 58, level: 19 }, { speciesId: 82, level: 20 }],
+      rewardMoney: 2650,
+    },
+    {
+      id: 'ss_anne_helmsman', name: 'Oficial de Rotas Marítimas', role: 'travel_boat', x: 11, y: 3, dir: 'down',
+      jacketColor: '#0ea5e9', hairColor: '#f8fafc', hatStyle: 'visor', hatColor: '#e0f2fe',
+      dialogue: ['Quer navegar direto deste convés para Cinnabar, Olivine, Slateport, Castelia ou Alola?'],
+    },
+  ],
+  'johto_olivine:oli_ship': [
+    {
+      id: 'ss_aqua_captain', name: 'Capitão do S.S. Aqua', role: 'guide', healsParty: true, x: 8, y: 3, dir: 'down',
+      jacketColor: '#0284c7', hairColor: '#cbd5e1', jacketStyle: 'coat', hatStyle: 'visor', hatColor: '#e0f2fe',
+      dialogue: [
+        'Bem-vindo ao S.S. Aqua! Ligamos Johto diretamente a Vermilion em Kanto e aos mares de Hoenn!',
+        'Deixe seus Pokémon descansarem no nosso salão panorâmico enquanto admiramos o Farol de Olivine!',
+      ],
+    },
+    {
+      id: 'ss_aqua_travel', name: 'Navegador S.S. Aqua', role: 'travel_boat', x: 11, y: 3, dir: 'down',
+      jacketColor: '#0369a1', hairColor: '#f8fafc', hatStyle: 'visor', hatColor: '#e0f2fe',
+      dialogue: ['Escolha seu porto de destino para zarpar agora mesmo!'],
+    },
+    {
+      id: 'ss_aqua_ace', name: 'Turista Marítimo Joni', role: 'trainer', x: 4, y: 7, dir: 'right', sightRange: 3,
+      jacketColor: '#0ea5e9', hairColor: '#eab308',
+      dialogue: ['Cruzar o oceano entre Kanto e Johto sempre desperta vontade de batalhar!'],
+      team: [{ speciesId: 171, level: 24 }, { speciesId: 226, level: 25 }],
+      rewardMoney: 2800,
+    },
+  ],
+  'hoenn_slateport:sla_ss_tidal_ship': [
+    {
+      id: 'ss_tidal_captain', name: 'Comandante Briney (S.S. Tidal)', role: 'guide', healsParty: true, x: 8, y: 3, dir: 'down',
+      jacketColor: '#0284c7', hairColor: '#e2e8f0', jacketStyle: 'coat', hatStyle: 'visor', hatColor: '#e0f2fe',
+      dialogue: [
+        'Ahoy! O S.S. Tidal leva treinadores de Slateport até Lilycove e mares distantes!',
+        'Meu amigo Wingull Peeko adorou ver sua equipe! Já recuperei toda a energia dos seus Pokémon!',
+      ],
+    },
+    {
+      id: 'ss_tidal_travel', name: 'Timoneiro S.S. Tidal', role: 'travel_boat', x: 11, y: 3, dir: 'down',
+      jacketColor: '#0369a1', hairColor: '#f8fafc', hatStyle: 'visor', hatColor: '#e0f2fe',
+      dialogue: ['Zarpando de Hoenn! Para qual porto você deseja embarcar?'],
+    },
+    {
+      id: 'ss_tidal_tutor', name: 'Mestre Move Tutor do Convés', role: 'move_tutor', x: 13, y: 7, dir: 'left',
+      jacketColor: '#dc2626', hairColor: '#1e293b',
+      dialogue: ['Os ventos oceânicos de Hoenn são perfeitos para aprender golpes competitivos poderosos!'],
+    },
+  ],
+  'unova_castelia:cas_royal_ship': [
+    {
+      id: 'royal_unova_captain', name: 'Comandante Royal Unova', role: 'guide', healsParty: true, x: 8, y: 3, dir: 'down',
+      jacketColor: '#6d28d9', hairColor: '#f8fafc', jacketStyle: 'coat', hatStyle: 'visor', hatColor: '#fde047',
+      dialogue: [
+        'Bem-vindo ao Cruzeiro de Gala Royal Unova! Apenas os melhores treinadores de Castelia sobem a bordo.',
+        'Sua equipe foi restaurada com serviço VIP do navio!',
+      ],
+    },
+    {
+      id: 'royal_unova_travel', name: 'Concierge Royal Unova', role: 'travel_boat', x: 11, y: 3, dir: 'down',
+      jacketColor: '#4c1d95', hairColor: '#e2e8f0', hatStyle: 'visor', hatColor: '#fde047',
+      dialogue: ['Rotas internacionais abertas a partir de Castelia! Escolha seu próximo continente.'],
+    },
+    {
+      id: 'royal_unova_socialite', name: 'Aristocrata Vivian', role: 'trainer', x: 4, y: 7, dir: 'right', sightRange: 3,
+      jacketColor: '#be185d', hairColor: '#fef08a', hairStyle: 'long',
+      dialogue: ['Uma batalha elegante sob as luzes do Royal Unova! Aceita o desafio?'],
+      team: [{ speciesId: 573, level: 41 }, { speciesId: 593, level: 42 }],
+      rewardMoney: 5400,
+    },
+  ],
 };
 
 export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding): {
@@ -1840,6 +1934,71 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
       },
       spawnX: 8,
       spawnY: 10,
+    };
+  }
+
+  if (b.kind === 'ship') {
+    const w = 18;
+    const h = 13;
+    const tiles = parseIntTiles([
+      '##################',
+      '##################',
+      '#..TT........TT..#',
+      '#......====......#',
+      '#..+...====...D..#',
+      '#..==========....#',
+      '#..TT..====..TT..#',
+      '#......====......#',
+      '#..TT..====..TT..#',
+      '#......====......#',
+      '#......====......#',
+      '#......====......#',
+      '########RR########',
+    ], w);
+    const defaultShipNpcs: MapNpc[] = [
+      {
+        id: `${key}:captain`, name: 'Capitão do Navio', role: 'guide', healsParty: true, x: 8, y: 3, dir: 'down',
+        jacketColor: '#0369a1', hairColor: '#cbd5e1', jacketStyle: 'coat', hatStyle: 'visor', hatColor: '#fde047',
+        dialogue: ['Bem-vindo a bordo! Já curamos toda a sua equipe na enfermaria do navio!'],
+      },
+      {
+        id: `${key}:travel`, name: 'Timoneiro Marítimo', role: 'travel_boat', x: 11, y: 3, dir: 'down',
+        jacketColor: '#0284c7', hairColor: '#f8fafc', hatStyle: 'visor', hatColor: '#e0f2fe',
+        dialogue: ['Escolha um porto de destino para zarpar imediatamente!'],
+      },
+    ];
+    return {
+      zone: {
+        id: `int:${key}`,
+        name: b.label || 'Cruzeiro Marítimo',
+        subtitle: `Convés & Salão Principal · ${outdoorZone.name}`,
+        region: outdoorZone.region,
+        width: w,
+        height: h,
+        tiles,
+        buildings: [],
+        signs: [
+          {
+            x: 13,
+            y: 2,
+            title: 'Diário de Bordo',
+            text: 'Cabine médica (+) à esquerda restaura 100% da equipe. Terminal PC à direita gerencia seu Box. Fale com o Capitão e os treinadores no salão!',
+          },
+        ],
+        npcs: customNpcs.length > 0 ? customNpcs : defaultShipNpcs,
+        portals: [
+          { x: 8, y: 12, targetZoneId: outdoorZone.id, targetX: returnPos.x, targetY: returnPos.y, label: `Desembarcar → ${outdoorZone.name}` },
+          { x: 9, y: 12, targetZoneId: outdoorZone.id, targetX: returnPos.x, targetY: returnPos.y, label: `Desembarcar → ${outdoorZone.name}` },
+        ],
+        wildPool: [],
+        requiredBadges: 0,
+        isInterior: true,
+        parentZoneId: outdoorZone.id,
+        returnPos,
+        palette: { ...outdoorZone.palette, path: '#e11d48', pathBorder: '#facc15', grass: '#fef3c7', grassAlt: '#fde68a' },
+      },
+      spawnX: 8,
+      spawnY: 11,
     };
   }
 

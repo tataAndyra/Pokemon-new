@@ -84,10 +84,12 @@ export const Marketplace: React.FC<Props> = ({
   const [sellMode, setSellMode] = useState<'item' | 'pokemon'>('item');
   const [selectedUid, setSelectedUid] = useState(pcBox[0]?.uid || '');
 
+  const [martFilter, setMartFilter] = useState<'all' | 'supplies' | 'tms'>('all');
+
   const sellableItems = useMemo(
     () =>
       inventory.filter(
-        (i) => i.count > 0 && i.category !== 'key' && i.category !== 'charm'
+        (i) => i.count > 0 && i.category !== 'key' && i.category !== 'charm' && i.category !== 'hm'
       ),
     [inventory]
   );
@@ -120,7 +122,16 @@ export const Marketplace: React.FC<Props> = ({
     }
   }, [selectedSellPokemon, selectedUid]);
 
-  const martItems = inventory.filter((i) => i.source === 'mart');
+  const allMartItems = useMemo(() => inventory.filter((i) => i.source === 'mart'), [inventory]);
+  const martTmCount = useMemo(
+    () => allMartItems.filter((i) => i.category === 'tm').length,
+    [allMartItems]
+  );
+  const martItems = useMemo(() => {
+    if (martFilter === 'tms') return allMartItems.filter((i) => i.category === 'tm');
+    if (martFilter === 'supplies') return allMartItems.filter((i) => i.category !== 'tm');
+    return allMartItems;
+  }, [allMartItems, martFilter]);
   const gemRelics = inventory.filter((i) => i.source === 'gems');
 
   const filteredListings = useMemo(() => {
@@ -354,11 +365,33 @@ export const Marketplace: React.FC<Props> = ({
                   <strong className="text-emerald-400">
                     {badgesCount}/{BADGES.length}
                   </strong>{' '}
-                  (Desbloqueiam Great Ball, Ultra Ball, Hyper Potion e Full Restore)
+                  (Desbloqueiam Great Ball, Ultra Ball, Poções e TMs avançados)
                 </span>
-                <span className="text-purple-300">
-                  Charms e Rare Candy ficam no Game Corner de Celadon (Kanto).
-                </span>
+                <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800">
+                  {(
+                    [
+                      { id: 'all', label: `Tudo (${allMartItems.length})` },
+                      { id: 'supplies', label: `Suprimentos (${allMartItems.length - martTmCount})` },
+                      { id: 'tms', label: `TMs (${martTmCount})` },
+                    ] as const
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        sound.playClick();
+                        setMartFilter(f.id);
+                      }}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition ${
+                        martFilter === f.id
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {martItems.map((item) => {
