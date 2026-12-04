@@ -104,7 +104,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         'Minha defesa é sólida como as rochas do Monte Moon!',
         'Vença para conquistar a Insígnia da Rocha e desbloquear a Bicicleta Mach!',
       ],
-      team: [{ speciesId: 74, level: 10 }, { speciesId: 130, level: 13 }],
+      team: [{ speciesId: 74, level: 10 }, { speciesId: 95, level: 12 }],
       rewardMoney: 2500, rewardGems: 25,
     },
   ],

@@ -140,22 +140,48 @@ export function drawCharacter(
     ctx.beginPath();
     ctx.ellipse(cx, py + 41, 16, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Wheels
+    // Bike matching direction
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(cx - 10, py + 37, 5.5, 0, Math.PI * 2);
-    ctx.arc(cx + 10, py + 37, 5.5, 0, Math.PI * 2);
-    ctx.stroke();
-    // Frame
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(cx - 10, py + 37);
-    ctx.lineTo(cx, py + 29);
-    ctx.lineTo(cx + 10, py + 37);
-    ctx.lineTo(cx + 7, py + 26);
-    ctx.stroke();
+    if (dir === 'left') {
+      ctx.arc(cx - 8, py + 37, 5.5, 0, Math.PI * 2);
+      ctx.arc(cx + 8, py + 37, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, py + 37);
+      ctx.lineTo(cx - 2, py + 29);
+      ctx.lineTo(cx + 8, py + 37);
+      ctx.lineTo(cx + 4, py + 26);
+      ctx.stroke();
+    } else if (dir === 'right') {
+      ctx.arc(cx - 8, py + 37, 5.5, 0, Math.PI * 2);
+      ctx.arc(cx + 8, py + 37, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, py + 37);
+      ctx.lineTo(cx + 2, py + 29);
+      ctx.lineTo(cx + 8, py + 37);
+      ctx.lineTo(cx - 4, py + 26);
+      ctx.stroke();
+    } else {
+      // Front/Up/Down view
+      ctx.arc(cx - 10, py + 37, 5.5, 0, Math.PI * 2);
+      ctx.arc(cx + 10, py + 37, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, py + 37);
+      ctx.lineTo(cx, py + 29);
+      ctx.lineTo(cx + 10, py + 37);
+      ctx.lineTo(cx + 7, py + 26);
+      ctx.stroke();
+    }
   } else {
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
     ctx.beginPath();

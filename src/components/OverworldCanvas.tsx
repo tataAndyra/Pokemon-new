@@ -1328,10 +1328,13 @@ export const OverworldCanvas: React.FC<Props> = ({
           s.renderY = s.fromY + (s.toY - s.fromY) * s.moveProgress;
           s.followerX = s.prevX + (s.fromX - s.prevX) * s.moveProgress;
           s.followerY = s.prevY + (s.fromY - s.prevY) * s.moveProgress;
-          const fdx = s.fromX - s.prevX;
-          const fdy = s.fromY - s.prevY;
-          if (Math.abs(fdx) > Math.abs(fdy)) s.followerDir = fdx > 0 ? 'right' : 'left';
-          else if (Math.abs(fdy) > 0) s.followerDir = fdy > 0 ? 'down' : 'up';
+          const fdx = s.toX - s.fromX;
+          const fdy = s.toY - s.fromY;
+          if (Math.abs(fdx) > Math.abs(fdy)) {
+            s.followerDir = fdx > 0 ? 'right' : 'left';
+          } else if (Math.abs(fdy) > 0) {
+            s.followerDir = fdy > 0 ? 'down' : 'up';
+          }
         }
       }
 
