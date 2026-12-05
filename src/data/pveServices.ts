@@ -119,7 +119,12 @@ export function canSpeciesLearnTutorOffer(species: PokemonSpecies, offer: TutorM
   // Mew (#151) learns practically every TM/Tutor move!
   if (species.id === 151) return true;
   if (!offer.compatibleTypes || offer.compatibleTypes.length === 0) return true;
-  return species.types.some((t) => t && offer.compatibleTypes!.includes(t));
+  // Canonical check: the species can learn this tutor/egg move when it integrates
+  // into its own curated learnset, or when the move type is part of its type pool
+  // (fallback for species without a curated learnset).
+  const learnsMove = getSpeciesLearnset(species).some((e) => e.move.id === offer.move.id);
+  if (learnsMove) return true;
+  return species.types.some((t) => Boolean(t) && offer.compatibleTypes!.includes(t));
 }
 
 export function getRelearnableMovesForPokemon(species: PokemonSpecies, level: number): { move: Move; learnLevel: number }[] {
