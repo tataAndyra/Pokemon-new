@@ -409,12 +409,19 @@ export const BagInventory: React.FC<Props> = ({
       }
       sound.playBadge();
       onConsumeItem(item.id, 1);
-      const res = levelUpWithCandy(pk);
-      updatePartyPokemon(res.pokemon);
+      let res = levelUpWithCandy(pk);
+      let mon = res.pokemon;
+      if (res.pendingEvolutions && res.pendingEvolutions.length > 0) {
+        const evo = res.pendingEvolutions[0];
+        mon = resolvePendingEvolution(mon, evo.toSpeciesId);
+        res.notifications.push(`Parabéns! ${pk.name} evoluiu para ${evo.toName}!`);
+        res.evolvedIds = [...(res.evolvedIds || []), evo.toSpeciesId];
+      }
+      updatePartyPokemon(mon);
       if (res.evolvedIds.length > 0) {
         onRegisterCaughtSpecies?.(res.evolvedIds);
       }
-      pushFeedback(res.notifications[0] || `${pk.name} subiu para Nv.${res.pokemon.level}!`);
+      pushFeedback(res.notifications[res.notifications.length - 1] || `${pk.name} subiu para Nv.${mon.level}!`);
       return;
     }
 

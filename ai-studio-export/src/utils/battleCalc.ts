@@ -1,0 +1,540 @@
+import type { ElementType, Move, StatBlock, StatusCondition } from '../types/game.ts';
+import { doesMoveMakeContact } from '../data/moves.ts';
+import { getTypeEffectiveness } from '../data/typeChart.ts';
+
+export type BattleWeatherKind = 'none' | 'sun' | 'rain' | 'sand';
+export type BattleTerrainKind = 'none' | 'electric' | 'psychic' | 'grassy' | 'misty';
+
+export interface CalcStages {
+  atk: number;
+  def: number;
+  spa: number;
+  spd: number;
+  spe: number;
+}
+
+export interface CalcCombatant {
+  name: string;
+  level: number;
+  types: [ElementType, ElementType?];
+  stats: StatBlock & { maxHp: number };
+  stages: CalcStages;
+  status: StatusCondition;
+  ability: string;
+  heldItem?: string;
+  evolvesTo?: boolean;
+  flashFireBoosted?: boolean;
+  battleBondActive?: boolean;
+  effectiveSpe?: number;
+}
+
+export interface DamageCalcInput {
+  attacker: CalcCombatant;
+  defender: CalcCombatant;
+  move: Move;
+  weather?: BattleWeatherKind;
+  terrain?: BattleTerrainKind;
+  attackerGrounded?: boolean;
+  defenderGrounded?: boolean;
+  defenderActedThisTurn?: boolean;
+  defenderProtected?: boolean;
+  isZMove?: boolean;
+  isSpreadMultipleTargets?: boolean;
+  ateBoost?: boolean;
+  effectiveMoveType?: ElementType;
+  semiInvulnerableTarget?: 'air' | 'ground' | 'water' | 'shadow' | null;
+  rng?: () => number;
+  fixedRoll?: number; // 85..100 for exact min/max testing
+  forceCrit?: boolean;
+}
+
+export interface DamageCalcResult {
+  damage: number;
+  eff: number;
+  crit: boolean;
+  makesContact: boolean;
+  ignoresAbility: boolean;
+  hasSecondary: boolean;
+  sheerForceActive: boolean;
+  moveType: ElementType;
+  movePower: number;
+  consumedResistBerry?: string;
+}
+
+const TYPE_BOOST_ITEMS: Record<string, ElementType> = {
+  charcoal: 'Fire',
+  flameplate: 'Fire',
+  mysticwater: 'Water',
+  splashplate: 'Water',
+  seaincense: 'Water',
+  waveincense: 'Water',
+  miracleseed: 'Grass',
+  meadowplate: 'Grass',
+  roseincense: 'Grass',
+  magnet: 'Electric',
+  zapplate: 'Electric',
+  nevermeltice: 'Ice',
+  icicleplate: 'Ice',
+  blackbelt: 'Fighting',
+  fistplate: 'Fighting',
+  poisonbarb: 'Poison',
+  toxicplate: 'Poison',
+  softsand: 'Ground',
+  earthplate: 'Ground',
+  sharpbeak: 'Flying',
+  skyplate: 'Flying',
+  twistedspoon: 'Psychic',
+  mindplate: 'Psychic',
+  oddincense: 'Psychic',
+  silverpowder: 'Bug',
+  insectplate: 'Bug',
+  hardstone: 'Rock',
+  stoneplate: 'Rock',
+  rockincense: 'Rock',
+  spelltag: 'Ghost',
+  spookyplate: 'Ghost',
+  dragonfang: 'Dragon',
+  dracoplate: 'Dragon',
+  blackglasses: 'Dark',
+  dreadplate: 'Dark',
+  metalcoat: 'Steel',
+  ironplate: 'Steel',
+  pixieplate: 'Fairy',
+  silkscarf: 'Normal',
+};
+
+const RESIST_BERRY_TYPES: Record<string, ElementType> = {
+  occaberry: 'Fire',
+  passhoberry: 'Water',
+  wacanberry: 'Electric',
+  rindoberry: 'Grass',
+  yacheberry: 'Ice',
+  chopleberry: 'Fighting',
+  kebiaberry: 'Poison',
+  shucaberry: 'Ground',
+  cobaberry: 'Flying',
+  payapaberry: 'Psychic',
+  tangaberry: 'Bug',
+  chartiberry: 'Rock',
+  kasibberry: 'Ghost',
+  habanberry: 'Dragon',
+  colburberry: 'Dark',
+  babiriberry: 'Steel',
+  roseliberry: 'Fairy',
+  chilanberry: 'Normal',
+};
+
+const IRON_FIST_MOVE_KEYS = new Set<string>([
+  'bulletpunch',
+  'cometpunch',
+  'dizzypunch',
+  'drainpunch',
+  'dynamicpunch',
+  'firepunch',
+  'focuspunch',
+  'hammerarm',
+  'icehammer',
+  'icepunch',
+  'machpunch',
+  'megapunch',
+  'meteormash',
+  'poweruppunch',
+  'shadowpunch',
+  'skyuppercut',
+  'thunderpunch',
+]);
+
+const HIGH_CRIT_MOVE_KEYS = new Set<string>([
+  'aeroblast',
+  'aircutter',
+  'attackorder',
+  'blazekick',
+  'crabhammer',
+  'crosschop',
+  'crosspoison',
+  'drillrun',
+  'karatechop',
+  'leafblade',
+  'nightslash',
+  'poisonTail',
+  'poisontail',
+  'psychocut',
+  'razorleaf',
+  'shadowblast',
+  'shadowclaw',
+  'skyattack',
+  'slash',
+  'spacialrend',
+  'stoneedge',
+]);
+
+export function pokeRound(num: number): number {
+  return num % 1 > 0.5 ? Math.ceil(num) : Math.floor(num);
+}
+
+export function applyMod4096(value: number, mod4096: number): number {
+  if (mod4096 === 4096) return value;
+  return pokeRound((value * mod4096) / 4096);
+}
+
+export function statStageMultiplier(stage: number): number {
+  const s = Math.max(-6, Math.min(6, stage));
+  return s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
+}
+
+export function cleanKey(raw: string | undefined): string {
+  return (raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export function getTypeBoostItemMod4096(heldItem: string | undefined, moveType: ElementType, isPhys: boolean): number {
+  const key = cleanKey(heldItem);
+  if (!key) return 4096;
+  if (TYPE_BOOST_ITEMS[key] === moveType) return 4915; // 1.2x
+  if (isPhys && key === 'muscleband') return 4505; // 1.1x
+  if (!isPhys && key === 'wiseglasses') return 4505; // 1.1x
+  return 4096;
+}
+
+export function getResistBerryMatch(heldItem: string | undefined, moveType: ElementType, eff: number): boolean {
+  const key = cleanKey(heldItem);
+  if (!key) return false;
+  const berryType = RESIST_BERRY_TYPES[key];
+  if (!berryType || berryType !== moveType) return false;
+  if (berryType === 'Normal') return eff >= 1;
+  return eff >= 2;
+}
+
+export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResult {
+  const {
+    attacker,
+    defender,
+    move,
+    weather = 'none',
+    terrain = 'none',
+    attackerGrounded = true,
+    defenderGrounded = true,
+    defenderActedThisTurn = false,
+    defenderProtected = false,
+    isZMove = Boolean(move.isZMove),
+    isSpreadMultipleTargets = false,
+    ateBoost = false,
+    semiInvulnerableTarget = null,
+    rng = Math.random,
+    fixedRoll,
+    forceCrit,
+  } = input;
+
+  const moveIdKey = cleanKey(move.id || move.name);
+  const ignoresAbility =
+    /(mold breaker|teravolt|turboblaze)/i.test(attacker.ability) ||
+    moveIdKey === 'sunsteelstrike' ||
+    moveIdKey === 'moongeistbeam';
+
+  let moveType: ElementType = input.effectiveMoveType || move.type;
+  let movePower = move.power;
+
+  if (!isZMove && moveIdKey === 'weatherball') {
+    if (weather === 'sun') {
+      moveType = 'Fire';
+      movePower = 100;
+    } else if (weather === 'rain') {
+      moveType = 'Water';
+      movePower = 100;
+    } else if (weather === 'sand') {
+      moveType = 'Rock';
+      movePower = 100;
+    }
+  }
+
+  const isPhys = move.category === 'physical';
+  const makesContact = doesMoveMakeContact(move, attacker.ability);
+  const hasSecondary = Boolean(
+    !isZMove &&
+      move.effect &&
+      ['burn', 'paralyze', 'poison', 'freeze', 'flinch', 'drop_atk', 'drop_def', 'drop_spd', 'drop_spa', 'drop_spe', 'buff_atk_chance'].includes(
+        move.effect
+      )
+  );
+  const sheerForceActive = /sheer force/i.test(attacker.ability) && hasSecondary;
+
+  if (move.category === 'status' || movePower <= 0) {
+    return {
+      damage: 0,
+      eff: 1,
+      crit: false,
+      makesContact,
+      ignoresAbility,
+      hasSecondary,
+      sheerForceActive,
+      moveType,
+      movePower: 0,
+    };
+  }
+
+  let eff = getTypeEffectiveness(moveType, defender.types);
+  if (!ignoresAbility && moveType === 'Ground' && /levitate/i.test(defender.ability)) {
+    eff = 0;
+  }
+  if (/scrappy/i.test(attacker.ability) && (moveType === 'Normal' || moveType === 'Fighting') && defender.types.includes('Ghost') && eff === 0) {
+    eff = 1;
+  }
+  if (eff === 0) {
+    return {
+      damage: 0,
+      eff: 0,
+      crit: false,
+      makesContact,
+      ignoresAbility,
+      hasSecondary,
+      sheerForceActive,
+      moveType,
+      movePower,
+    };
+  }
+
+  // Dynamic base power moves (Showdown Gen 7 rules)
+  if (!isZMove) {
+    if (moveIdKey === 'gyroball') {
+      const atkSpe = Math.max(1, attacker.effectiveSpe ?? attacker.stats.spe);
+      const defSpe = Math.max(1, defender.effectiveSpe ?? defender.stats.spe);
+      movePower = Math.min(150, Math.max(1, Math.floor((25 * defSpe) / atkSpe) + 1));
+    } else if (moveIdKey === 'facade' && attacker.status !== 'none') {
+      movePower = movePower * 2;
+    } else if (moveIdKey === 'acrobatics') {
+      movePower = attacker.heldItem ? 55 : 110;
+    } else if (moveIdKey === 'watershuriken' && attacker.battleBondActive) {
+      movePower = 75;
+    } else if ((moveIdKey === 'solarbeam' || moveIdKey === 'solarblade') && (weather === 'rain' || weather === 'sand')) {
+      movePower = pokeRound(movePower * 0.5);
+    } else if (
+      (semiInvulnerableTarget === 'ground' && (moveIdKey === 'earthquake' || moveIdKey === 'magnitude')) ||
+      (semiInvulnerableTarget === 'water' && (moveIdKey === 'surf' || moveIdKey === 'whirlpool')) ||
+      (semiInvulnerableTarget === 'air' && (moveIdKey === 'gust' || moveIdKey === 'twister'))
+    ) {
+      movePower = movePower * 2;
+    }
+  }
+
+  const defHasRemovableItem =
+    Boolean(defender.heldItem) &&
+    !/^(mega stone|megastone|red orb|blue orb|z-?crystal|zcrystal)$/i.test(defender.heldItem || '') &&
+    !/ite(\s+[xy])?$/i.test((defender.heldItem || '').trim()) &&
+    !(/ium\s*z$/i.test((defender.heldItem || '').trim()) || (defender.heldItem || '').trim().toLowerCase().endsWith(' z'));
+
+  if (!isZMove && move.effect === 'knock_off' && defHasRemovableItem) {
+    movePower = applyMod4096(movePower, 6144); // 1.5x -> 65 becomes 97
+  }
+
+  // Base power modifiers (Showdown 4096 chain)
+  let bpMod = 4096;
+  const chainBp = (m4096: number) => {
+    bpMod = Math.round((bpMod * m4096) / 4096);
+  };
+
+  if (ateBoost) chainBp(4915); // 1.2x (-ate Gen 7+)
+  if (/technician/i.test(attacker.ability) && movePower <= 60) chainBp(6144); // 1.5x
+  if (/tough claws/i.test(attacker.ability) && makesContact) chainBp(5325); // 1.3x
+  if (/iron fist/i.test(attacker.ability) && IRON_FIST_MOVE_KEYS.has(moveIdKey)) chainBp(4915); // 1.2x
+  if (/reckless/i.test(attacker.ability) && (move.effect === 'recoil' || move.effect === 'crash')) chainBp(4915); // 1.2x
+  if (/mega launcher/i.test(attacker.ability) && /(pulse|aurasphere)/i.test(moveIdKey)) chainBp(6144); // 1.5x
+  if (/strong jaw/i.test(attacker.ability) && /(bite|crunch|fang)/i.test(moveIdKey)) chainBp(6144); // 1.5x
+  if (sheerForceActive) chainBp(5325); // 1.3x
+  if (/sand force/i.test(attacker.ability) && weather === 'sand' && (moveType === 'Rock' || moveType === 'Ground' || moveType === 'Steel')) {
+    chainBp(5325); // 1.3x
+  }
+  if (/analytic/i.test(attacker.ability) && defenderActedThisTurn) chainBp(5325); // 1.3x
+
+  const typeItemMod = getTypeBoostItemMod4096(attacker.heldItem, moveType, isPhys);
+  if (typeItemMod !== 4096) chainBp(typeItemMod);
+
+  if (
+    (moveType === 'Grass' && /overgrow/i.test(attacker.ability)) ||
+    (moveType === 'Fire' && /blaze/i.test(attacker.ability)) ||
+    (moveType === 'Water' && /torrent/i.test(attacker.ability)) ||
+    (moveType === 'Bug' && /swarm/i.test(attacker.ability))
+  ) {
+    if (attacker.stats.hp <= Math.floor(attacker.stats.maxHp / 3)) {
+      chainBp(6144); // 1.5x
+    }
+  }
+
+  const hasFairyAura = /fairy aura/i.test(attacker.ability) || /fairy aura/i.test(defender.ability);
+  const hasDarkAura = /dark aura/i.test(attacker.ability) || /dark aura/i.test(defender.ability);
+  if (moveType === 'Fairy' && hasFairyAura) chainBp(5448); // 1.33x
+  if (moveType === 'Dark' && hasDarkAura) chainBp(5448); // 1.33x
+
+  // Gen 7 Terrains (1.5x boost; Grassy halves Earthquake; Misty halves Dragon)
+  if (terrain === 'electric' && moveType === 'Electric' && attackerGrounded) chainBp(6144);
+  else if (terrain === 'psychic' && moveType === 'Psychic' && attackerGrounded) chainBp(6144);
+  else if (terrain === 'grassy' && moveType === 'Grass' && attackerGrounded) chainBp(6144);
+  if (terrain === 'grassy' && moveIdKey === 'earthquake' && defenderGrounded) chainBp(2048);
+  if (terrain === 'misty' && moveType === 'Dragon' && defenderGrounded) chainBp(2048);
+
+  movePower = Math.max(1, applyMod4096(movePower, bpMod));
+
+  // Critical hit stage (Gen 7+: 0 = 1/24, 1 = 1/8, 2 = 1/2, 3+ = 100%)
+  let critStage = 0;
+  if (move.highCrit || HIGH_CRIT_MOVE_KEYS.has(moveIdKey)) critStage += 1;
+  if (/super luck/i.test(attacker.ability)) critStage += 1;
+  if (/(scope lens|razor claw)/i.test(attacker.heldItem || '')) critStage += 1;
+  const critChance = critStage >= 3 ? 1 : critStage === 2 ? 0.5 : critStage === 1 ? 1 / 8 : 1 / 24;
+  const critBlocked = !ignoresAbility && /(battle armor|shell armor)/i.test(defender.ability);
+  const crit = forceCrit !== undefined ? (!critBlocked && forceCrit) : (!critBlocked && rng() < critChance);
+
+  // Attacking & Defending Stats
+  const usesPhysDef = isPhys || /psyshock|psystrike|secretsword/i.test(moveIdKey);
+  const atkUnaware = !ignoresAbility && /unaware/i.test(defender.ability);
+  const defUnaware = /sacredsword/i.test(moveIdKey) || /unaware/i.test(attacker.ability);
+
+  const rawAtkStage = atkUnaware ? 0 : isPhys ? attacker.stages.atk : attacker.stages.spa;
+  const effAtkStage = crit && rawAtkStage < 0 ? 0 : rawAtkStage;
+  const rawDefStage = defUnaware ? 0 : usesPhysDef ? defender.stages.def : defender.stages.spd;
+  const effDefStage = crit && rawDefStage > 0 ? 0 : rawDefStage;
+
+  let atkStat = Math.floor((isPhys ? attacker.stats.atk : attacker.stats.spa) * statStageMultiplier(effAtkStage));
+  let atkMod = 4096;
+  const chainAtk = (m4096: number) => {
+    atkMod = Math.round((atkMod * m4096) / 4096);
+  };
+  if (isPhys && /(huge power|pure power)/i.test(attacker.ability)) chainAtk(8192);
+  if (isPhys && /hustle/i.test(attacker.ability)) chainAtk(6144);
+  if (!isPhys && weather === 'sun' && /solar power/i.test(attacker.ability)) chainAtk(6144);
+  if (isPhys && /guts/i.test(attacker.ability) && attacker.status !== 'none') chainAtk(6144);
+  if (moveType === 'Fire' && attacker.flashFireBoosted) chainAtk(6144);
+  if (isPhys && /choice band/i.test(attacker.heldItem || '')) chainAtk(6144);
+  if (!isPhys && /choice specs/i.test(attacker.heldItem || '')) chainAtk(6144);
+  if (!ignoresAbility && /thick fat/i.test(defender.ability) && (moveType === 'Fire' || moveType === 'Ice')) chainAtk(2048);
+  atkStat = Math.max(1, applyMod4096(atkStat, atkMod));
+
+  let defStat = Math.floor((usesPhysDef ? defender.stats.def : defender.stats.spd) * statStageMultiplier(effDefStage));
+  if (!usesPhysDef && weather === 'sand' && defender.types.includes('Rock')) {
+    defStat = applyMod4096(defStat, 6144);
+  }
+  let defMod = 4096;
+  const chainDef = (m4096: number) => {
+    defMod = Math.round((defMod * m4096) / 4096);
+  };
+  if (usesPhysDef && !ignoresAbility && /marvel scale/i.test(defender.ability) && defender.status !== 'none') {
+    chainDef(6144);
+  }
+  if (!usesPhysDef && /assault vest/i.test(defender.heldItem || '')) chainDef(6144);
+  if (/eviolite/i.test(defender.heldItem || '') && defender.evolvesTo) chainDef(6144);
+  defStat = Math.max(1, applyMod4096(defStat, defMod));
+
+  // Core Showdown integer base damage
+  let baseDamage =
+    Math.floor(
+      Math.floor((Math.floor((2 * attacker.level) / 5 + 2) * movePower * atkStat) / Math.max(1, defStat)) / 50
+    ) + 2;
+
+  // 1. Spread modifier
+  if (isSpreadMultipleTargets) {
+    baseDamage = applyMod4096(baseDamage, 3072); // 0.75x
+  }
+
+  // 2. Weather modifier
+  if (weather === 'sun') {
+    if (moveType === 'Fire') baseDamage = applyMod4096(baseDamage, 6144);
+    else if (moveType === 'Water') baseDamage = applyMod4096(baseDamage, 2048);
+  } else if (weather === 'rain') {
+    if (moveType === 'Water') baseDamage = applyMod4096(baseDamage, 6144);
+    else if (moveType === 'Fire') baseDamage = applyMod4096(baseDamage, 2048);
+  }
+
+  // 3. Critical hit (1.5x in Gen 6+)
+  if (crit) {
+    baseDamage = applyMod4096(baseDamage, 6144);
+  }
+
+  // 4. Random factor: 16 discrete integer rolls 85..100
+  const roll =
+    fixedRoll !== undefined
+      ? Math.max(85, Math.min(100, Math.round(fixedRoll)))
+      : 85 + Math.min(15, Math.floor(rng() * 16));
+  baseDamage = Math.floor((baseDamage * roll) / 100);
+
+  // 5. STAB (1.5x or 2.0x Adaptability)
+  if (attacker.types.includes(moveType)) {
+    const stabMod = /adaptability/i.test(attacker.ability) ? 8192 : 6144;
+    baseDamage = applyMod4096(baseDamage, stabMod);
+  }
+
+  // 6. Type effectiveness
+  baseDamage = Math.floor(baseDamage * eff);
+
+  // 7. Burn halving (Gen 6+ Facade & Guts ignore burn halving)
+  if (attacker.status === 'burn' && isPhys && moveIdKey !== 'facade' && !/guts/i.test(attacker.ability)) {
+    baseDamage = applyMod4096(baseDamage, 2048);
+  }
+
+  // 8. Final modifiers (Showdown 4096 chain)
+  let finalMod = 4096;
+  const chainFinal = (m4096: number) => {
+    finalMod = Math.round((finalMod * m4096) / 4096);
+  };
+  if (crit && /sniper/i.test(attacker.ability)) chainFinal(6144); // extra 1.5x -> 2.25x total
+  if (!ignoresAbility && /(multiscale|shadow shield)/i.test(defender.ability) && defender.stats.hp === defender.stats.maxHp) {
+    chainFinal(2048); // 0.5x
+  }
+  if (!ignoresAbility && /(solid rock|filter|prism armor)/i.test(defender.ability) && eff >= 2) {
+    chainFinal(3072); // 0.75x
+  }
+  if (/tinted lens/i.test(attacker.ability) && eff < 1) {
+    chainFinal(8192); // 2.0x
+  }
+  if (!ignoresAbility && /dry skin/i.test(defender.ability) && moveType === 'Fire') {
+    chainFinal(5120); // 1.25x
+  }
+  if (!isZMove && /life orb/i.test(attacker.heldItem || '')) {
+    chainFinal(5324); // 1.3x
+  }
+  if (eff >= 2 && /expert belt/i.test(attacker.heldItem || '')) {
+    chainFinal(4915); // 1.2x
+  }
+  let consumedResistBerry: string | undefined;
+  if (!/unnerve/i.test(attacker.ability) && getResistBerryMatch(defender.heldItem, moveType, eff)) {
+    chainFinal(2048); // 0.5x
+    consumedResistBerry = defender.heldItem;
+  }
+  if (isZMove && defenderProtected) {
+    chainFinal(1024); // 0.25x
+  }
+
+  let damage = applyMod4096(baseDamage, finalMod);
+  damage = Math.max(1, damage);
+
+  return {
+    damage,
+    eff,
+    crit,
+    makesContact,
+    ignoresAbility,
+    hasSecondary,
+    sheerForceActive,
+    moveType,
+    movePower,
+    consumedResistBerry,
+  };
+}
+
+export function calculateShowdownDamageRange(input: Omit<DamageCalcInput, 'fixedRoll' | 'forceCrit' | 'rng'>): {
+  min: number;
+  max: number;
+  critMin: number;
+  critMax: number;
+  eff: number;
+  makesContact: boolean;
+} {
+  const minRes = calculateShowdownDamage({ ...input, fixedRoll: 85, forceCrit: false });
+  const maxRes = calculateShowdownDamage({ ...input, fixedRoll: 100, forceCrit: false });
+  const critMinRes = calculateShowdownDamage({ ...input, fixedRoll: 85, forceCrit: true });
+  const critMaxRes = calculateShowdownDamage({ ...input, fixedRoll: 100, forceCrit: true });
+  return {
+    min: minRes.damage,
+    max: maxRes.damage,
+    critMin: critMinRes.damage,
+    critMax: critMaxRes.damage,
+    eff: minRes.eff,
+    makesContact: minRes.makesContact,
+  };
+}

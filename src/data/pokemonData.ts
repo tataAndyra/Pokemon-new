@@ -2315,12 +2315,15 @@ export interface TmHmEntry {
 }
 
 export const TM_HM_ENTRIES: TmHmEntry[] = [
-  // === HMs OFICIAIS (Reutilizáveis · Nunca somem da Mochila) ===
-  { itemId: 'hm01', code: 'HM01', move: ALL_MOVES.bodyslam, isHm: true, price: 0, minBadges: 1, rarity: 'rare' },
-  { itemId: 'hm02', code: 'HM02', move: ALL_MOVES.airslash, isHm: true, compatibleTypes: ['Flying', 'Dragon', 'Bug', 'Fairy', 'Psychic', 'Normal'], price: 0, minBadges: 3, rarity: 'rare' },
+  // === HMs (Reutilizáveis · Nunca somem da Mochila) — canônicos ===
+  { itemId: 'hm01', code: 'HM01', move: ALL_MOVES.cut, isHm: true, compatibleTypes: ['Normal', 'Grass', 'Bug', 'Steel', 'Dragon', 'Ground', 'Rock', 'Dark', 'Fighting', 'Water'], price: 0, minBadges: 1, rarity: 'rare' },
+  { itemId: 'hm02', code: 'HM02', move: ALL_MOVES.fly, isHm: true, compatibleTypes: ['Flying', 'Dragon', 'Normal', 'Bug'], price: 0, minBadges: 4, rarity: 'rare' },
   { itemId: 'hm03', code: 'HM03', move: ALL_MOVES.surf, isHm: true, compatibleTypes: ['Water', 'Ice', 'Dragon', 'Ground', 'Normal'], price: 0, minBadges: 2, rarity: 'rare' },
-  { itemId: 'hm04', code: 'HM04', move: ALL_MOVES.superpower, isHm: true, compatibleTypes: ['Fighting', 'Normal', 'Rock', 'Ground', 'Steel', 'Dragon', 'Dark', 'Water'], price: 0, minBadges: 4, rarity: 'epic' },
-  { itemId: 'hm05', code: 'HM05', move: ALL_MOVES.waterfall, isHm: true, compatibleTypes: ['Water', 'Dragon', 'Ice'], price: 0, minBadges: 6, rarity: 'rare' },
+  { itemId: 'hm04', code: 'HM04', move: ALL_MOVES.strength, isHm: true, compatibleTypes: ['Normal', 'Fighting', 'Rock', 'Ground', 'Steel', 'Dragon', 'Dark', 'Water'], price: 0, minBadges: 5, rarity: 'rare' },
+  { itemId: 'hm05', code: 'HM05', move: ALL_MOVES.flash, isHm: true, price: 0, minBadges: 1, rarity: 'rare' },
+  { itemId: 'hm06', code: 'HM06', move: ALL_MOVES.rocksmash, isHm: true, compatibleTypes: ['Fighting', 'Normal', 'Rock', 'Ground', 'Steel', 'Dragon', 'Dark', 'Water', 'Bug'], price: 0, minBadges: 3, rarity: 'rare' },
+  { itemId: 'hm07', code: 'HM07', move: ALL_MOVES.waterfall, isHm: true, compatibleTypes: ['Water', 'Dragon', 'Ice', 'Normal'], price: 0, minBadges: 7, rarity: 'rare' },
+  { itemId: 'hm08', code: 'HM08', move: ALL_MOVES.dive, isHm: true, compatibleTypes: ['Water', 'Ice', 'Dragon'], price: 0, minBadges: 8, rarity: 'rare' },
 
   // === TMs OFICIAIS DO POKÉMART & COMPETITIVO ===
   { itemId: 'tm_protect', code: 'TM17', move: ALL_MOVES.protect, isHm: false, price: 1500, minBadges: 0, rarity: 'uncommon' },

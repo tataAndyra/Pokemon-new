@@ -4,34 +4,35 @@ import { calculateStats, expForNextLevel } from '../data/typeChart.ts';
 import { getSpeciesLearnset } from './learnsets.ts';
 import { POKEMON_RARITY_META } from './rarity.ts';
 
+export type PendingEvolution = {
+  uid: string;
+  fromSpeciesId: number;
+  toSpeciesId: number;
+  toName: string;
+  level: number;
+};
+
+export type PendingMoveLearn = {
+  uid: string;
+  pokemonName: string;
+  move: Move;
+  level: number;
+};
+
 function teachMoveList(
   existingMoves: Move[],
   candidateMove: Move
-): { nextMoves: Move[]; learned: boolean } {
+): { nextMoves: Move[]; learned: boolean; needsPrompt: boolean } {
   if (existingMoves.some((m) => m.id === candidateMove.id)) {
-    return { nextMoves: existingMoves, learned: false };
+    return { nextMoves: existingMoves, learned: false, needsPrompt: false };
   }
   const copy = [...existingMoves.map((m) => ({ ...m }))];
   if (copy.length < 4) {
     copy.push({ ...candidateMove });
-    return { nextMoves: copy, learned: true };
+    return { nextMoves: copy, learned: true, needsPrompt: false };
   }
-  // Prefer replacing status/weakest move when learning a stronger move
-  let replaceIdx = -1;
-  let lowestScore = Infinity;
-  for (let i = 0; i < copy.length; i++) {
-    const score = copy[i].power === 0 ? 25 : copy[i].power;
-    if (score < lowestScore) {
-      lowestScore = score;
-      replaceIdx = i;
-    }
-  }
-  const newScore = candidateMove.power === 0 ? 42 : candidateMove.power;
-  if (replaceIdx !== -1 && newScore > lowestScore) {
-    copy[replaceIdx] = { ...candidateMove };
-    return { nextMoves: copy, learned: true };
-  }
-  return { nextMoves: copy, learned: false };
+  // Slot cheio: em canon o jogador escolhe esquecer (ou não aprender). Não substituímos silenciosamente.
+  return { nextMoves: copy, learned: false, needsPrompt: true };
 }
 
 function learnMovesUpToLevel(
@@ -40,7 +41,9 @@ function learnMovesUpToLevel(
   level: number,
   pokemonName: string,
   notifications: string[],
-  minLevelInclusive = level
+  minLevelInclusive = level,
+  pendingMoveLearns: PendingMoveLearn[],
+  uid: string
 ): Move[] {
   let moves = [...currentMoves.map((m) => ({ ...m }))];
   const learnset = getSpeciesLearnset(species);
@@ -49,7 +52,13 @@ function learnMovesUpToLevel(
       const res = teachMoveList(moves, entry.move);
       moves = res.nextMoves;
       if (res.learned) {
-        notifications.push(`ðŸ“– ${pokemonName} aprendeu ${entry.move.name} no Nv.${level}!`);
+        notifications.push(`${pokemonName} aprendeu ${entry.move.name}!`);
+      } else if (res.needsPrompt) {
+        // Evita enfileirar o mesmo golpe repetido
+        if (!pendingMoveLearns.some((p) => p.uid === uid && p.move.id === entry.move.id)) {
+          pendingMoveLearns.push({ uid, pokemonName, move: { ...entry.move }, level });
+          notifications.push(`${pokemonName} quer aprender ${entry.move.name}! (abra o resumo para escolher)`);
+        }
       }
     }
   }
@@ -118,6 +127,8 @@ export function applyExpAndEvsToParty(
   evolvedIds: number[];
   leveledCount: number;
   totalExp: number;
+  pendingEvolutions: PendingEvolution[];
+  pendingMoveLearns: PendingMoveLearn[];
 } {
   const totalExp = calculateBattleExp(defeatedEnemies, opts);
   const gainedEvs: Partial<StatBlock> = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
@@ -133,6 +144,8 @@ export function applyExpAndEvsToParty(
 
   const notifications: string[] = [];
   const evolvedIds: number[] = [];
+  const pendingEvolutions: PendingEvolution[] = [];
+  const pendingMoveLearns: PendingMoveLearn[] = [];
   let leveledCount = 0;
 
   const nextParty = party.map((pk, idx) => {
@@ -143,7 +156,7 @@ export function applyExpAndEvsToParty(
     let nextLv = pk.level;
     let nextExpCap = pk.expToNext > 0 ? pk.expToNext : expForNextLevel(pk.level);
     let current = { ...pk };
-    let sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId) || POKEMON_SPECIES[0];
+    const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId) || POKEMON_SPECIES[0];
 
     while (nextExp >= nextExpCap && nextLv < 100) {
       nextExp -= nextExpCap;
@@ -153,17 +166,9 @@ export function applyExpAndEvsToParty(
 
       current = {
         ...current,
-        moves: learnMovesUpToLevel(current.moves, sp, nextLv, current.name, notifications, nextLv),
+        level: nextLv,
+        moves: learnMovesUpToLevel(current.moves, sp, nextLv, current.name, notifications, nextLv, pendingMoveLearns, current.uid),
       };
-
-      while (sp.evolvesTo && nextLv >= sp.evolvesTo.level) {
-        const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
-        if (!evo) break;
-        notifications.push(`âœ¨ ${current.name} evoluiu para ${evo.name} no Nv.${nextLv}!`);
-        evolvedIds.push(evo.id);
-        current = evolvePokemonInstance({ ...current, level: nextLv }, evo);
-        sp = evo;
-      }
     }
 
     if (nextLv >= 100) {
@@ -172,8 +177,23 @@ export function applyExpAndEvsToParty(
       nextExpCap = expForNextLevel(100);
     }
 
-    if (nextLv > pk.level && !evolvedIds.includes(sp.id)) {
-      notifications.push(`â¬†ï¸ ${current.name} subiu para o Nv.${nextLv}!`);
+    // Evolução canônica: não auto-evolui; enfileira para o jogador confirmar/cancelar.
+    if (sp.evolvesTo && nextLv >= sp.evolvesTo.level) {
+      const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
+      if (evo && !pendingEvolutions.some((p) => p.uid === current.uid)) {
+        pendingEvolutions.push({
+          uid: current.uid,
+          fromSpeciesId: sp.id,
+          toSpeciesId: evo.id,
+          toName: evo.name,
+          level: nextLv,
+        });
+        notifications.push(`O que? ${current.name} está evoluindo!`);
+      }
+    }
+
+    if (nextLv > pk.level) {
+      notifications.push(`${current.name} subiu para o Nv.${nextLv}!`);
     }
 
     const nextEvs = { ...current.evs };
@@ -190,7 +210,7 @@ export function applyExpAndEvsToParty(
     }
 
     const nextStats = calculateStats(sp, nextLv, current.ivs, nextEvs, current.nature);
-    const levelHpDelta = nextLv > pk.level ? Math.max(2, nextStats.maxHp - current.stats.maxHp) : 0;
+    const levelHpDelta = nextLv > pk.level ? Math.max(2, nextStats.maxHp - (current.stats.maxHp || pk.stats.maxHp)) : 0;
     const nextHp = current.stats.hp > 0 ? Math.min(nextStats.maxHp, current.stats.hp + levelHpDelta) : 0;
 
     return {
@@ -203,41 +223,42 @@ export function applyExpAndEvsToParty(
     };
   });
 
-  return { nextParty, notifications, evolvedIds, leveledCount, totalExp };
+  return { nextParty, notifications, evolvedIds, leveledCount, totalExp, pendingEvolutions, pendingMoveLearns };
 }
 
 export function levelUpWithCandy(pk: PokemonInstance): {
   pokemon: PokemonInstance;
   notifications: string[];
   evolvedIds: number[];
+  pendingEvolutions: PendingEvolution[];
+  pendingMoveLearns: PendingMoveLearn[];
 } {
   const notifications: string[] = [];
   const evolvedIds: number[] = [];
-  let sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId) || POKEMON_SPECIES[0];
+  const pendingEvolutions: PendingEvolution[] = [];
+  const pendingMoveLearns: PendingMoveLearn[] = [];
+  const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId) || POKEMON_SPECIES[0];
   const nextLv = Math.min(100, pk.level + 1);
-  let current: PokemonInstance = {
+  const current: PokemonInstance = {
     ...pk,
     level: nextLv,
     exp: 0,
     expToNext: expForNextLevel(nextLv),
-    moves: learnMovesUpToLevel(pk.moves, sp, nextLv, pk.name, notifications, nextLv),
+    moves: learnMovesUpToLevel(pk.moves, sp, nextLv, pk.name, notifications, nextLv, pendingMoveLearns, pk.uid),
   };
 
-  while (sp.evolvesTo && nextLv >= sp.evolvesTo.level) {
+  if (sp.evolvesTo && nextLv >= sp.evolvesTo.level) {
     const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
-    if (!evo) break;
-    notifications.push(`âœ¨ IncrÃ­vel! ${current.name} evoluiu para ${evo.name}!`);
-    evolvedIds.push(evo.id);
-    current = evolvePokemonInstance(current, evo);
-    sp = evo;
+    if (evo) {
+      pendingEvolutions.push({ uid: current.uid, fromSpeciesId: sp.id, toSpeciesId: evo.id, toName: evo.name, level: nextLv });
+      notifications.push(`O que? ${current.name} está evoluindo!`);
+    }
+  } else {
+    notifications.push(`${current.name} subiu para o Nv.${nextLv}!`);
   }
 
   const nextStats = calculateStats(sp, nextLv, current.ivs, current.evs, current.nature);
   const nextHp = current.stats.hp > 0 ? Math.min(nextStats.maxHp, nextStats.maxHp) : 0;
-
-  if (evolvedIds.length === 0) {
-    notifications.push(`ðŸ¬ ${current.name} subiu para o Nv.${nextLv}!`);
-  }
 
   return {
     pokemon: {
@@ -249,5 +270,13 @@ export function levelUpWithCandy(pk: PokemonInstance): {
     },
     notifications,
     evolvedIds,
+    pendingEvolutions,
+    pendingMoveLearns,
   };
+}
+
+export function resolvePendingEvolution(pk: PokemonInstance, toSpeciesId: number): PokemonInstance {
+  const evo = POKEMON_SPECIES.find((s) => s.id === toSpeciesId);
+  if (!evo) return pk;
+  return evolvePokemonInstance(pk, evo);
 }

@@ -1,0 +1,310 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTrainerSave(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'trainerName', 'currentZoneId', 'playerPos', 'customization',
+          'badges', 'defeatedNpcs', 'minedNodes', 'pickedBerries', 'caughtSpeciesIds',
+          'pokedollars', 'gems', 'casinoCoins', 'pvpElo', 'pvpWins', 'pvpLosses',
+          'spriteMode', 'party', 'pcBox', 'inventoryCounts',
+          'fishingLevel', 'fishingExp', 'miningLevel', 'miningExp',
+          'huntingLevel', 'huntingExp', 'trainerLevel', 'lastGoldRushClaim',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'trainerName', 'currentZoneId', 'playerPos', 'customization',
+          'badges', 'defeatedNpcs', 'minedNodes', 'pickedBerries', 'caughtSpeciesIds',
+          'pokedollars', 'gems', 'casinoCoins', 'pvpElo', 'pvpPoints', 'pvpWins', 'pvpLosses',
+          'spriteMode', 'party', 'pcBox', 'inventoryCounts',
+          'fishingLevel', 'fishingExp', 'miningLevel', 'miningExp',
+          'huntingLevel', 'huntingExp', 'trainerLevel', 'lastGoldRushClaim',
+          'claimedRegionStarters', 'storyIntroSeen', 'visitedStoryRegions',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.trainerName is string && data.trainerName.size() >= 1 && data.trainerName.size() <= 24
+        && data.currentZoneId is string && data.currentZoneId.size() <= 64
+        && data.playerPos is map
+        && data.customization is map
+        && data.badges is list && data.badges.size() <= 64
+        && data.defeatedNpcs is list && data.defeatedNpcs.size() <= 500
+        && data.minedNodes is list && data.minedNodes.size() <= 500
+        && data.pickedBerries is list && data.pickedBerries.size() <= 500
+        && data.caughtSpeciesIds is list && data.caughtSpeciesIds.size() <= 850
+        && data.pokedollars is int && data.pokedollars >= 0 && data.pokedollars <= 100000000
+        && data.gems is int && data.gems >= 0 && data.gems <= 10000000
+        && data.casinoCoins is int && data.casinoCoins >= 0 && data.casinoCoins <= 10000000
+        && data.pvpElo is int && data.pvpElo >= 0 && data.pvpElo <= 10000
+        && (!('pvpPoints' in data) || (data.pvpPoints is int && data.pvpPoints >= 0 && data.pvpPoints <= 1000000))
+        && data.pvpWins is int && data.pvpWins >= 0 && data.pvpWins <= 100000
+        && data.pvpLosses is int && data.pvpLosses >= 0 && data.pvpLosses <= 100000
+        && data.spriteMode in ['2d', '3d_showdown']
+        && data.party is list && data.party.size() <= 6
+        && data.pcBox is list && data.pcBox.size() <= 300
+        && data.inventoryCounts is map && data.inventoryCounts.size() <= 150
+        && data.fishingLevel is int && data.fishingLevel >= 1 && data.fishingLevel <= 100
+        && data.fishingExp is int && data.fishingExp >= 0
+        && data.miningLevel is int && data.miningLevel >= 1 && data.miningLevel <= 100
+        && data.miningExp is int && data.miningExp >= 0
+        && data.huntingLevel is int && data.huntingLevel >= 1 && data.huntingLevel <= 100
+        && data.huntingExp is int && data.huntingExp >= 0
+        && data.trainerLevel is int && data.trainerLevel >= 1 && data.trainerLevel <= 100
+        && data.lastGoldRushClaim is number && data.lastGoldRushClaim >= 0
+        && (!('claimedRegionStarters' in data) || (data.claimedRegionStarters is list && data.claimedRegionStarters.size() <= 7))
+        && (!('storyIntroSeen' in data) || data.storyIntroSeen is bool)
+        && (!('visitedStoryRegions' in data) || (data.visitedStoryRegions is list && data.visitedStoryRegions.size() <= 7))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicTrainer(data) {
+      return data.keys().hasAll(['uid', 'trainerName', 'elo', 'wins', 'losses', 'badgesCount', 'caughtCount', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'trainerName', 'elo', 'wins', 'losses', 'badgesCount', 'caughtCount', 'updatedAt'])
+        && data.uid is string && data.uid.size() <= 128
+        && data.trainerName is string && data.trainerName.size() >= 1 && data.trainerName.size() <= 24
+        && data.elo is int && data.elo >= 0 && data.elo <= 10000
+        && data.wins is int && data.wins >= 0
+        && data.losses is int && data.losses >= 0
+        && data.badgesCount is int && data.badgesCount >= 0 && data.badgesCount <= 64
+        && data.caughtCount is int && data.caughtCount >= 0 && data.caughtCount <= 850
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGlobalChat(data) {
+      return data.keys().hasAll(['senderName', 'text', 'uid', 'createdAt'])
+        && data.keys().hasOnly(['senderName', 'text', 'uid', 'createdAt'])
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 32
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 240
+        && data.uid is string && data.uid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPresence(data) {
+      return data.keys().hasAll(['uid', 'username', 'x', 'y', 'zoneId', 'region', 'lastSeen'])
+        && data.keys().hasOnly(['uid', 'username', 'x', 'y', 'zoneId', 'region', 'lastSeen'])
+        && data.uid is string && data.uid.size() <= 128
+        && data.username is string && data.username.size() <= 32
+        && data.x is number && data.x >= 0 && data.x <= 250
+        && data.y is number && data.y >= 0 && data.y <= 250
+        && data.zoneId is string && data.zoneId.size() <= 64
+        && data.region is string && data.region.size() <= 32
+        && data.lastSeen is number && data.lastSeen >= 0;
+    }
+
+    function isValidMarketListing(data, listingId) {
+      return data.keys().hasAll(['id', 'sellerUid', 'sellerName', 'type', 'price', 'currency', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'sellerUid', 'sellerName', 'type', 'pokemon', 'item', 'price', 'currency', 'status', 'buyerUid', 'buyerName', 'createdAt', 'updatedAt'])
+        && data.id == listingId
+        && data.sellerUid is string && data.sellerUid.size() <= 128
+        && data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 32
+        && data.type in ['pokemon', 'item']
+        && ((data.type == 'pokemon' && 'pokemon' in data && data.pokemon is map && !('item' in data))
+            || (data.type == 'item' && 'item' in data && data.item is map
+                && data.item.keys().hasAll(['id', 'name', 'count', 'icon', 'description'])
+                && data.item.keys().hasOnly(['id', 'name', 'count', 'icon', 'description'])
+                && data.item.id is string && data.item.id.size() >= 1 && data.item.id.size() <= 48
+                && data.item.name is string && data.item.name.size() >= 1 && data.item.name.size() <= 64
+                && data.item.count is int && data.item.count >= 1 && data.item.count <= 999
+                && data.item.icon is string && data.item.icon.size() <= 16
+                && data.item.description is string && data.item.description.size() <= 300
+                && !('pokemon' in data)))
+        && data.price is int && data.price >= 1 && data.price <= 100000000
+        && data.currency in ['pokedollars', 'gems']
+        && data.status in ['active', 'sold', 'cancelled']
+        && (!('buyerUid' in data) || (data.buyerUid is string && data.buyerUid.size() <= 128))
+        && (!('buyerName' in data) || (data.buyerName is string && data.buyerName.size() <= 32))
+        && data.createdAt is number && data.createdAt > 0
+        && data.updatedAt is number && data.updatedAt > 0;
+    }
+
+    function isValidMarketPayout(data, payoutId) {
+      return data.keys().hasAll(['id', 'listingId', 'sellerUid', 'buyerUid', 'buyerName', 'amount', 'currency', 'summary', 'claimed', 'createdAt'])
+        && data.keys().hasOnly(['id', 'listingId', 'sellerUid', 'buyerUid', 'buyerName', 'amount', 'currency', 'summary', 'claimed', 'createdAt', 'claimedAt'])
+        && data.id == payoutId
+        && data.listingId is string && data.listingId.size() <= 128
+        && data.sellerUid is string && data.sellerUid.size() <= 128
+        && data.buyerUid is string && data.buyerUid.size() <= 128
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 32
+        && data.amount is int && data.amount >= 1 && data.amount <= 100000000
+        && data.currency in ['pokedollars', 'gems']
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 120
+        && data.claimed is bool
+        && data.createdAt is number && data.createdAt > 0
+        && (!('claimedAt' in data) || (data.claimedAt is number && data.claimedAt > 0));
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /saves/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidTrainerSave(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidTrainerSave(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'trainerName', 'currentZoneId', 'playerPos', 'customization',
+          'badges', 'defeatedNpcs', 'minedNodes', 'pickedBerries', 'caughtSpeciesIds',
+          'pokedollars', 'gems', 'casinoCoins', 'pvpElo', 'pvpPoints', 'pvpWins', 'pvpLosses',
+          'spriteMode', 'party', 'pcBox', 'inventoryCounts',
+          'fishingLevel', 'fishingExp', 'miningLevel', 'miningExp',
+          'huntingLevel', 'huntingExp', 'trainerLevel', 'lastGoldRushClaim',
+          'claimedRegionStarters', 'storyIntroSeen', 'visitedStoryRegions', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /trainers/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPublicTrainer(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPublicTrainer(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'trainerName', 'elo', 'wins', 'losses', 'badgesCount', 'caughtCount', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /global_chat/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn()
+        && isValidId(messageId)
+        && isValidGlobalChat(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /presences/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if isSignedIn();
+      allow create, update: if isOwner(uid)
+        && isValidId(uid)
+        && isValidPresence(incoming())
+        && incoming().uid == request.auth.uid;
+      allow delete: if isOwner(uid) && isValidId(uid);
+    }
+
+    match /market_listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId);
+      allow list: if isSignedIn()
+        && (existing().status == 'active'
+            || existing().sellerUid == request.auth.uid
+            || ('buyerUid' in existing() && existing().buyerUid == request.auth.uid));
+      allow create: if isSignedIn()
+        && isValidId(listingId)
+        && isValidMarketListing(incoming(), listingId)
+        && incoming().sellerUid == request.auth.uid
+        && incoming().status == 'active'
+        && !('buyerUid' in incoming())
+        && !('buyerName' in incoming());
+      allow update: if isSignedIn()
+        && isValidId(listingId)
+        && isValidMarketListing(incoming(), listingId)
+        && existing().status == 'active'
+        && incoming().sellerUid == existing().sellerUid
+        && incoming().createdAt == existing().createdAt
+        && (
+          (existing().sellerUid == request.auth.uid
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (existing().sellerUid != request.auth.uid
+            && incoming().status == 'sold'
+            && incoming().buyerUid == request.auth.uid
+            && incoming().buyerName is string && incoming().buyerName.size() >= 1 && incoming().buyerName.size() <= 32
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'buyerUid', 'buyerName', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /market_payouts/{payoutId} {
+      allow get: if isSignedIn() && isValidId(payoutId) && existing().sellerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().sellerUid == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(payoutId)
+        && isValidMarketPayout(incoming(), payoutId)
+        && incoming().buyerUid == request.auth.uid
+        && incoming().sellerUid != request.auth.uid
+        && incoming().claimed == false
+        && !('claimedAt' in incoming())
+        && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.status == 'sold'
+        && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.buyerUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(payoutId)
+        && isValidMarketPayout(incoming(), payoutId)
+        && existing().sellerUid == request.auth.uid
+        && existing().claimed == false
+        && incoming().claimed == true
+        && incoming().sellerUid == existing().sellerUid
+        && incoming().amount == existing().amount
+        && incoming().currency == existing().currency
+        && incoming().listingId == existing().listingId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['claimed', 'claimedAt']);
+      allow delete: if false;
+    }
+
+    match /parties/{partyId} {
+      allow read: if isSignedIn() && isValidId(partyId);
+      allow create: if isSignedIn()
+        && isValidId(partyId)
+        && incoming().partyId == partyId
+        && incoming().leaderUid == request.auth.uid
+        && incoming().memberUids is list && incoming().memberUids.size() <= 6
+        && incoming().createdAt is number;
+      allow update: if isSignedIn() && isValidId(partyId)
+        && (existing().leaderUid == request.auth.uid || existing().memberUids.hasAny([request.auth.uid]));
+      allow delete: if isSignedIn() && isValidId(partyId) && existing().leaderUid == request.auth.uid;
+    }
+
+    match /messages/{messageId} {
+      allow read: if isSignedIn() && isValidId(messageId);
+      allow create: if isSignedIn()
+        && isValidId(messageId)
+        && incoming().messageId == messageId
+        && incoming().senderUid == request.auth.uid
+        && incoming().senderName is string && incoming().senderName.size() <= 64
+        && incoming().text is string && incoming().text.size() <= 500
+        && incoming().timestamp is number;
+      allow delete: if isSignedIn() && isValidId(messageId) && existing().senderUid == request.auth.uid;
+    }
+  }
+}

@@ -8,7 +8,7 @@ import {
   getTwoTurnMoveConfig,
   protectsFromContactEffects,
 } from '../src/data/moves.ts';
-import { calculateShowdownDamage } from '../src/utils/battleCalc.ts';
+import { calculateShowdownDamage, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta } from '../src/utils/battleCalc.ts';
 import {
   POKEMON_SPECIES,
   isMoveCompatibleWithZCrystal,
@@ -1739,7 +1739,7 @@ export class PvpServerEngine {
     }
     if (/technician/i.test(atkAbility) && power <= 60) power = Math.floor(power * 1.5);
     if (/tough claws/i.test(atkAbility) && doesMoveMakeContact(move, atkAbility)) power = Math.floor(power * 1.3);
-    if (/sheer force/i.test(atkAbility) && move.effect && ['burn', 'paralyze', 'poison', 'freeze', 'flinch', 'drop_def', 'drop_spd', 'drop_spa', 'buff_atk_chance'].includes(move.effect)) {
+    if (/sheer force/i.test(atkAbility) && move.effect && ['burn', 'paralyze', 'poison', 'freeze', 'flinch', 'drop_atk', 'drop_def', 'drop_spd', 'drop_spa', 'drop_spe', 'buff_atk_chance'].includes(move.effect)) {
       power = Math.floor(power * 1.3);
     }
 
@@ -3964,6 +3964,8 @@ export class PvpServerEngine {
 
     // Defog
     if (move.effect === 'defog') {
+      // Gen 6+: Defog lowers target evasion by 1 stage (even if no hazards).
+      const evaDrop = this.adjustStage(defender, 'eva', -1);
       room.p1.stealthRock = false;
       room.p1.spikes = 0;
       room.p1.toxicSpikes = 0;
@@ -4151,6 +4153,29 @@ export class PvpServerEngine {
           events.push({ kind: 'status', side: defSideKey, targetSide: atkSideKey, moveType: 'Psychic', statusAfter: effStatus, label: syncMsg });
           this.tryCureWithLumBerry(room, atkSideKey, attacker, events);
         }
+      } else if (
+        effStatus === 'drop_atk' ||
+        effStatus === 'drop_def' ||
+        effStatus === 'drop_spa' ||
+        effStatus === 'drop_spd' ||
+        effStatus === 'drop_spe'
+      ) {
+        // Status moves that lower the target's stats (Growl, Leer, Tail Whip, Screech...)
+        const statKey = effStatus.replace('drop_', '') as keyof PvpStatStages;
+        const delta = getStatusDropDelta(move.id);
+        this.applyOpponentStatDrop(
+          room,
+          atkSideKey,
+          defSideKey,
+          defender,
+          statKey,
+          delta,
+          ignoresAbility,
+          events,
+          delta <= -2
+            ? `${defender.name}: ${statKey.toUpperCase()} caiu drasticamente (${delta})!`
+            : `${defender.name}: ${statKey.toUpperCase()} caiu (${delta})!`
+        );
       } else {
         const failMsg = `Não afetou ${defender.name}!`;
         this.addLog(room, failMsg, 'system');
@@ -4399,16 +4424,14 @@ export class PvpServerEngine {
 
     const hadAnyHazard = atkSide.stealthRock || atkSide.spikes > 0 || atkSide.toxicSpikes > 0 || atkSide.stickyWeb;
     const clearedByRapidSpin = move.effect === 'rapid_spin' && attacker.stats.hp > 0 && hadAnyHazard;
-    let rapidSpinBoosted = false;
-    if (move.effect === 'rapid_spin' && attacker.stats.hp > 0) {
-      if (hadAnyHazard) {
-        atkSide.stealthRock = false;
-        atkSide.spikes = 0;
-        atkSide.toxicSpikes = 0;
-        atkSide.stickyWeb = false;
-        this.addLog(room, `🌀 ${attacker.name} removeu todas as armadilhas de seu campo!`, 'effective');
-      }
-      rapidSpinBoosted = this.adjustStage(attacker, 'spe', 1) > 0;
+    // Gen 7 (SM/USUM) canon: Rapid Spin only clears hazards — the +1 Speed
+    // boost is a Gen 8 change and must not apply here.
+    if (move.effect === 'rapid_spin' && attacker.stats.hp > 0 && hadAnyHazard) {
+      atkSide.stealthRock = false;
+      atkSide.spikes = 0;
+      atkSide.toxicSpikes = 0;
+      atkSide.stickyWeb = false;
+      this.addLog(room, `🌀 ${attacker.name} removeu todas as armadilhas de seu campo!`, 'effective');
     }
 
     events.push({
@@ -4427,12 +4450,6 @@ export class PvpServerEngine {
       clearHazardSide: clearedByRapidSpin ? atkSideKey : undefined,
       label: `${attacker.name} usou ${move.name}!`,
     });
-
-    if (rapidSpinBoosted) {
-      const spinMsg = `💨 Rapid Spin elevou a Velocidade de ${attacker.name} (+1 Spe)!`;
-      this.addLog(room, spinMsg, 'effective');
-      events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveType: 'Normal', moveName: 'Rapid Spin', stagesAfter: { ...attacker.stages }, label: spinMsg });
-    }
 
     this.addLog(room, dmgSummary, eff >= 2 ? 'effective' : 'damage');
 
@@ -4635,12 +4652,7 @@ export class PvpServerEngine {
         (move.effect === 'burn' || move.effect === 'paralyze' || move.effect === 'poison' || move.effect === 'freeze') &&
         this.canInflictStatus(room, defender, defTypes, move.effect, ignoresAbility)
       ) {
-        const baseChance =
-          move.id === 'scald' || move.id === 'sludgebomb' || move.id === 'poisonjab' || move.id === 'gunkshot' || move.id === 'bodyslam'
-            ? 0.3
-            : move.effect === 'freeze'
-            ? 0.1
-            : 0.15;
+        const baseChance = getSecondaryStatusChance(move.id);
         if (this.rng() < baseChance * graceMult) {
           defender.status = move.effect;
           const stMsg =
@@ -4668,19 +4680,19 @@ export class PvpServerEngine {
             this.tryCureWithLumBerry(room, atkSideKey, attacker, events);
           }
         }
-      } else if (move.effect === 'drop_def') {
-        const chance = move.id === 'crunch' ? 0.2 : 0.2;
+      } else if (
+        move.effect === 'drop_atk' ||
+        move.effect === 'drop_def' ||
+        move.effect === 'drop_spa' ||
+        move.effect === 'drop_spd' ||
+        move.effect === 'drop_spe'
+      ) {
+        // Canon secondary chances (Smogon/Showdown): e.g. Energy Ball 10%,
+        // Shadow Ball 20%, Moonblast 30%, Rock Smash 50%, Rock Tomb 100%.
+        const chance = getSecondaryDropChance(move.id, move.effect);
         if (this.rng() < chance * graceMult) {
-          this.applyOpponentStatDrop(room, atkSideKey, defSideKey, defender, 'def', -1, ignoresAbility, events);
-        }
-      } else if (move.effect === 'drop_spd') {
-        const chance = move.id === 'shadowball' ? 0.2 : 0.1;
-        if (this.rng() < chance * graceMult) {
-          this.applyOpponentStatDrop(room, atkSideKey, defSideKey, defender, 'spd', -1, ignoresAbility, events);
-        }
-      } else if (move.effect === 'drop_spa') {
-        if (this.rng() < 0.3 * graceMult) {
-          this.applyOpponentStatDrop(room, atkSideKey, defSideKey, defender, 'spa', -1, ignoresAbility, events);
+          const statKey = move.effect.replace('drop_', '') as keyof PvpStatStages;
+          this.applyOpponentStatDrop(room, atkSideKey, defSideKey, defender, statKey, -1, ignoresAbility, events);
         }
       } else if (move.effect === 'buff_atk_chance' && attacker.stats.hp > 0) {
         const chance = move.id === 'meteormash' ? 0.2 : 0.1;
@@ -4691,6 +4703,16 @@ export class PvpServerEngine {
             this.addLog(room, bMsg, 'effective');
             events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveType, moveName: move.name, stagesAfter: { ...attacker.stages }, label: bMsg });
           }
+        }
+      }
+    }
+    // Fang moves (Gen 7): flinch 10% e status 10% sao secundarios independentes.
+    if (secondaryEffectsApply && defender.stats.hp > 0) {
+      const fid = String(move.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if ((fid === 'firefang' || fid === 'icefang' || fid === 'thunderfang') && (move.effect === 'burn' || move.effect === 'freeze' || move.effect === 'paralyze')) {
+        if (this.rng() < 0.1 * graceMult) {
+          defSide.flinch = true;
+          events.push({ kind: 'flinch', side: defSideKey, pokemonName: defender.name, label: ${defender.name} hesitou! });
         }
       }
     }

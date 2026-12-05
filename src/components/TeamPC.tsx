@@ -4,7 +4,7 @@ import { POKEMON_SPECIES } from '../data/pokemonData';
 import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS } from '../data/typeChart';
 import { getAbilityDescription } from '../data/abilities';
 import { getRelearnableMovesForPokemon } from '../data/pveServices';
-import { levelUpWithCandy, evolvePokemonInstance } from '../utils/progression';
+import { levelUpWithCandy, evolvePokemonInstance, resolvePendingEvolution } from '../utils/progression';
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { sound } from '../utils/audio';
@@ -388,8 +388,15 @@ export const TeamPC: React.FC<Props> = ({
       }
       sound.playBadge();
       onConsumeItem(itemId);
-      const result = levelUpWithCandy(selected);
-      updatePokemon(result.pokemon);
+      let result = levelUpWithCandy(selected);
+      let mon = result.pokemon;
+      if (result.pendingEvolutions && result.pendingEvolutions.length > 0) {
+        const evo = result.pendingEvolutions[0];
+        mon = resolvePendingEvolution(mon, evo.toSpeciesId);
+        result.notifications.push(Parabéns!  evoluiu para !);
+        result.evolvedIds = [...(result.evolvedIds || []), evo.toSpeciesId];
+      }
+      updatePokemon(mon);
       if (result.evolvedIds.length > 0) {
         onRegisterCaughtSpecies?.(result.evolvedIds);
       }

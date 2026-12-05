@@ -1,0 +1,509 @@
+export type RegionId = 'kanto' | 'johto' | 'hoenn' | 'sinnoh' | 'unova' | 'kalos' | 'alola';
+
+export type SpriteMode = '2d' | '3d_showdown';
+
+export type Direction = 'up' | 'down' | 'left' | 'right';
+
+export type ElementType =
+  | 'Normal' | 'Fire' | 'Water' | 'Grass' | 'Electric' | 'Ice'
+  | 'Fighting' | 'Poison' | 'Ground' | 'Flying' | 'Psychic' | 'Bug'
+  | 'Rock' | 'Ghost' | 'Dragon' | 'Dark' | 'Steel' | 'Fairy';
+
+export type StatusCondition = 'none' | 'burn' | 'paralyze' | 'poison' | 'sleep' | 'freeze';
+
+export type PokemonRarity =
+  | 'common'
+  | 'uncommon'
+  | 'rare'
+  | 'very_rare'
+  | 'extremely_rare'
+  | 'ultra_rare'
+  | 'legendary';
+
+export type TrainerHatStyle =
+  | 'classic'
+  | 'visor'
+  | 'alola'
+  | 'beanie'
+  | 'bandana'
+  | 'fedora'
+  | 'crown'
+  | 'beret'
+  | 'headphones'
+  | 'straw_hat'
+  | 'helmet'
+  | 'none';
+
+export type TrainerHairStyle =
+  | 'spiky'
+  | 'short'
+  | 'long'
+  | 'ponytail'
+  | 'curly'
+  | 'twin_tails'
+  | 'mohawk'
+  | 'bob'
+  | 'braids';
+
+export type TrainerJacketStyle =
+  | 'sport'
+  | 'hoodie'
+  | 'coat'
+  | 'vest'
+  | 'kimono';
+
+export type TrainerFaceAccessory =
+  | 'none'
+  | 'glasses'
+  | 'sunglasses'
+  | 'goggles'
+  | 'scarf'
+  | 'bandaid';
+
+export interface TrainerCustomization {
+  name: string;
+  skinColor: string;
+  hairColor: string;
+  jacketColor: string;
+  hatStyle: TrainerHatStyle;
+  pantsColor?: string;
+  shoeColor?: string;
+  hairStyle?: TrainerHairStyle;
+  jacketStyle?: TrainerJacketStyle;
+  faceAccessory?: TrainerFaceAccessory;
+  hatColor?: string;
+  backpackColor?: string;
+  eyeColor?: string;
+}
+
+export interface Move {
+  id: string;
+  name: string;
+  type: ElementType;
+  category: 'physical' | 'special' | 'status';
+  power: number;
+  accuracy: number;
+  pp: number;
+  maxPp: number;
+  description: string;
+  effect?:
+    | 'burn'
+    | 'paralyze'
+    | 'sleep'
+    | 'poison'
+    | 'freeze'
+    | 'heal'
+    | 'buff_atk'
+    | 'buff_def'
+    | 'buff_spe'
+    | 'pivot'
+    | 'protect'
+    | 'king_shield'
+    | 'stealth_rock'
+    | 'spikes'
+    | 'toxic_spikes'
+    | 'sticky_web'
+    | 'defog'
+    | 'rapid_spin'
+    | 'knock_off'
+    | 'drain'
+    | 'recoil'
+    | 'crash'
+    | 'flinch'
+    | 'drop_atk'
+    | 'drop_def'
+    | 'drop_spd'
+    | 'drop_spa'
+    | 'drop_spe'
+    | 'buff_atk_chance'
+    | 'drop_self_atk'
+    | 'drop_self_spa'
+    | 'drop_self_def_spd'
+    | 'buff_dd'
+    | 'buff_cm'
+    | 'buff_qd'
+    | 'buff_geomancy'
+    | 'buff_smash'
+    | 'buff_bulk'
+    | 'buff_nasty'
+    | 'electric_terrain'
+    | 'psychic_terrain'
+    | 'grassy_terrain'
+    | 'misty_terrain'
+    | 'weather_sun'
+    | 'weather_rain'
+    | 'weather_sand';
+  isZMove?: boolean;
+  isSpread?: boolean;
+  highCrit?: boolean;
+  makesContact?: boolean;
+  priority?: number;
+}
+
+export interface StatBlock {
+  hp: number;
+  atk: number;
+  def: number;
+  spa: number;
+  spd: number;
+  spe: number;
+}
+
+export interface LearnsetEntry {
+  level: number;
+  move: Move;
+}
+
+export interface PokemonSpecies {
+  id: number;
+  name: string;
+  region: RegionId;
+  generation: number;
+  types: [ElementType, ElementType?];
+  baseStats: StatBlock;
+  sprite: string;
+  shinySprite?: string;
+  moves: Move[];
+  learnset?: LearnsetEntry[];
+  catchRate: number;
+  rarity: PokemonRarity;
+  ability: string;
+  hiddenAbility: string;
+  evYield: Partial<StatBlock>;
+  megaAvailable?: boolean;
+  megaName?: string;
+  megaTypes?: [ElementType, ElementType?];
+  megaBoost?: Partial<StatBlock>;
+  zMoveAvailable?: boolean;
+  zMoveId?: string;
+  evolvesTo?: { speciesId: number; level: number };
+}
+
+export interface PokemonInstance {
+  uid: string;
+  speciesId: number;
+  formId?: number;
+  name: string;
+  level: number;
+  exp: number;
+  expToNext: number;
+  types: [ElementType, ElementType?];
+  stats: StatBlock & { maxHp: number };
+  ivs: StatBlock;
+  evs: StatBlock;
+  nature: string;
+  ability: string;
+  isHiddenAbility: boolean;
+  shiny: boolean;
+  sprite: string;
+  heldItem?: string;
+  moves: Move[];
+  status: StatusCondition;
+  ot: string;
+}
+
+export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type ItemSource = 'mart' | 'casino' | 'gems' | 'reward' | 'craft';
+
+export interface Item {
+  id: string;
+  name: string;
+  category: 'ball' | 'potion' | 'berry' | 'charm' | 'held' | 'stone' | 'vitamin' | 'rare' | 'material' | 'key' | 'tm' | 'hm';
+  rarity: ItemRarity;
+  source: ItemSource;
+  description: string;
+  price: number;
+  coinPrice?: number;
+  gemPrice?: number;
+  minBadges?: number;
+  icon: string;
+  count: number;
+}
+
+export interface MarketplaceListing {
+  id: string;
+  sellerUid?: string;
+  sellerName: string;
+  type: 'pokemon' | 'item';
+  pokemon?: PokemonInstance;
+  item?: { id: string; name: string; count: number; icon: string; description: string };
+  price: number;
+  currency: 'pokedollars' | 'gems';
+  status?: 'active' | 'sold' | 'cancelled';
+  buyerUid?: string;
+  buyerName?: string;
+  createdAt: number;
+  updatedAt?: number;
+}
+
+export interface MarketPayout {
+  id: string;
+  listingId: string;
+  sellerUid: string;
+  buyerUid: string;
+  buyerName: string;
+  amount: number;
+  currency: 'pokedollars' | 'gems';
+  summary: string;
+  claimed: boolean;
+  createdAt: number;
+  claimedAt?: number;
+}
+
+export interface Badge {
+  id: string;
+  name: string;
+  region: RegionId;
+  leader: string;
+  icon: string;
+  description: string;
+  unlocks: string;
+}
+
+export interface SeasonalEvent {
+  id: string;
+  title: string;
+  region: RegionId;
+  description: string;
+  bossSpeciesId: number;
+  bossName: string;
+  bossLevel: number;
+  bossSprite: string;
+  bossHp: number;
+  currentBossHp: number;
+  active: boolean;
+  rewardItem: string;
+  rewardItemId: string;
+  endsAt: string;
+}
+
+export type TileType =
+  | 'grass'
+  | 'tall_grass'
+  | 'dark_grass'
+  | 'path'
+  | 'water'
+  | 'deep_water'
+  | 'tree'
+  | 'rock'
+  | 'ore'
+  | 'wall'
+  | 'roof_red'
+  | 'roof_blue'
+  | 'roof_gold'
+  | 'door'
+  | 'portal'
+  | 'sand'
+  | 'snow'
+  | 'bridge'
+  | 'flowers'
+  | 'berry_tree'
+  | 'heal_pad'
+  | 'mart_counter'
+  | 'casino_floor'
+  | 'badge_gate'
+  | 'interior_floor'
+  | 'interior_wall'
+  | 'rug_exit'
+  | 'counter'
+  | 'table'
+  | 'slot_machine'
+  | 'pc_desk';
+
+export type NpcRole =
+  | 'professor'
+  | 'nurse'
+  | 'mart'
+  | 'gym_leader'
+  | 'elite_four'
+  | 'champion'
+  | 'rival'
+  | 'trainer'
+  | 'casino'
+  | 'market'
+  | 'event_warden'
+  | 'move_tutor'
+  | 'egg_tutor'
+  | 'move_relearner'
+  | 'move_deleter'
+  | 'nature_expert'
+  | 'travel_boat'
+  | 'travel_train'
+  | 'daycare'
+  | 'fossil_reviver'
+  | 'relic_buyer'
+  | 'guide';
+
+export type GymThemeId =
+  | 'rock'
+  | 'water'
+  | 'electric'
+  | 'grass'
+  | 'poison'
+  | 'psychic'
+  | 'fire'
+  | 'ground'
+  | 'ghost'
+  | 'dragon'
+  | 'tournament'
+  | 'league';
+
+export interface MapNpc {
+  id: string;
+  name: string;
+  role: NpcRole;
+  x: number;
+  y: number;
+  dir: Direction;
+  jacketColor: string;
+  hairColor: string;
+  dialogue: string[];
+  healsParty?: boolean;
+  hairStyle?: TrainerHairStyle;
+  jacketStyle?: TrainerJacketStyle;
+  hatStyle?: TrainerHatStyle;
+  hatColor?: string;
+  pantsColor?: string;
+  badgeId?: string;
+  requiredBadges?: number;
+  team?: { speciesId: number; level: number; shiny?: boolean }[];
+  rewardMoney?: number;
+  rewardGems?: number;
+  isDouble?: boolean;
+  sightRange?: number;
+}
+
+export interface MapPortal {
+  x: number;
+  y: number;
+  targetZoneId: string;
+  targetX: number;
+  targetY: number;
+  label: string;
+  requiredBadges?: number;
+}
+
+export interface WildSpawnEntry {
+  speciesId: number;
+  minLv: number;
+  maxLv: number;
+  weight: number;
+  terrain: 'grass' | 'horde' | 'water';
+}
+
+export interface MapBuilding {
+  id: string;
+  kind: 'pokecenter' | 'pokemart' | 'gym' | 'league' | 'lab' | 'casino' | 'house' | 'ship';
+  x: number; // top-left tile X
+  y: number; // top-left tile Y
+  w: number; // width in tiles (e.g. 4)
+  h: number; // height in tiles (e.g. 3)
+  label?: string;
+  accentColor?: string;
+  gymTheme?: GymThemeId;
+}
+
+export interface MapSign {
+  x: number;
+  y: number;
+  title: string;
+  text: string;
+}
+
+export interface WorldMapZone {
+  id: string;
+  name: string;
+  subtitle: string;
+  region: RegionId;
+  width: number;
+  height: number;
+  tiles: TileType[][];
+  buildings: MapBuilding[];
+  signs: MapSign[];
+  npcs: MapNpc[];
+  portals: MapPortal[];
+  wildPool: WildSpawnEntry[];
+  requiredBadges: number;
+  isInterior?: boolean;
+  parentZoneId?: string;
+  returnPos?: { x: number; y: number };
+  gymTheme?: GymThemeId;
+  palette: {
+    grass: string;
+    grassAlt: string;
+    tallGrass: string;
+    darkGrass: string;
+    path: string;
+    pathBorder: string;
+    water: string;
+    tree: string;
+    treeDark: string;
+    ambient: 'leaves' | 'autumn' | 'mist' | 'snow' | 'sparks' | 'petals' | 'sunlight';
+  };
+}
+
+export interface ActiveHordeOutbreak {
+  id: string;
+  zoneId: string;
+  zoneName: string;
+  region: RegionId;
+  speciesId: number;
+  speciesName: string;
+  rarity: PokemonRarity;
+  minLv: number;
+  maxLv: number;
+  encounterChance: number;
+  shinyBonus: number;
+  startsAt: number;
+  endsAt: number;
+  tileSpots: { x: number; y: number }[];
+}
+
+export type ActiveModal =
+  | null
+  | 'team'
+  | 'pc'
+  | 'bag'
+  | 'pokedex'
+  | 'pvp'
+  | 'market'
+  | 'casino'
+  | 'casino_slots'
+  | 'casino_prizes'
+  | 'events'
+  | 'profile'
+  | 'fly_map'
+  | 'horde_radar'
+  | 'pokepaste'
+  | 'factory_teams'
+  | 'vermilion_tournaments'
+  | 'crafting'
+  | 'move_tutor'
+  | 'egg_tutor'
+  | 'move_relearner'
+  | 'move_deleter'
+  | 'nature_expert'
+  | 'travel_boat'
+  | 'travel_train'
+  | 'daycare'
+  | 'fossil_reviver'
+  | 'relic_buyer'
+  | 'options'
+  | 'pause';
+
+export interface BattleContext {
+  mode: 'wild' | 'horde' | 'trainer' | 'gym' | 'boss' | 'pvp';
+  terrain?: 'grass' | 'horde' | 'water';
+  title: string;
+  enemies: PokemonInstance[];
+  currentEnemyIndex: number;
+  npcId?: string;
+  badgeReward?: string;
+  rewardMoney: number;
+  rewardGems?: number;
+  eventId?: string;
+  isHordeOutbreak?: boolean;
+  pvpOpponentName?: string;
+  pvpEloDelta?: number;
+  isDouble?: boolean;
+}

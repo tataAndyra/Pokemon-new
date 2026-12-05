@@ -204,6 +204,91 @@ export function getResistBerryMatch(heldItem: string | undefined, moveType: Elem
   return eff >= 2;
 }
 
+// ---------------------------------------------------------------------------
+// Canon secondary stat-drop chances (Smogon / Pokémon Showdown data/moves.ts)
+// ---------------------------------------------------------------------------
+const SECONDARY_DROP_CHANCE: Record<string, number> = {
+  energyball: 0.1,
+  psychic: 0.1,
+  bugbuzz: 0.1,
+  flashcannon: 0.1,
+  focusblast: 0.1,
+  earthpower: 0.1,
+  shadowball: 0.2,
+  crunch: 0.2,
+  liquidation: 0.2,
+  moonblast: 0.3,
+  rocksmash: 0.5,
+};
+
+const SECONDARY_DROP_DEFAULT: Record<string, number> = {
+  drop_atk: 0.1,
+  drop_def: 0.1,
+  drop_spd: 0.1,
+  drop_spa: 0.1,
+  // Every damaging Speed-lowering secondary in canon (Rock Tomb, Icy Wind,
+  // Bulldoze, Electroweb, Low Sweep, Mud Shot...) is 100%.
+  drop_spe: 1,
+};
+
+/** Chance (0..1) that a damaging move's secondary stat drop triggers. */
+export function getSecondaryDropChance(moveId: string, effect: string | undefined): number {
+  if (!effect) return 0;
+  const byMove = SECONDARY_DROP_CHANCE[moveId];
+  if (byMove !== undefined) return byMove;
+  return SECONDARY_DROP_DEFAULT[effect] ?? 0.1;
+}
+
+/** Stage magnitude applied by a STATUS stat-lowering move (canon: -1 or -2). */
+export function getStatusDropDelta(moveId: string): number {
+  // -2 status drops in canon
+  if (moveId === 'screech' || moveId === 'charm' || moveId === 'featherdance' || moveId === 'metalsound') {
+    return -2;
+  }
+  return -1;
+}
+
+// ---------------------------------------------------------------------------
+// Canon damaging-move status secondary chances (Smogon / Showdown data/moves.ts)
+// Most are 10%; the 30%/20%/50% exceptions are listed explicitly.
+// ---------------------------------------------------------------------------
+const SECONDARY_STATUS_CHANCE: Record<string, number> = {
+  poisonsting: 0.3,
+  spark: 0.3,
+  bodyslam: 0.3,
+  sludgebomb: 0.3,
+  sludgewave: 0.3,
+  scald: 0.3,
+  gunkshot: 0.3,
+  poisonjab: 0.3,
+  lavaplume: 0.3,
+  freezeshock: 0.3,
+  iceburn: 0.3,
+  lick: 0.3,
+  thunder: 0.3,
+  dragonbreath: 0.3,
+  bounce: 0.3,
+  blueflare: 0.2,
+  boltstrike: 0.2,
+  triattack: 0.2,
+  sacredfire: 0.5,
+};
+
+/** Chance (0..1) that a damaging move's burn/paralyze/poison/freeze secondary triggers. */
+export function getSecondaryStatusChance(moveId: string): number {
+  return SECONDARY_STATUS_CHANCE[moveId] ?? 0.1;
+}
+
+/** Chance (0..1) that a damaging move's flinch secondary triggers (Fake Out is 100%). */
+export function getFlinchChance(moveId: string): number {
+  return moveId === 'fakeout' ? 1 : 0.3;
+}
+
+/** Chance (0..1) that a damaging move raises the user's Atk (Meteor Mash 20%, Metal Claw 10%). */
+export function getAtkBuffChance(moveId: string): number {
+  return moveId === 'meteormash' ? 0.2 : 0.1;
+}
+
 export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResult {
   const {
     attacker,
@@ -251,7 +336,7 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   const hasSecondary = Boolean(
     !isZMove &&
       move.effect &&
-      ['burn', 'paralyze', 'poison', 'freeze', 'flinch', 'drop_def', 'drop_spd', 'drop_spa', 'buff_atk_chance'].includes(
+      ['burn', 'paralyze', 'poison', 'freeze', 'flinch', 'drop_atk', 'drop_def', 'drop_spd', 'drop_spa', 'drop_spe', 'buff_atk_chance'].includes(
         move.effect
       )
   );

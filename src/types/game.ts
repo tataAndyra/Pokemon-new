@@ -110,9 +110,11 @@ export interface Move {
     | 'recoil'
     | 'crash'
     | 'flinch'
+    | 'drop_atk'
     | 'drop_def'
     | 'drop_spd'
     | 'drop_spa'
+    | 'drop_spe'
     | 'buff_atk_chance'
     | 'drop_self_atk'
     | 'drop_self_spa'
@@ -364,7 +366,7 @@ export interface MapNpc {
   pantsColor?: string;
   badgeId?: string;
   requiredBadges?: number;
-  team?: { speciesId: number; level: number; shiny?: boolean }[];
+  team?: { speciesId: number; level: number; shiny?: boolean; moves?: string[] }[];
   rewardMoney?: number;
   rewardGems?: number;
   isDouble?: boolean;

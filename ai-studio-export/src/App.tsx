@@ -1,0 +1,2782 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import type { User as FirebaseUser } from 'firebase/auth';
+import {
+  PokemonInstance,
+  Item,
+  MarketplaceListing,
+  PokemonSpecies,
+  TrainerCustomization,
+  ActiveModal,
+  BattleContext,
+  MapNpc,
+  MapSign,
+  MapBuilding,
+  WorldMapZone,
+  SeasonalEvent,
+  ActiveHordeOutbreak,
+  SpriteMode,
+  RegionId,
+  ElementType,
+} from './types/game';
+import {
+  CloudSaveData,
+  cancelGlobalMarketListing,
+  createGlobalMarketListing,
+  loadCloudTrainerSave,
+  logoutFirebase,
+  markMarketPayoutClaimed,
+  purchaseGlobalMarketListing,
+  saveCloudTrainerSave,
+  subscribeAuth,
+  subscribeGlobalMarketListings,
+  subscribeUnclaimedMarketPayouts,
+} from './services/firebase';
+import {
+  POKEMON_SPECIES,
+  INITIAL_ITEMS,
+  BADGES,
+  SEASONAL_EVENTS_DATA,
+} from './data/pokemonData';
+import { WORLD_ZONES } from './data/worldMaps';
+import { createBuildingInterior } from './data/interiors';
+import { createPokemonInstance } from './data/typeChart';
+import { createFactoryTeam } from './data/factoryTeams';
+import {
+  REGION_STORY_CHAPTERS,
+  REGIONAL_STARTER_OFFERS,
+  RegionStoryChapter,
+  RegionalStarterOffer,
+} from './data/storyData';
+import { POKEMON_RARITY_META } from './utils/rarity';
+import { applyExpAndEvsToParty } from './utils/progression';
+import { rollHarvestBerries } from './utils/berries';
+import { getActiveHordeOutbreaks } from './utils/hordeSchedule';
+import { sound, MusicScene } from './utils/audio';
+import {
+  getOverworldFieldEffects,
+  rollWildLevelWithAbility,
+  rollWildHeldItem,
+  rollPartyPickupDrops,
+  rollWildPveDrops,
+} from './utils/fieldAbilities';
+import { TitleScreen } from './components/TitleScreen';
+import { OverworldCanvas } from './components/OverworldCanvas';
+import { BattleScreen, BattleVictorySummary } from './components/BattleScreen';
+import { TeamPC } from './components/TeamPC';
+import { BagInventory } from './components/BagInventory';
+import { Pokedex } from './components/Pokedex';
+import { PvPArena } from './components/PvPArena';
+import { PokepasteModal } from './components/PokepasteModal';
+import { FactoryTeamsModal } from './components/FactoryTeamsModal';
+import { VermilionTournamentsModal } from './components/VermilionTournamentsModal';
+import { ShowdownPvPBattle } from './components/ShowdownPvPBattle';
+import { usePvpSocket } from './utils/pvpSocket';
+import { Marketplace } from './components/Marketplace';
+import { Casino } from './components/Casino';
+import { EventsModal } from './components/EventsModal';
+import { TrainerProfile } from './components/TrainerProfile';
+import { FlyMapModal } from './components/FlyMapModal';
+import { HordeRadarModal } from './components/HordeRadarModal';
+import { GlobalChat } from './components/GlobalChat';
+import { StoryCutsceneModal, RegionalStarterModal } from './components/StoryModals';
+import { OptionsModal } from './components/OptionsModal';
+import { CraftingModal } from './components/CraftingModal';
+import { MoveServicesModal } from './components/MoveServicesModal';
+import { TravelModal } from './components/TravelModal';
+import { DaycareFossilRelicModal } from './components/DaycareFossilRelicModal';
+import type { TransportStop } from './data/travelRoutes';
+import {
+  CraftingRecipe,
+  ORE_RESPAWN_MS,
+  getBestPickaxe,
+  getBestRod,
+  getOreTierForNode,
+} from './data/craftingRecipes';
+import {
+  GOLD_RUSH_DURATION_MS,
+  SpecialOreKind,
+  computeOverallTrainerLevel,
+  getFishingCatchExp,
+  getFishingHookExp,
+  getFishingWinExp,
+  getGoldRushStatus,
+  getHuntingCatchExp,
+  getHuntingEncounterExp,
+  getHuntingRareBonus,
+  getHuntingShinyBonus,
+  getHuntingWinExp,
+  grantSkillExp,
+  isGoldRushActive,
+  rollSpecialOreKind,
+} from './utils/skills';
+import { matchesHotkey, useGameSettings } from './utils/settings';
+import { preloadAllBattleBackgrounds } from './utils/battleBackgrounds';
+
+export default function App() {
+  const [gameStarted, setGameStarted] = useState(false);
+  const [customization, setCustomization] = useState<TrainerCustomization>({
+    name: 'Red',
+    skinColor: '#f5d0a9',
+    hairColor: '#1e293b',
+    jacketColor: '#dc2626',
+    hatStyle: 'classic',
+    pantsColor: '#1e3a8a',
+    shoeColor: '#1e293b',
+    hairStyle: 'spiky',
+    hatColor: '#dc2626',
+    backpackColor: '#b45309',
+    eyeColor: '#0f172a',
+  });
+
+  const [currentZoneId, setCurrentZoneId] = useState('kanto_pallet');
+  const [activeInteriorZone, setActiveInteriorZone] = useState<WorldMapZone | null>(null);
+  const [playerPos, setPlayerPos] = useState({ x: 15, y: 11 });
+  const [mountMode, setMountMode] = useState<'walk' | 'bike' | 'surf'>('walk');
+  const [pendingToolUse, setPendingToolUse] = useState<'rod' | 'pickaxe' | null>(null);
+  const [badges, setBadges] = useState<string[]>([]);
+  const [defeatedNpcs, setDefeatedNpcs] = useState<string[]>([]);
+  const [minedNodes, setMinedNodes] = useState<string[]>([]);
+  const [oreCooldowns, setOreCooldowns] = useState<Record<string, number>>({});
+  const [specialOreNodes, setSpecialOreNodes] = useState<Record<string, SpecialOreKind>>({});
+  const rolledOreKeysRef = useRef<Set<string>>(new Set());
+  const [pickedBerries, setPickedBerries] = useState<string[]>([]);
+  const [caughtSpeciesIds, setCaughtSpeciesIds] = useState<number[]>([]);
+  const [activeOutbreaks, setActiveOutbreaks] = useState<ActiveHordeOutbreak[]>(() => getActiveHordeOutbreaks());
+
+  const [fishingLevel, setFishingLevel] = useState(1);
+  const [fishingExp, setFishingExp] = useState(0);
+  const [miningLevel, setMiningLevel] = useState(1);
+  const [miningExp, setMiningExp] = useState(0);
+  const [huntingLevel, setHuntingLevel] = useState(1);
+  const [huntingExp, setHuntingExp] = useState(0);
+  const [trainerLevel, setTrainerLevel] = useState(1);
+  const [lastGoldRushClaim, setLastGoldRushClaim] = useState(0);
+  const [claimedRegionStarters, setClaimedRegionStarters] = useState<RegionId[]>([]);
+  const [storyIntroSeen, setStoryIntroSeen] = useState(false);
+  const [visitedStoryRegions, setVisitedStoryRegions] = useState<RegionId[]>(['kanto']);
+  const [activeStoryChapter, setActiveStoryChapter] = useState<RegionStoryChapter | null>(null);
+  const [activeStarterOffer, setActiveStarterOffer] = useState<RegionalStarterOffer | null>(null);
+
+  const [pokedollars, setPokedollars] = useState(5000);
+  const [gems, setGems] = useState(50);
+  const [casinoCoins, setCasinoCoins] = useState(300);
+  const [pvpElo, setPvpElo] = useState(1200);
+  const [pvpPoints, setPvpPoints] = useState<number>(() => {
+    try {
+      const n = Number(window.localStorage.getItem('pkm_pvp_points_v1'));
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [pvpWins, setPvpWins] = useState(0);
+  const [pvpLosses, setPvpLosses] = useState(0);
+  const lastSeenServerPvpPointsRef = useRef<number | null>(null);
+
+  const handleClaimGoldRush = () => {
+    const now = Date.now();
+    const status = getGoldRushStatus(lastGoldRushClaim, now);
+    if (!status.canClaim) {
+      addNotification('⏳ Gold Rush ainda está em recarga (a cada 6h).');
+      return;
+    }
+    sound.playCatchSuccess();
+    setPokedollars((p) => p + 3500);
+    setGems((g) => g + 35);
+    grantItem('starpiece', 1);
+    setLastGoldRushClaim(now);
+
+    // Re-roll active non-cooldown ore nodes in the current zone at boosted 1/100 Gold Rush rate!
+    const zoneObj = activeInteriorZone || WORLD_ZONES[currentZoneId];
+    if (zoneObj) {
+      setSpecialOreNodes((prev) => {
+        const next = { ...prev };
+        for (let y = 0; y < zoneObj.height; y++) {
+          for (let x = 0; x < zoneObj.width; x++) {
+            if (zoneObj.tiles[y]?.[x] === 'ore') {
+              const key = `${zoneObj.id}:${x},${y}`;
+              rolledOreKeysRef.current.add(key);
+              if ((oreCooldowns[key] || 0) <= now) {
+                const rolled = rollSpecialOreKind(true, bestPickaxe.goldenChanceMultiplier);
+                if (rolled) next[key] = rolled;
+                else delete next[key];
+              }
+            }
+          }
+        }
+        return next;
+      });
+    }
+
+    addNotification(
+      '🪙 GOLD RUSH ATIVO (20 min)! Chance 1/100 de Pedra Dourada ou Diamante! +$3.500, +35 Gemas e 1× Star Piece!'
+    );
+  };
+
+  const [party, setParty] = useState<PokemonInstance[]>([]);
+  const [pvpTeam, setPvpTeam] = useState<PokemonInstance[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('pkm_pvp_team_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore localStorage errors
+    }
+    return createFactoryTeam('ou_standard');
+  });
+  const [vermilionModalMode, setVermilionModalMode] = useState<'info' | 'arena'>('info');
+  const [teamModalReturnTo, setTeamModalReturnTo] = useState<'pvp' | 'vermilion_tournaments'>('pvp');
+  const partyRef = useRef<PokemonInstance[]>(party);
+  partyRef.current = party;
+  const [pcBox, setPcBox] = useState<PokemonInstance[]>([]);
+  const [inventory, setInventory] = useState<Item[]>(INITIAL_ITEMS);
+  const [events, setEvents] = useState<SeasonalEvent[]>(SEASONAL_EVENTS_DATA);
+
+  const [listings, setListings] = useState<MarketplaceListing[]>(() => {
+    const mewtwo = POKEMON_SPECIES.find((s) => s.id === 150)!;
+    const garchomp = POKEMON_SPECIES.find((s) => s.id === 445)!;
+    const greninja = POKEMON_SPECIES.find((s) => s.id === 658)!;
+    return [
+      {
+        id: 'mkt-init-1',
+        sellerName: 'Prof. Carvalho',
+        type: 'pokemon',
+        pokemon: createPokemonInstance(greninja, 36, { perfectIvs: true, hiddenAbility: true, shiny: true, ot: 'Oak' }),
+        price: 18000,
+        currency: 'pokedollars',
+        createdAt: Date.now(),
+      },
+      {
+        id: 'mkt-init-2',
+        sellerName: 'Cynthia_Sinnoh',
+        type: 'pokemon',
+        pokemon: createPokemonInstance(garchomp, 45, { perfectIvs: true, hiddenAbility: true, ot: 'Cynthia' }),
+        price: 22000,
+        currency: 'pokedollars',
+        createdAt: Date.now(),
+      },
+      {
+        id: 'mkt-init-3',
+        sellerName: 'Campeão_Red',
+        type: 'pokemon',
+        pokemon: createPokemonInstance(mewtwo, 60, { perfectIvs: true, shiny: true, ot: 'Red' }),
+        price: 150,
+        currency: 'gems',
+        createdAt: Date.now(),
+      },
+      {
+        id: 'mkt-init-4',
+        sellerName: 'Cassino_VIP',
+        type: 'item',
+        item: {
+          id: 'bottlecap',
+          name: 'Gold Bottle Cap',
+          count: 1,
+          icon: '👑',
+          description: 'Relíquia Lendária · Maximiza todos os IVs (31/31) de um Pokémon.',
+        },
+        price: 115,
+        currency: 'gems',
+        createdAt: Date.now(),
+      },
+    ];
+  });
+
+  const [activeModal, setActiveModal] = useState<ActiveModal>(null);
+  const [activeBattle, setActiveBattle] = useState<BattleContext | null>(null);
+  const [dialogue, setDialogue] = useState<{
+    speaker: string;
+    lines: string[];
+    index: number;
+    onComplete?: () => void;
+  } | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(() => sound.enabled);
+  const settings = useGameSettings();
+  const spriteMode: SpriteMode = settings.spriteMode;
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [cloudSave, setCloudSave] = useState<CloudSaveData | null>(null);
+  const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudSaving, setCloudSaving] = useState(false);
+  const [offlineGuest, setOfflineGuest] = useState(false);
+  const [localCheckpoint, setLocalCheckpoint] = useState<CloudSaveData | null>(() => {
+    try {
+      const raw = window.localStorage.getItem('pkm_local_checkpoint_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw) as CloudSaveData;
+        if (parsed && typeof parsed.trainerName === 'string' && parsed.currentZoneId) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore localStorage errors
+    }
+    return null;
+  });
+  const [toast, setToast] = useState<string | null>(null);
+  const processedPvpRoomsRef = useRef<Set<string>>(new Set());
+  const notifiedChallengesRef = useRef<Set<string>>(new Set());
+
+  const [cloudListings, setCloudListings] = useState<MarketplaceListing[]>([]);
+  const claimedPayoutIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    preloadAllBattleBackgrounds();
+  }, []);
+
+  useEffect(() => {
+    const unsub = subscribeAuth(async (user) => {
+      setFirebaseUser(user);
+      setAuthLoading(false);
+      if (user) {
+        setCloudLoading(true);
+        try {
+          const loaded = await loadCloudTrainerSave(user.uid);
+          setCloudSave(loaded);
+        } catch (err) {
+          console.error('Erro ao carregar save da nuvem:', err);
+          setCloudSave(null);
+        } finally {
+          setCloudLoading(false);
+        }
+      } else {
+        setCloudSave(null);
+        setCloudLoading(false);
+        setCloudListings([]);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (!firebaseUser) return;
+    const unsubListings = subscribeGlobalMarketListings((globalList) => {
+      setCloudListings(globalList);
+    });
+    const unsubPayouts = subscribeUnclaimedMarketPayouts(firebaseUser.uid, async (payouts) => {
+      for (const payout of payouts) {
+        if (claimedPayoutIdsRef.current.has(payout.id)) continue;
+        claimedPayoutIdsRef.current.add(payout.id);
+        try {
+          await markMarketPayoutClaimed(payout.id);
+          if (payout.currency === 'gems') {
+            setGems((g) => g + payout.amount);
+          } else {
+            setPokedollars((p) => p + payout.amount);
+          }
+          sound.playCatchSuccess();
+          addNotification(
+            `Venda concluída no Marketplace! ${payout.buyerName} comprou ${payout.summary} (+${
+              payout.currency === 'gems'
+                ? `${payout.amount} Gemas`
+                : `$${payout.amount.toLocaleString()}`
+            }).`
+          );
+        } catch (err) {
+          claimedPayoutIdsRef.current.delete(payout.id);
+          console.error('Erro ao resgatar payout do Marketplace:', err);
+        }
+      }
+    });
+    return () => {
+      unsubListings();
+      unsubPayouts();
+    };
+  }, [firebaseUser]);
+
+  const pvpSocket = usePvpSocket(gameStarted, {
+    name: customization.name,
+    elo: pvpElo,
+    pvpPoints,
+    wins: pvpWins,
+    losses: pvpLosses,
+  });
+
+  useEffect(() => {
+    let targetScene: MusicScene = 'title';
+
+    if (!gameStarted) {
+      targetScene = 'title';
+    } else if (pvpSocket.room) {
+      targetScene = 'boss';
+    } else if (activeBattle) {
+      targetScene =
+        activeBattle.mode === 'boss' ||
+        activeBattle.mode === 'gym' ||
+        activeBattle.mode === 'pvp'
+          ? 'boss'
+          : 'battle';
+    } else if (activeInteriorZone) {
+      const id = activeInteriorZone.id.toLowerCase();
+      if (id.includes('gym') || id.includes('league')) targetScene = 'mystic';
+      else if (id.includes('casino') || id.includes('mart')) targetScene = 'city';
+      else targetScene = 'pallet';
+    } else {
+      const zone = WORLD_ZONES[currentZoneId];
+      if (zone) {
+        const id = zone.id.toLowerCase();
+        const name = zone.name.toLowerCase();
+        const text = `${id} ${name}`;
+        if (
+          /(mt_|tunnel|cave|cavern|tower|victory|league|ruin|coronet|spear|snow|ice|glacier|cinnabar_mansion|power_plant|distortion|pillar|chimney|iron_island|chargestone|dragonspiral|poni|lanakila|silver)/.test(text) ||
+          zone.palette.ambient === 'snow'
+        ) {
+          targetScene = 'mystic';
+        } else if (/(forest|woods|ilex|petalburg_woods|eterna_forest|pinwheel|santalune|jungle)/.test(text)) {
+          targetScene = 'forest';
+        } else if (
+          /(pallet|new_bark|newbark|route29|route101|littleroot|twinleaf|route209|nuvema|vaniville|iki)/.test(id)
+        ) {
+          targetScene = 'pallet';
+        } else if (
+          /(town|city|viridian$|pewter|cerulean$|vermilion|celadon|saffron|fuchsia|cinnabar$|violet|goldenrod|ecruteak|olivine|cianwood|mahogany|blackthorn|slateport|mauville|fallarbor|lavaridge|fortree|lilycove|mossdeep|sootopolis|jubilife|oreburgh|eterna$|hearthome|solaceon|veilstone|pastoria|canalave|snowpoint|sunyshore|castelia|nimbasa|driftveil|mistralton|opelucid|lumiose|laverre|anistar|snowbelle|hauoli|heahea|konikoni|aether|malie|seafolk)/.test(id) ||
+          zone.buildings.some((b) => b.kind === 'pokecenter' || b.kind === 'gym' || b.kind === 'casino')
+        ) {
+          targetScene = 'city';
+        } else if (
+          /(ocean|sea|water|cape|island|sevii|beach|bay|surf|cinnabar|pacificlog|alola|shalour|brooklet|melemele|ulaula)/.test(text)
+        ) {
+          targetScene = 'ocean';
+        } else {
+          targetScene = 'nature';
+        }
+      } else {
+        targetScene = 'nature';
+      }
+    }
+
+    sound.setScene(targetScene);
+  }, [gameStarted, pvpSocket.room, activeBattle, activeInteriorZone, currentZoneId]);
+
+  useEffect(() => {
+    return sound.subscribe(() => setSoundEnabled(sound.enabled));
+  }, []);
+
+  const addNotification = (msg: string) => {
+    setToast(msg);
+  };
+
+  const updatePvpTeam = useCallback(
+    (nextTeam: PokemonInstance[]) => {
+      setPvpTeam(nextTeam);
+      try {
+        window.localStorage.setItem('pkm_pvp_team_v1', JSON.stringify(nextTeam));
+      } catch {
+        // ignore storage quota errors
+      }
+      if (
+        pvpSocket.lobby?.selfId &&
+        pvpSocket.lobby.vermilionTournament?.registeredPlayers.some(
+          (p) => p.clientId === pvpSocket.lobby?.selfId
+        )
+      ) {
+        pvpSocket.updateVermilionTeam(nextTeam);
+      }
+    },
+    [pvpSocket]
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('pkm_pvp_points_v1', String(pvpPoints));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [pvpPoints]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3800);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // Refresh 3-hour Horde Outbreak schedule cleanly every 30s
+  useEffect(() => {
+    const iv = window.setInterval(() => {
+      setActiveOutbreaks(getActiveHordeOutbreaks(Date.now()));
+    }, 30000);
+    return () => clearInterval(iv);
+  }, []);
+
+  // Close PvP / Vermilion modals automatically when a live PvP room starts
+  useEffect(() => {
+    if (pvpSocket.room && (activeModal === 'pvp' || activeModal === 'vermilion_tournaments')) {
+      setActiveModal(null);
+    }
+  }, [pvpSocket.room, activeModal]);
+
+  // Sync PvP Points awarded by Vermilion official tournaments from the authoritative server (delta-safe when spending in PvE tutors)
+  useEffect(() => {
+    const selfId = pvpSocket.lobby?.selfId;
+    if (!selfId) return;
+    const selfOnline = pvpSocket.lobby?.onlinePlayers.find((p) => p.clientId === selfId);
+    if (!selfOnline) return;
+    const prevServer = lastSeenServerPvpPointsRef.current;
+    lastSeenServerPvpPointsRef.current = selfOnline.pvpPoints;
+    if (prevServer === null) {
+      if (selfOnline.pvpPoints > pvpPoints) {
+        setPvpPoints(selfOnline.pvpPoints);
+      }
+    } else if (selfOnline.pvpPoints > prevServer) {
+      setPvpPoints((cur) => cur + (selfOnline.pvpPoints - prevServer));
+    }
+  }, [pvpSocket.lobby, pvpPoints]);
+
+  // Vermilion tournament announcements stay exclusively inside GlobalChat (no screen toast spam).
+
+  // Notify player if challenged while exploring the world
+  useEffect(() => {
+    const incoming = pvpSocket.lobby?.incomingChallenges || [];
+    for (const ch of incoming) {
+      if (!notifiedChallengesRef.current.has(ch.challengeId)) {
+        notifiedChallengesRef.current.add(ch.challengeId);
+        if (activeModal !== 'pvp' && !pvpSocket.room) {
+          addNotification(`⚔️ ${ch.fromName} desafiou você para PvP! Abra Arena PvP para aceitar.`);
+        }
+      }
+    }
+  }, [pvpSocket.lobby?.incomingChallenges, activeModal, pvpSocket.room]);
+
+  // Sync ELO, W/L, and PvP feedback once when a live PvP match ends (isolated from PvE progression)
+  useEffect(() => {
+    const room = pvpSocket.room;
+    if (!room || room.phase !== 'finished' || room.mySide === 'spectator') return;
+    if (processedPvpRoomsRef.current.has(room.roomId)) return;
+    processedPvpRoomsRef.current.add(room.roomId);
+
+    const won = room.winnerSide === room.mySide;
+    if (room.isAi) {
+      addNotification(
+        won
+          ? '🤖 Vitória sobre a I.A. Master PvP!'
+          : '🤖 A I.A. Master PvP venceu este treino competitivo.'
+      );
+      return;
+    }
+
+    if (!room.ranked) {
+      addNotification(
+        won
+          ? '🤝 Vitória na partida Casual PvP! (Sem alteração de ELO)'
+          : '🤝 Partida Casual PvP encerrada.'
+      );
+      return;
+    }
+
+    if (room.eloChange) {
+      const nextElo = room.mySide === 'p1' ? room.eloChange.p1NewElo : room.eloChange.p2NewElo;
+      setPvpElo(nextElo);
+    }
+    if (won) {
+      setPvpWins((w) => w + 1);
+      addNotification('⚔️ Vitória Ranqueada PvP! Ranking ELO atualizado.');
+    } else {
+      setPvpLosses((l) => l + 1);
+    }
+  }, [pvpSocket.room]);
+
+  useEffect(() => {
+    if (!gameStarted || activeBattle || !activeModal || activeModal === 'options') return;
+    const onModalKey = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (
+        k === 'escape' ||
+        (activeModal === 'bag' && matchesHotkey(e.key, settings.overworldHotkeys.bag)) ||
+        (activeModal === 'fly_map' && matchesHotkey(e.key, settings.overworldHotkeys.map)) ||
+        (activeModal === 'pc' && matchesHotkey(e.key, settings.overworldHotkeys.pc))
+      ) {
+        e.preventDefault();
+        sound.playClick();
+        setActiveModal(null);
+      }
+    };
+    window.addEventListener('keydown', onModalKey);
+    return () => window.removeEventListener('keydown', onModalKey);
+  }, [gameStarted, activeBattle, activeModal, settings.overworldHotkeys]);
+
+  const hasItem = (id: string) => (inventory.find((i) => i.id === id)?.count || 0) > 0;
+  const bestPickaxe = getBestPickaxe(inventory);
+  const bestRod = getBestRod(inventory);
+  const maxPokemonLevel = Math.max(
+    0,
+    ...party.map((p) => p.level),
+    ...pcBox.map((p) => p.level)
+  );
+
+  // Initialize 1/500 (or 1/100 during Gold Rush) Gold/Diamond ore rolls when entering zones
+  useEffect(() => {
+    const zoneObj = activeInteriorZone || WORLD_ZONES[currentZoneId];
+    if (!zoneObj) return;
+    const goldRushOn = isGoldRushActive(lastGoldRushClaim);
+    setSpecialOreNodes((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (let y = 0; y < zoneObj.height; y++) {
+        for (let x = 0; x < zoneObj.width; x++) {
+          if (zoneObj.tiles[y]?.[x] === 'ore') {
+            const key = `${zoneObj.id}:${x},${y}`;
+            if (!rolledOreKeysRef.current.has(key)) {
+              rolledOreKeysRef.current.add(key);
+              const rolled = rollSpecialOreKind(goldRushOn, bestPickaxe.goldenChanceMultiplier);
+              if (rolled) {
+                next[key] = rolled;
+                changed = true;
+              }
+            }
+          }
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [currentZoneId, activeInteriorZone, bestPickaxe.goldenChanceMultiplier, lastGoldRushClaim]);
+
+  // 1-minute ore node regeneration ticker + Gold/Diamond respawn roll (1/500 normal · 1/100 Gold Rush)
+  useEffect(() => {
+    const keys = Object.keys(oreCooldowns);
+    if (keys.length === 0) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const readyKeys: string[] = [];
+      setOreCooldowns((prev) => {
+        let changed = false;
+        const next: Record<string, number> = {};
+        for (const [k, exp] of Object.entries(prev)) {
+          if (exp > now) {
+            next[k] = exp;
+          } else {
+            readyKeys.push(k);
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+      if (readyKeys.length > 0) {
+        const goldRushOn = isGoldRushActive(lastGoldRushClaim, now);
+        setSpecialOreNodes((prev) => {
+          const next = { ...prev };
+          for (const k of readyKeys) {
+            rolledOreKeysRef.current.add(k);
+            const rolled = rollSpecialOreKind(goldRushOn, bestPickaxe.goldenChanceMultiplier);
+            if (rolled) next[k] = rolled;
+            else delete next[k];
+          }
+          return next;
+        });
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [oreCooldowns, bestPickaxe.goldenChanceMultiplier, lastGoldRushClaim]);
+
+  const grantItem = (itemId: string, qty: number) => {
+    setInventory((prev) =>
+      prev.map((it) => (it.id === itemId ? { ...it, count: it.count + qty } : it))
+    );
+  };
+
+  const consumeItem = (itemId: string, qty = 1) => {
+    setInventory((prev) =>
+      prev.map((it) => (it.id === itemId ? { ...it, count: Math.max(0, it.count - Math.max(1, qty)) } : it))
+    );
+  };
+
+  const handleCraftRecipe = (recipe: CraftingRecipe) => {
+    const cost = recipe.pokedollarsCost ?? 0;
+    if (pokedollars < cost) {
+      addNotification('PokéDollars insuficientes para forjar este item!');
+      return;
+    }
+    const missing = recipe.ingredients.find((ing) => (inventory.find((i) => i.id === ing.itemId)?.count || 0) < ing.qty);
+    if (missing) {
+      addNotification(`Faltam materiais: ${missing.label}!`);
+      return;
+    }
+    sound.playBadge();
+    if (cost > 0) setPokedollars((p) => p - cost);
+    setInventory((prev) =>
+      prev.map((it) => {
+        let count = it.count;
+        const ing = recipe.ingredients.find((i) => i.itemId === it.id);
+        if (ing) count = Math.max(0, count - ing.qty);
+        if (it.id === recipe.resultItemId) count += recipe.resultQty;
+        return { ...it, count };
+      })
+    );
+    addNotification(`⚒️ Forjou com sucesso: ${recipe.resultQty > 1 ? `${recipe.resultQty}× ` : ''}${recipe.resultName}!`);
+  };
+
+  const healAllParty = () => {
+    sound.playHeal();
+    setParty((prev) =>
+      prev.map((p) => ({
+        ...p,
+        status: 'none',
+        stats: { ...p.stats, hp: p.stats.maxHp },
+        moves: p.moves.map((m) => ({ ...m, pp: m.maxPp })),
+      }))
+    );
+  };
+
+  const buildCloudPayload = useCallback((): Omit<CloudSaveData, 'ownerUid' | 'createdAt' | 'updatedAt'> => {
+    const inventoryCounts: Record<string, number> = {};
+    for (const item of inventory) {
+      if (item.count > 0) inventoryCounts[item.id] = item.count;
+    }
+    return {
+      trainerName: customization.name,
+      currentZoneId,
+      playerPos,
+      customization,
+      badges,
+      defeatedNpcs,
+      minedNodes,
+      pickedBerries,
+      caughtSpeciesIds,
+      pokedollars,
+      gems,
+      casinoCoins,
+      pvpElo,
+      pvpPoints,
+      pvpWins,
+      pvpLosses,
+      spriteMode,
+      party,
+      pcBox,
+      inventoryCounts,
+      fishingLevel,
+      fishingExp,
+      miningLevel,
+      miningExp,
+      huntingLevel,
+      huntingExp,
+      trainerLevel,
+      lastGoldRushClaim,
+      claimedRegionStarters,
+      storyIntroSeen,
+      visitedStoryRegions,
+    };
+  }, [
+    inventory,
+    customization,
+    currentZoneId,
+    playerPos,
+    badges,
+    defeatedNpcs,
+    minedNodes,
+    pickedBerries,
+    caughtSpeciesIds,
+    pokedollars,
+    gems,
+    casinoCoins,
+    pvpElo,
+    pvpPoints,
+    pvpWins,
+    pvpLosses,
+    spriteMode,
+    party,
+    pcBox,
+    fishingLevel,
+    fishingExp,
+    miningLevel,
+    miningExp,
+    huntingLevel,
+    huntingExp,
+    trainerLevel,
+    lastGoldRushClaim,
+    claimedRegionStarters,
+    storyIntroSeen,
+    visitedStoryRegions,
+  ]);
+
+  const saveProgressToCloud = useCallback(
+    async (notifySuccess = false) => {
+      if (!firebaseUser || offlineGuest || !gameStarted) return;
+      const payload = buildCloudPayload();
+      setCloudSaving(true);
+      try {
+        await saveCloudTrainerSave(firebaseUser.uid, payload);
+        setCloudSave({ ...payload, ownerUid: firebaseUser.uid });
+        if (notifySuccess) {
+          addNotification('☁️ Progresso salvo na nuvem com sucesso!');
+        }
+      } catch (err) {
+        console.error('Erro ao salvar na nuvem:', err);
+        if (notifySuccess) {
+          addNotification('⚠️ Não foi possível salvar na nuvem agora.');
+        }
+      } finally {
+        setCloudSaving(false);
+      }
+    },
+    [firebaseUser, offlineGuest, gameStarted, buildCloudPayload]
+  );
+
+  const saveLocalCheckpoint = useCallback(
+    (notifySuccess = false) => {
+      if (!gameStarted) return;
+      const payload: CloudSaveData = {
+        ...buildCloudPayload(),
+        ownerUid: firebaseUser?.uid || 'local_checkpoint',
+      };
+      try {
+        window.localStorage.setItem('pkm_local_checkpoint_v1', JSON.stringify(payload));
+        setLocalCheckpoint(payload);
+        if (notifySuccess) {
+          addNotification('💾 Checkpoint local salvo com sucesso!');
+        }
+      } catch {
+        if (notifySuccess) {
+          addNotification('⚠️ Não foi possível gravar o checkpoint local.');
+        }
+      }
+    },
+    [gameStarted, firebaseUser?.uid, buildCloudPayload]
+  );
+
+  // Fast local checkpoint auto-save for offline & online sessions
+  useEffect(() => {
+    if (!gameStarted) return;
+    const t = window.setTimeout(() => {
+      saveLocalCheckpoint(false);
+    }, 900);
+    return () => clearTimeout(t);
+  }, [gameStarted, buildCloudPayload, saveLocalCheckpoint]);
+
+  // Debounced automatic Cloud Save whenever key progression updates
+  useEffect(() => {
+    if (!gameStarted || !firebaseUser || offlineGuest) return;
+    const t = window.setTimeout(() => {
+      saveProgressToCloud(false);
+    }, 2200);
+    return () => clearTimeout(t);
+  }, [
+    gameStarted,
+    firebaseUser,
+    offlineGuest,
+    party,
+    pcBox,
+    badges,
+    defeatedNpcs,
+    minedNodes,
+    pickedBerries,
+    inventory,
+    pokedollars,
+    gems,
+    casinoCoins,
+    caughtSpeciesIds,
+    currentZoneId,
+    playerPos,
+    claimedRegionStarters,
+    storyIntroSeen,
+    fishingLevel,
+    fishingExp,
+    miningLevel,
+    miningExp,
+    huntingLevel,
+    huntingExp,
+    trainerLevel,
+    pvpElo,
+    pvpWins,
+    pvpLosses,
+    lastGoldRushClaim,
+    saveProgressToCloud,
+  ]);
+
+  const restoreSaveSnapshot = (save: CloudSaveData, options: { offline: boolean; toastMessage: string }) => {
+    const validZone = WORLD_ZONES[save.currentZoneId] ? save.currentZoneId : 'kanto_pallet';
+    setCustomization({
+      pantsColor: '#1e3a8a',
+      shoeColor: '#1e293b',
+      hairStyle: 'spiky',
+      jacketStyle: 'sport',
+      faceAccessory: 'none',
+      hatColor: save.customization?.jacketColor || '#dc2626',
+      backpackColor: '#b45309',
+      eyeColor: '#0f172a',
+      ...save.customization,
+    });
+    const targetZoneObj = WORLD_ZONES[validZone] || WORLD_ZONES.kanto_pallet;
+    const rawPos = save.playerPos || { x: 15, y: 11 };
+    setCurrentZoneId(validZone);
+    setPlayerPos({
+      x: Math.max(0, Math.min(targetZoneObj.width - 1, Math.floor(Number.isFinite(rawPos.x) ? rawPos.x : 15))),
+      y: Math.max(0, Math.min(targetZoneObj.height - 1, Math.floor(Number.isFinite(rawPos.y) ? rawPos.y : 11))),
+    });
+    setBadges(save.badges || []);
+    setDefeatedNpcs(save.defeatedNpcs || []);
+    setMinedNodes([]);
+    setOreCooldowns({});
+    rolledOreKeysRef.current.clear();
+    setSpecialOreNodes({});
+    setPickedBerries(save.pickedBerries || []);
+    setCaughtSpeciesIds(save.caughtSpeciesIds || []);
+    setPokedollars(save.pokedollars ?? 5000);
+    setGems(save.gems ?? 50);
+    setCasinoCoins(save.casinoCoins ?? 300);
+    setPvpElo(save.pvpElo ?? 1200);
+    setPvpPoints(save.pvpPoints ?? 0);
+    setPvpWins(save.pvpWins ?? 0);
+    setPvpLosses(save.pvpLosses ?? 0);
+    const normFish = grantSkillExp(save.fishingLevel ?? 1, save.fishingExp ?? 0, 0);
+    const normMine = grantSkillExp(save.miningLevel ?? 1, save.miningExp ?? 0, 0);
+    const normHunt = grantSkillExp(save.huntingLevel ?? 1, save.huntingExp ?? 0, 0);
+    setFishingLevel(normFish.nextLevel);
+    setFishingExp(normFish.nextExp);
+    setMiningLevel(normMine.nextLevel);
+    setMiningExp(normMine.nextExp);
+    setHuntingLevel(normHunt.nextLevel);
+    setHuntingExp(normHunt.nextExp);
+    setTrainerLevel(
+      Math.max(
+        save.trainerLevel ?? 1,
+        computeOverallTrainerLevel(
+          normFish.nextLevel,
+          normMine.nextLevel,
+          normHunt.nextLevel,
+          (save.badges || []).length
+        )
+      )
+    );
+    setLastGoldRushClaim(save.lastGoldRushClaim ?? 0);
+    const hasLegacyParty = (save.party || []).length > 0;
+    const restoredClaimed: RegionId[] =
+      save.claimedRegionStarters ?? (hasLegacyParty ? ['kanto'] : []);
+    const restoredIntroSeen = save.storyIntroSeen ?? hasLegacyParty;
+    const restoredVisited: RegionId[] = save.visitedStoryRegions ?? ['kanto'];
+    setClaimedRegionStarters(restoredClaimed);
+    setStoryIntroSeen(restoredIntroSeen);
+    setVisitedStoryRegions(restoredVisited);
+    setParty(save.party || []);
+    setPcBox(save.pcBox || []);
+    const counts = save.inventoryCounts || {};
+    const saveBadges = save.badges || [];
+    const starterToolIds = new Set(['oldrod', 'pickaxe', 'megabracelet']);
+    const autoUnlockedIds = new Set<string>();
+    if (saveBadges.includes('boulder') || saveBadges.length >= 1) autoUnlockedIds.add('bicycle');
+    if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('surfboard');
+    if (saveBadges.length >= 1) autoUnlockedIds.add('hm05');
+    if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('hm03');
+    if (saveBadges.length >= 3) {
+      autoUnlockedIds.add('hm01');
+      autoUnlockedIds.add('hm06');
+    }
+    if (saveBadges.length >= 4) autoUnlockedIds.add('hm02');
+    if (saveBadges.length >= 5) autoUnlockedIds.add('hm04');
+    if (saveBadges.length >= 7) autoUnlockedIds.add('hm07');
+    if (saveBadges.length >= 8) autoUnlockedIds.add('hm08');
+    setInventory(
+      INITIAL_ITEMS.map((item) => ({
+        ...item,
+        count: Math.max(
+          starterToolIds.has(item.id) || autoUnlockedIds.has(item.id) ? 1 : 0,
+          counts[item.id] ?? 0
+        ),
+      }))
+    );
+    setActiveInteriorZone(null);
+    setMountMode('walk');
+    setOfflineGuest(options.offline);
+    setGameStarted(true);
+    setActiveStoryChapter(!restoredIntroSeen ? REGION_STORY_CHAPTERS.kanto : null);
+    setActiveStarterOffer(null);
+    addNotification(options.toastMessage);
+  };
+
+  const handleContinueCloudSave = (save: CloudSaveData) => {
+    restoreSaveSnapshot(save, {
+      offline: false,
+      toastMessage: `☁️ Bem-vindo de volta, ${save.trainerName}! Aventura carregada com sucesso.`,
+    });
+  };
+
+  const handleContinueLocalCheckpoint = (save: CloudSaveData) => {
+    restoreSaveSnapshot(save, {
+      offline: !firebaseUser,
+      toastMessage: `💾 Checkpoint local carregado! Bem-vindo de volta, ${save.trainerName}.`,
+    });
+  };
+
+  const handleStartGame = (
+    custom: TrainerCustomization,
+    options?: { offline?: boolean }
+  ) => {
+    setCustomization(custom);
+    setParty([]);
+    setPcBox([]);
+    setBadges([]);
+    setDefeatedNpcs([]);
+    setMinedNodes([]);
+    setOreCooldowns({});
+    rolledOreKeysRef.current.clear();
+    setSpecialOreNodes({});
+    setPickedBerries([]);
+    setCaughtSpeciesIds([]);
+    setFishingLevel(1);
+    setFishingExp(0);
+    setMiningLevel(1);
+    setMiningExp(0);
+    setHuntingLevel(1);
+    setHuntingExp(0);
+    setTrainerLevel(1);
+    setLastGoldRushClaim(0);
+    setClaimedRegionStarters([]);
+    setStoryIntroSeen(false);
+    setVisitedStoryRegions(['kanto']);
+    setPokedollars(5000);
+    setGems(50);
+    setCasinoCoins(300);
+    setPvpElo(1200);
+    setPvpPoints(0);
+    setPvpWins(0);
+    setPvpLosses(0);
+    setInventory(INITIAL_ITEMS);
+    setActiveInteriorZone(null);
+    setMountMode('walk');
+    setCurrentZoneId('kanto_pallet');
+    setPlayerPos({ x: 15, y: 11 });
+    setOfflineGuest(Boolean(options?.offline));
+    setGameStarted(true);
+    setActiveStarterOffer(null);
+    setActiveStoryChapter(REGION_STORY_CHAPTERS.kanto);
+    addNotification(
+      options?.offline
+        ? `Bem-vindo a Pallet Town, ${custom.name}! Vá ao Laboratório do Prof. Carvalho!`
+        : `Bem-vindo a Pallet Town, ${custom.name}! Fale com o Prof. Carvalho no Laboratório.`
+    );
+  };
+
+  const handleEmptyPartyWarning = () => {
+    sound.playHit();
+    setDialogue({
+      speaker: 'Prof. Carvalho',
+      lines: [
+        'Ei! Espere! Não entre na grama alta ou tente pescar sem um Pokémon!',
+        'Pokémon selvagens vivem lá fora. Entre no meu Laboratório (prédio dourado aqui em Pallet Town) e fale comigo para escolher um dos 4 iniciais de Kanto!',
+      ],
+      index: 0,
+    });
+  };
+
+  const triggerRegionStoryIfNew = (region: RegionId) => {
+    if (!visitedStoryRegions.includes(region)) {
+      setVisitedStoryRegions((prev) => [...prev, region]);
+      setActiveStoryChapter(REGION_STORY_CHAPTERS[region]);
+    }
+  };
+
+  const handleSelectRegionalStarter = (species: PokemonSpecies) => {
+    if (!activeStarterOffer) return;
+    const offerRegion = activeStarterOffer.region;
+    const starterPk = createPokemonInstance(species, 5, {
+      shiny: Math.random() < 0.005,
+      ot: customization.name,
+    });
+    setClaimedRegionStarters((prev) => (prev.includes(offerRegion) ? prev : [...prev, offerRegion]));
+    setCaughtSpeciesIds((prev) => (prev.includes(species.id) ? prev : [...prev, species.id]));
+    if (partyRef.current.length < 6) {
+      const next = [...partyRef.current, starterPk];
+      partyRef.current = next;
+      setParty(next);
+      addNotification(`🎉 ${species.name} (Nv. 5) entrou para a sua equipe!`);
+    } else {
+      setPcBox((prev) => [...prev, starterPk]);
+      addNotification(`💻 Equipe cheia! ${species.name} (Nv. 5) foi enviado para o seu PC Box!`);
+    }
+    setActiveStarterOffer(null);
+  };
+
+  const syncTrainerAccountLevel = (fLv: number, mLv: number, hLv: number) => {
+    const computed = computeOverallTrainerLevel(fLv, mLv, hLv, badges.length);
+    setTrainerLevel((lvl) => Math.max(lvl, computed));
+  };
+
+  const addFishingExp = (amount: number) => {
+    if (amount <= 0) return;
+    const res = grantSkillExp(fishingLevel, fishingExp, amount);
+    setFishingLevel(res.nextLevel);
+    setFishingExp(res.nextExp);
+    if (res.leveledUp) {
+      syncTrainerAccountLevel(res.nextLevel, miningLevel, huntingLevel);
+      addNotification(
+        `🎣 Nível de Pesca subiu para Nv. ${res.nextLevel}! Maior chance de raridades aquáticas!`
+      );
+    }
+  };
+
+  const addMiningExp = (amount: number) => {
+    if (amount <= 0) return;
+    const res = grantSkillExp(miningLevel, miningExp, amount);
+    setMiningLevel(res.nextLevel);
+    setMiningExp(res.nextExp);
+    if (res.leveledUp) {
+      syncTrainerAccountLevel(fishingLevel, res.nextLevel, huntingLevel);
+      addNotification(
+        `⛏️ Mineração subiu para Nv. ${res.nextLevel}! Veios mais valiosos liberados!`
+      );
+    }
+    return res.nextLevel;
+  };
+
+  const addHuntingExp = (amount: number) => {
+    if (amount <= 0) return;
+    const res = grantSkillExp(huntingLevel, huntingExp, amount);
+    setHuntingLevel(res.nextLevel);
+    setHuntingExp(res.nextExp);
+    if (res.leveledUp) {
+      syncTrainerAccountLevel(fishingLevel, miningLevel, res.nextLevel);
+      addNotification(
+        `🏹 Nível de Caça (Hunting) subiu para Nv. ${res.nextLevel}! +${Math.round(
+          getHuntingRareBonus(res.nextLevel) * 100
+        )}% chance de raridades!`
+      );
+    }
+  };
+
+  const rollWildSpecies = (
+    zoneId: string,
+    terrain: 'grass' | 'horde' | 'water',
+    excludeLegendaries = false,
+    rareEncounterMult = 1,
+    attractType?: ElementType,
+    attractWeightMult = 1
+  ) => {
+    const zone = WORLD_ZONES[zoneId] || WORLD_ZONES.kanto_pallet;
+    let pool = zone.wildPool.filter((w) => {
+      if (w.terrain !== terrain) return false;
+      if (excludeLegendaries) {
+        const sp = POKEMON_SPECIES.find((s) => s.id === w.speciesId);
+        if (sp?.rarity === 'legendary') return false;
+      }
+      return true;
+    });
+    if (pool.length === 0) pool = zone.wildPool.filter((w) => w.terrain === terrain);
+    if (pool.length === 0 && terrain === 'horde') {
+      pool = zone.wildPool.filter((w) => w.terrain === 'grass');
+    }
+    if (pool.length === 0 && terrain === 'water') {
+      pool = [
+        { speciesId: 129, minLv: 6, maxLv: 15, weight: 75, terrain: 'water' },
+        { speciesId: 54, minLv: 8, maxLv: 15, weight: 25, terrain: 'water' },
+      ];
+    }
+    if (pool.length === 0) {
+      pool = zone.wildPool.filter((w) => w.terrain !== 'water');
+    }
+    if (pool.length === 0) {
+      pool = zone.wildPool.length > 0
+        ? zone.wildPool
+        : [{ speciesId: 16, minLv: 3, maxLv: 6, weight: 100, terrain: 'grass' }];
+    }
+
+    const weightedPool = pool.map((entry) => {
+      const sp = POKEMON_SPECIES.find((s) => s.id === entry.speciesId);
+      const rarityFactor = sp ? POKEMON_RARITY_META[sp.rarity].weightFactor : 1;
+      const charmBoost = sp && sp.rarity !== 'common' ? rareEncounterMult : 1;
+      const typeBoost = attractType && sp?.types.includes(attractType) ? attractWeightMult : 1;
+      return {
+        entry,
+        effectiveWeight: Math.max(0.25, entry.weight * rarityFactor * charmBoost * typeBoost),
+      };
+    });
+
+    const totalWeight = weightedPool.reduce((acc, item) => acc + item.effectiveWeight, 0);
+    let r = Math.random() * totalWeight;
+    for (const item of weightedPool) {
+      r -= item.effectiveWeight;
+      if (r <= 0) return item.entry;
+    }
+    return pool[0];
+  };
+
+  const spawnWildBattle = (terrain: 'grass' | 'horde' | 'water', isOutbreakSpot = false) => {
+    if (partyRef.current.length === 0) {
+      handleEmptyPartyWarning();
+      return;
+    }
+    if (!partyRef.current.some((pk) => pk.stats.hp > 0)) {
+      healAllParty();
+      addNotification('🏥 Sua equipe estava sem energia e foi restaurada automaticamente!');
+      return;
+    }
+    const leadMon = partyRef.current[0];
+    const fieldFx = getOverworldFieldEffects(leadMon);
+
+    const shinyActive = hasItem('shinycharm');
+    const hunterActive = hasItem('huntercharm');
+    const rareActive = hasItem('rarecharm');
+    const zoneOutbreak =
+      terrain === 'horde' ? activeOutbreaks.find((ob) => ob.zoneId === currentZoneId) : undefined;
+    const triggerOutbreak = Boolean(
+      zoneOutbreak && (isOutbreakSpot || Math.random() < zoneOutbreak.encounterChance)
+    );
+
+    const rareEncounterMult =
+      (1 +
+        (hunterActive ? 0.25 : 0) +
+        (rareActive ? 0.12 : 0) +
+        getHuntingRareBonus(huntingLevel) +
+        (terrain === 'water' ? Math.min(0.25, Math.max(0, fishingLevel - 1) * 0.0045) : 0)) *
+      fieldFx.rareEncounterBonus;
+    const outbreakShiny = triggerOutbreak && zoneOutbreak ? zoneOutbreak.shinyBonus : 0;
+    const baseShiny = 0.004;
+    const shinyOdds =
+      baseShiny * (shinyActive ? 1.5 : 1) +
+      (hunterActive ? baseShiny * 0.15 : 0) +
+      (rareActive ? baseShiny * 0.06 : 0) +
+      getHuntingShinyBonus(huntingLevel) +
+      fieldFx.shinyFlatBonus +
+      outbreakShiny;
+    const haOdds = 0.025 + (hunterActive ? 0.05 : 0) + (rareActive ? 0.04 : 0);
+
+    const baseEntry = rollWildSpecies(
+      currentZoneId,
+      terrain,
+      triggerOutbreak,
+      rareEncounterMult,
+      fieldFx.attractType,
+      fieldFx.attractWeightMult
+    );
+    const chosenSp = triggerOutbreak && zoneOutbreak
+      ? POKEMON_SPECIES.find((s) => s.id === zoneOutbreak.speciesId) || POKEMON_SPECIES[0]
+      : POKEMON_SPECIES.find((s) => s.id === baseEntry.speciesId) || POKEMON_SPECIES[0];
+
+    const isSoloLegendary = chosenSp.rarity === 'legendary';
+    const count = terrain === 'horde' && !isSoloLegendary ? 3 : 1;
+    const minLv = triggerOutbreak && zoneOutbreak ? zoneOutbreak.minLv : baseEntry.minLv;
+    const maxLv = triggerOutbreak && zoneOutbreak ? zoneOutbreak.maxLv : baseEntry.maxLv;
+    const baseLv = rollWildLevelWithAbility(minLv, maxLv, fieldFx.levelBias);
+
+    let syncedAny = false;
+    let foundHeldAny = false;
+    const enemies: PokemonInstance[] = [];
+    for (let i = 0; i < count; i++) {
+      const lvJitter = count > 1 ? Math.floor(Math.random() * 3) - 1 : 0;
+      const lv = Math.max(2, Math.min(100, baseLv + lvJitter));
+      const isShiny = Math.random() < shinyOdds;
+      const isHA = Math.random() < haOdds;
+      const syncNature =
+        fieldFx.synchronizeNature && Math.random() < fieldFx.synchronizeChance
+          ? fieldFx.synchronizeNature
+          : undefined;
+      if (syncNature) syncedAny = true;
+      const wildHeld = rollWildHeldItem(chosenSp, fieldFx.wildHeldItemChance);
+      if (wildHeld) foundHeldAny = true;
+
+      const inst = createPokemonInstance(chosenSp, lv, {
+        shiny: isShiny,
+        hiddenAbility: isHA,
+        nature: syncNature,
+      });
+      enemies.push(wildHeld ? { ...inst, heldItem: wildHeld } : inst);
+    }
+
+    const huntEncExp = getHuntingEncounterExp(enemies, {
+      isHorde: count > 1,
+      isOutbreak: triggerOutbreak,
+    });
+    addHuntingExp(huntEncExp);
+    if (terrain === 'water') {
+      addFishingExp(getFishingHookExp(enemies, bestRod.tier));
+    }
+
+    const rarityLabel = POKEMON_RARITY_META[chosenSp.rarity].label;
+    if (isSoloLegendary) {
+      sound.playShiny();
+      addNotification(`⚡ Encontro Lendário Raro! ${chosenSp.name} apareceu! (+${huntEncExp} EXP Caça)`);
+    } else if (enemies.some((e) => e.shiny)) {
+      sound.playShiny();
+      addNotification(`Um ${chosenSp.name} SHINY apareceu${count > 1 ? ' na horda!' : '!'} (+${huntEncExp} EXP Caça)`);
+    } else if (triggerOutbreak && zoneOutbreak) {
+      sound.playEncounter();
+      addNotification(`🔥 Outbreak de 3h! Uma horda de 3× ${chosenSp.name} (${rarityLabel}) surgiu!`);
+    } else if (fieldFx.attractType && chosenSp.types.includes(fieldFx.attractType)) {
+      addNotification(`[${fieldFx.leadAbility}] Atraíu ${chosenSp.name} (${fieldFx.attractType})!`);
+    } else if (syncedAny && fieldFx.synchronizeNature) {
+      addNotification(`[Synchronize] ${chosenSp.name} apareceu com natureza ${fieldFx.synchronizeNature}!`);
+    } else if (foundHeldAny && (fieldFx.leadAbility === 'Compound Eyes' || fieldFx.leadAbility === 'Super Luck')) {
+      addNotification(`[${fieldFx.leadAbility}] ${chosenSp.name} está segurando um item!`);
+    }
+
+    setActiveBattle({
+      mode: isSoloLegendary ? 'wild' : terrain === 'horde' ? 'horde' : 'wild',
+      terrain,
+      title: isSoloLegendary
+        ? `Lendário · ${chosenSp.name}`
+        : count > 1
+        ? triggerOutbreak
+          ? `Outbreak 3h · 3× ${chosenSp.name} (${rarityLabel})`
+          : `Horda · 3× ${chosenSp.name} (${rarityLabel})`
+        : terrain === 'water'
+        ? `Aquático · ${chosenSp.name} (${rarityLabel})`
+        : `Selvagem · ${chosenSp.name} (${rarityLabel})`,
+      enemies,
+      currentEnemyIndex: 0,
+      rewardMoney: isSoloLegendary ? 2400 : count > 1 ? 1050 : 380,
+    });
+  };
+
+  const handleInteractNpc = (npc: MapNpc) => {
+    if (npc.id === 'ss_anne_captain' && !hasItem('hm01')) {
+      grantItem('hm01', 1);
+      sound.playBadge();
+      addNotification('💽 Recebeu HM01 · Cut (Reutilizável) do Capitão do S.S. Anne!');
+      setDialogue({
+        speaker: npc.name,
+        lines: [
+          ...npc.dialogue,
+          'Receba a HM01 (Cut)! HMs são discos reutilizáveis na Mochila que nunca somem após ensinar seus Pokémon!',
+        ],
+        index: 0,
+      });
+      return;
+    }
+    if (npc.role === 'nurse' || npc.healsParty) {
+      healAllParty();
+      setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
+      return;
+    }
+    if (npc.role === 'mart' || npc.role === 'market') {
+      setActiveModal('market');
+      return;
+    }
+    if (npc.role === 'casino') {
+      setActiveModal('casino_prizes');
+      return;
+    }
+    if (npc.role === 'event_warden') {
+      setActiveModal('events');
+      return;
+    }
+    if (
+      npc.role === 'move_tutor' ||
+      npc.role === 'egg_tutor' ||
+      npc.role === 'move_relearner' ||
+      npc.role === 'move_deleter' ||
+      npc.role === 'nature_expert' ||
+      npc.role === 'travel_boat' ||
+      npc.role === 'travel_train' ||
+      npc.role === 'daycare' ||
+      npc.role === 'fossil_reviver' ||
+      npc.role === 'relic_buyer'
+    ) {
+      sound.playClick();
+      setActiveModal(npc.role);
+      return;
+    }
+
+    const profOffer = Object.values(REGIONAL_STARTER_OFFERS).find((o) => o.professorId === npc.id);
+    if (profOffer) {
+      if (!claimedRegionStarters.includes(profOffer.region)) {
+        setDialogue({
+          speaker: npc.name,
+          lines: [
+            profOffer.region === 'kanto'
+              ? 'Olá! Bem-vindo ao meu Laboratório! Escolha um destes 4 Pokémon iniciais para iniciar sua aventura!'
+              : `Que ótimo encontrar você em ${profOffer.region.toUpperCase()}! Separei 3 iniciais regionais para fortalecer sua jornada!`,
+          ],
+          index: 0,
+          onComplete: () => setActiveStarterOffer(profOffer),
+        });
+        return;
+      }
+      setDialogue({
+        speaker: npc.name,
+        lines: [
+          `Você já escolheu seu parceiro de ${profOffer.region.toUpperCase()}! Continue capturando novas espécies para completar as 809 entradas da Pokédex!`,
+        ],
+        index: 0,
+      });
+      return;
+    }
+
+    const alreadyDefeated = defeatedNpcs.includes(npc.id);
+    const isLeagueChallenge = npc.role === 'elite_four' || npc.role === 'champion';
+    const canChallenge =
+      Boolean(npc.team) &&
+      (isLeagueChallenge ||
+        ((npc.role === 'gym_leader' || npc.role === 'trainer' || npc.role === 'rival') && !alreadyDefeated));
+
+    if (canChallenge && npc.team) {
+      if (partyRef.current.length === 0) {
+        handleEmptyPartyWarning();
+        return;
+      }
+      const npcMinLevel = Math.min(...npc.team.map((t) => t.level));
+      const highestPartyLevel = partyRef.current.reduce(
+        (maxLv, mon) => Math.max(maxLv, mon.level),
+        0
+      );
+      if ((npc.role === 'gym_leader' || isLeagueChallenge) && npcMinLevel >= 10 && highestPartyLevel < npcMinLevel) {
+        sound.playHit();
+        setDialogue({
+          speaker: npc.name,
+          lines: [
+            `Espere! Minha equipe é de alto nível (mínimo Nv.${npcMinLevel}).`,
+            `Fortaleça pelo menos um Pokémon até o Nível ${npcMinLevel} antes de me desafiar! (Seu maior nível atual: Nv.${highestPartyLevel}).`,
+          ],
+          index: 0,
+        });
+        return;
+      }
+      if (npc.isDouble) {
+        const healthyCount = partyRef.current.filter((p) => p.stats.hp > 0).length;
+        if (healthyCount < 2) {
+          sound.playHit();
+          setDialogue({
+            speaker: npc.name,
+            lines: ['Esta é uma Batalha em Dupla (2v2)! Você precisa ter pelo menos 2 Pokémon ativos e saudáveis na equipe para nos enfrentar!'],
+            index: 0,
+          });
+          return;
+        }
+      }
+      setDialogue({
+        speaker: npc.name,
+        lines: npc.dialogue,
+        index: 0,
+        onComplete: () => {
+          sound.playEncounter();
+          const teamInstances = npc.team!.map((slot) => {
+            const sp = POKEMON_SPECIES.find((s) => s.id === slot.speciesId) || POKEMON_SPECIES[0];
+            return createPokemonInstance(sp, slot.level, {
+              shiny: slot.shiny,
+              perfectIvs: npc.role === 'gym_leader' || isLeagueChallenge,
+              ot: npc.name,
+            });
+          });
+          setActiveBattle({
+            mode: npc.role === 'gym_leader' || isLeagueChallenge ? 'gym' : 'trainer',
+            title:
+              npc.role === 'champion'
+                ? `♛ Campeão · ${npc.name}`
+                : npc.role === 'elite_four'
+                ? `⚔️ Elite Four · ${npc.name}`
+                : npc.role === 'gym_leader'
+                ? `Ginásio · ${npc.name}`
+                : npc.role === 'rival'
+                ? `Rival · ${npc.name}`
+                : npc.isDouble
+                ? `Batalha em Dupla · ${npc.name}`
+                : `Desafiante ${npc.name}`,
+            enemies: teamInstances,
+            currentEnemyIndex: 0,
+            npcId: npc.id,
+            badgeReward: npc.badgeId,
+            rewardMoney: npc.rewardMoney || 1000,
+            rewardGems: npc.rewardGems || 0,
+            isDouble: npc.isDouble,
+          });
+        },
+      });
+      return;
+    }
+
+    if (alreadyDefeated && npc.role === 'gym_leader') {
+      setDialogue({
+        speaker: npc.name,
+        lines: ['Você já conquistou minha Insígnia! Siga para a Elite Four desta região ou avance para o próximo destino!'],
+        index: 0,
+      });
+      return;
+    }
+
+    if (alreadyDefeated && npc.role === 'rival') {
+      setDialogue({
+        speaker: npc.name,
+        lines: ['Você me superou desta vez, mas vou continuar treinando para o nosso próximo encontro!'],
+        index: 0,
+      });
+      return;
+    }
+
+    setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
+  };
+
+  const handlePickBerry = (x: number, y: number) => {
+    const key = `${currentZoneId}:${x},${y}`;
+    if (pickedBerries.includes(key)) return;
+    sound.playHeal();
+    setPickedBerries((prev) => [...prev, key]);
+    const harvestCount = 2 + Math.floor(Math.random() * 2);
+    const picked = rollHarvestBerries(harvestCount);
+    const counts = new Map<string, { name: string; count: number }>();
+    picked.forEach((b) => {
+      grantItem(b.id, 1);
+      const cur = counts.get(b.id);
+      counts.set(b.id, { name: b.name, count: (cur?.count || 0) + 1 });
+    });
+    const summary = Array.from(counts.values())
+      .map((entry) => `${entry.count}× ${entry.name}`)
+      .join(', ');
+    addNotification(`🍒 Colheu Berries frescas: ${summary}!`);
+  };
+
+  const handleMineOre = (x: number, y: number) => {
+    const activeZoneId = activeInteriorZone?.id || currentZoneId;
+    const key = `${activeZoneId}:${x},${y}`;
+    if ((oreCooldowns[key] || 0) > Date.now()) return;
+
+    const specialKind = specialOreNodes[key] || null;
+    const tier = getOreTierForNode(activeZoneId, x, y, miningLevel, specialKind);
+    const pickaxe = getBestPickaxe(inventory);
+
+    if (specialKind) {
+      sound.playShiny();
+    } else {
+      sound.playMine();
+    }
+
+    // 1-minute cooldown to regenerate ore node
+    setOreCooldowns((prev) => ({ ...prev, [key]: Date.now() + ORE_RESPAWN_MS }));
+    setSpecialOreNodes((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+
+    const nextLv = addMiningExp(tier.expReward) ?? miningLevel;
+
+    const fieldFx = getOverworldFieldEffects(partyRef.current[0]);
+    const greed = (hasItem('greedcharm') ? 1.25 : 1) * fieldFx.miningBonusMult * pickaxe.dropMultiplier;
+    const oreQty = Math.random() < pickaxe.doubleDropChance ? 2 : 1;
+    const isLunarCave = currentZoneId.includes('moon') || currentZoneId.includes('coronet');
+    const isVolcano = currentZoneId.includes('cinnabar') || currentZoneId.includes('sootopolis');
+
+    grantItem(tier.oreItemId, oreQty);
+
+    if (specialKind === 'diamond') {
+      const cash = Math.round((tier.baseMoney + nextLv * 700) * greed);
+      const gemGain = Math.round(tier.baseGems * pickaxe.dropMultiplier);
+      setPokedollars((p) => p + cash);
+      setGems((g) => g + gemGain);
+      grantItem('starpiece', 1);
+      if (Math.random() < 0.6) grantItem('metalcoat', 1);
+      if (Math.random() < 0.35) grantItem('abilitypatch', 1);
+      addNotification(
+        `💎 PEDRA DE DIAMANTE! +${oreQty}× Diamante Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
+      );
+      return;
+    }
+
+    if (specialKind === 'golden') {
+      const cash = Math.round((tier.baseMoney + nextLv * 550) * greed);
+      const gemGain = Math.round(tier.baseGems * pickaxe.dropMultiplier);
+      setPokedollars((p) => p + cash);
+      setGems((g) => g + gemGain);
+      grantItem('starpiece', 1);
+      if (Math.random() < 0.5) grantItem('metalcoat', 1);
+      if (Math.random() < 0.18) grantItem('bottlecap', 1);
+      addNotification(
+        `🌟 PEDRA DOURADA! +${oreQty}× Ouro Dourado Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
+      );
+      return;
+    }
+
+    const cashGain = Math.round((tier.baseMoney + nextLv * 120) * greed * (0.7 + Math.random() * 0.45));
+    const gemGain = Math.round(tier.baseGems * pickaxe.dropMultiplier * (0.55 + Math.random() * 0.5));
+    setPokedollars((p) => p + cashGain);
+    setGems((g) => g + gemGain);
+
+    const roll = Math.random();
+    let bonusLabel = '';
+    if (nextLv >= 3 && roll < 0.16) {
+      grantItem('metalcoat', 1);
+      bonusLabel = ' + 1× Metal Coat';
+    } else if (nextLv >= 5 && roll < 0.3) {
+      grantItem('starpiece', 1);
+      bonusLabel = ' + 1× Star Piece';
+    } else if (roll < 0.48) {
+      const preferredStone = isLunarCave
+        ? 'moonstone'
+        : isVolcano
+        ? 'firestone'
+        : ['firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone'][Math.floor(Math.random() * 5)];
+      grantItem(preferredStone, 1);
+      bonusLabel = ' + Pedra Evolutiva';
+    } else if (nextLv >= 8 && roll < 0.58) {
+      grantItem('rarecandy', 1);
+      bonusLabel = ' + 1× Rare Candy';
+    } else if (roll < 0.72) {
+      grantItem('ultraball', 2);
+      bonusLabel = ' + 2× Ultra Ball';
+    }
+
+    addNotification(
+      `⛏️ [${tier.name}] +${oreQty}× ${tier.oreItemName}, +$${cashGain.toLocaleString()}, +${gemGain} Gemas (+${tier.expReward} EXP)${bonusLabel}!`
+    );
+  };
+
+  const handleEnterBuilding = (b: MapBuilding) => {
+    if (currentZoneId === 'kanto_vermilion' && b.id === 'ver_tournament_arena') {
+      sound.playCatchSuccess();
+      setVermilionModalMode('arena');
+      setActiveModal('vermilion_tournaments');
+      addNotification('🏆 Entrou na Arena de Torneios de Vermilion!');
+      return;
+    }
+    const outdoorZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
+    const interior = createBuildingInterior(outdoorZone, b);
+    setActiveInteriorZone(interior.zone);
+    setPlayerPos({ x: interior.spawnX, y: interior.spawnY });
+    if (mountMode === 'bike') setMountMode('walk');
+    addNotification(`🚪 Entrou em ${b.label}`);
+  };
+
+  const handlePortalEnter = (targetZoneId: string, tx: number, ty: number, requiredBadges = 0) => {
+    if (activeInteriorZone && targetZoneId === activeInteriorZone.parentZoneId) {
+      const parentZone = WORLD_ZONES[activeInteriorZone.parentZoneId] || WORLD_ZONES.kanto_pallet;
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setPlayerPos({
+        x: Math.max(0, Math.min(parentZone.width - 1, tx)),
+        y: Math.max(0, Math.min(parentZone.height - 1, ty)),
+      });
+      return;
+    }
+    if (badges.length < requiredBadges) {
+      sound.playHit();
+      addNotification(`🔒 Área bloqueada! Conquiste ${requiredBadges} Insígnia(s) para avançar.`);
+      return;
+    }
+    const nextZone = WORLD_ZONES[targetZoneId];
+    if (!nextZone) {
+      console.warn('Portal target zone not found:', targetZoneId);
+      addNotification('⚠️ Destino indisponível no momento.');
+      return;
+    }
+    sound.playStep();
+    setActiveInteriorZone(null);
+    setCurrentZoneId(targetZoneId);
+    setPlayerPos({
+      x: Math.max(0, Math.min(nextZone.width - 1, tx)),
+      y: Math.max(0, Math.min(nextZone.height - 1, ty)),
+    });
+    addNotification(`🗺️ Entrou em ${nextZone.name}`);
+    triggerRegionStoryIfNew(nextZone.region);
+  };
+
+  const applyExpAndEvs = (
+    defeatedEnemies: PokemonInstance[],
+    opts?: { isTrainerOrGym?: boolean; isHorde?: boolean }
+  ) => {
+    const result = applyExpAndEvsToParty(partyRef.current, defeatedEnemies, {
+      isTrainerOrGym: opts?.isTrainerOrGym,
+      isHorde: opts?.isHorde,
+      hasLuckyEgg: hasItem('luckyegg'),
+    });
+
+    partyRef.current = result.nextParty;
+    setParty(result.nextParty);
+
+    if (result.evolvedIds.length > 0) {
+      setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...result.evolvedIds])));
+    }
+
+    if (result.notifications.length > 0) {
+      addNotification(result.notifications[0]);
+    }
+
+    return result;
+  };
+
+  const handleCatchPokemon = (enemy: PokemonInstance, defeatedOthers: PokemonInstance[] = []) => {
+    const isNewDex = !caughtSpeciesIds.includes(enemy.speciesId);
+    const wasFished = activeBattle?.terrain === 'water';
+    setCaughtSpeciesIds((prev) => (prev.includes(enemy.speciesId) ? prev : [...prev, enemy.speciesId]));
+    const caught: PokemonInstance = {
+      ...enemy,
+      uid: `caught-${enemy.speciesId}-${Date.now()}`,
+      ot: customization.name,
+    };
+    const expTargets = [enemy, ...defeatedOthers];
+    const result = applyExpAndEvsToParty(partyRef.current, expTargets, {
+      isHorde: defeatedOthers.length > 0,
+      hasLuckyEgg: hasItem('luckyegg'),
+    });
+
+    const nextList = result.nextParty.length < 6 ? [...result.nextParty, caught] : result.nextParty;
+    partyRef.current = nextList;
+    setParty(nextList);
+
+    const huntCatchExp = getHuntingCatchExp(enemy, defeatedOthers, isNewDex);
+    addHuntingExp(huntCatchExp);
+    const fishCatchExp = wasFished
+      ? getFishingCatchExp(enemy, defeatedOthers, bestRod.tier, isNewDex)
+      : 0;
+    if (fishCatchExp > 0) {
+      addFishingExp(fishCatchExp);
+    }
+
+    const skillExpTag =
+      fishCatchExp > 0
+        ? ` (+${huntCatchExp} Caça · +${fishCatchExp} Pesca)`
+        : ` (+${huntCatchExp} EXP Caça)`;
+
+    if (defeatedOthers.length > 0) {
+      const hordeDrops = rollWildPveDrops(defeatedOthers, {
+        isWater: wasFished,
+        huntingLevel,
+        leadAbility: partyRef.current[0]?.ability,
+      });
+      if (hordeDrops.length > 0) {
+        hordeDrops.forEach((d) => grantItem(d.itemId, d.qty));
+      }
+    }
+
+    if (result.nextParty.length >= 6) {
+      setPcBox((b) => [...b, caught]);
+      addNotification(`💻 ${caught.name} foi enviado para o seu PC Box!${skillExpTag}`);
+    } else {
+      addNotification(`🎉 ${caught.name} entrou para a sua Equipe!${skillExpTag}`);
+    }
+
+    if (result.evolvedIds.length > 0) {
+      setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...result.evolvedIds])));
+    }
+    setActiveBattle(null);
+  };
+
+  const handleBattleVictory = (
+    battle: BattleContext,
+    defeatedEnemies: PokemonInstance[],
+    deferClose = false
+  ): BattleVictorySummary => {
+    const greedMult = hasItem('greedcharm') ? 1.25 : 1;
+    const cash = Math.round(battle.rewardMoney * greedMult);
+    setPokedollars((p) => p + cash);
+    if (battle.rewardGems) setGems((g) => g + battle.rewardGems!);
+
+    const expResult = applyExpAndEvs(defeatedEnemies, {
+      isTrainerOrGym: battle.mode === 'trainer' || battle.mode === 'gym',
+      isHorde: battle.mode === 'horde',
+    });
+
+    const droppedItems: { itemId: string; itemName: string; qty: number }[] = [];
+    const mergeDrop = (itemId: string, itemName: string, qty: number) => {
+      const existing = droppedItems.find((d) => d.itemId === itemId);
+      if (existing) existing.qty += qty;
+      else droppedItems.push({ itemId, itemName, qty });
+    };
+
+    const victoryNotifications = [...expResult.notifications];
+
+    if (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'boss') {
+      const wildDrops = rollWildPveDrops(defeatedEnemies, {
+        isWater: battle.terrain === 'water',
+        isBoss: battle.mode === 'boss',
+        huntingLevel,
+        leadAbility: partyRef.current[0]?.ability,
+      });
+      if (wildDrops.length > 0) {
+        wildDrops.forEach((d) => {
+          grantItem(d.itemId, d.qty);
+          mergeDrop(d.itemId, d.itemName, d.qty);
+        });
+        const dropText = wildDrops.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
+        victoryNotifications.push(`🎁 Drop selvagem: ${dropText}`);
+      }
+    }
+
+    if (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'trainer') {
+      const pickupDrops = rollPartyPickupDrops(partyRef.current);
+      if (pickupDrops.length > 0) {
+        pickupDrops.forEach((drop) => {
+          grantItem(drop.itemId, 1);
+          mergeDrop(drop.itemId, drop.itemName, 1);
+        });
+        const first = pickupDrops[0];
+        victoryNotifications.push(`[Pickup] ${first.pokemonName} encontrou 1x ${first.itemName}`);
+      }
+    }
+
+    const victorySummaryPayload: BattleVictorySummary = {
+      totalExp: expResult.totalExp,
+      notifications: victoryNotifications,
+      leveledCount: expResult.leveledCount,
+      evolvedIds: expResult.evolvedIds,
+      rewardMoney: cash,
+      rewardGems: battle.rewardGems,
+      droppedItems,
+    };
+
+    if (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'boss') {
+      addHuntingExp(getHuntingWinExp(defeatedEnemies, battle.mode));
+      if (battle.terrain === 'water') {
+        addFishingExp(getFishingWinExp(defeatedEnemies, bestRod.tier));
+      }
+    } else if (battle.mode === 'gym' || battle.mode === 'trainer') {
+      setTrainerLevel((lvl) => Math.min(100, lvl + 1));
+    }
+
+    if (battle.npcId) {
+      const isFirstClear = !defeatedNpcs.includes(battle.npcId);
+      setDefeatedNpcs((prev) => (prev.includes(battle.npcId!) ? prev : [...prev, battle.npcId!]));
+
+      if (isFirstClear && battle.npcId.startsWith('champ_')) {
+        grantItem('masterball', 1);
+        sound.playBadge();
+        addNotification(`🏆 CAMPEÃO DERROTADO! Você ganhou 1x 🟣 Master Ball e +${battle.rewardGems || 0} 💎 Gemas!`);
+        if (!deferClose) setActiveBattle(null);
+        return victorySummaryPayload;
+      }
+    }
+
+    if (battle.badgeReward && !badges.includes(battle.badgeReward)) {
+      const badgeObj = BADGES.find((b) => b.id === battle.badgeReward);
+      const nextBadgeCount = badges.length + 1;
+      setBadges((prev) => [...prev, battle.badgeReward!]);
+      if (battle.badgeReward === 'boulder' && !hasItem('bicycle')) grantItem('bicycle', 1);
+      if (battle.badgeReward === 'cascade' && !hasItem('surfboard')) grantItem('surfboard', 1);
+
+      const gymTmRewards: Record<string, { id: string; label: string }> = {
+        boulder: { id: 'tm_rocktomb', label: 'TM39 · Rock Tomb' },
+        cascade: { id: 'tm_waterpulse', label: 'TM03 · Water Pulse' },
+        thunder: { id: 'tm_thunderbolt', label: 'TM24 · Thunderbolt' },
+        rainbow: { id: 'tm_gigadrain', label: 'TM19 · Giga Drain' },
+        soul: { id: 'tm_toxic', label: 'TM06 · Toxic' },
+        marsh: { id: 'tm_calmmind', label: 'TM04 · Calm Mind' },
+        volcano: { id: 'tm_fireblast', label: 'TM38 · Fire Blast' },
+        earth: { id: 'tm_earthquake', label: 'TM26 · Earthquake' },
+        fog: { id: 'tm_shadowball', label: 'TM30 · Shadow Ball' },
+        rain: { id: 'tm_icebeam', label: 'TM13 · Ice Beam' },
+        beacon: { id: 'tm_voltswitch', label: 'TM72 · Volt Switch' },
+        legend: { id: 'tm_dragonclaw', label: 'TM02 · Dragon Claw' },
+        psychic_kalos: { id: 'tm_dazzlinggleam', label: 'TM99 · Dazzling Gleam' },
+        alola_champ: { id: 'tm_stoneedge', label: 'TM71 · Stone Edge' },
+      };
+      const gymTm = gymTmRewards[battle.badgeReward];
+      if (gymTm) {
+        grantItem(gymTm.id, 1);
+        victoryNotifications.push(`💿 TM Recebido: ${gymTm.label}`);
+      }
+
+      const hmUnlocks: Array<{ cond: boolean; id: string; label: string }> = [
+        { cond: nextBadgeCount >= 1, id: 'hm05', label: 'HM05 · Flash' },
+        { cond: battle.badgeReward === 'cascade' || nextBadgeCount >= 2, id: 'hm03', label: 'HM03 · Surf' },
+        { cond: nextBadgeCount >= 3, id: 'hm01', label: 'HM01 · Cut' },
+        { cond: nextBadgeCount >= 3, id: 'hm06', label: 'HM06 · Rock Smash' },
+        { cond: nextBadgeCount >= 4, id: 'hm02', label: 'HM02 · Fly' },
+        { cond: nextBadgeCount >= 5, id: 'hm04', label: 'HM04 · Strength' },
+        { cond: nextBadgeCount >= 7, id: 'hm07', label: 'HM07 · Waterfall' },
+        { cond: nextBadgeCount >= 8, id: 'hm08', label: 'HM08 · Dive' },
+      ];
+      const unlockedLabels: string[] = [];
+      hmUnlocks.forEach((u) => {
+        if (u.cond && !hasItem(u.id)) {
+          grantItem(u.id, 1);
+          unlockedLabels.push(u.label);
+        }
+      });
+      if (unlockedLabels.length > 0) {
+        victoryNotifications.push(`💽 HM Desbloqueada: ${unlockedLabels.join(', ')}`);
+      }
+      sound.playBadge();
+      const extraRewards = [
+        gymTm ? `💿 ${gymTm.label}` : '',
+        unlockedLabels.length > 0 ? `💽 ${unlockedLabels.join(', ')}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      addNotification(
+        `🏅 Conquistou ${badgeObj?.icon || ''} ${badgeObj?.name || 'Nova Insígnia'}!${extraRewards ? ` ${extraRewards}` : ''}`
+      );
+    } else if (battle.mode === 'pvp') {
+      const greedElo = hasItem('greedcharm') ? 1.1 : 1;
+      const delta = Math.round((battle.pvpEloDelta || 25) * greedElo);
+      setPvpElo((e) => e + delta);
+      setPvpWins((w) => w + 1);
+      setCasinoCoins((c) => c + 120);
+      addNotification(`⚔️ Vitória PvP! +${delta} ELO, +$${cash.toLocaleString()} e +120 Fichas!`);
+    } else if (battle.mode === 'boss' && battle.eventId) {
+      const ev = events.find((e) => e.id === battle.eventId);
+      if (ev) {
+        grantItem(ev.rewardItemId, 1);
+        setEvents((prev) =>
+          prev.map((item) =>
+            item.id === ev.id
+              ? { ...item, currentBossHp: Math.max(0, item.currentBossHp - 650) }
+              : item
+          )
+        );
+        addNotification(`🔥 Raid Sazonal Vencida! Recebeu ${ev.rewardItem}!`);
+      }
+    } else if (droppedItems.length > 0) {
+      const dropSummary = droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
+      const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP · ` : '';
+      const lvlBit = expResult.leveledCount > 0 ? ` · 🎉 +${expResult.leveledCount} Nível!` : '';
+      addNotification(`Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit} · 🎁 ${dropSummary}`);
+    } else {
+      const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP · ` : '';
+      const lvlBit = expResult.leveledCount > 0 ? ` · 🎉 +${expResult.leveledCount} Nível!` : '';
+      addNotification(`Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit}`);
+    }
+
+    if (!deferClose) setActiveBattle(null);
+    return victorySummaryPayload;
+  };
+
+  const handleBattleDefeat = () => {
+    healAllParty();
+    setActiveInteriorZone(null);
+    setMountMode('walk');
+    setCurrentZoneId('kanto_pallet');
+    setPlayerPos({ x: 5, y: 10 });
+    if (activeBattle?.mode === 'pvp') {
+      setPvpElo((e) => Math.max(800, e - 18));
+      setPvpLosses((l) => l + 1);
+    }
+    setActiveBattle(null);
+    addNotification('🏥 Você retornou ao Centro Pokémon de Pallet Town e sua equipe foi curada.');
+  };
+
+  if (!gameStarted) {
+    return (
+      <TitleScreen
+        firebaseUser={firebaseUser}
+        authLoading={authLoading}
+        cloudSave={cloudSave}
+        cloudLoading={cloudLoading}
+        localCheckpoint={localCheckpoint}
+        onContinueCloudSave={handleContinueCloudSave}
+        onContinueLocalCheckpoint={handleContinueLocalCheckpoint}
+        onStartGame={handleStartGame}
+      />
+    );
+  }
+
+  const currentZone = activeInteriorZone || WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
+
+  return (
+    <div className="relative h-screen w-screen overflow-hidden bg-slate-950 select-none">
+      {/* Global Toast Notification */}
+      {toast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-950/95 border border-amber-400/80 text-amber-200 px-5 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2 pointer-events-none">
+          <span>🔔</span>
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {pvpSocket.room ? (
+        <ShowdownPvPBattle
+          room={pvpSocket.room}
+          spriteMode={spriteMode}
+          customization={customization}
+          onAction={(action) => pvpSocket.sendBattleAction(pvpSocket.room!.roomId, action)}
+          onChat={(text) => pvpSocket.sendChat(pvpSocket.room!.roomId, text)}
+          onRematch={() => pvpSocket.requestRematch(pvpSocket.room!.roomId, pvpTeam)}
+          onLeave={() => {
+            pvpSocket.leaveRoom();
+            setActiveModal('pvp');
+          }}
+        />
+      ) : activeBattle ? (
+        <BattleScreen
+          battle={activeBattle}
+          party={party}
+          inventory={inventory}
+          customization={customization}
+          spriteMode={spriteMode}
+          onUpdateParty={setParty}
+          onConsumeItem={consumeItem}
+          onCatchPokemon={handleCatchPokemon}
+          onBattleVictory={handleBattleVictory}
+          onCloseVictory={() => setActiveBattle(null)}
+          onBattleDefeat={handleBattleDefeat}
+          onFlee={() => setActiveBattle(null)}
+        />
+      ) : (
+        <OverworldCanvas
+          zone={currentZone}
+          playerPos={playerPos}
+          setPlayerPos={setPlayerPos}
+          customization={customization}
+          party={party}
+          leadPokemon={party[0]}
+          badges={badges}
+          defeatedNpcs={defeatedNpcs}
+          mountMode={mountMode}
+          setMountMode={setMountMode}
+          hasPickaxe={hasItem('pickaxe')}
+          hasRod={hasItem('oldrod')}
+          soundEnabled={soundEnabled}
+          spriteMode={spriteMode}
+          onToggleSound={() => {
+            const next = !soundEnabled;
+            sound.unlock();
+            sound.enabled = next;
+            setSoundEnabled(next);
+          }}
+          onStepGrass={spawnWildBattle}
+          onInteractNpc={handleInteractNpc}
+          onReadSign={(sign: MapSign) => {
+            setDialogue({ speaker: sign.title, lines: [sign.text], index: 0 });
+          }}
+          onEnterBuilding={handleEnterBuilding}
+          onStepHealPad={() => {
+            healAllParty();
+            addNotification('🏥 Equipe 100% restaurada no Centro Pokémon!');
+          }}
+          onMineOre={handleMineOre}
+          onPickBerry={handlePickBerry}
+          onFishWater={() => {
+            if (partyRef.current.length === 0) {
+              handleEmptyPartyWarning();
+              return;
+            }
+            if (!partyRef.current.some((pk) => pk.stats.hp > 0)) {
+              healAllParty();
+              addNotification('🏥 Sua equipe foi restaurada! Lance a vara novamente para pescar.');
+              return;
+            }
+            const rod = getBestRod(inventory);
+            const fieldFx = getOverworldFieldEffects(partyRef.current[0]);
+            const rareFishRollChance =
+              rod.rareFishChance + Math.min(0.18, fishingLevel * 0.012) + fieldFx.rareFishBonus;
+            if (rareFishRollChance > 0 && Math.random() < rareFishRollChance) {
+              const rareWaterIds =
+                rod.tier >= 4
+                  ? [147, 131, 350, 130, 656, 230, 748, 788]
+                  : rod.tier >= 3
+                  ? [147, 131, 350, 130, 656, 230]
+                  : [131, 130, 656, 147];
+              const pickId = rareWaterIds[Math.floor(Math.random() * rareWaterIds.length)];
+              const sp = POKEMON_SPECIES.find((s) => s.id === pickId) || POKEMON_SPECIES[0];
+              const minFishLv = 12 + badges.length * 4 + rod.levelBonus + Math.floor(fishingLevel / 5);
+              const maxFishLv = Math.min(82, minFishLv + 8);
+              const lv = rollWildLevelWithAbility(minFishLv, maxFishLv, fieldFx.levelBias);
+              const syncNature =
+                fieldFx.synchronizeNature && Math.random() < fieldFx.synchronizeChance
+                  ? fieldFx.synchronizeNature
+                  : undefined;
+              const wildHeld = rollWildHeldItem(sp, fieldFx.wildHeldItemChance);
+              const fishedMon = createPokemonInstance(sp, lv, {
+                shiny: Math.random() < 0.012 + rod.shinyFlatBonus + fieldFx.shinyFlatBonus,
+                nature: syncNature,
+                perfectIvs: rod.tier >= 4 && Math.random() < 0.25,
+              });
+              const finalMon = wildHeld ? { ...fishedMon, heldItem: wildHeld } : fishedMon;
+              const fishHookExp = getFishingHookExp([finalMon], rod.tier);
+              const huntEncExp = getHuntingEncounterExp([finalMon]);
+              addFishingExp(fishHookExp);
+              addHuntingExp(huntEncExp);
+              const rarityLabel = POKEMON_RARITY_META[sp.rarity].label;
+              sound.playShiny();
+              addNotification(
+                `🎣 [${rod.name}] Fisgou raridade aquática: ${sp.name}! (+${fishHookExp} Pesca · +${huntEncExp} Caça)`
+              );
+              setActiveBattle({
+                mode: 'wild',
+                terrain: 'water',
+                title: `${rod.name} · ${sp.name} (${rarityLabel})`,
+                enemies: [finalMon],
+                currentEnemyIndex: 0,
+                rewardMoney: 650 + rod.tier * 350,
+              });
+              return;
+            }
+            addNotification(`🎣 [${rod.name}] Fisgou! Um Pokémon aquático saltou da água!`);
+            spawnWildBattle('water');
+          }}
+          onPortalEnter={handlePortalEnter}
+          onOpenModal={setActiveModal}
+          dialogue={dialogue}
+          onAdvanceDialogue={() => {
+            if (!dialogue) return;
+            if (dialogue.index < dialogue.lines.length - 1) {
+              setDialogue({ ...dialogue, index: dialogue.index + 1 });
+            } else {
+              const cb = dialogue.onComplete;
+              setDialogue(null);
+              if (cb) cb();
+            }
+          }}
+          minedNodes={minedNodes}
+          oreCooldowns={oreCooldowns}
+          specialOreNodes={specialOreNodes}
+          goldRushEndsAt={
+            isGoldRushActive(lastGoldRushClaim)
+              ? lastGoldRushClaim + GOLD_RUSH_DURATION_MS
+              : 0
+          }
+          miningLevel={miningLevel}
+          bestPickaxeId={bestPickaxe.id}
+          bestRodId={bestRod.id}
+          pickedBerries={pickedBerries}
+          activeHordeOutbreaks={activeOutbreaks}
+          pendingToolUse={pendingToolUse}
+          onClearPendingToolUse={() => setPendingToolUse(null)}
+          onToolFeedback={addNotification}
+          onEmptyPartyWarning={handleEmptyPartyWarning}
+          modalOpen={activeModal !== null || activeStoryChapter !== null || activeStarterOffer !== null}
+        />
+      )}
+
+      {/* Modal Drawers */}
+      {(activeModal === 'team' || activeModal === 'pc') && (
+        <TeamPC
+          mode={activeModal === 'pc' ? 'pc' : 'team'}
+          party={party}
+          pcBox={pcBox}
+          inventory={inventory}
+          pokedollars={pokedollars}
+          onSpendPokedollars={(amt) => setPokedollars((p) => Math.max(0, p - amt))}
+          onSetParty={setParty}
+          onSetPcBox={setPcBox}
+          onConsumeItem={consumeItem}
+          onGrantItem={grantItem}
+          onRegisterCaughtSpecies={(ids) => {
+            setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...ids])));
+          }}
+          addNotification={addNotification}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'bag' && (
+        <BagInventory
+          inventory={inventory}
+          party={party}
+          pokedollars={pokedollars}
+          gems={gems}
+          badgesCount={badges.length}
+          mountMode={mountMode}
+          onSetParty={setParty}
+          onConsumeItem={consumeItem}
+          onGrantItem={grantItem}
+          onRegisterCaughtSpecies={(ids) => {
+            setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...ids])));
+          }}
+          onUseKeyTool={(toolId) => {
+            if (toolId === 'bicycle') {
+              if (activeInteriorZone) {
+                addNotification('🚲 Você não pode andar de bicicleta dentro de prédios!');
+                return;
+              }
+              setMountMode((m) => (m === 'bike' ? 'walk' : 'bike'));
+              setActiveModal(null);
+            } else if (toolId.endsWith('rod')) {
+              setActiveModal(null);
+              setPendingToolUse('rod');
+            } else if (toolId.includes('pickaxe')) {
+              setActiveModal(null);
+              setPendingToolUse('pickaxe');
+            }
+          }}
+          addNotification={addNotification}
+          onOpenTeam={() => setActiveModal('team')}
+          onOpenCrafting={() => setActiveModal('crafting')}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'pokedex' && (
+        <Pokedex
+          caughtSpeciesIds={caughtSpeciesIds}
+          spriteMode={spriteMode}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'pvp' && !pvpSocket.room && (
+        <PvPArena
+          pvpTeam={pvpTeam}
+          trainerName={customization.name}
+          elo={pvpElo}
+          pvpPoints={pvpPoints}
+          wins={pvpWins}
+          losses={pvpLosses}
+          connected={pvpSocket.connected}
+          reconnecting={pvpSocket.reconnecting}
+          lobby={pvpSocket.lobby}
+          privateCode={pvpSocket.privateCode}
+          error={pvpSocket.error}
+          onClearError={pvpSocket.clearError}
+          onJoinQueue={(fmt, team) => pvpSocket.joinQueue(fmt, team)}
+          onLeaveQueue={pvpSocket.leaveQueue}
+          onStartAiBattle={(fmt, team) => {
+            setActiveModal(null);
+            pvpSocket.startAiBattle(fmt, team);
+          }}
+          onSendChallenge={(toId, fmt, team, ranked) =>
+            pvpSocket.sendChallenge(toId, fmt, team, ranked)
+          }
+          onAcceptChallenge={(chId, team) => pvpSocket.acceptChallenge(chId, team)}
+          onDeclineChallenge={pvpSocket.declineChallenge}
+          onCreatePrivateRoom={(fmt, team) => pvpSocket.createPrivateRoom(fmt, team)}
+          onJoinPrivateRoom={(code, team) => pvpSocket.joinPrivateRoom(code, team)}
+          onSpectateRoom={pvpSocket.spectateRoom}
+          onCreateTournament={(title, fmt, maxPlayers, team) =>
+            pvpSocket.createTournament(title, fmt, maxPlayers, team)
+          }
+          onJoinTournament={(tourId, team) => pvpSocket.joinTournament(tourId, team)}
+          onLeaveTournament={pvpSocket.leaveTournament}
+          onStartTournament={pvpSocket.startTournament}
+          onOpenPokepaste={() => {
+            setTeamModalReturnTo('pvp');
+            setActiveModal('pokepaste');
+          }}
+          onOpenFactoryTeams={() => {
+            setTeamModalReturnTo('pvp');
+            setActiveModal('factory_teams');
+          }}
+          onOpenVermilionInfo={() => {
+            setVermilionModalMode('info');
+            setActiveModal('vermilion_tournaments');
+          }}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'pokepaste' && (
+        <PokepasteModal
+          currentTeam={pvpTeam}
+          onImportTeam={(imported) => {
+            updatePvpTeam(imported);
+            addNotification(`📋 Equipe PvP importada com sucesso (${imported.length} Pokémon)!`);
+          }}
+          onClose={() => setActiveModal(teamModalReturnTo)}
+        />
+      )}
+
+      {activeModal === 'factory_teams' && (
+        <FactoryTeamsModal
+          onSelectTeam={(factoryTeam) => {
+            updatePvpTeam(factoryTeam);
+            addNotification('🛡️ Time de fábrica PvP carregado com sucesso!');
+          }}
+          onClose={() => setActiveModal(teamModalReturnTo)}
+        />
+      )}
+
+      {activeModal === 'vermilion_tournaments' && (
+        <VermilionTournamentsModal
+          entryMode={vermilionModalMode}
+          pvpTeam={pvpTeam}
+          trainerName={customization.name}
+          pvpPoints={pvpPoints}
+          connected={pvpSocket.connected}
+          lobby={pvpSocket.lobby}
+          onEnterVermilionLobby={(team) => pvpSocket.enterVermilionLobby(team)}
+          onLeaveVermilionLobby={pvpSocket.leaveVermilionLobby}
+          onOpenPokepaste={() => {
+            setTeamModalReturnTo('vermilion_tournaments');
+            setActiveModal('pokepaste');
+          }}
+          onOpenFactoryTeams={() => {
+            setTeamModalReturnTo('vermilion_tournaments');
+            setActiveModal('factory_teams');
+          }}
+          onClose={() => setActiveModal(vermilionModalMode === 'info' ? 'pvp' : null)}
+        />
+      )}
+
+      {activeModal === 'market' && (
+        <Marketplace
+          listings={firebaseUser ? [...cloudListings, ...listings] : listings}
+          currentUserUid={firebaseUser?.uid || null}
+          trainerName={customization.name || 'Red'}
+          isOnline={Boolean(firebaseUser)}
+          inventory={inventory}
+          pcBox={pcBox}
+          badgesCount={badges.length}
+          pokedollars={pokedollars}
+          setPokedollars={setPokedollars}
+          gems={gems}
+          setGems={setGems}
+          onGrantItem={grantItem}
+          onConsumeItem={consumeItem}
+          onPublishListing={async ({ type, pokemon, item, qty = 1, price, currency }) => {
+            const cleanQty = Math.max(1, Math.floor(qty));
+            if (type === 'pokemon' && pokemon) {
+              if (firebaseUser) {
+                try {
+                  await createGlobalMarketListing({
+                    sellerName: customization.name || 'Treinador',
+                    type: 'pokemon',
+                    pokemon,
+                    price,
+                    currency,
+                  });
+                } catch (err) {
+                  addNotification(
+                    err instanceof Error ? err.message : 'Erro ao anunciar Pokémon no mercado.'
+                  );
+                  return false;
+                }
+              } else {
+                setListings((prev) => [
+                  {
+                    id: `mkt-${Date.now()}`,
+                    sellerName: customization.name || 'Você',
+                    type: 'pokemon',
+                    pokemon,
+                    price,
+                    currency,
+                    createdAt: Date.now(),
+                  },
+                  ...prev,
+                ]);
+              }
+              sound.playClick();
+              setPcBox((prev) => prev.filter((p) => p.uid !== pokemon.uid));
+              addNotification(`${pokemon.name} anunciado no Marketplace Global!`);
+              return true;
+            }
+            if (type === 'item' && item) {
+              const listingItem = {
+                id: item.id,
+                name: item.name,
+                count: cleanQty,
+                icon: item.icon,
+                description: item.description,
+              };
+              if (firebaseUser) {
+                try {
+                  await createGlobalMarketListing({
+                    sellerName: customization.name || 'Treinador',
+                    type: 'item',
+                    item: listingItem,
+                    price,
+                    currency,
+                  });
+                } catch (err) {
+                  addNotification(
+                    err instanceof Error ? err.message : 'Erro ao anunciar item no mercado.'
+                  );
+                  return false;
+                }
+              } else {
+                setListings((prev) => [
+                  {
+                    id: `mkt-${Date.now()}`,
+                    sellerName: customization.name || 'Você',
+                    type: 'item',
+                    item: listingItem,
+                    price,
+                    currency,
+                    createdAt: Date.now(),
+                  },
+                  ...prev,
+                ]);
+              }
+              sound.playClick();
+              consumeItem(item.id, cleanQty);
+              addNotification(`${cleanQty}x ${item.name} anunciado no Marketplace Global!`);
+              return true;
+            }
+            return false;
+          }}
+          onBuyListing={async (listing) => {
+            if (listing.currency === 'pokedollars' && pokedollars < listing.price) {
+              addNotification('PokéDollars insuficientes!');
+              return false;
+            }
+            if (listing.currency === 'gems' && gems < listing.price) {
+              addNotification('Gemas insuficientes!');
+              return false;
+            }
+
+            if (listing.sellerUid) {
+              if (!firebaseUser) {
+                addNotification('Faça login online para comprar anúncios de outros jogadores.');
+                return false;
+              }
+              try {
+                await purchaseGlobalMarketListing(listing.id, customization.name || 'Treinador');
+              } catch (err) {
+                addNotification(
+                  err instanceof Error ? err.message : 'Não foi possível concluir a compra.'
+                );
+                return false;
+              }
+            } else {
+              setListings((prev) => prev.filter((l) => l.id !== listing.id));
+            }
+
+            if (listing.currency === 'pokedollars') {
+              setPokedollars((p) => p - listing.price);
+            } else {
+              setGems((g) => g - listing.price);
+            }
+            sound.playShiny();
+            if (listing.pokemon) {
+              setCaughtSpeciesIds((prev) =>
+                prev.includes(listing.pokemon!.speciesId)
+                  ? prev
+                  : [...prev, listing.pokemon!.speciesId]
+              );
+              if (party.length < 6) setParty((p) => [...p, listing.pokemon!]);
+              else setPcBox((b) => [...b, listing.pokemon!]);
+              addNotification(`Comprou ${listing.pokemon.name} no Marketplace!`);
+            } else if (listing.item) {
+              grantItem(listing.item.id, listing.item.count);
+              addNotification(`Comprou ${listing.item.count}x ${listing.item.name} no Marketplace!`);
+            }
+            return true;
+          }}
+          onCancelListing={async (listing) => {
+            if (listing.sellerUid) {
+              try {
+                await cancelGlobalMarketListing(listing.id);
+              } catch (err) {
+                addNotification(
+                  err instanceof Error ? err.message : 'Erro ao cancelar anúncio.'
+                );
+                return false;
+              }
+            } else {
+              setListings((prev) => prev.filter((l) => l.id !== listing.id));
+            }
+            sound.playClick();
+            if (listing.pokemon) {
+              setPcBox((b) => [...b, listing.pokemon!]);
+              addNotification(`Retirou ${listing.pokemon.name} do Marketplace (devolvido ao PC).`);
+            } else if (listing.item) {
+              grantItem(listing.item.id, listing.item.count);
+              addNotification(
+                `Retirou ${listing.item.count}x ${listing.item.name} do Marketplace (devolvido à Mochila).`
+              );
+            }
+            return true;
+          }}
+          addNotification={addNotification}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {(activeModal === 'casino' || activeModal === 'casino_slots' || activeModal === 'casino_prizes') && (
+        <Casino
+          initialView={activeModal === 'casino_prizes' ? 'prizes' : 'slots'}
+          pokedollars={pokedollars}
+          setPokedollars={setPokedollars}
+          casinoCoins={casinoCoins}
+          setCasinoCoins={setCasinoCoins}
+          inventory={inventory}
+          onGrantItem={grantItem}
+          onReceivePokemon={(pk) => {
+            setCaughtSpeciesIds((prev) => (prev.includes(pk.speciesId) ? prev : [...prev, pk.speciesId]));
+            if (party.length < 6) {
+              setParty((p) => [...p, pk]);
+              addNotification(`🎉 ${pk.name} entrou para a sua Equipe!`);
+            } else {
+              setPcBox((b) => [...b, pk]);
+              addNotification(`💻 ${pk.name} foi enviado para o seu PC Box!`);
+            }
+          }}
+          trainerName={customization.name}
+          addNotification={addNotification}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'events' && (
+        <EventsModal
+          events={events}
+          onTriggerBossBattle={(ev) => {
+            setActiveModal(null);
+            const sp = POKEMON_SPECIES.find((s) => s.id === ev.bossSpeciesId) || POKEMON_SPECIES[0];
+            const bossInstance = createPokemonInstance(sp, ev.bossLevel, {
+              perfectIvs: true,
+              hiddenAbility: true,
+              shiny: Math.random() < 0.03,
+              ot: 'Raid Boss',
+            });
+            bossInstance.stats.maxHp = Math.floor(bossInstance.stats.maxHp * 1.6);
+            bossInstance.stats.hp = bossInstance.stats.maxHp;
+            addHuntingExp(getHuntingEncounterExp([bossInstance]));
+            setActiveBattle({
+              mode: 'boss',
+              title: `Raid Sazonal · ${ev.bossName}`,
+              enemies: [bossInstance],
+              currentEnemyIndex: 0,
+              eventId: ev.id,
+              rewardMoney: 7500,
+              rewardGems: 100,
+            });
+          }}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'profile' && (
+        <TrainerProfile
+          customization={customization}
+          badges={badges}
+          championsDefeated={defeatedNpcs.filter((id) => id.startsWith('champ_')).length}
+          pokedollars={pokedollars}
+          gems={gems}
+          elo={pvpElo}
+          caughtCount={caughtSpeciesIds.length}
+          trainerLevel={trainerLevel}
+          fishingLevel={fishingLevel}
+          fishingExp={fishingExp}
+          miningLevel={miningLevel}
+          miningExp={miningExp}
+          huntingLevel={huntingLevel}
+          huntingExp={huntingExp}
+          lastGoldRushClaim={lastGoldRushClaim}
+          onClaimGoldRush={handleClaimGoldRush}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'fly_map' && (
+        <FlyMapModal
+          currentZoneId={activeInteriorZone?.parentZoneId || currentZoneId}
+          badges={badges}
+          defeatedNpcs={defeatedNpcs}
+          onFlyToZone={(zoneId) => {
+            setActiveInteriorZone(null);
+            setMountMode('walk');
+            setCurrentZoneId(zoneId);
+            setPlayerPos({ x: 15, y: 11 });
+            setActiveModal(null);
+            addNotification(`🕊️ Voou para ${WORLD_ZONES[zoneId].name}!`);
+            triggerRegionStoryIfNew(WORLD_ZONES[zoneId].region);
+          }}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'horde_radar' && (
+        <HordeRadarModal
+          outbreaks={activeOutbreaks}
+          currentZoneId={activeInteriorZone?.parentZoneId || currentZoneId}
+          badgesCount={badges.length}
+          onTravelToZone={(zoneId) => {
+            setActiveInteriorZone(null);
+            setMountMode('walk');
+            setCurrentZoneId(zoneId);
+            setPlayerPos({ x: 15, y: 11 });
+            setActiveModal(null);
+            addNotification(`✨ Viajou até o Outbreak em ${WORLD_ZONES[zoneId].name}!`);
+            triggerRegionStoryIfNew(WORLD_ZONES[zoneId].region);
+          }}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'pause' && (
+        <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl flex flex-col gap-2.5 text-center">
+            <h2 className="font-display font-bold text-xl text-white">Menu de Pausa</h2>
+            <p className="text-xs text-slate-400">
+              {customization.name} · {badges.length}/{BADGES.length} Insígnias · {caughtSpeciesIds.length} Pokédex
+            </p>
+            <button
+              onClick={() => { sound.playClick(); setActiveModal(null); }}
+              className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer"
+            >
+              Continuar Aventura
+            </button>
+            <button
+              onClick={() => { sound.playClick(); setActiveModal('options'); }}
+              className="w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 font-bold rounded-xl text-xs cursor-pointer"
+            >
+              ⚙️ Opções & Controles
+            </button>
+            {firebaseUser && !offlineGuest ? (
+              <button
+                onClick={() => {
+                  saveLocalCheckpoint(false);
+                  saveProgressToCloud(true);
+                }}
+                disabled={cloudSaving}
+                className="w-full py-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-60"
+              >
+                {cloudSaving ? 'Salvando Progresso...' : '☁️ Salvar Progresso Online'}
+              </button>
+            ) : (
+              <button
+                onClick={() => saveLocalCheckpoint(true)}
+                className="w-full py-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold rounded-xl text-xs cursor-pointer"
+              >
+                💾 Salvar Checkpoint Local
+              </button>
+            )}
+            <button
+              onClick={async () => {
+                saveLocalCheckpoint(false);
+                if (firebaseUser && !offlineGuest) {
+                  await saveProgressToCloud(false);
+                }
+                setActiveModal(null);
+                setGameStarted(false);
+              }}
+              className="w-full py-2.5 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 font-bold rounded-xl text-xs cursor-pointer"
+            >
+              Voltar à Tela Inicial
+            </button>
+            {firebaseUser && (
+              <button
+                onClick={async () => {
+                  await logoutFirebase();
+                  setActiveModal(null);
+                  setGameStarted(false);
+                }}
+                className="w-full py-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 font-semibold rounded-xl text-[11px] cursor-pointer"
+              >
+                Desconectar Conta
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {activeModal === 'crafting' && (
+        <CraftingModal
+          inventory={inventory}
+          pokedollars={pokedollars}
+          miningLevel={miningLevel}
+          fishingLevel={fishingLevel}
+          trainerLevel={trainerLevel}
+          maxPokemonLevel={maxPokemonLevel}
+          badgesCount={badges.length}
+          onCraftRecipe={handleCraftRecipe}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+      {activeModal === 'options' && (
+        <OptionsModal onClose={() => setActiveModal(null)} />
+      )}
+      {activeStoryChapter && (
+        <StoryCutsceneModal
+          chapter={activeStoryChapter}
+          onFinish={() => {
+            if (activeStoryChapter.region === 'kanto') {
+              setStoryIntroSeen(true);
+            }
+            setActiveStoryChapter(null);
+          }}
+        />
+      )}
+
+      {activeStarterOffer && (
+        <RegionalStarterModal
+          offer={activeStarterOffer}
+          spriteMode={spriteMode}
+          onSelectStarter={handleSelectRegionalStarter}
+          onClose={() => setActiveStarterOffer(null)}
+        />
+      )}
+
+      {(activeModal === 'move_tutor' ||
+        activeModal === 'egg_tutor' ||
+        activeModal === 'move_relearner' ||
+        activeModal === 'move_deleter' ||
+        activeModal === 'nature_expert') && (
+        <MoveServicesModal
+          mode={activeModal}
+          party={party}
+          pcBox={pcBox}
+          pokedollars={pokedollars}
+          pvpPoints={pvpPoints}
+          gems={gems}
+          onSpendCurrency={(currency, amount) => {
+            if (amount <= 0) return true;
+            if (currency === 'pokedollars') {
+              if (pokedollars < amount) return false;
+              setPokedollars((p) => p - amount);
+              return true;
+            }
+            if (currency === 'pvpPoints') {
+              if (pvpPoints < amount) return false;
+              setPvpPoints((pts) => Math.max(0, pts - amount));
+              return true;
+            }
+            if (gems < amount) return false;
+            setGems((g) => Math.max(0, g - amount));
+            return true;
+          }}
+          onUpdatePokemon={(updated) => {
+            setParty((prev) => prev.map((p) => (p.uid === updated.uid ? updated : p)));
+            setPcBox((prev) => prev.map((p) => (p.uid === updated.uid ? updated : p)));
+          }}
+          addNotification={addNotification}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {(activeModal === 'travel_boat' || activeModal === 'travel_train') && (
+        <TravelModal
+          mode={activeModal}
+          currentZoneId={activeInteriorZone?.parentZoneId || currentZoneId}
+          badgesCount={badges.length}
+          pokedollars={pokedollars}
+          onTravel={(stop: TransportStop) => {
+            if (badges.length < stop.requiredBadges) {
+              addNotification(`Requer ${stop.requiredBadges} Insígnias para viajar até ${stop.title}!`);
+              return;
+            }
+            if (pokedollars < stop.ticketPrice) {
+              addNotification('PokéDollars insuficientes para a passagem!');
+              return;
+            }
+            if (stop.ticketPrice > 0) {
+              setPokedollars((p) => p - stop.ticketPrice);
+            }
+            sound.playHeal();
+            setActiveInteriorZone(null);
+            setMountMode('walk');
+            setCurrentZoneId(stop.zoneId);
+            setPlayerPos({ x: stop.arrivalX, y: stop.arrivalY });
+            setActiveModal(null);
+            addNotification(
+              `${activeModal === 'travel_boat' ? '⚓ Desembarcou' : '🚆 Chegou'} em ${stop.title}!`
+            );
+            triggerRegionStoryIfNew(stop.region);
+          }}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {(activeModal === 'daycare' ||
+        activeModal === 'fossil_reviver' ||
+        activeModal === 'relic_buyer') && (
+        <DaycareFossilRelicModal
+          mode={activeModal}
+          party={party}
+          pcBox={pcBox}
+          inventory={inventory}
+          pokedollars={pokedollars}
+          gems={gems}
+          trainerName={customization.name}
+          onSpendPokedollars={(amt) => setPokedollars((p) => Math.max(0, p - amt))}
+          onSpendGems={(amt) => setGems((g) => Math.max(0, g - amt))}
+          onGrantPokedollars={(amt) => setPokedollars((p) => p + amt)}
+          onGrantGems={(amt) => setGems((g) => g + amt)}
+          onConsumeItem={(id, qty) => consumeItem(id, qty)}
+          onReceivePokemon={(pk) => {
+            setCaughtSpeciesIds((prev) =>
+              prev.includes(pk.speciesId) ? prev : [...prev, pk.speciesId]
+            );
+            if (party.length < 6) {
+              setParty((p) => [...p, pk]);
+              addNotification(`🎉 ${pk.name} entrou para sua Equipe!`);
+            } else {
+              setPcBox((b) => [...b, pk]);
+              addNotification(`💻 ${pk.name} foi enviado para o seu PC Box!`);
+            }
+          }}
+          addNotification={addNotification}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      <GlobalChat
+        trainerName={customization.name}
+        uid={firebaseUser?.uid || 'offline'}
+        isAuthenticated={Boolean(firebaseUser) && !offlineGuest}
+        announcements={pvpSocket.announcements}
+        inBattle={Boolean(pvpSocket.room || activeBattle)}
+      />
+    </div>
+  );
+}

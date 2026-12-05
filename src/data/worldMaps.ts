@@ -1284,7 +1284,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         role: 'travel_boat',
         x: 13, y: 12, dir: 'down',
         jacketColor: '#0369a1', hairColor: '#f8fafc', hatStyle: 'visor', hatColor: '#e0f2fe',
-        dialogue: ['Suba a bordo do S.S. Anne! Navegue para Cinnabar, Olivine, Slateport, Castelia e Alola!'],
+        dialogue: ['O S.S. Aqua parte de Vermilion para Olivine (Johto). Embarque pelo porto quando estiver pronto!'],
       },
       {
         id: 'ver_relic_buyer',
@@ -2115,13 +2115,13 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 126, level: 26 }, { speciesId: 59, level: 28 }],
         rewardMoney: 3200,
       },
-      {
-        id: 'cin_boat_ferry',
-        name: 'Capitão Balsa Cinnabar',
-        role: 'travel_boat',
+            {
+        id: 'cin_sailor_guide',
+        name: 'Marinheiro de Cinnabar',
+        role: 'guide',
         x: 15, y: 14, dir: 'up',
         jacketColor: '#0369a1', hairColor: '#f8fafc', hatStyle: 'visor', hatColor: '#e0f2fe',
-        dialogue: ['Balsa marítima de Cinnabar pronta para zarpar até Vermilion e outros portos!'],
+        dialogue: ['As aguas ao redor de Cinnabar sao perigosas. Use Surf ou siga pela Rota 21 (norte) / Rota 20 (leste).'],
       },
     ],
     wildPool: [

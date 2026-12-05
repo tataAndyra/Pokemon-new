@@ -75,7 +75,7 @@ export const COMPETITIVE_TUTOR_OFFERS: TutorMoveOffer[] = [
   { move: ALL_MOVES.fly, categoryTag: 'Cobertura', cashPrice: 3200, pvpPointsPrice: 20, gemPrice: 12, compatibleTypes: ['Flying', 'Dragon'] },
   { move: ALL_MOVES.dig, categoryTag: 'Cobertura', cashPrice: 2800, pvpPointsPrice: 18, gemPrice: 10, compatibleTypes: ['Ground', 'Rock', 'Steel', 'Dark', 'Normal', 'Fire', 'Dragon'] },
   { move: ALL_MOVES.phantomforce, categoryTag: 'Cobertura', cashPrice: 4200, pvpPointsPrice: 26, gemPrice: 15, compatibleTypes: ['Ghost', 'Dark', 'Psychic'] },
-  { move: ALL_MOVES.meteorbeam, categoryTag: 'Cobertura', cashPrice: 4800, pvpPointsPrice: 32, gemPrice: 18, compatibleTypes: ['Rock', 'Steel', 'Psychic', 'Fairy', 'Dragon'] },
+  { move: ALL_MOVES.powergem, categoryTag: 'Cobertura', cashPrice: 4800, pvpPointsPrice: 32, gemPrice: 18, compatibleTypes: ['Rock', 'Steel', 'Psychic', 'Fairy', 'Dragon'] },
 ];
 
 export const EGG_TUTOR_OFFERS: TutorMoveOffer[] = [

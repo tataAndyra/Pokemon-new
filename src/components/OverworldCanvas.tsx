@@ -198,6 +198,7 @@ export const OverworldCanvas: React.FC<Props> = ({
 
   const hasBike = badges.length >= 1;
   const hasSurf = badges.includes('cascade') || badges.length >= 2;
+  const hasFly = badges.length >= 4; // HM02 Fly
 
   const getSafeTile = (z: WorldMapZone, x: number, y: number): TileType => {
     return z.tiles[y]?.[x] ?? 'grass';
@@ -443,6 +444,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     activeHordeOutbreaks,
     hasBike,
     hasSurf,
+    hasFly,
     hasPickaxe,
     hasRod,
     hasPokemon: party.length > 0,
@@ -482,6 +484,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     activeHordeOutbreaks,
     hasBike,
     hasSurf,
+    hasFly,
     hasPickaxe,
     hasRod,
     hasPokemon: party.length > 0,
@@ -795,8 +798,13 @@ export const OverworldCanvas: React.FC<Props> = ({
         return;
       }
       if (matchesHotkey(e.key, ow.map) && !e.repeat && !cb.dialogue) {
-        sound.playClick();
-        cb.onOpenModal('fly_map');
+        if (cb.hasFly) {
+          sound.playClick();
+          cb.onOpenModal('fly_map');
+        } else {
+          sound.playClick();
+          cb.addNotification?.('Voce precisa da HM02 Fly (4 insignias) para usar Fly.');
+        }
         return;
       }
       if (matchesHotkey(e.key, ow.bag) && !e.repeat && !cb.dialogue) {

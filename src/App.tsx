@@ -39,6 +39,8 @@ import {
 } from './data/pokemonData';
 import { WORLD_ZONES } from './data/worldMaps';
 import { createBuildingInterior } from './data/interiors';
+import { ALL_MOVES } from './data/moves';
+import type { Move } from './types/game';
 import { createPokemonInstance } from './data/typeChart';
 import { createFactoryTeam } from './data/factoryTeams';
 import {
@@ -48,7 +50,8 @@ import {
   RegionalStarterOffer,
 } from './data/storyData';
 import { POKEMON_RARITY_META } from './utils/rarity';
-import { applyExpAndEvsToParty } from './utils/progression';
+import { applyExpAndEvsToParty, resolvePendingEvolution } from './utils/progression';
+import type { PendingEvolution, PendingMoveLearn } from './utils/progression';
 import { rollHarvestBerries } from './utils/berries';
 import { getActiveHordeOutbreaks } from './utils/hordeSchedule';
 import { sound, MusicScene } from './utils/audio';
@@ -135,6 +138,9 @@ export default function App() {
   const [pendingToolUse, setPendingToolUse] = useState<'rod' | 'pickaxe' | null>(null);
   const [badges, setBadges] = useState<string[]>([]);
   const [defeatedNpcs, setDefeatedNpcs] = useState<string[]>([]);
+  const [pendingEvolution, setPendingEvolution] = useState<PendingEvolution | null>(null);
+  const [pendingMoveLearn, setPendingMoveLearn] = useState<PendingMoveLearn | null>(null);
+  const [pendingMoveLearnQueue, setPendingMoveLearnQueue] = useState<PendingMoveLearn[]>([]);
   const [minedNodes, setMinedNodes] = useState<string[]>([]);
   const [oreCooldowns, setOreCooldowns] = useState<Record<string, number>>({});
   const [specialOreNodes, setSpecialOreNodes] = useState<Record<string, SpecialOreKind>>({});
@@ -962,11 +968,16 @@ export default function App() {
     const autoUnlockedIds = new Set<string>();
     if (saveBadges.includes('boulder') || saveBadges.length >= 1) autoUnlockedIds.add('bicycle');
     if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('surfboard');
-    if (saveBadges.length >= 1) autoUnlockedIds.add('hm01');
-    if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('hm03');
-    if (saveBadges.length >= 3) autoUnlockedIds.add('hm02');
-    if (saveBadges.length >= 4) autoUnlockedIds.add('hm04');
-    if (saveBadges.length >= 6) autoUnlockedIds.add('hm05');
+    if (saveBadges.length >= 1) autoUnlockedIds.add('hm05'); // Flash
+    if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('hm03'); // Surf
+    if (saveBadges.length >= 3) {
+      autoUnlockedIds.add('hm01'); // Cut
+      autoUnlockedIds.add('hm06'); // Rock Smash
+    }
+    if (saveBadges.length >= 4) autoUnlockedIds.add('hm02'); // Fly
+    if (saveBadges.length >= 5) autoUnlockedIds.add('hm04'); // Strength
+    if (saveBadges.length >= 7) autoUnlockedIds.add('hm07'); // Waterfall
+    if (saveBadges.length >= 8) autoUnlockedIds.add('hm08'); // Dive
     setInventory(
       INITIAL_ITEMS.map((item) => ({
         ...item,
@@ -1322,12 +1333,12 @@ export default function App() {
     if (npc.id === 'ss_anne_captain' && !hasItem('hm01')) {
       grantItem('hm01', 1);
       sound.playBadge();
-      addNotification('💽 Recebeu HM01 · Body Slam (Reutilizável) do Capitão do S.S. Anne!');
+      addNotification('💽 Recebeu HM01 · Cut (Reutilizável) do Capitão do S.S. Anne!');
       setDialogue({
         speaker: npc.name,
         lines: [
           ...npc.dialogue,
-          'Receba a HM01 (Body Slam)! HMs são discos reutilizáveis na Mochila que nunca somem após ensinar seus Pokémon!',
+          'Receba a HM01 (Cut)! HMs são discos reutilizáveis na Mochila que nunca somem após ensinar seus Pokémon.',
         ],
         index: 0,
       });
@@ -1441,11 +1452,20 @@ export default function App() {
           sound.playEncounter();
           const teamInstances = npc.team!.map((slot) => {
             const sp = POKEMON_SPECIES.find((s) => s.id === slot.speciesId) || POKEMON_SPECIES[0];
-            return createPokemonInstance(sp, slot.level, {
+            const inst = createPokemonInstance(sp, slot.level, {
               shiny: slot.shiny,
               perfectIvs: npc.role === 'gym_leader' || isLeagueChallenge,
               ot: npc.name,
             });
+            if (slot.moves && slot.moves.length > 0) {
+              const resolved = slot.moves
+                .map((id) => (ALL_MOVES as Record<string, Move | undefined>)[id])
+                .filter((m): m is Move => Boolean(m))
+                .slice(0, 4)
+                .map((m) => ({ ...m }));
+              if (resolved.length > 0) inst.moves = resolved;
+            }
+            return inst;
           });
           setActiveBattle({
             mode: npc.role === 'gym_leader' || isLeagueChallenge ? 'gym' : 'trainer',
@@ -1674,6 +1694,17 @@ export default function App() {
     if (result.evolvedIds.length > 0) {
       setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...result.evolvedIds])));
     }
+    if (result.pendingEvolutions && result.pendingEvolutions.length > 0) {
+      setPendingEvolution((cur) => cur ?? result.pendingEvolutions[0]);
+    }
+    if (result.pendingMoveLearns && result.pendingMoveLearns.length > 0) {
+      setPendingMoveLearn((cur) => {
+        if (cur) { setPendingMoveLearnQueue((q) => [...q, ...result.pendingMoveLearns]); return cur; }
+        const [first, ...rest] = result.pendingMoveLearns;
+        setPendingMoveLearnQueue(rest);
+        return first;
+      });
+    }
 
     if (result.notifications.length > 0) {
       addNotification(result.notifications[0]);
@@ -1700,6 +1731,17 @@ export default function App() {
     const nextList = result.nextParty.length < 6 ? [...result.nextParty, caught] : result.nextParty;
     partyRef.current = nextList;
     setParty(nextList);
+    if (result.pendingEvolutions && result.pendingEvolutions.length > 0) {
+      setPendingEvolution((cur) => cur ?? result.pendingEvolutions[0]);
+    }
+    if (result.pendingMoveLearns && result.pendingMoveLearns.length > 0) {
+      setPendingMoveLearn((cur) => {
+        if (cur) { setPendingMoveLearnQueue((q) => [...q, ...result.pendingMoveLearns]); return cur; }
+        const [first, ...rest] = result.pendingMoveLearns;
+        setPendingMoveLearnQueue(rest);
+        return first;
+      });
+    }
 
     const huntCatchExp = getHuntingCatchExp(enemy, defeatedOthers, isNewDex);
     addHuntingExp(huntCatchExp);
@@ -1830,12 +1872,37 @@ export default function App() {
       setBadges((prev) => [...prev, battle.badgeReward!]);
       if (battle.badgeReward === 'boulder' && !hasItem('bicycle')) grantItem('bicycle', 1);
       if (battle.badgeReward === 'cascade' && !hasItem('surfboard')) grantItem('surfboard', 1);
+      const gymTmRewards: Record<string, { id: string; label: string }> = {
+        boulder: { id: 'tm_rockslide', label: 'TM80 · Rock Slide' },
+        cascade: { id: 'tm_scald', label: 'TM55 · Scald' },
+        thunder: { id: 'tm_thunderbolt', label: 'TM24 · Thunderbolt' },
+        rainbow: { id: 'tm_gigadrain', label: 'TM19 · Giga Drain' },
+        soul: { id: 'tm_toxic', label: 'TM06 · Toxic' },
+        marsh: { id: 'tm_calmmind', label: 'TM04 · Calm Mind' },
+        volcano: { id: 'tm_flamethrower', label: 'TM35 · Flamethrower' },
+        earth: { id: 'tm_earthquake', label: 'TM26 · Earthquake' },
+        fog: { id: 'tm_shadowball', label: 'TM30 · Shadow Ball' },
+        rain: { id: 'tm_icebeam', label: 'TM13 · Ice Beam' },
+        beacon: { id: 'tm_voltswitch', label: 'TM72 · Volt Switch' },
+        legend: { id: 'tm_dragonclaw', label: 'TM02 · Dragon Claw' },
+        psychic_kalos: { id: 'tm_dazzlinggleam', label: 'TM99 · Dazzling Gleam' },
+        alola_champ: { id: 'tm_stoneedge', label: 'TM71 · Stone Edge' },
+      };
+      const gymTm = gymTmRewards[battle.badgeReward];
+      if (gymTm) {
+        grantItem(gymTm.id, 1);
+        addNotification(`💿 TM recebida: ${gymTm.label}!`);
+      }
+
       const hmUnlocks: Array<{ cond: boolean; id: string; label: string }> = [
-        { cond: nextBadgeCount >= 1, id: 'hm01', label: 'HM01 · Body Slam' },
+        { cond: nextBadgeCount >= 1, id: 'hm05', label: 'HM05 · Flash' },
         { cond: battle.badgeReward === 'cascade' || nextBadgeCount >= 2, id: 'hm03', label: 'HM03 · Surf' },
-        { cond: nextBadgeCount >= 3, id: 'hm02', label: 'HM02 · Air Slash' },
-        { cond: nextBadgeCount >= 4, id: 'hm04', label: 'HM04 · Superpower' },
-        { cond: nextBadgeCount >= 6, id: 'hm05', label: 'HM05 · Waterfall' },
+        { cond: nextBadgeCount >= 3, id: 'hm01', label: 'HM01 · Cut' },
+        { cond: nextBadgeCount >= 3, id: 'hm06', label: 'HM06 · Rock Smash' },
+        { cond: nextBadgeCount >= 4, id: 'hm02', label: 'HM02 · Fly' },
+        { cond: nextBadgeCount >= 5, id: 'hm04', label: 'HM04 · Strength' },
+        { cond: nextBadgeCount >= 7, id: 'hm07', label: 'HM07 · Waterfall' },
+        { cond: nextBadgeCount >= 8, id: 'hm08', label: 'HM08 · Dive' },
       ];
       const unlockedLabels: string[] = [];
       hmUnlocks.forEach((u) => {
@@ -1855,7 +1922,7 @@ export default function App() {
       setPvpElo((e) => e + delta);
       setPvpWins((w) => w + 1);
       setCasinoCoins((c) => c + 120);
-      addNotification(`⚔️ Vitória PvP! +${delta} ELO, +$${cash.toLocaleString()} e +120 Fichas!`);
+      addNotification(`Vit�ria PvP! +${delta} ELO e +120 Fichas!`);
     } else if (battle.mode === 'boss' && battle.eventId) {
       const ev = events.find((e) => e.id === battle.eventId);
       if (ev) {
@@ -2730,6 +2797,117 @@ export default function App() {
           onClose={() => setActiveModal(null)}
         />
       )}
+
+      {pendingEvolution && (() => {
+        const mon = party.find((p) => p.uid === pendingEvolution.uid);
+        const evoSp = POKEMON_SPECIES.find((s) => s.id === pendingEvolution.toSpeciesId);
+        if (!mon || !evoSp) return null;
+        return (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4">
+            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
+              <div className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Evolução</div>
+              <div className="text-lg font-black text-white mb-1">O que? {mon.name} está evoluindo!</div>
+              <div className="text-sm text-slate-300 mb-4">{mon.name} pode evoluir para <span className="font-bold text-emerald-300">{evoSp.name}</span>. Deseja evoluir?</div>
+              <div className="flex items-center justify-center gap-4 mb-4">
+                <img src={mon.sprite} alt={mon.name} className="w-20 h-20 object-contain" style={{ imageRendering: 'pixelated' }} />
+                <div className="text-2xl text-slate-400">→</div>
+                <img src={evoSp.sprite} alt={evoSp.name} className="w-20 h-20 object-contain" style={{ imageRendering: 'pixelated' }} />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    setPendingEvolution(null);
+                  }}
+                  className="flex-1 rounded-xl border border-white/10 bg-slate-800 px-4 py-2 text-sm font-bold text-slate-200 hover:bg-slate-700"
+                >
+                  Cancelar (B)
+                </button>
+                <button
+                  onClick={() => {
+                    const evolved = resolvePendingEvolution(mon, pendingEvolution.toSpeciesId);
+                    const next = partyRef.current.map((p) => (p.uid === mon.uid ? evolved : p));
+                    partyRef.current = next;
+                    setParty(next);
+                    setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, evolved.speciesId])));
+                    addNotification(`Parabéns! ${mon.name} evoluiu para ${evoSp.name}!`);
+                    sound.playEvolutionStart?.();
+                    setPendingEvolution(null);
+                  }}
+                  className="flex-1 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-black text-white hover:bg-emerald-400"
+                >
+                  Evoluir
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {pendingMoveLearn && !pendingEvolution && (() => {
+        const mon = party.find((p) => p.uid === pendingMoveLearn.uid);
+        if (!mon) return null;
+        const move = pendingMoveLearn.move;
+        const full = (mon.moves || []).length >= 4;
+        return (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4">
+            <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
+              <div className="text-xs font-bold uppercase tracking-widest text-sky-300 mb-2">Aprender golpe</div>
+              <div className="text-lg font-black text-white mb-1">{mon.name} quer aprender {move.name}</div>
+              <div className="text-sm text-slate-300 mb-3">
+                Tipo {move.type} · {move.category} · Poder {move.power || '—'} · Acc {move.accuracy}%
+                {full ? ' · Escolha um golpe para esquecer, ou cancele.' : ''}
+              </div>
+              {full && (
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  {(mon.moves || []).map((m, idx) => (
+                    <button
+                      key={`${m.id}-${idx}`}
+                      onClick={() => {
+                        const nextMoves = (mon.moves || []).map((mm, i) => (i === idx ? { ...move } : { ...mm }));
+                        const next = partyRef.current.map((p) => (p.uid === mon.uid ? { ...p, moves: nextMoves } : p));
+                        partyRef.current = next;
+                        setParty(next);
+                        addNotification(`${mon.name} esqueceu ${m.name} e aprendeu ${move.name}!`);
+                        setPendingMoveLearnQueue((q) => { const [n, ...r] = q; setTimeout(() => setPendingMoveLearn(n ?? null), 0); return r; });
+                      }}
+                      className="rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-700"
+                    >
+                      <div className="font-bold">{m.name}</div>
+                      <div className="text-slate-400">{m.type} · {m.power || '—'} BP</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    addNotification(`${mon.name} não aprendeu ${move.name}.`);
+                    setPendingMoveLearnQueue((q) => { const [n, ...r] = q; setTimeout(() => setPendingMoveLearn(n ?? null), 0); return r; });
+                  }}
+                  className="flex-1 rounded-xl border border-white/10 bg-slate-800 px-4 py-2 text-sm font-bold text-slate-200 hover:bg-slate-700"
+                >
+                  Não aprender
+                </button>
+                {!full && (
+                  <button
+                    onClick={() => {
+                      const nextMoves = [...(mon.moves || []).map((mm) => ({ ...mm })), { ...move }];
+                      const next = partyRef.current.map((p) => (p.uid === mon.uid ? { ...p, moves: nextMoves } : p));
+                      partyRef.current = next;
+                      setParty(next);
+                      addNotification(`${mon.name} aprendeu ${move.name}!`);
+                      setPendingMoveLearnQueue((q) => { const [n, ...r] = q; setTimeout(() => setPendingMoveLearn(n ?? null), 0); return r; });
+                    }}
+                    className="flex-1 rounded-xl bg-sky-500 px-4 py-2 text-sm font-black text-white hover:bg-sky-400"
+                  >
+                    Aprender
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       <GlobalChat
         trainerName={customization.name}

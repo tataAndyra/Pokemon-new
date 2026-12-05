@@ -16,7 +16,7 @@ import {
   TwoTurnSemiInvulnerable,
 } from '../data/moves';
 import { calculateStats, canPokemonMegaEvolve, getTypeEffectiveness, isMegaStoneItem, isZCrystalItem, TYPE_COLORS } from '../data/typeChart';
-import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage } from '../utils/battleCalc';
+import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage, getAtkBuffChance, getFlinchChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta } from '../utils/battleCalc';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { BERRY_MAP } from '../utils/berries';
 import { sound } from '../utils/audio';
@@ -163,6 +163,8 @@ export const GroundedBattleSprite: React.FC<GroundedSpriteProps> = ({
   const imgRef = useRef<HTMLImageElement | null>(null);
   const prevSpeciesRef = useRef(speciesId);
 
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     const sameSpeciesFormSwap = prevSpeciesRef.current === speciesId && imgLoaded && activeSrc !== src;
     prevSpeciesRef.current = speciesId;
@@ -237,6 +239,8 @@ export const GroundedBattleSprite: React.FC<GroundedSpriteProps> = ({
     };
   }, [src, speciesId]);
 
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     const el = imgRef.current;
     if (el && el.complete && el.naturalWidth > 0) {
@@ -245,6 +249,8 @@ export const GroundedBattleSprite: React.FC<GroundedSpriteProps> = ({
     }
   }, [activeSrc]);
 
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     if (activeSrc === src) return;
     const cached = getCachedSpriteMetrics(activeSrc);
@@ -509,6 +515,8 @@ export const BattleScreen: React.FC<Props> = ({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageSize, setStageSize] = useState({ width: 960, height: 440 });
 
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     setArenaImgError(false);
     if (isBattleBackgroundReady(arenaBgUrl)) {
@@ -529,6 +537,8 @@ export const BattleScreen: React.FC<Props> = ({
     };
   }, [arenaBgUrl]);
 
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -551,6 +561,8 @@ export const BattleScreen: React.FC<Props> = ({
   const enemiesRef = useRef(enemies);
   enemiesRef.current = enemies;
   const enemyIdxRef = useRef(enemyIdx);
+  const playerTurnsOnFieldRef = useRef(0);
+  const enemyTurnsOnFieldRef = useRef(0);
   enemyIdxRef.current = enemyIdx;
   const isMegaRef = useRef(isMega);
   isMegaRef.current = isMega;
@@ -616,6 +628,8 @@ export const BattleScreen: React.FC<Props> = ({
     const id = window.setTimeout(fn, Math.round(ms * mult));
     timersRef.current.push(id);
   };
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     return () => {
       timersRef.current.forEach((id) => clearTimeout(id));
@@ -645,6 +659,8 @@ export const BattleScreen: React.FC<Props> = ({
     isMega && playerSpecies?.megaTypes ? playerSpecies.megaTypes : player.types;
 
   // Preload Mega sprite & metrics before transformation so Mega swap never flickers
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     if (!playerSpecies?.megaAvailable) return;
     const megaUrl = getPokemonSpriteUrl(player.speciesId, {
@@ -781,6 +797,8 @@ export const BattleScreen: React.FC<Props> = ({
   };
 
   const mountEntryInitRef = useRef(false);
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     if (mountEntryInitRef.current) return;
     mountEntryInitRef.current = true;
@@ -953,6 +971,7 @@ export const BattleScreen: React.FC<Props> = ({
       const eff = getTypeEffectiveness(m.type, target.types);
       let effectivePow = m.power;
       const key = (m.id || m.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (key === 'fakeout' && enemyTurnsOnFieldRef.current > 0) continue;
       const twoTurn = getTwoTurnMoveConfig(m);
       const hasHerb = /power herb/i.test(attacker.heldItem || '');
       if ((key === 'solarbeam' || key === 'solarblade') && (effWeather === 'rain' || effWeather === 'sand')) {
@@ -1526,10 +1545,72 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    // Enemy status moves that lower the player's stats (Growl, Leer, Tail Whip...)
+    if (
+      bestMove.category === 'status' &&
+      bestMove.effect &&
+      ['drop_atk', 'drop_def', 'drop_spa', 'drop_spd', 'drop_spe'].includes(bestMove.effect)
+    ) {
+      const statKey = bestMove.effect.replace('drop_', '') as 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+      if (playerProtectRef.current && !bestMove.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'me',
+          targetSide: 'me',
+          event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        onDone(true, 780);
+        return;
+      }
+      const pInvuln =
+        playerChargingRef.current && playerChargingRef.current.uid === p.uid
+          ? playerChargingRef.current.semiInvulnerable
+          : null;
+      if (!canHitSemiInvulnerable(bestMove, pInvuln, workingEnemy.ability || '', getEffectiveAbility(p, isMegaRef.current))) {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
+        onDone(true, 760);
+        return;
+      }
+      if (typeof bestMove.accuracy === 'number' && Math.random() * 100 > bestMove.accuracy) {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
+        onDone(true, 700);
+        return;
+      }
+      const delta = getStatusDropDelta(bestMove.id);
+      const statLabel: Record<string, string> = {
+        atk: 'Ataque',
+        def: 'Defesa',
+        spa: 'Sp. Ataque',
+        spd: 'Sp. Defesa',
+        spe: 'Velocidade',
+      };
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'opp',
+        targetSide: 'me',
+        event: { kind: 'status', side: 'p2', targetSide: 'p1', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type, moveCategory: 'status' },
+      });
+      schedule(() => {
+        sound.playHit();
+        const ns = applyStageChange(playerStagesRef.current, { [statKey]: delta });
+        playerStagesRef.current = ns;
+        setPlayerStages(ns);
+        pushLog(
+          `${workingEnemy.name} usou ${bestMove.name}! ${statLabel[statKey]} de ${p.name} ${delta <= -2 ? 'caiu muito!' : 'caiu!'}`
+        );
+      }, 240);
+      schedule(() => setPveVfx(null), 700);
+      onDone(true, 780);
+      return;
+    }
+
     const curPlayerSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
     const defTypes = isMegaRef.current && curPlayerSp?.megaTypes ? curPlayerSp.megaTypes : p.types;
     const defAbility = getEffectiveAbility(p, isMegaRef.current);
     const atkAbility = workingEnemy.ability || '';
+    const graceMult = /serene grace/i.test(atkAbility) ? 2 : 1;
 
     const playerInvuln =
       playerChargingRef.current && playerChargingRef.current.uid === p.uid
@@ -1781,10 +1862,11 @@ export const BattleScreen: React.FC<Props> = ({
         let nextStatus = pk.status;
         let updatedHeld = nextHeldItem;
         if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility)) && actualDamage > 0) {
-          if (bestMove.effect === 'burn' && nextStatus === 'none' && !isStatusImmune('burn', defTypes) && Math.random() < 0.15) nextStatus = 'burn';
-          if (bestMove.effect === 'paralyze' && nextStatus === 'none' && !isStatusImmune('paralyze', defTypes) && Math.random() < 0.15) nextStatus = 'paralyze';
-          if (bestMove.effect === 'poison' && nextStatus === 'none' && !isStatusImmune('poison', defTypes) && Math.random() < 0.18) nextStatus = 'poison';
-          if (bestMove.effect === 'freeze' && nextStatus === 'none' && !isStatusImmune('freeze', defTypes) && Math.random() < 0.12) nextStatus = 'freeze';
+          const stChance = getSecondaryStatusChance(bestMove.id) * graceMult;
+          if (bestMove.effect === 'burn' && nextStatus === 'none' && !isStatusImmune('burn', defTypes) && Math.random() < stChance) nextStatus = 'burn';
+          if (bestMove.effect === 'paralyze' && nextStatus === 'none' && !isStatusImmune('paralyze', defTypes) && Math.random() < stChance) nextStatus = 'paralyze';
+          if (bestMove.effect === 'poison' && nextStatus === 'none' && !isStatusImmune('poison', defTypes) && Math.random() < stChance) nextStatus = 'poison';
+          if (bestMove.effect === 'freeze' && nextStatus === 'none' && !isStatusImmune('freeze', defTypes) && Math.random() < stChance) nextStatus = 'freeze';
         }
         if (resolvedMoveType === 'Fire' && nextStatus === 'freeze') nextStatus = 'none';
 
@@ -1807,8 +1889,57 @@ export const BattleScreen: React.FC<Props> = ({
       partyRef.current = updatedParty;
       onUpdateParty(updatedParty);
 
-      if (bestMove.effect === 'flinch' && !sheerForceActive && !/inner focus/i.test(defAbility) && updatedParty[pIdx].stats.hp > 0 && Math.random() < 0.3) {
+      if (bestMove.effect === 'flinch' && !sheerForceActive && !/inner focus/i.test(defAbility) && updatedParty[pIdx].stats.hp > 0 && Math.random() < getFlinchChance(bestMove.id) * graceMult) {
         playerFlinchRef.current = true;
+      }
+      const _bfid = (bestMove.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if ((_bfid === 'firefang' || _bfid === 'icefang' || _bfid === 'thunderfang') && !sheerForceActive && !/inner focus/i.test(defAbility) && updatedParty[pIdx].stats.hp > 0 && Math.random() < 0.1 * graceMult) {
+        playerFlinchRef.current = true;
+      }
+
+      // Secondary stat drops / stat-up chance (enemy attacker → player target)
+      if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility)) && actualDamage > 0 && updatedParty[pIdx].stats.hp > 0) {
+        const statLabel: Record<string, string> = {
+          atk: 'Ataque',
+          def: 'Defesa',
+          spa: 'Sp. Ataque',
+          spd: 'Sp. Defesa',
+          spe: 'Velocidade',
+        };
+        if (
+          bestMove.effect &&
+          ['drop_atk', 'drop_def', 'drop_spa', 'drop_spd', 'drop_spe'].includes(bestMove.effect) &&
+          Math.random() < getSecondaryDropChance(bestMove.id, bestMove.effect) * graceMult
+        ) {
+          const statKey = bestMove.effect.replace('drop_', '') as 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+          const ns = applyStageChange(playerStagesRef.current, { [statKey]: -1 });
+          playerStagesRef.current = ns;
+          setPlayerStages(ns);
+          pushLog(`${statLabel[statKey]} de ${p.name} caiu por ${bestMove.name}!`);
+        }
+        if (bestMove.effect === 'buff_atk_chance' && Math.random() < getAtkBuffChance(bestMove.id) * graceMult) {
+          const ns = applyStageChange(playerStagesRef.current, { atk: 1 });
+          playerStagesRef.current = ns;
+          setPlayerStages(ns);
+        }
+      }
+      // Self stat drops on the attacker (Close Combat, Superpower...)
+      if (actualDamage > 0) {
+        if (bestMove.effect === 'drop_self_spa') {
+          const ns = applyStageChange(enemyStagesRef.current, { spa: -2 });
+          enemyStagesRef.current = ns;
+          setEnemyStages(ns);
+        }
+        if (bestMove.effect === 'drop_self_atk') {
+          const ns = applyStageChange(enemyStagesRef.current, { atk: -1, def: -1 });
+          enemyStagesRef.current = ns;
+          setEnemyStages(ns);
+        }
+        if (bestMove.effect === 'drop_self_def_spd') {
+          const ns = applyStageChange(enemyStagesRef.current, { def: -1, spd: -1 });
+          enemyStagesRef.current = ns;
+          setEnemyStages(ns);
+        }
       }
 
       if (bestMove.effect === 'drain' && actualDamage > 0) {
@@ -2218,6 +2349,7 @@ export const BattleScreen: React.FC<Props> = ({
     const curPlayerSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
     const atkTypes = isMegaRef.current && curPlayerSp?.megaTypes ? curPlayerSp.megaTypes : p.types;
     const atkAbility = getEffectiveAbility(p, isMegaRef.current);
+    const graceMult = /serene grace/i.test(atkAbility) ? 2 : 1;
 
     if (move.category === 'status' && move.effect && ['burn', 'paralyze', 'sleep', 'poison', 'freeze'].includes(move.effect)) {
       const targetInvuln =
@@ -2272,8 +2404,73 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    // Status moves that lower the target's stats (Growl, Leer, Tail Whip, Screech...)
+    if (
+      move.category === 'status' &&
+      move.effect &&
+      ['drop_atk', 'drop_def', 'drop_spa', 'drop_spd', 'drop_spe'].includes(move.effect)
+    ) {
+      const statKey = move.effect.replace('drop_', '') as 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+      if (enemyProtectRef.current && !move.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'opp',
+          targetSide: 'opp',
+          event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        onDone(true, 780);
+        return;
+      }
+      const targetInvuln =
+        enemyChargingRef.current && enemyChargingRef.current.uid === e.uid
+          ? enemyChargingRef.current.semiInvulnerable
+          : null;
+      if (!canHitSemiInvulnerable(move, targetInvuln, atkAbility, e.ability)) {
+        pushLog(`${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
+        onDone(true, 760);
+        return;
+      }
+      if (typeof move.accuracy === 'number' && Math.random() * 100 > move.accuracy) {
+        pushLog(`${p.name} usou ${move.name}, mas o golpe falhou!`);
+        onDone(true, 700);
+        return;
+      }
+      const delta = getStatusDropDelta(move.id);
+      const statLabel: Record<string, string> = {
+        atk: 'Ataque',
+        def: 'Defesa',
+        spa: 'Sp. Ataque',
+        spd: 'Sp. Defesa',
+        spe: 'Velocidade',
+      };
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'me',
+        targetSide: 'opp',
+        event: { kind: 'status', side: 'p1', targetSide: 'p2', moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status' },
+      });
+      schedule(() => {
+        sound.playHit();
+        const ns = applyStageChange(enemyStagesRef.current, { [statKey]: delta });
+        enemyStagesRef.current = ns;
+        setEnemyStages(ns);
+        pushLog(
+          `${p.name} usou ${move.name}! ${statLabel[statKey]} de ${e.name} ${delta <= -2 ? 'caiu muito!' : 'caiu!'}`
+        );
+      }, 240);
+      schedule(() => setPveVfx(null), 700);
+      onDone(true, 780);
+      return;
+    }
+
     const livingEnemiesCount = enemiesRef.current.filter((en) => en.stats.hp > 0).length;
-    const isAoE = Boolean(move.isSpread && livingEnemiesCount > 1);
+    // Canon: spread hits multiple targets only when >1 is actually on the field
+    // (horde/double). In a single battle `enemies` still holds the trainer's whole
+    // team on the bench — those must NOT be hit (Gen IV+: >1 target at execution).
+    const isMultiOnFieldForAoE = battle.mode === 'horde' || Boolean(battle.isDouble);
+    const isAoE = Boolean(move.isSpread && livingEnemiesCount > 1 && isMultiOnFieldForAoE);
     const impactDelay = move.isZMove ? 500 : 350;
 
     if (isAoE) {
@@ -2307,6 +2504,7 @@ export const BattleScreen: React.FC<Props> = ({
           let totalDmg = 0;
           let anySuper = false;
           let knockedCount = 0;
+          let aoeSheerForce = false;
 
           const updatedEnemies = enemiesRef.current.map((item) => {
             if (item.stats.hp <= 0) return item;
@@ -2322,7 +2520,7 @@ export const BattleScreen: React.FC<Props> = ({
               item,
               move,
               playerStagesRef.current,
-              { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+              enemyStagesRef.current,
               isMegaRef.current,
               false,
               atkTypes,
@@ -2331,15 +2529,18 @@ export const BattleScreen: React.FC<Props> = ({
               itemInvuln
             );
             if (res.missed) return item;
+            if (res.sheerForceActive) aoeSheerForce = true;
             const actual = Math.min(item.stats.hp, res.damage);
             totalDmg += actual;
             if (res.eff >= 2) anySuper = true;
             const nextHp = Math.max(0, item.stats.hp - actual);
             let nextSt = item.status;
             if (!res.sheerForceActive && actual > 0) {
-              if (move.effect === 'burn' && nextSt === 'none' && !isStatusImmune('burn', item.types) && Math.random() < 0.18) nextSt = 'burn';
-              if (move.effect === 'paralyze' && nextSt === 'none' && !isStatusImmune('paralyze', item.types) && Math.random() < 0.18) nextSt = 'paralyze';
-              if (move.effect === 'poison' && nextSt === 'none' && !isStatusImmune('poison', item.types) && Math.random() < 0.2) nextSt = 'poison';
+              const stChance = getSecondaryStatusChance(move.id) * graceMult;
+              if (move.effect === 'burn' && nextSt === 'none' && !isStatusImmune('burn', item.types) && Math.random() < stChance) nextSt = 'burn';
+              if (move.effect === 'paralyze' && nextSt === 'none' && !isStatusImmune('paralyze', item.types) && Math.random() < stChance) nextSt = 'paralyze';
+              if (move.effect === 'poison' && nextSt === 'none' && !isStatusImmune('poison', item.types) && Math.random() < stChance) nextSt = 'poison';
+              if (move.effect === 'freeze' && nextSt === 'none' && !isStatusImmune('freeze', item.types) && Math.random() < stChance) nextSt = 'freeze';
             }
             if (nextHp === 0) knockedCount += 1;
             return { ...item, stats: { ...item.stats, hp: nextHp }, status: nextSt };
@@ -2353,6 +2554,28 @@ export const BattleScreen: React.FC<Props> = ({
           pushLog(
             `💥 ${p.name} usou ${move.name} em ÁREA! ${totalDmg} de dano total nos ${livingEnemiesCount} alvos!${knockedCount > 0 ? ` (${knockedCount} nocauteado${knockedCount > 1 ? 's' : ''}!)` : ''}`
           );
+
+          // Spread secondaries: flinch / stat drop (stages are shared across the
+          // field, so one canon roll for the whole spread).
+          if (totalDmg > 0 && !aoeSheerForce && updatedEnemies.some((en) => en.stats.hp > 0)) {
+            if (move.effect === 'flinch' && Math.random() < getFlinchChance(move.id) * graceMult) {
+              enemyFlinchRef.current = true;
+            }
+            const _sfid = (move.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if ((_sfid === 'firefang' || _sfid === 'icefang' || _sfid === 'thunderfang') && Math.random() < 0.1 * graceMult) {
+              enemyFlinchRef.current = true;
+            }
+            if (
+              move.effect &&
+              ['drop_atk', 'drop_def', 'drop_spa', 'drop_spd', 'drop_spe'].includes(move.effect) &&
+              Math.random() < getSecondaryDropChance(move.id, move.effect) * graceMult
+            ) {
+              const statKey = move.effect.replace('drop_', '') as 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+              const ns = applyStageChange(enemyStagesRef.current, { [statKey]: -1 });
+              enemyStagesRef.current = ns;
+              setEnemyStages(ns);
+            }
+          }
 
           const allDefeated = updatedEnemies.every((en) => en.stats.hp <= 0);
           if (allDefeated) {
@@ -2629,10 +2852,10 @@ export const BattleScreen: React.FC<Props> = ({
         let nextEnemyItem = (consumedResistBerry || enemySashConsumed) ? undefined : e.heldItem;
         if (actualDamage > 0) {
           if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility))) {
-            if (move.effect === 'burn' && nextEnemyStatus === 'none' && !isStatusImmune('burn', e.types) && Math.random() < 0.2) nextEnemyStatus = 'burn';
-            if (move.effect === 'paralyze' && nextEnemyStatus === 'none' && !isStatusImmune('paralyze', e.types) && Math.random() < 0.2) nextEnemyStatus = 'paralyze';
-            if (move.effect === 'poison' && nextEnemyStatus === 'none' && !isStatusImmune('poison', e.types) && Math.random() < 0.25) nextEnemyStatus = 'poison';
-            if (move.effect === 'freeze' && nextEnemyStatus === 'none' && !isStatusImmune('freeze', e.types) && Math.random() < 0.15) nextEnemyStatus = 'freeze';
+            if (move.effect === 'burn' && nextEnemyStatus === 'none' && !isStatusImmune('burn', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'burn';
+            if (move.effect === 'paralyze' && nextEnemyStatus === 'none' && !isStatusImmune('paralyze', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'paralyze';
+            if (move.effect === 'poison' && nextEnemyStatus === 'none' && !isStatusImmune('poison', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'poison';
+            if (move.effect === 'freeze' && nextEnemyStatus === 'none' && !isStatusImmune('freeze', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'freeze';
           }
           if (resolvedMoveType === 'Fire' && nextEnemyStatus === 'freeze') nextEnemyStatus = 'none';
           if (move.effect === 'knock_off' && isRemovableItem(nextEnemyItem)) nextEnemyItem = undefined;
@@ -2647,25 +2870,39 @@ export const BattleScreen: React.FC<Props> = ({
         // Apply secondary stage / drain / flinch effects
         if (actualDamage > 0) {
           if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility))) {
-            if (move.effect === 'flinch' && !/inner focus/i.test(defAbility) && nextEnemyHp > 0 && Math.random() < 0.3) {
+            if (move.effect === 'flinch' && !/inner focus/i.test(defAbility) && nextEnemyHp > 0 && Math.random() < getFlinchChance(move.id) * graceMult) {
               enemyFlinchRef.current = true;
             }
-            if (move.effect === 'drop_def' && nextEnemyHp > 0 && Math.random() < 0.25) {
+            const _pfid = (move.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if ((_pfid === 'firefang' || _pfid === 'icefang' || _pfid === 'thunderfang') && !sheerForceActive && !/inner focus/i.test(defAbility) && nextEnemyHp > 0 && Math.random() < 0.1 * graceMult) {
+              enemyFlinchRef.current = true;
+            }
+            if (move.effect === 'drop_atk' && nextEnemyHp > 0 && Math.random() < getSecondaryDropChance(move.id, move.effect) * graceMult) {
+              const ns = applyStageChange(enemyStagesRef.current, { atk: -1 });
+              enemyStagesRef.current = ns;
+              setEnemyStages(ns);
+            }
+            if (move.effect === 'drop_def' && nextEnemyHp > 0 && Math.random() < getSecondaryDropChance(move.id, move.effect) * graceMult) {
               const ns = applyStageChange(enemyStagesRef.current, { def: -1 });
               enemyStagesRef.current = ns;
               setEnemyStages(ns);
             }
-            if (move.effect === 'drop_spd' && nextEnemyHp > 0 && Math.random() < 0.25) {
+            if (move.effect === 'drop_spd' && nextEnemyHp > 0 && Math.random() < getSecondaryDropChance(move.id, move.effect) * graceMult) {
               const ns = applyStageChange(enemyStagesRef.current, { spd: -1 });
               enemyStagesRef.current = ns;
               setEnemyStages(ns);
             }
-            if (move.effect === 'drop_spa' && nextEnemyHp > 0 && Math.random() < 0.3) {
+            if (move.effect === 'drop_spa' && nextEnemyHp > 0 && Math.random() < getSecondaryDropChance(move.id, move.effect) * graceMult) {
               const ns = applyStageChange(enemyStagesRef.current, { spa: -1 });
               enemyStagesRef.current = ns;
               setEnemyStages(ns);
             }
-            if (move.effect === 'buff_atk_chance' && Math.random() < 0.2) {
+            if (move.effect === 'drop_spe' && nextEnemyHp > 0 && Math.random() < getSecondaryDropChance(move.id, move.effect) * graceMult) {
+              const ns = applyStageChange(enemyStagesRef.current, { spe: -1 });
+              enemyStagesRef.current = ns;
+              setEnemyStages(ns);
+            }
+            if (move.effect === 'buff_atk_chance' && Math.random() < getAtkBuffChance(move.id) * graceMult) {
               const ns = applyStageChange(playerStagesRef.current, { atk: 1 });
               playerStagesRef.current = ns;
               setPlayerStages(ns);
@@ -2683,11 +2920,6 @@ export const BattleScreen: React.FC<Props> = ({
           }
           if (move.effect === 'drop_self_def_spd') {
             const ns = applyStageChange(playerStagesRef.current, { def: -1, spd: -1 });
-            playerStagesRef.current = ns;
-            setPlayerStages(ns);
-          }
-          if (move.effect === 'rapid_spin') {
-            const ns = applyStageChange(playerStagesRef.current, { spe: 1 });
             playerStagesRef.current = ns;
             setPlayerStages(ns);
           }
@@ -2836,6 +3068,10 @@ export const BattleScreen: React.FC<Props> = ({
       pushLog(`${move.name} está sem PP!`);
       return;
     }
+    if (move.id === 'fakeout' && playerTurnsOnFieldRef.current > 0) {
+      pushLog(${player.name} usou Fake Out, mas falhou!);
+      return;
+    }
     setZArmed(false);
     if (!isPlayerTurn2 && battle.mode !== 'pvp') setCommandView('root');
     setBusy(true);
@@ -2863,6 +3099,8 @@ export const BattleScreen: React.FC<Props> = ({
     const playerFirst = pPriority !== ePriority ? pPriority > ePriority : pSpe >= eSpe;
 
     const finishTurnWithDoT = () => {
+      playerTurnsOnFieldRef.current += 1;
+      enemyTurnsOnFieldRef.current += 1;
       runEndOfTurnStatus((bothAlive) => {
         if (bothAlive && !enemiesRef.current.every((en) => en.stats.hp <= 0)) {
           setBusy(false);
@@ -3156,6 +3394,8 @@ export const BattleScreen: React.FC<Props> = ({
     setForcedSwitch(false);
   };
 
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     if (showSwitch) {
       const firstValid = party.findIndex((p, idx) => p.stats.hp > 0 && idx !== activeIdx);
@@ -3163,21 +3403,31 @@ export const BattleScreen: React.FC<Props> = ({
     }
   }, [showSwitch, activeIdx, party]);
 
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     if (showBag) {
       setBagCursor(0);
     }
   }, [showBag]);
 
+  // Keep the latest onCloseVictory in a ref: App passes an inline arrow, so its
+  // identity changes every App re-render and would restart this timer forever
+  // (victory never auto-closes and the player is forced to press a key).
+  const onCloseVictoryRef = useRef(onCloseVictory);
+  onCloseVictoryRef.current = onCloseVictory;
+
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
-    if (!victorySummary || !onCloseVictory) return;
+    if (!victorySummary || !onCloseVictoryRef.current) return;
     if (!isQuickWildVictory && !settings.autoConfirmVictory) return;
     const delayMs = isQuickWildVictory ? 850 : 2400;
     const t = window.setTimeout(() => {
-      onCloseVictory();
+      onCloseVictoryRef.current?.();
     }, delayMs);
     return () => clearTimeout(t);
-  }, [victorySummary, onCloseVictory, settings.autoConfirmVictory, isQuickWildVictory]);
+  }, [victorySummary, settings.autoConfirmVictory, isQuickWildVictory]);
 
   const battleKeyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   battleKeyHandlerRef.current = (e: KeyboardEvent) => {
@@ -3393,6 +3643,8 @@ export const BattleScreen: React.FC<Props> = ({
     }
   };
 
+  useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
+  useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => battleKeyHandlerRef.current(e);
     window.addEventListener('keydown', listener);
