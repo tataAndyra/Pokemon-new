@@ -31,7 +31,7 @@ function teachMoveList(
     copy.push({ ...candidateMove });
     return { nextMoves: copy, learned: true, needsPrompt: false };
   }
-  // Slot cheio: em canon o jogador escolhe esquecer (ou n„o aprender). N„o substituÌmos silenciosamente.
+  // Slot cheio: em canon o jogador escolhe esquecer (ou n√£o aprender). N√£o substitu√≠mos silenciosamente.
   return { nextMoves: copy, learned: false, needsPrompt: true };
 }
 
@@ -177,7 +177,7 @@ export function applyExpAndEvsToParty(
       nextExpCap = expForNextLevel(100);
     }
 
-    // EvoluÁ„o canÙnica: n„o auto-evolui; enfileira para o jogador confirmar/cancelar.
+    // Evolu√ß√£o can√¥nica: n√£o auto-evolui; enfileira para o jogador confirmar/cancelar.
     if (sp.evolvesTo && nextLv >= sp.evolvesTo.level) {
       const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
       if (evo && !pendingEvolutions.some((p) => p.uid === current.uid)) {
@@ -188,7 +188,7 @@ export function applyExpAndEvsToParty(
           toName: evo.name,
           level: nextLv,
         });
-        notifications.push(`O que? ${current.name} est· evoluindo!`);
+        notifications.push(`O que? ${current.name} est√° evoluindo!`);
       }
     }
 
@@ -251,7 +251,7 @@ export function levelUpWithCandy(pk: PokemonInstance): {
     const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
     if (evo) {
       pendingEvolutions.push({ uid: current.uid, fromSpeciesId: sp.id, toSpeciesId: evo.id, toName: evo.name, level: nextLv });
-      notifications.push(`O que? ${current.name} est· evoluindo!`);
+      notifications.push(`O que? ${current.name} est√° evoluindo!`);
     }
   } else {
     notifications.push(`${current.name} subiu para o Nv.${nextLv}!`);

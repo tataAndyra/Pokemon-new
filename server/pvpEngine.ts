@@ -3964,17 +3964,12 @@ export class PvpServerEngine {
 
     // Defog
     if (move.effect === 'defog') {
-      // Gen 6+: Defog lowers target evasion by 1 stage (even if no hazards).
-      const evaDrop = this.adjustStage(defender, 'eva', -1);
-      room.p1.stealthRock = false;
-      room.p1.spikes = 0;
-      room.p1.toxicSpikes = 0;
-      room.p1.stickyWeb = false;
-      room.p2.stealthRock = false;
-      room.p2.spikes = 0;
-      room.p2.toxicSpikes = 0;
-      room.p2.stickyWeb = false;
-      const msg = `🌬️ ${attacker.name} dissipou todas as armadilhas de campo com Defog!`;
+      const defRoomSide = room[defSideKey];
+      defRoomSide.stealthRock = false;
+      defRoomSide.spikes = 0;
+      defRoomSide.toxicSpikes = 0;
+      defRoomSide.stickyWeb = false;
+      const msg = `🌬️ ${attacker.name} dissipou as armadilhas do lado advers�rio com Defog!`;
       this.addLog(room, msg, 'effective');
       events.push({
         kind: 'buff',
@@ -3984,7 +3979,7 @@ export class PvpServerEngine {
         moveName: move.name,
         moveType: 'Flying',
         moveCategory: 'status',
-        clearHazardSide: 'both',
+        clearHazardSide: defSideKey,
         label: msg,
       });
       return { triggeredPivot: false };
