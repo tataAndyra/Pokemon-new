@@ -308,7 +308,11 @@ export type TileType =
   | 'counter'
   | 'table'
   | 'slot_machine'
-  | 'pc_desk';
+  | 'pc_desk'
+  | 'cut_tree'
+  | 'smash_rock'
+  | 'boulder'
+  | 'dark_floor';
 
 export type NpcRole =
   | 'professor'
@@ -425,6 +429,10 @@ export interface WorldMapZone {
   wildPool: WildSpawnEntry[];
   requiredBadges: number;
   isInterior?: boolean;
+  /** Caverna escura (ex.: Túnel da Rocha) — exige Flash (HM05) para iluminar. */
+  isDarkCave?: boolean;
+  /** Rota totalmente aquática (ex.: Rota 21) — exige Surf (HM03) para atravessar. */
+  requiresSurf?: boolean;
   parentZoneId?: string;
   returnPos?: { x: number; y: number };
   gymTheme?: GymThemeId;

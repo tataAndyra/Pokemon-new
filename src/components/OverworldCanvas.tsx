@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import { AudioControlButton } from './AudioControlButton';
 import { formatKeyLabel, matchesHotkey, useGameSettings } from '../utils/settings';
+import type { HmFieldAccess } from '../utils/hmField';
 import {
   getOreTierForNode,
   ORE_RESPAWN_MS,
@@ -86,6 +87,11 @@ interface Props {
   bestPickaxeId: string;
   bestRodId: string;
   pickedBerries: string[];
+  hmAccess?: HmFieldAccess;
+  clearedTiles?: string[];
+  boulderPositions?: Record<string, { x: number; y: number }>;
+  onClearTile?: (x: number, y: number) => void;
+  onPushBoulder?: (fromX: number, fromY: number, toX: number, toY: number) => void;
   activeHordeOutbreaks: ActiveHordeOutbreak[];
   pendingToolUse: 'rod' | 'pickaxe' | null;
   onClearPendingToolUse: () => void;
@@ -113,6 +119,9 @@ const SOLID_TILES = new Set<TileType>([
   'table',
   'slot_machine',
   'pc_desk',
+  'cut_tree',
+  'smash_rock',
+  'boulder',
 ]);
 
 interface Particle {
@@ -162,6 +171,11 @@ export const OverworldCanvas: React.FC<Props> = ({
   bestPickaxeId,
   bestRodId,
   pickedBerries,
+  hmAccess,
+  clearedTiles = [],
+  boulderPositions = {},
+  onClearTile,
+  onPushBoulder,
   activeHordeOutbreaks,
   pendingToolUse,
   onClearPendingToolUse,
@@ -212,7 +226,26 @@ export const OverworldCanvas: React.FC<Props> = ({
   const isFollowerTileSafe = (z: WorldMapZone, x: number, y: number) => {
     if (x < 0 || y < 0 || x >= z.width || y >= z.height) return false;
     const t = getSafeTile(z, x, y);
-    if (SOLID_TILES.has(t) || t === 'water' || t === 'deep_water') return false;
+    const cleared = clearedTiles.includes(`${z.id}:${x},${y}`);
+    const prefix = `${z.id}:`;
+    let boulderHere = false;
+    for (const k of Object.keys(boulderPositions)) {
+      if (!k.startsWith(prefix)) continue;
+      const v = boulderPositions[k];
+      if (v && v.x === x && v.y === y) {
+        boulderHere = true;
+        break;
+      }
+    }
+    if (boulderHere) return false;
+    if (t === 'cut_tree' || t === 'smash_rock') {
+      if (!cleared) return false;
+    } else if (t === 'boulder') {
+      // Occupancy already checked above; a vacated origin is walkable.
+    } else if (SOLID_TILES.has(t)) {
+      return false;
+    }
+    if (t === 'water' || t === 'deep_water') return false;
     if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
     return true;
   };
@@ -441,6 +474,11 @@ export const OverworldCanvas: React.FC<Props> = ({
     bestPickaxeId,
     bestRodId,
     pickedBerries,
+    hmAccess,
+    clearedTiles,
+    boulderPositions,
+    onClearTile,
+    onPushBoulder,
     activeHordeOutbreaks,
     hasBike,
     hasSurf,
@@ -481,6 +519,11 @@ export const OverworldCanvas: React.FC<Props> = ({
     bestPickaxeId,
     bestRodId,
     pickedBerries,
+    hmAccess,
+    clearedTiles,
+    boulderPositions,
+    onClearTile,
+    onPushBoulder,
     activeHordeOutbreaks,
     hasBike,
     hasSurf,
@@ -666,6 +709,120 @@ export const OverworldCanvas: React.FC<Props> = ({
         } else {
           const secsLeft = Math.max(1, Math.ceil(((cb.oreCooldowns[key] || 0) - Date.now()) / 1000));
           cb.onToolFeedback?.(`⏳ Este veio mineral se regenera em ${secsLeft}s.`);
+        }
+        return;
+      }
+      if (tile === 'cut_tree') {
+        const key = `${cb.zone.id}:${fx},${fy}`;
+        if ((cb.clearedTiles || []).includes(key)) return;
+        if (cb.hmAccess?.cut) {
+          for (let i = 0; i < 10; i++) {
+            s.particles.push({
+              x: fx * TILE_SIZE + 22,
+              y: fy * TILE_SIZE + 16,
+              vx: (Math.random() - 0.5) * 130,
+              vy: -30 - Math.random() * 70,
+              life: 0.55,
+              maxLife: 0.55,
+              color: i % 2 === 0 ? '#4ade80' : '#166534',
+              size: 4,
+            });
+          }
+          sound.playClick();
+          cb.onClearTile?.(fx, fy);
+          cb.setContextHint(null);
+        } else {
+          cb.onToolFeedback?.('🌳 Um arbusto denso bloqueia o caminho… Você precisa de Cut (HM01)!');
+        }
+        return;
+      }
+      if (tile === 'smash_rock') {
+        const key = `${cb.zone.id}:${fx},${fy}`;
+        if ((cb.clearedTiles || []).includes(key)) return;
+        if (cb.hmAccess?.rockSmash) {
+          for (let i = 0; i < 12; i++) {
+            s.particles.push({
+              x: fx * TILE_SIZE + 22,
+              y: fy * TILE_SIZE + 20,
+              vx: (Math.random() - 0.5) * 150,
+              vy: -40 - Math.random() * 80,
+              life: 0.6,
+              maxLife: 0.6,
+              color: i % 2 === 0 ? '#a8a29e' : '#57534e',
+              size: 4.5,
+            });
+          }
+          sound.playClick();
+          cb.onClearTile?.(fx, fy);
+          cb.setContextHint(null);
+        } else {
+          cb.onToolFeedback?.('🪨 Uma pedra frágil bloqueia o caminho… Você precisa de Rock Smash (HM06)!');
+        }
+        return;
+      }
+      if (tile === 'boulder') {
+        if (!cb.hmAccess?.strength) {
+          cb.onToolFeedback?.('⬜ Uma pedra pesada está no chão… Você precisa de Strength (HM04) para empurrá-la!');
+          return;
+        }
+        const bp = cb.boulderPositions || {};
+        const prefix = `${cb.zone.id}:`;
+        let originKey = `${prefix}${fx},${fy}`;
+        let curX = fx;
+        let curY = fy;
+        for (const k of Object.keys(bp)) {
+          if (!k.startsWith(prefix)) continue;
+          const v = bp[k];
+          if (v && v.x === fx && v.y === fy) {
+            originKey = k;
+            curX = v.x;
+            curY = v.y;
+            break;
+          }
+        }
+        const occupied = new Set<string>();
+        for (const k of Object.keys(bp)) {
+          if (!k.startsWith(prefix)) continue;
+          const v = bp[k];
+          if (v) occupied.add(`${v.x},${v.y}`);
+        }
+        let tx = curX;
+        let ty = curY;
+        if (s.dir === 'up') ty -= 1;
+        else if (s.dir === 'down') ty += 1;
+        else if (s.dir === 'left') tx -= 1;
+        else if (s.dir === 'right') tx += 1;
+        if ((tx === curX && ty === curY) || tx < 0 || ty < 0 || tx >= cb.zone.width || ty >= cb.zone.height) return;
+        const destTile = getSafeTile(cb.zone, tx, ty);
+        if (destTile === 'water' || destTile === 'deep_water') {
+          cb.onToolFeedback?.('💧 A pedra cairia na água!');
+          return;
+        }
+        if (SOLID_TILES.has(destTile) && destTile !== 'boulder' && destTile !== 'cut_tree' && destTile !== 'smash_rock') {
+          cb.onToolFeedback?.('🧱 Não há espaço para empurrar a pedra!');
+          return;
+        }
+        if (occupied.has(`${tx},${ty}`)) {
+          cb.onToolFeedback?.('🧱 Outra pedra está no caminho!');
+          return;
+        }
+        const destCleared = (cb.clearedTiles || []).includes(`${cb.zone.id}:${tx},${ty}`);
+        if ((destTile === 'cut_tree' || destTile === 'smash_rock') && !destCleared) {
+          cb.onToolFeedback?.('🧱 O obstáculo bloqueia a pedra!');
+          return;
+        }
+        const destIsEntity =
+          cb.zone.buildings.some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h) ||
+          cb.zone.signs.some((sg) => sg.x === tx && sg.y === ty) ||
+          cb.zone.npcs.some((n) => n.x === tx && n.y === ty);
+        if (destIsEntity) {
+          cb.onToolFeedback?.('🧱 Não há espaço para empurrar a pedra!');
+          return;
+        }
+        if (originKey !== `${prefix}${tx},${ty}`) {
+          sound.playClick();
+          cb.onPushBoulder?.(fx, fy, tx, ty);
+          cb.setContextHint(null);
         }
         return;
       }
@@ -871,12 +1028,43 @@ export const OverworldCanvas: React.FC<Props> = ({
       resizeObserver.observe(containerEl);
     }
 
+    const getBoulderOccupancy = (z: WorldMapZone) => {
+      const cb = callbacksRef.current;
+      const bp = cb.boulderPositions || {};
+      const prefix = `${z.id}:`;
+      const occupied = new Set<string>();
+      const vacated = new Set<string>();
+      for (const key of Object.keys(bp)) {
+        if (!key.startsWith(prefix)) continue;
+        const val = bp[key];
+        if (!val || typeof val.x !== 'number' || typeof val.y !== 'number') continue;
+        const origin = key.slice(prefix.length);
+        occupied.add(`${val.x},${val.y}`);
+        if (origin !== `${val.x},${val.y}`) vacated.add(origin);
+      }
+      return { occupied, vacated };
+    };
+
     const canWalkTile = (x: number, y: number): boolean => {
       const cb = callbacksRef.current;
       const z = cb.zone;
       if (x < 0 || y < 0 || x >= z.width || y >= z.height) return false;
       const tile = getSafeTile(z, x, y);
-      if (SOLID_TILES.has(tile)) return false;
+      const tileKey = `${x},${y}`;
+      const zoneTileKey = `${z.id}:${x},${y}`;
+      const cleared = (cb.clearedTiles || []).includes(zoneTileKey);
+      const boulderOcc = getBoulderOccupancy(z);
+
+      if (tile === 'cut_tree' || tile === 'smash_rock') {
+        if (!cleared) return false;
+      } else if (tile === 'boulder') {
+        if (boulderOcc.occupied.has(tileKey)) return false;
+        if (!boulderOcc.vacated.has(tileKey)) return false;
+      } else {
+        if (SOLID_TILES.has(tile)) return false;
+        if (boulderOcc.occupied.has(tileKey)) return false;
+      }
+
       if (
         (tile === 'water' || tile === 'deep_water') &&
         (z.isInterior || !cb.hasSurf || simRef.current.mountMode !== 'surf')
@@ -1006,6 +1194,42 @@ export const OverworldCanvas: React.FC<Props> = ({
         }
         if (tile === 'badge_gate') {
           cb.setContextHint(`Portão Bloqueado · Derrote o Líder de Ginásio`);
+          return;
+        }
+        if (tile === 'cut_tree') {
+          const cleared = (cb.clearedTiles || []).includes(`${cb.zone.id}:${fx},${fy}`);
+          if (!cleared) {
+            cb.setContextHint(
+              cb.hmAccess?.cut
+                ? `[${interactKeyLabel} / Espaço] Cortar Arbusto · Cut`
+                : 'Arbusto Denso · Requer Cut (HM01)'
+            );
+            return;
+          }
+        }
+        if (tile === 'smash_rock') {
+          const cleared = (cb.clearedTiles || []).includes(`${cb.zone.id}:${fx},${fy}`);
+          if (!cleared) {
+            cb.setContextHint(
+              cb.hmAccess?.rockSmash
+                ? `[${interactKeyLabel} / Espaço] Quebrar Pedra · Rock Smash`
+                : 'Pedra Frágil · Requer Rock Smash (HM06)'
+            );
+            return;
+          }
+        }
+        if (tile === 'boulder') {
+          cb.setContextHint(
+            cb.hmAccess?.strength
+              ? `[${interactKeyLabel} / Espaço] Empurrar Pedra · Strength`
+              : 'Pedra Pesada · Requer Strength (HM04)'
+          );
+          return;
+        }
+        if (tile === 'dark_floor') {
+          cb.setContextHint(
+            cb.hmAccess?.flash ? 'Caverna Escura · Flash Iluminando' : 'Escuro demais… Requer Flash (HM05)'
+          );
           return;
         }
       }
@@ -3307,7 +3531,143 @@ export const OverworldCanvas: React.FC<Props> = ({
             ctx.font = 'bold 10px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('▼', px + 22, py + 28);
+          } else if (tile === 'cut_tree') {
+            const cleared = (cb.clearedTiles || []).includes(`${z.id}:${x},${y}`);
+            if (!cleared) {
+              ctx.fillStyle = '#0f5132';
+              ctx.beginPath();
+              ctx.ellipse(px + 22, py + 26, 15, 13, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#1a7a44';
+              ctx.beginPath();
+              ctx.ellipse(px + 17, py + 21, 9, 8, 0, 0, Math.PI * 2);
+              ctx.ellipse(px + 27, py + 23, 8, 7, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#2ea86a';
+              ctx.beginPath();
+              ctx.ellipse(px + 22, py + 17, 8, 7, 0, 0, Math.PI * 2);
+              ctx.fill();
+              if (cb.hmAccess?.cut) {
+                ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+              }
+            }
+          } else if (tile === 'smash_rock') {
+            const cleared = (cb.clearedTiles || []).includes(`${z.id}:${x},${y}`);
+            if (!cleared) {
+              ctx.fillStyle = '#6b7280';
+              ctx.beginPath();
+              ctx.moveTo(px + 8, py + 34);
+              ctx.lineTo(px + 12, py + 17);
+              ctx.lineTo(px + 21, py + 12);
+              ctx.lineTo(px + 32, py + 17);
+              ctx.lineTo(px + 36, py + 34);
+              ctx.closePath();
+              ctx.fill();
+              ctx.fillStyle = '#9ca3af';
+              ctx.beginPath();
+              ctx.moveTo(px + 14, py + 32);
+              ctx.lineTo(px + 17, py + 19);
+              ctx.lineTo(px + 24, py + 15);
+              ctx.lineTo(px + 27, py + 32);
+              ctx.closePath();
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(17,24,39,0.55)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(px + 19, py + 16);
+              ctx.lineTo(px + 23, py + 24);
+              ctx.lineTo(px + 19, py + 33);
+              ctx.stroke();
+              if (cb.hmAccess?.rockSmash) {
+                ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(px + 8, py + 12, 28, 22);
+              }
+            }
+          } else if (tile === 'boulder') {
+            const bp = cb.boulderPositions || {};
+            const prefix = `${z.id}:`;
+            const selfKey = `${prefix}${x},${y}`;
+            const selfEntry = bp[selfKey];
+            // O tile de origem só fica vazio se a entrada DESTE tile foi movida
+            // e nenhuma outra pedra repousa aqui agora.
+            const movedAway = Boolean(selfEntry && (selfEntry.x !== x || selfEntry.y !== y));
+            let occupiedHere = false;
+            for (const k of Object.keys(bp)) {
+              if (!k.startsWith(prefix)) continue;
+              const v = bp[k];
+              if (v && v.x === x && v.y === y) {
+                occupiedHere = true;
+                break;
+              }
+            }
+            if (!movedAway || occupiedHere) {
+              ctx.fillStyle = '#78716c';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 24, 15, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#a8a29e';
+              ctx.beginPath();
+              ctx.arc(px + 18, py + 20, 6, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(41,37,36,0.6)';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(px + 13, py + 30);
+              ctx.lineTo(px + 24, py + 27);
+              ctx.lineTo(px + 31, py + 33);
+              ctx.stroke();
+              if (cb.hmAccess?.strength) {
+                ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+              }
+            }
+          } else if (tile === 'dark_floor') {
+            const lit = cb.hmAccess?.flash;
+            ctx.fillStyle = lit ? 'rgba(30, 41, 59, 0.35)' : 'rgba(2, 6, 23, 0.86)';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            if (!lit) {
+              ctx.fillStyle = 'rgba(148, 163, 184, 0.18)';
+              for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.arc(px + 10 + i * 12, py + 14 + ((x + y + i) % 3) * 8, 1.6, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
           }
+        }
+      }
+
+      // Boulders pushed onto non-boulder tiles (Strength)
+      {
+        const bp = cb.boulderPositions || {};
+        const prefix = `${z.id}:`;
+        for (const k of Object.keys(bp)) {
+          if (!k.startsWith(prefix)) continue;
+          const v = bp[k];
+          if (!v || typeof v.x !== 'number' || typeof v.y !== 'number') continue;
+          if (v.x < startCol || v.x > endCol || v.y < startRow || v.y > endRow) continue;
+          if (getSafeTile(z, v.x, v.y) === 'boulder') continue;
+          const bpx = v.x * TILE_SIZE;
+          const bpy = v.y * TILE_SIZE;
+          ctx.fillStyle = '#78716c';
+          ctx.beginPath();
+          ctx.arc(bpx + 22, bpy + 24, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#a8a29e';
+          ctx.beginPath();
+          ctx.arc(bpx + 18, bpy + 20, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(41,37,36,0.6)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(bpx + 13, bpy + 30);
+          ctx.lineTo(bpx + 24, bpy + 27);
+          ctx.lineTo(bpx + 31, bpy + 33);
+          ctx.stroke();
         }
       }
 
@@ -4024,6 +4384,20 @@ export const OverworldCanvas: React.FC<Props> = ({
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+      }
+
+      // Dark cave overlay (ex.: Túnel da Rocha) — Flash (HM05) ilumina o caminho
+      if (z.isDarkCave) {
+        const pcx = s.renderX * TILE_SIZE + TILE_SIZE / 2;
+        const pcy = s.renderY * TILE_SIZE + TILE_SIZE / 2;
+        const hasFlash = Boolean(cb.hmAccess?.flash);
+        const radius = hasFlash ? Math.max(viewW, viewH) * 0.9 : 134;
+        const inner = hasFlash ? radius * 0.42 : radius * 0.4;
+        const grad = ctx.createRadialGradient(pcx, pcy, Math.max(1, inner), pcx, pcy, radius);
+        grad.addColorStop(0, 'rgba(2, 6, 23, 0)');
+        grad.addColorStop(1, 'rgba(2, 6, 23, 0.97)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(s.camX - 6, s.camY - 6, viewW + 12, viewH + 12);
       }
 
       ctx.restore();

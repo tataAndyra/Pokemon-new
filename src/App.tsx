@@ -113,6 +113,7 @@ import {
   rollSpecialOreKind,
 } from './utils/skills';
 import { matchesHotkey, useGameSettings } from './utils/settings';
+import { resolveHmFieldAccessWithLegacy } from './utils/hmField';
 import { preloadAllBattleBackgrounds } from './utils/battleBackgrounds';
 
 export default function App() {
@@ -146,6 +147,46 @@ export default function App() {
   const [specialOreNodes, setSpecialOreNodes] = useState<Record<string, SpecialOreKind>>({});
   const rolledOreKeysRef = useRef<Set<string>>(new Set());
   const [pickedBerries, setPickedBerries] = useState<string[]>([]);
+  const [clearedTiles, setClearedTiles] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('pkm_cleared_tiles_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.map(String);
+      }
+    } catch {
+      // ignore localStorage errors
+    }
+    return [];
+  });
+  const [boulderPositions, setBoulderPositions] = useState<Record<string, { x: number; y: number }>>(() => {
+    try {
+      const raw = window.localStorage.getItem('pkm_boulders_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore localStorage errors
+    }
+    return {};
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('pkm_cleared_tiles_v1', JSON.stringify(clearedTiles.slice(0, 2000)));
+    } catch {
+      // ignore
+    }
+  }, [clearedTiles]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('pkm_boulders_v1', JSON.stringify(boulderPositions));
+    } catch {
+      // ignore
+    }
+  }, [boulderPositions]);
   const [caughtSpeciesIds, setCaughtSpeciesIds] = useState<number[]>([]);
   const [activeOutbreaks, setActiveOutbreaks] = useState<ActiveHordeOutbreak[]>(() => getActiveHordeOutbreaks());
 
@@ -968,15 +1009,14 @@ export default function App() {
     const autoUnlockedIds = new Set<string>();
     if (saveBadges.includes('boulíder') || saveBadges.length >= 1) autoUnlockedIds.add('bicycle');
     if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('surfboard');
-    if (saveBadges.length >= 1) autoUnlockedIds.add('hm05'); // Flash
+    if (saveBadges.length >= 1) autoUnlockedIds.add('hm05'); // Flash · Boulder Badge
     if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('hm03'); // Surf
-    if (saveBadges.length >= 3) {
-      autoUnlockedIds.add('hm01'); // Cut
-      autoUnlockedIds.add('hm06'); // Rock Smash
-    }
-    if (saveBadges.length >= 4) autoUnlockedIds.add('hm02'); // Fly
-    if (saveBadges.length >= 5) autoUnlockedIds.add('hm04'); // Strength
-    if (saveBadges.length >= 7) autoUnlockedIds.add('hm07'); // Waterfall
+    if (saveBadges.length >= 2) autoUnlockedIds.add('hm01'); // Cut · Cascade Badge
+    if (saveBadges.length >= 3) autoUnlockedIds.add('hm02'); // Fly · Thunder Badge
+    if (saveBadges.length >= 4) autoUnlockedIds.add('hm03'); // Surf · Soul Badge
+    if (saveBadges.length >= 5) autoUnlockedIds.add('hm04'); // Strength · Rainbow Badge
+    if (saveBadges.length >= 6) autoUnlockedIds.add('hm06'); // Rock Smash · Marsh Badge
+    if (saveBadges.length >= 7) autoUnlockedIds.add('hm07'); // Waterfall · Volcano Badge
     if (saveBadges.length >= 8) autoUnlockedIds.add('hm08'); // Dive
     setInventory(
       INITIAL_ITEMS.map((item) => ({
@@ -1534,6 +1574,34 @@ export default function App() {
     addNotification(`🍒 Colheu Berries frescas: ${summary}!`);
   };
 
+  const handleClearTile = (x: number, y: number) => {
+    const key = `${currentZoneId}:${x},${y}`;
+    if (clearedTiles.includes(key)) return;
+    sound.playClick();
+    setClearedTiles((prev) => [...prev, key]);
+  };
+
+  const handlePushBoulder = (fromX: number, fromY: number, toX: number, toY: number) => {
+    const prefix = `${currentZoneId}:`;
+    setBoulderPositions((prev) => {
+      const next = { ...prev };
+      // A chave sempre aponta para o tile ORIGINAL da pedra no mapa,
+      // para que o tile de origem seja liberado (fique "vazado") após o empurrão.
+      let originKey = `${prefix}${fromX},${fromY}`;
+      for (const k of Object.keys(next)) {
+        if (!k.startsWith(prefix)) continue;
+        const v = next[k];
+        if (v && v.x === fromX && v.y === fromY) {
+          originKey = k;
+          break;
+        }
+      }
+      next[originKey] = { x: toX, y: toY };
+      return next;
+    });
+    sound.playClick();
+  };
+
   const handleMineOre = (x: number, y: number) => {
     const activeZoneId = activeInteriorZone?.id || currentZoneId;
     const key = `${activeZoneId}:${x},${y}`;
@@ -1666,6 +1734,17 @@ export default function App() {
       console.warn('Portal target zone not found:', targetZoneId);
       addNotification('⚠️ Destino indisponível no momento.');
       return;
+    }
+    if (nextZone.requiresSurf) {
+      const hm = resolveHmFieldAccessWithLegacy(inventory, party, badges);
+      if (!hm.surf) {
+        sound.playHit();
+        addNotification('🌊 Este caminho é totalmente aquático! Você precisa de Surf (HM03) para atravessar.');
+        return;
+      }
+      setMountMode('surf');
+    } else if (WORLD_ZONES[currentZoneId]?.requiresSurf) {
+      setMountMode('walk');
     }
     sound.playStep();
     setActiveInteriorZone(null);
@@ -1897,10 +1976,10 @@ export default function App() {
       const hmUnlocks: Array<{ cond: boolean; id: string; label: string }> = [
         { cond: nextBadgeCount >= 1, id: 'hm05', label: 'HM05 · Flash' },
         { cond: battle.badgeReward === 'cascade' || nextBadgeCount >= 2, id: 'hm03', label: 'HM03 · Surf' },
-        { cond: nextBadgeCount >= 3, id: 'hm01', label: 'HM01 · Cut' },
-        { cond: nextBadgeCount >= 3, id: 'hm06', label: 'HM06 · Rock Smash' },
-        { cond: nextBadgeCount >= 4, id: 'hm02', label: 'HM02 · Fly' },
+        { cond: nextBadgeCount >= 2, id: 'hm01', label: 'HM01 · Cut' },
+        { cond: nextBadgeCount >= 3, id: 'hm02', label: 'HM02 · Fly' },
         { cond: nextBadgeCount >= 5, id: 'hm04', label: 'HM04 · Strength' },
+        { cond: nextBadgeCount >= 6, id: 'hm06', label: 'HM06 · Rock Smash' },
         { cond: nextBadgeCount >= 7, id: 'hm07', label: 'HM07 · Waterfall' },
         { cond: nextBadgeCount >= 8, id: 'hm08', label: 'HM08 · Dive' },
       ];
@@ -2034,6 +2113,11 @@ export default function App() {
           setMountMode={setMountMode}
           hasPickaxe={hasItem('pickaxe')}
           hasRod={hasItem('oldrod')}
+          hmAccess={resolveHmFieldAccessWithLegacy(inventory, party, badges)}
+          clearedTiles={clearedTiles}
+          boulderPositions={boulderPositions}
+          onClearTile={handleClearTile}
+          onPushBoulder={handlePushBoulder}
           soundEnabled={soundEnabled}
           spriteMode={spriteMode}
           onToggleSound={() => {

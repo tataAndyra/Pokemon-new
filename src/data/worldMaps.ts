@@ -17,6 +17,10 @@ const CHAR_MAP: Record<string, TileType> = {
   'B': 'berry_tree',
   '+': 'heal_pad',
   'X': 'badge_gate',
+  'T': 'cut_tree',
+  'r': 'smash_rock',
+  'o': 'boulder',
+  'D': 'dark_floor',
 };
 
 function parseTiles(rows: string[]): TileType[][] {
@@ -911,6 +915,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     width: 32,
     height: 20,
     requiredBadges: 2,
+    isDarkCave: true,
     palette: KANTO_CAVE_PALETTE,
     tiles: parseTiles([
       '^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^',
@@ -1226,7 +1231,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..B.......===========......B..#',
       '#..........===========.........#',
       '#..........===========.........#',
-      '#..........===========.........#',
+      '#..........====TT=====.........#',
       '#..======......==============..#',
       '#..======......==......======..#',
       '#..======......==......======..#',
@@ -1465,7 +1470,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..B.......==========.......B..#',
       '#..======..==========..======..#',
       '#..======..==========..======..#',
-      '#..======......==......======..#',
+      '#..======......TT......======..#',
       '#..........==========..........#',
       '#..==========================..#',
       '#..ff.......========.......ff..#',
@@ -2148,6 +2153,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     width: 32,
     height: 20,
     requiredBadges: 2,
+    requiresSurf: true,
     palette: KANTO_SEA_PALETTE,
     tiles: parseTiles([
       '~~~~~~~~~~~~~~~PP~~~~~~~~~~~~~~~',
