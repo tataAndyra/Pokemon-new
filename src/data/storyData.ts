@@ -107,6 +107,16 @@ export const REGION_STORY_CHAPTERS: Record<RegionId, RegionStoryChapter> = {
         badge: 'Maestria do Treinador',
         text: 'Ao longo da aventura, evolua seus níveis de Pesca [F], Mineração [E] e Caça para desbloquear águas profundas, pedras raras de evolução e o bônus Gold Rush a cada 12 horas!',
       },
+      {
+        speaker: 'Equipe Rocket',
+        badge: 'Rivalidade',
+        text: 'No Laboratório Silph, a Equipe Rocket planeja roubar o escudo de proteção dos Pokémon. O Professor Carvalho precisa da ajuda de um treinador jovem!',
+      },
+      {
+        speaker: 'Prof. Carvalho',
+        badge: 'História',
+        text: 'Depois da batalha contra a Equipe Rocket, sinta-se à vontade para desafiar as Ginásias de Kanto e reunir as oito insígnias para enfrentar a Liga.',
+      },
     ],
   },
   johto: {
