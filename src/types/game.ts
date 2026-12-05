@@ -375,6 +375,10 @@ export interface MapNpc {
   rewardGems?: number;
   isDouble?: boolean;
   sightRange?: number;
+  /** Item-chave presente na mochila para este NPC dar algo (ex.: Tri-Pass de Celio). */
+  giftItemId?: string;
+  /** Diálogo extra exibido quando o gift é entregue. */
+  giftDialogue?: string[];
 }
 
 export interface MapPortal {
@@ -385,6 +389,8 @@ export interface MapPortal {
   targetY: number;
   label: string;
   requiredBadges?: number;
+  /** Item-chave obrigatório para atravessar (ex.: Tri-Pass / Rainbow Pass nas Sevii). */
+  requiresItemId?: string;
 }
 
 export interface WildSpawnEntry {
@@ -433,6 +439,8 @@ export interface WorldMapZone {
   isDarkCave?: boolean;
   /** Rota totalmente aquática (ex.: Rota 21) — exige Surf (HM03) para atravessar. */
   requiresSurf?: boolean;
+  /** Item-chave obrigatório para voar até aqui (ex.: Tri-Pass nas Ilhas Sevii). */
+  requiresItemId?: string;
   parentZoneId?: string;
   returnPos?: { x: number; y: number };
   gymTheme?: GymThemeId;

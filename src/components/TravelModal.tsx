@@ -9,6 +9,7 @@ interface Props {
   currentZoneId: string;
   badgesCount: number;
   pokedollars: number;
+  ownedItemIds: string[];
   onTravel: (stop: TransportStop) => void;
   onClose: () => void;
 }
@@ -29,6 +30,7 @@ export const TravelModal: React.FC<Props> = ({
   currentZoneId,
   badgesCount,
   pokedollars,
+  ownedItemIds,
   onTravel,
   onClose,
 }) => {
@@ -120,8 +122,9 @@ export const TravelModal: React.FC<Props> = ({
           {filtered.map((stop) => {
             const isHere = stop.zoneId === currentZoneId;
             const badgeLocked = badgesCount < stop.requiredBadges;
+            const itemLocked = !!stop.requiresItemId && !ownedItemIds.includes(stop.requiresItemId as string);
             const cantAfford = pokedollars < stop.ticketPrice;
-            const disabled = isHere || badgeLocked || cantAfford;
+            const disabled = isHere || badgeLocked || itemLocked || cantAfford;
 
             return (
               <div
@@ -129,7 +132,7 @@ export const TravelModal: React.FC<Props> = ({
                 className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
                   isHere
                     ? 'bg-emerald-950/35 border-emerald-500/60'
-                    : badgeLocked
+                    : badgeLocked || itemLocked
                     ? 'bg-slate-950/40 border-slate-800/70 opacity-70'
                     : 'bg-slate-950/80 border-slate-800 hover:border-slate-600'
                 }`}
@@ -167,7 +170,16 @@ export const TravelModal: React.FC<Props> = ({
 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
                   <span className="text-[11px] text-slate-400">
-                    {badgeLocked ? (
+                    {itemLocked ? (
+                      <span className="text-rose-300 font-semibold flex items-center gap-1">
+                        <Lock className="w-3.5 h-3.5" /> Requer{' '}
+                        {stop.requiresItemId === 'tri_pass'
+                          ? 'Tri-Pass'
+                          : stop.requiresItemId === 'rainbow_pass'
+                            ? 'Rainbow Pass'
+                            : stop.requiresItemId}
+                      </span>
+                    ) : badgeLocked ? (
                       <span className="text-rose-300 font-semibold flex items-center gap-1">
                         <Lock className="w-3.5 h-3.5" /> Requer {stop.requiredBadges} Insígnias
                       </span>
@@ -193,7 +205,7 @@ export const TravelModal: React.FC<Props> = ({
                       <>
                         <MapPin className="w-3.5 h-3.5" /> Você está aqui
                       </>
-                    ) : badgeLocked ? (
+                    ) : badgeLocked || itemLocked ? (
                       <>
                         <Lock className="w-3.5 h-3.5" /> Bloqueado
                       </>

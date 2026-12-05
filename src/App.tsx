@@ -1015,7 +1015,9 @@ export default function App() {
     if (saveBadges.length >= 3) autoUnlockedIds.add('hm02'); // Fly · Thunder Badge
     if (saveBadges.length >= 4) autoUnlockedIds.add('hm03'); // Surf · Soul Badge
     if (saveBadges.length >= 5) autoUnlockedIds.add('hm04'); // Strength · Rainbow Badge
-    if (saveBadges.length >= 6) autoUnlockedIds.add('hm06'); // Rock Smash · Marsh Badge
+    // HM06 (Rock Smash) NÃO é automática por insígnia: no canônico FRLG ela é
+    // dada pelo senhor do Ember Spa (One Island). Quem já possui o disco no
+    // save continua com ele via counts[] e o fallback legado de badge.
     if (saveBadges.length >= 7) autoUnlockedIds.add('hm07'); // Waterfall · Volcano Badge
     if (saveBadges.length >= 8) autoUnlockedIds.add('hm08'); // Dive
     setInventory(
@@ -1384,6 +1386,47 @@ export default function App() {
       });
       return;
     }
+    // 1ª viagem às Ilhas Sevii (canônico FRLG): Bill leva de barco de
+    // Cinnabar → One Island depois da Insígnia Vulcão (Blaine).
+    if (npc.id === 'cin_bill_sevii') {
+      if (badges.length < 7) {
+        setDialogue({
+          speaker: npc.name,
+          lines: ['Volte quando tiver a Insígnia Vulcão (Blaine)! Aí meu barco parte para as Ilhas Sevii.'],
+          index: 0,
+        });
+        return;
+      }
+      sound.playHeal();
+      setDialogue({
+        speaker: npc.name,
+        lines: [
+          ...npc.dialogue,
+          'Suba a bordo! Nossa primeira parada é a Ilha 1 — o Centro de Rede Pokémon está esperando por você.',
+        ],
+        index: 0,
+        onComplete: () => {
+          setActiveInteriorZone(null);
+          setMountMode('walk');
+          setCurrentZoneId('sevii_one_island');
+          setPlayerPos({ x: 15, y: 17 });
+          addNotification('⛴️ Bill te levou de barco até a Ilha 1 (One Island)!');
+        },
+      });
+      return;
+    }
+    // Gift genérico de item-chave (ex.: Tri-Pass de Celio, HM06 do Ember Spa).
+    if (npc.giftItemId && !hasItem(npc.giftItemId)) {
+      grantItem(npc.giftItemId, 1);
+      sound.playBadge();
+      addNotification(`🎁 ${npc.name} entregou um item-chave para você!`);
+      setDialogue({
+        speaker: npc.name,
+        lines: [...npc.dialogue, ...(npc.giftDialogue || [])],
+        index: 0,
+      });
+      return;
+    }
     if (npc.role === 'nurse' || npc.healsParty) {
       healAllParty();
       setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
@@ -1713,7 +1756,13 @@ export default function App() {
     addNotification(`🚪 Entrou em ${b.label}`);
   };
 
-  const handlePortalEnter = (targetZoneId: string, tx: number, ty: number, requiredBadges = 0) => {
+  const handlePortalEnter = (
+    targetZoneId: string,
+    tx: number,
+    ty: number,
+    requiredBadges = 0,
+    requiresItemId?: string
+  ) => {
     if (activeInteriorZone && targetZoneId === activeInteriorZone.parentZoneId) {
       const parentZone = WORLD_ZONES[activeInteriorZone.parentZoneId] || WORLD_ZONES.kanto_pallet;
       sound.playStep();
@@ -1727,6 +1776,17 @@ export default function App() {
     if (badges.length < requiredBadges) {
       sound.playHit();
       addNotification(`🔒 Área bloqueada! Conquiste ${requiredBadges} Insígnia(s) para avançar.`);
+      return;
+    }
+    if (requiresItemId && !hasItem(requiresItemId)) {
+      sound.playHit();
+      const itemLabel =
+        requiresItemId === 'tri_pass'
+          ? 'Tri-Pass'
+          : requiresItemId === 'rainbow_pass'
+            ? 'Rainbow Pass'
+            : requiresItemId.toUpperCase();
+      addNotification(`🎫 Passagem necessária! Você precisa do ${itemLabel} para atravessar.`);
       return;
     }
     const nextZone = WORLD_ZONES[targetZoneId];
@@ -1979,7 +2039,8 @@ export default function App() {
         { cond: nextBadgeCount >= 2, id: 'hm01', label: 'HM01 · Cut' },
         { cond: nextBadgeCount >= 3, id: 'hm02', label: 'HM02 · Fly' },
         { cond: nextBadgeCount >= 5, id: 'hm04', label: 'HM04 · Strength' },
-        { cond: nextBadgeCount >= 6, id: 'hm06', label: 'HM06 · Rock Smash' },
+        // HM06 Rock Smash: sem grant por insígnia — vem do senhor do Ember Spa
+        // (One Island) no canônico FRLG.
         { cond: nextBadgeCount >= 7, id: 'hm07', label: 'HM07 · Waterfall' },
         { cond: nextBadgeCount >= 8, id: 'hm08', label: 'HM08 · Dive' },
       ];
@@ -2116,6 +2177,7 @@ export default function App() {
           hmAccess={resolveHmFieldAccessWithLegacy(inventory, party, badges)}
           clearedTiles={clearedTiles}
           boulderPositions={boulderPositions}
+          ownedItemIds={inventory.filter((i) => i.count > 0).map((i) => i.id)}
           onClearTile={handleClearTile}
           onPushBoulder={handlePushBoulder}
           soundEnabled={soundEnabled}
@@ -2645,6 +2707,7 @@ export default function App() {
           currentZoneId={activeInteriorZone?.parentZoneId || currentZoneId}
           badges={badges}
           defeatedNpcs={defeatedNpcs}
+          ownedItemIds={inventory.filter((i) => i.count > 0).map((i) => i.id)}
           onFlyToZone={(zoneId) => {
             setActiveInteriorZone(null);
             setMountMode('walk');
@@ -2822,9 +2885,20 @@ export default function App() {
           currentZoneId={activeInteriorZone?.parentZoneId || currentZoneId}
           badgesCount={badges.length}
           pokedollars={pokedollars}
+          ownedItemIds={inventory.filter((i) => i.count > 0).map((i) => i.id)}
           onTravel={(stop: TransportStop) => {
             if (badges.length < stop.requiredBadges) {
               addNotification(`Requer ${stop.requiredBadges} Insígnias para viajar até ${stop.title}!`);
+              return;
+            }
+            if (stop.requiresItemId && !hasItem(stop.requiresItemId)) {
+              const passName =
+                stop.requiresItemId === 'tri_pass'
+                  ? 'Tri-Pass'
+                  : stop.requiresItemId === 'rainbow_pass'
+                    ? 'Rainbow Pass'
+                    : stop.requiresItemId;
+              addNotification(`🎫 Embarque bloqueado: você precisa do ${passName}!`);
               return;
             }
             if (pokedollars < stop.ticketPrice) {

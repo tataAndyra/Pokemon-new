@@ -14,14 +14,16 @@ export interface TransportStop {
   arrivalY: number;
   description: string;
   connectionsLabel: string;
+  /** Item-chave obrigatorio para embarcar (ex.: Tri-Pass nas Ilhas Sevii). */
+  requiresItemId?: string;
 }
 
 /**
  * Rotas maritimas CANONICAS.
  * - S.S. Aqua: Olivine (Johto) <-> Vermilion (Kanto).
  * - S.S. Tidal: Slateport <-> Lilycove (Hoenn) (intra-regional).
+ * - Seagallop: Vermilion <-> Ilhas Sevii 1-3 (Hi-Speed 7, requer Tri-Pass).
  * Sem balsas intercontinentais nao-canonicas.
- * (Seagallop para Ilhas Sevii sera habilitado por evento/quest.)
  */
 export const BOAT_ROUTES: TransportStop[] = [
   {
@@ -136,5 +138,52 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalY: 7,
     description: 'Teleferico do Mt. Chimney de volta a Mauville.',
     connectionsLabel: 'Mauville City (Gratuito)',
+  },
+  // ======================================================================
+  // SEAGALLOP · Ilhas Sevii (canonico FRLG)
+  // Seagallop Hi-Speed 7: Vermilion <-> Ilhas 1-3 · requer Tri-Pass
+  // (dado por Celio na Rede de Comunicações da Ilha 1, apos Blaine).
+  // ======================================================================
+  {
+    zoneId: 'sevii_one_island',
+    title: 'Ilha 1 (One Island)',
+    stationName: 'Doca Seagallop · Rede de Comunicacoes',
+    region: 'kanto',
+    regionLabel: 'Ilhas Sevii',
+    requiredBadges: 7,
+    ticketPrice: 200,
+    arrivalX: 15,
+    arrivalY: 17,
+    description: 'One Island: Centro Pokemon, Rede de Comunicacoes (Celio) e Kindle Road ao norte.',
+    connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilhas 2 e 3',
+    requiresItemId: 'tri_pass',
+  },
+  {
+    zoneId: 'sevii_two_island',
+    title: 'Ilha 2 (Two Island)',
+    stationName: 'Doca Seagallop · Costa Bravo',
+    region: 'kanto',
+    regionLabel: 'Ilhas Sevii',
+    requiredBadges: 7,
+    ticketPrice: 200,
+    arrivalX: 15,
+    arrivalY: 17,
+    description: 'Two Island: Ilha dos Jogos (Joyful Game Corner) e a Costa Brave ao leste.',
+    connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilhas 1 e 3',
+    requiresItemId: 'tri_pass',
+  },
+  {
+    zoneId: 'sevii_three_island',
+    title: 'Ilha 3 (Three Island)',
+    stationName: 'Doca Seagallop · Ponte Bond',
+    region: 'kanto',
+    regionLabel: 'Ilhas Sevii',
+    requiredBadges: 7,
+    ticketPrice: 200,
+    arrivalX: 15,
+    arrivalY: 17,
+    description: 'Three Island: Ponte Bond a oeste leva a Floresta de Berries (Lostelle).',
+    connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilhas 1 e 2',
+    requiresItemId: 'tri_pass',
   },
 ];

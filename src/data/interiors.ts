@@ -65,6 +65,36 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       ],
     },
   ],
+  // === ILHAS SEVII (FRLG) ===
+  'sevii_one_island:one_network': [
+    {
+      id: 'sevii_celio', name: 'Celio', role: 'guide', x: 8, y: 4, dir: 'down',
+      jacketColor: '#0ea5e9', hairColor: '#0f172a', hairStyle: 'short', jacketStyle: 'coat',
+      giftItemId: 'tri_pass',
+      giftDialogue: [
+        'Este é o Tri-Pass! Ele libera o Seagallop entre as Ilhas 1, 2 e 3 — e também a rota até Vermilion (Hi-Speed 7).',
+        'Guarde bem: sem ele, nenhum ferry das Sevii aceita você a bordo!',
+      ],
+      dialogue: [
+        'Bem-vindo ao Centro de Rede Pokémon da Ilha 1! Sou o Celio, responsável pela rede de comunicações das Sevii.',
+        'Bill me falou de você... Tome este passe, ele é seu!',
+      ],
+    },
+  ],
+  'sevii_kindle_road:kindle_spa': [
+    {
+      id: 'kindle_spa_oldman', name: 'Senhor do Ember Spa', role: 'guide', x: 7, y: 4, dir: 'down',
+      jacketColor: '#f59e0b', hairColor: '#e2e8f0', hairStyle: 'short',
+      giftItemId: 'hm06',
+      giftDialogue: [
+        'Receba a HM06 (Rock Smash)! Ela quebra as pedras frágeis de Kindle Road, do Túnel da Rocha e do Victory Road.',
+        'HMs são discos reutilizáveis: ensine a um Pokémon da sua equipe e o caminho se abre!',
+      ],
+      dialogue: [
+        'Bem-vindo ao Ember Spa das águas termais! Descanse a alma... e quem sabe encontre um segredo de pedra por aqui.',
+      ],
+    },
+  ],
   'kanto_viridian:vir_school': [
     {
       id: 'kanto_school_teacher', name: 'Instrutora Clara', role: 'guide', x: 7, y: 3, dir: 'down',

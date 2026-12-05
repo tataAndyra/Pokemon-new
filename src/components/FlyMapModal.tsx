@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { WORLD_ZONES, ZONE_ORDER } from '../data/worldMaps';
 import { getZoneHighlights } from '../data/interiors';
 import { BADGES, POKEMON_SPECIES, REGION_LABELS } from '../data/pokemonData';
-import { RegionId } from '../types/game';
+import { RegionId, WorldMapZone } from '../types/game';
 import { sound } from '../utils/audio';
 import { Map as MapIcon, Lock, Navigation, Trophy, Compass, X } from 'lucide-react';
 
@@ -10,6 +10,7 @@ interface Props {
   currentZoneId: string;
   badges: string[];
   defeatedNpcs: string[];
+  ownedItemIds: string[];
   onFlyToZone: (zoneId: string) => void;
   onClose: () => void;
 }
@@ -40,12 +41,12 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
   kanto: {
     bg: 'from-sky-950 via-cyan-950 to-slate-950',
     landPath:
-      'M40,66 Q145,26 285,38 L525,44 Q572,62 566,144 Q562,238 498,274 L416,314 Q356,312 318,274 Q282,258 260,236 L220,248 Q186,258 148,252 Q118,236 112,196 Q62,186 40,136 Z M108,298 Q138,284 168,300 Q176,328 140,338 Q102,332 108,298 Z',
+      'M40,66 Q145,26 285,38 L525,44 Q572,62 566,144 Q562,238 498,274 L416,314 Q356,312 318,274 Q282,258 260,236 L220,248 Q186,258 148,252 Q118,236 112,196 Q62,186 40,136 Z M108,298 Q138,284 168,300 Q176,328 140,338 Q102,332 108,298 Z M436,330 Q452,316 470,328 Q476,346 456,352 Q438,348 436,330 Z M486,338 Q504,326 520,338 Q524,356 502,358 Q484,354 486,338 Z M534,326 Q552,314 568,326 Q572,344 552,350 Q534,346 534,326 Z',
     landFill: '#14532d',
     landStroke: '#4ade80',
     accentPath:
       'M148,238 L148,162 L148,72 L356,74 L388,38 M356,74 L474,92 L502,158 M148,162 L64,96 M356,74 L356,158 L356,238 L502,238 L502,158 M246,158 L502,158 M246,158 L278,242 L384,294 L316,294 M384,294 L502,238',
-    seaPath: 'M148,238 L138,318 L258,316 L384,294',
+    seaPath: 'M148,238 L138,318 L258,316 L384,294 M356,238 L452,334',
     nodes: [
       { zoneId: 'kanto_indigo', x: 64, y: 96, kind: 'league', shortLabel: 'Planalto Índigo', labelPos: 'top' },
       { zoneId: 'kanto_route22_victory', x: 104, y: 132, kind: 'route', shortLabel: 'Rotas 22–23 & Victory', labelPos: 'top', compact: true },
@@ -76,6 +77,11 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       { zoneId: 'kanto_fuchsia', x: 384, y: 294, kind: 'gym', shortLabel: 'Fuchsia', labelPos: 'bottom' },
       { zoneId: 'kanto_safari_zone', x: 316, y: 294, kind: 'route', shortLabel: 'Zona do Safari', labelPos: 'top', compact: true },
       { zoneId: 'kanto_seafoam', x: 258, y: 316, kind: 'route', shortLabel: 'Seafoam (19–20)', labelPos: 'bottom', compact: true },
+      // Ilhas Sevii (FRLG) — exigem o Tri-Pass (Celio, Rede de Comunicações)
+      { zoneId: 'sevii_one_island', x: 452, y: 334, kind: 'route', shortLabel: 'Ilha 1 (One)', labelPos: 'top', compact: true },
+      { zoneId: 'sevii_two_island', x: 502, y: 344, kind: 'route', shortLabel: 'Ilha 2 (Two)', labelPos: 'bottom', compact: true },
+      { zoneId: 'sevii_three_island', x: 551, y: 332, kind: 'route', shortLabel: 'Ilha 3 (Three)', labelPos: 'top', compact: true },
+      { zoneId: 'sevii_berry_forest', x: 476, y: 352, kind: 'route', shortLabel: 'Floresta de Berries', labelPos: 'bottom', compact: true },
     ],
   },
   johto: {
@@ -198,6 +204,7 @@ export const FlyMapModal: React.FC<Props> = ({
   currentZoneId,
   badges,
   defeatedNpcs,
+  ownedItemIds,
   onFlyToZone,
   onClose,
 }) => {
@@ -212,7 +219,18 @@ export const FlyMapModal: React.FC<Props> = ({
       ? WORLD_ZONES[selectedZoneId]
       : WORLD_ZONES[geo.nodes[0].zoneId];
 
-  const unlocked = badges.length >= selectedZone.requiredBadges;
+  /** Zona que exige item-chave (ex.: Ilhas Sevii exigem o Tri-Pass). */
+  const itemLockLabel = (z: WorldMapZone) => {
+    if (!z.requiresItemId) return null;
+    if (ownedItemIds.includes(z.requiresItemId)) return null;
+    return z.requiresItemId === 'tri_pass'
+      ? 'Tri-Pass'
+      : z.requiresItemId === 'rainbow_pass'
+        ? 'Rainbow Pass'
+        : z.requiresItemId.toUpperCase();
+  };
+  const selectedItemLock = itemLockLabel(selectedZone);
+  const unlocked = badges.length >= selectedZone.requiredBadges && !selectedItemLock;
   const isCurrent = currentZoneId === selectedZone.id;
   const hl = getZoneHighlights(selectedZone.id);
   const zoneBadge = hl.badgeId ? BADGES.find((b) => b.id === hl.badgeId) : undefined;
@@ -334,7 +352,7 @@ export const FlyMapModal: React.FC<Props> = ({
                 {geo.nodes.map((node) => {
                   const z = WORLD_ZONES[node.zoneId];
                   if (!z) return null;
-                  const nodeUnlocked = badges.length >= z.requiredBadges;
+                  const nodeUnlocked = badges.length >= z.requiredBadges && !itemLockLabel(z);
                   const isSelected = selectedZone.id === node.zoneId;
                   const isHere = currentZoneId === node.zoneId;
                   const fill =
@@ -426,7 +444,7 @@ export const FlyMapModal: React.FC<Props> = ({
                 {geo.nodes.map((node) => {
                   const z = WORLD_ZONES[node.zoneId];
                   if (!z) return null;
-                  const nodeUnlocked = badges.length >= z.requiredBadges;
+                  const nodeUnlocked = badges.length >= z.requiredBadges && !itemLockLabel(z);
                   const isSel = selectedZone.id === node.zoneId;
                   const isCur = currentZoneId === node.zoneId;
                   return (
@@ -463,7 +481,10 @@ export const FlyMapModal: React.FC<Props> = ({
                   <span>{selectedZone.region.toUpperCase()}</span>
                   {!unlocked ? (
                     <span className="text-rose-400 flex items-center gap-1">
-                      <Lock className="w-3 h-3" /> Requer {selectedZone.requiredBadges} Insíg.
+                      <Lock className="w-3 h-3" />{' '}
+                      {selectedItemLock
+                        ? `Requer ${selectedItemLock}`
+                        : `Requer ${selectedZone.requiredBadges} Insíg.`}
                     </span>
                   ) : isCurrent ? (
                     <span className="text-sky-300 font-bold">Você está aqui</span>
@@ -543,6 +564,8 @@ export const FlyMapModal: React.FC<Props> = ({
                 ? 'Você Já Está Aqui'
                 : unlocked
                 ? `Voar para ${selectedZone.name.split('&')[0].trim()}`
+                : selectedItemLock
+                ? `Requer ${selectedItemLock}`
                 : `Requer ${selectedZone.requiredBadges} Insígnia(s)`}
             </button>
           </div>

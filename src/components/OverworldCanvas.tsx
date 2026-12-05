@@ -75,7 +75,7 @@ interface Props {
   onMineOre: (x: number, y: number) => void;
   onPickBerry: (x: number, y: number) => void;
   onFishWater: () => void;
-  onPortalEnter: (targetZoneId: string, x: number, y: number, requiredBadges?: number) => void;
+  onPortalEnter: (targetZoneId: string, x: number, y: number, requiredBadges?: number, requiresItemId?: string) => void;
   onOpenModal: (modal: ActiveModal) => void;
   dialogue: { speaker: string; lines: string[]; index: number; onComplete?: () => void } | null;
   onAdvanceDialogue: () => void;
@@ -90,6 +90,7 @@ interface Props {
   hmAccess?: HmFieldAccess;
   clearedTiles?: string[];
   boulderPositions?: Record<string, { x: number; y: number }>;
+  ownedItemIds?: string[];
   onClearTile?: (x: number, y: number) => void;
   onPushBoulder?: (fromX: number, fromY: number, toX: number, toY: number) => void;
   activeHordeOutbreaks: ActiveHordeOutbreak[];
@@ -174,6 +175,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   hmAccess,
   clearedTiles = [],
   boulderPositions = {},
+  ownedItemIds = [],
   onClearTile,
   onPushBoulder,
   activeHordeOutbreaks,
@@ -477,6 +479,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     hmAccess,
     clearedTiles,
     boulderPositions,
+    ownedItemIds,
     onClearTile,
     onPushBoulder,
     activeHordeOutbreaks,
@@ -522,6 +525,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     hmAccess,
     clearedTiles,
     boulderPositions,
+    ownedItemIds,
     onClearTile,
     onPushBoulder,
     activeHordeOutbreaks,
@@ -1125,6 +1129,13 @@ export const OverworldCanvas: React.FC<Props> = ({
         cb.setContextHint(`[E / Espaço] Jogar Caça-Níqueis`);
         return;
       }
+      if (fx >= 0 && fy >= 0 && fx < cb.zone.width && fy < cb.zone.height && getSafeTile(cb.zone, fx, fy) === 'portal') {
+        const facingPortal = cb.zone.portals.find((p) => p.x === fx && p.y === fy);
+        if (facingPortal) {
+          cb.setContextHint(`→ ${facingPortal.label || 'Avançar'}`);
+          return;
+        }
+      }
 
       let npc =
         cb.zone.npcs.find((n) => n.x === fx && n.y === fy) ||
@@ -1634,7 +1645,7 @@ export const OverworldCanvas: React.FC<Props> = ({
 
           const portal = cb.zone.portals.find((p) => p.x === s.gridX && p.y === s.gridY);
           if (portal) {
-            cb.onPortalEnter(portal.targetZoneId, portal.targetX, portal.targetY, portal.requiredBadges);
+            cb.onPortalEnter(portal.targetZoneId, portal.targetX, portal.targetY, portal.requiredBadges, portal.requiresItemId);
             return;
           }
 
@@ -3122,7 +3133,9 @@ export const OverworldCanvas: React.FC<Props> = ({
             }
           } else if (tile === 'portal') {
             const portalObj = z.portals.find((p) => p.x === x && p.y === y);
-            const locked = portalObj?.requiredBadges && cb.badges.length < portalObj.requiredBadges;
+            const locked =
+              (portalObj?.requiredBadges !== undefined && cb.badges.length < portalObj.requiredBadges) ||
+              (!!portalObj?.requiresItemId && !(cb.ownedItemIds || []).includes(portalObj.requiresItemId));
             ctx.fillStyle = locked ? 'rgba(239, 68, 68, 0.38)' : 'rgba(56, 189, 248, 0.45)';
             ctx.beginPath();
             ctx.arc(px + 22, py + 22, 15 + Math.sin(timeSec * 4) * 2, 0, Math.PI * 2);
