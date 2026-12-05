@@ -3185,7 +3185,9 @@ export const BattleScreen: React.FC<Props> = ({
         ? 1
         : Math.min(0.92, Math.max(0.015, (hpFactor * baseRate * mult * statusMult * charmMult) / 255));
 
-    pushLog(Voc� arremessou uma !);
+    const ballName =
+      ballId === 'masterball' ? 'Master Ball' : ballId === 'ultraball' ? 'Ultra Ball' : ballId === 'greatball' ? 'Great Ball' : 'Poké Ball';
+    pushLog(`Você arremessou uma ${ballName}!`);
     setCaptureStage('throwing');
 
     // Sync with 60fps TrainerThrowCanvas: 0-230ms windup, 230-330ms whip release, 330-780ms parabolic flight
@@ -3210,7 +3212,7 @@ export const BattleScreen: React.FC<Props> = ({
               if (success) {
                 setCaptureStage('success');
                 sound.playCatchSuccess();
-                pushLog(Sucesso!  foi capturado!);
+                pushLog(`Sucesso! ${enemy.name} foi capturado!`);
                 schedule(() => {
                   setPokeballThrown(null);
                   setCaptureStage('idle');
@@ -3222,7 +3224,7 @@ export const BattleScreen: React.FC<Props> = ({
               } else {
                 setCaptureStage('escaped');
                 sound.playHit();
-                pushLog(Quase!  escapou da Pok� Ball!);
+                pushLog(`Quase! ${enemy.name} escapou da Poké Ball!`);
                 schedule(() => {
                   setPokeballThrown(null);
                   setCaptureStage('idle');
