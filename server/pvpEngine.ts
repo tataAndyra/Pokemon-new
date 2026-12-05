@@ -3969,7 +3969,7 @@ export class PvpServerEngine {
       defRoomSide.spikes = 0;
       defRoomSide.toxicSpikes = 0;
       defRoomSide.stickyWeb = false;
-      const msg = `🌬️ ${attacker.name} dissipou as armadilhas do lado advers�rio com Defog!`;
+      const msg = `🌬️ ${attacker.name} dissipou as armadilhas do lado advers�rio com Defog!`;
       this.addLog(room, msg, 'effective');
       events.push({
         kind: 'buff',
@@ -4707,7 +4707,7 @@ export class PvpServerEngine {
       if ((fid === 'firefang' || fid === 'icefang' || fid === 'thunderfang') && (move.effect === 'burn' || move.effect === 'freeze' || move.effect === 'paralyze')) {
         if (this.rng() < 0.1 * graceMult) {
           defSide.flinch = true;
-          events.push({ kind: 'flinch', side: defSideKey, pokemonName: defender.name, label: ${defender.name} hesitou! });
+          events.push({ kind: 'flinch', side: defSideKey, pokemonName: defender.name, label: `${defender.name} hesitou!` });
         }
       }
     }
