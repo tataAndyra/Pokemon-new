@@ -3069,7 +3069,7 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
     if (move.id === 'fakeout' && playerTurnsOnFieldRef.current > 0) {
-      pushLog(${player.name} usou Fake Out, mas falhou!);
+      pushLog(`${player.name} usou Fake Out, mas falhou!`);
       return;
     }
     setZArmed(false);

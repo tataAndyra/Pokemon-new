@@ -393,7 +393,7 @@ export const TeamPC: React.FC<Props> = ({
       if (result.pendingEvolutions && result.pendingEvolutions.length > 0) {
         const evo = result.pendingEvolutions[0];
         mon = resolvePendingEvolution(mon, evo.toSpeciesId);
-        result.notifications.push(ParabÃ©ns!  evoluiu para !);
+        result.notifications.push(`Parabéns! ${selected.name} evoluiu para ${evo.toName}!`);
         result.evolvedIds = [...(result.evolvedIds || []), evo.toSpeciesId];
       }
       updatePokemon(mon);
