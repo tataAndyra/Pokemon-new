@@ -117,6 +117,11 @@ export const REGION_STORY_CHAPTERS: Record<RegionId, RegionStoryChapter> = {
         badge: 'História',
         text: 'Depois da batalha contra a Equipe Rocket, sinta-se à vontade para desafiar as Ginásias de Kanto e reunir as oito insígnias para enfrentar a Liga.',
       },
+      {
+        speaker: 'Você',
+        badge: 'Conquista',
+        text: 'Com o escudo protegido e a Equipe Rocket derrotada, o caminho para a região mais forte do mundo está aberto. As Ginásias de Kanto aguardam!',
+      },
     ],
   },
   johto: {
