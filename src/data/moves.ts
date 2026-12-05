@@ -192,6 +192,8 @@ export const ALL_MOVES: Record<string, Move> = {
   freezeshock: { id: 'freezeshock', name: 'Freeze Shock', type: 'Ice', category: 'physical', power: 140, accuracy: 90, pp: 5, maxPp: 5, effect: 'paralyze', makesContact: false, description: 'Carrega energia glacial no 1º turno e detona no 2º.' },
   iceburn: { id: 'iceburn', name: 'Ice Burn', type: 'Ice', category: 'special', power: 140, accuracy: 90, pp: 5, maxPp: 5, effect: 'burn', description: 'Concentra chama gélida no 1º turno e dispara no 2º.' },
   struggle: { id: 'struggle', name: 'Struggle', type: 'Normal', category: 'physical', power: 50, accuracy: 100, pp: 1, maxPp: 1, effect: 'recoil', description: 'Ataque desesperado quando todos os golpes ficam sem PP.' },
+  withdraw: { id: 'withdraw', name: 'Withdraw', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'buff_def', description: 'Recua o corpo para elevar a Defesa.' },
+  frenzyplant: { id: 'frenzyplant', name: 'Frenzy Plant', type: 'Grass', category: 'physical', power: 120, accuracy: 90, pp: 5, maxPp: 5, effect: 'recoil', description: 'Planta devastadora com recuo de 50%.' },
 };
 
 export type TwoTurnSemiInvulnerable = 'air' | 'ground' | 'water' | 'shadow';
