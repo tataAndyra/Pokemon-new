@@ -155,7 +155,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
     },
     {
       id: 'kanto_brock', name: 'Líder Brock', role: 'gym_leader', x: 8, y: 2, dir: 'down',
-      jacketColor: '#d97706', hairColor: '#292524', jacketStyle: 'vest', badgeId: 'boulder',
+      jacketColor: '#d97706', hairColor: '#292524', jacketStyle: 'vest', badgeId: 'boulíder',
       dialogue: [
         'Minha defesa é sólida como as rochas do Monte Moon!',
         'Vença para conquistar a Insígnia da Rocha e desbloquear a Bicicleta Mach!',
@@ -1279,7 +1279,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       dialogue: ['A Toca do Dragão forja mestres lendários! Nossa Anciã ao lado ensina Draco Meteor e outros golpes competitivos!'],
     },
     {
-      id: 'bla_house_elder_tutor', name: 'Anciã Tutora Dracônica', role: 'move_tutor', x: 9, y: 3, dir: 'down',
+      id: 'bla_house_elíder_tutor', name: 'Anciã Tutora Dracônica', role: 'move_tutor', x: 9, y: 3, dir: 'down',
       jacketColor: '#7c3aed', hairColor: '#e2e8f0', hatStyle: 'bandana',
       dialogue: ['Ensino Draco Meteor, Outrage, Dragon Claw e golpes lendários aos dignos!'],
     },
@@ -1343,7 +1343,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
   ],
   'johto_violet:vio_house': [
     {
-      id: 'vio_house_elder', name: 'Sábio Ancião Li', role: 'guide', healsParty: true, x: 7, y: 3, dir: 'down',
+      id: 'vio_house_elíder', name: 'Sábio Ancião Li', role: 'guide', healsParty: true, x: 7, y: 3, dir: 'down',
       jacketColor: '#eab308', hairColor: '#cbd5e1', jacketStyle: 'coat',
       dialogue: [
         'O pilar central da Torre Sprout balança como um Bellsprout sob o vento de Johto!',
@@ -1423,7 +1423,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
   ],
   'hoenn_lilycove:lil_house': [
     {
-      id: 'lil_house_elder', name: 'Guardiã do Monte Pyre', role: 'guide', healsParty: true, x: 7, y: 3, dir: 'down',
+      id: 'lil_house_elíder', name: 'Guardiã do Monte Pyre', role: 'guide', healsParty: true, x: 7, y: 3, dir: 'down',
       jacketColor: '#6d28d9', hairColor: '#e2e8f0', hairStyle: 'long',
       dialogue: [
         'As esferas vermelha e azul descansam em paz no topo do Monte Pyre enquanto o equilíbrio de Hoenn durar.',

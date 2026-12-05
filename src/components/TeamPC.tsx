@@ -53,7 +53,7 @@ function sumStats(block: StatBlock): number {
 }
 
 const CATEGORY_LABEL: Record<Move['category'], { label: string; cls: string }> = {
-  physical: { label: 'FÃƒÂ­sico', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/40' },
+  physical: { label: 'FÃ­sico', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/40' },
   special: { label: 'Especial', cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' },
   status: { label: 'Status', cls: 'bg-slate-600/30 text-slate-300 border-slate-500/40' },
 };
@@ -163,7 +163,7 @@ export const TeamPC: React.FC<Props> = ({
     }
     updatePokemon({ ...selected, moves: nextMoves });
     setSwapMoveSlotIdx(null);
-    addNotification(`Ã¢Å¡â€Ã¯Â¸Â ${selected.name} equipou o golpe ${freshMove.name} no Slot ${slotIndex + 1}!`);
+    addNotification(`âš”ï¸ ${selected.name} equipou o golpe ${freshMove.name} no Slot ${slotIndex + 1}!`);
   };
 
   // === EV DISTRIBUTION & RESET ===
@@ -222,7 +222,7 @@ export const TeamPC: React.FC<Props> = ({
     sound.playBadge();
     const updated = applyEvsToPokemon(selected, draftEvs);
     updatePokemon(updated);
-    addNotification(`Ã°Å¸â€œÅ  EVs distribuÃƒÂ­dos em ${selected.name} (${sumStats(updated.evs)}/510)!`);
+    addNotification(`ðŸ“Š EVs distribuÃ­dos em ${selected.name} (${sumStats(updated.evs)}/510)!`);
   };
 
   const handleResetEvs = () => {
@@ -230,13 +230,13 @@ export const TeamPC: React.FC<Props> = ({
     const savedTotal = sumStats(selected.evs);
     if (savedTotal <= 0) {
       setDraftEvs({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
-      addNotification(`${selected.name} jÃƒÂ¡ estÃƒÂ¡ com todos os EVs zerados.`);
+      addNotification(`${selected.name} jÃ¡ estÃ¡ com todos os EVs zerados.`);
       return;
     }
     if (!onSpendPokedollars || pokedollars < EV_RESET_COST) {
       sound.playHit();
       addNotification(
-        `Moedas insuficientes! SÃƒÂ£o necessÃƒÂ¡rias $${EV_RESET_COST} para resetar os EVs.`
+        `Moedas insuficientes! SÃ£o necessÃ¡rias $${EV_RESET_COST} para resetar os EVs.`
       );
       return;
     }
@@ -247,7 +247,7 @@ export const TeamPC: React.FC<Props> = ({
     setDraftEvs(zeroEvs);
     updatePokemon(updated);
     addNotification(
-      `Ã°Å¸â€â€ž EVs de ${selected.name} resetados para 0! (-$${EV_RESET_COST} moedas)`
+      `ðŸ”„ EVs de ${selected.name} resetados para 0! (-$${EV_RESET_COST} moedas)`
     );
   };
 
@@ -265,8 +265,8 @@ export const TeamPC: React.FC<Props> = ({
     setConfirmReleasePk(null);
     addNotification(
       pk.heldItem
-        ? `Ã°Å¸â€”â€˜Ã¯Â¸Â ${pk.name} foi descartado da Box (item equipado devolvido ÃƒÂ  mochila).`
-        : `Ã°Å¸â€”â€˜Ã¯Â¸Â ${pk.name} foi removido da Box do PC.`
+        ? `ðŸ—‘ï¸ ${pk.name} foi descartado da Box (item equipado devolvido Ã  mochila).`
+        : `ðŸ—‘ï¸ ${pk.name} foi removido da Box do PC.`
     );
   };
 
@@ -293,7 +293,7 @@ export const TeamPC: React.FC<Props> = ({
 
   const moveToPc = (pk: PokemonInstance) => {
     if (party.length <= 1) {
-      addNotification('VocÃƒÂª precisa manter pelo menos 1 PokÃƒÂ©mon na equipe ativa!');
+      addNotification('VocÃª precisa manter pelo menos 1 PokÃ©mon na equipe ativa!');
       return;
     }
     sound.playClick();
@@ -305,7 +305,7 @@ export const TeamPC: React.FC<Props> = ({
 
   const moveToParty = (pk: PokemonInstance) => {
     if (party.length >= 6) {
-      addNotification('Sua equipe ativa jÃƒÂ¡ tem 6 PokÃƒÂ©mon! Envie um para o PC antes.');
+      addNotification('Sua equipe ativa jÃ¡ tem 6 PokÃ©mon! Envie um para o PC antes.');
       return;
     }
     sound.playClick();
@@ -348,7 +348,7 @@ export const TeamPC: React.FC<Props> = ({
     const evolved = evolvePokemonInstance(selected, evoTarget);
     updatePokemon(evolved);
     onRegisterCaughtSpecies?.([evoTarget.id]);
-    addNotification(`Ã¢Å“Â¨ IncrÃƒÂ­vel! ${selected.name} evoluiu para ${evoTarget.name}!`);
+    addNotification(`âœ¨ IncrÃ­vel! ${selected.name} evoluiu para ${evoTarget.name}!`);
   };
 
   const applyItem = (itemId: string) => {
@@ -360,13 +360,13 @@ export const TeamPC: React.FC<Props> = ({
 
     if (itemId === 'abilitypatch') {
       if (selected.isHiddenAbility) {
-        addNotification(`${selected.name} jÃƒÂ¡ possui sua Hidden Ability (${selected.ability})!`);
+        addNotification(`${selected.name} jÃ¡ possui sua Hidden Ability (${selected.ability})!`);
         return;
       }
       sound.playShiny();
       onConsumeItem(itemId);
       updatePokemon({ ...selected, ability: sp.hiddenAbility, isHiddenAbility: true });
-      addNotification(`Ã°Å¸Â§Â¬ ${selected.name} desbloqueou a Hidden Ability: ${sp.hiddenAbility}!`);
+      addNotification(`ðŸ§¬ ${selected.name} desbloqueou a Hidden Ability: ${sp.hiddenAbility}!`);
     } else if (itemId === 'bottlecap') {
       sound.playShiny();
       onConsumeItem(itemId);
@@ -380,10 +380,10 @@ export const TeamPC: React.FC<Props> = ({
           hp: selected.stats.hp > 0 ? Math.min(nextStats.maxHp, selected.stats.hp + (nextStats.maxHp - selected.stats.maxHp)) : 0,
         },
       });
-      addNotification(`Ã°Å¸â€˜â€˜ Todos os IVs de ${selected.name} foram maximizados para 31/31!`);
+      addNotification(`ðŸ‘‘ Todos os IVs de ${selected.name} foram maximizados para 31/31!`);
     } else if (itemId === 'rarecandy') {
       if (selected.level >= 100) {
-        addNotification(`${selected.name} jÃƒÂ¡ estÃƒÂ¡ no nÃƒÂ­vel mÃƒÂ¡ximo (Nv.100)!`);
+        addNotification(`${selected.name} jÃ¡ estÃ¡ no nÃ­vel mÃ¡ximo (Nv.100)!`);
         return;
       }
       sound.playBadge();
@@ -393,7 +393,7 @@ export const TeamPC: React.FC<Props> = ({
       if (result.pendingEvolutions && result.pendingEvolutions.length > 0) {
         const evo = result.pendingEvolutions[0];
         mon = resolvePendingEvolution(mon, evo.toSpeciesId);
-        result.notifications.push(`Parabéns! ${selected.name} evoluiu para ${evo.toName}!`);
+        result.notifications.push(`Parab�ns! ${selected.name} evoluiu para ${evo.toName}!`);
         result.evolvedIds = [...(result.evolvedIds || []), evo.toSpeciesId];
       }
       updatePokemon(mon);
@@ -405,7 +405,7 @@ export const TeamPC: React.FC<Props> = ({
       const statKey: keyof StatBlock = itemId === 'protein' ? 'atk' : itemId === 'calcium' ? 'spa' : 'spe';
       const totalEvs = Object.values(selected.evs).reduce((a, b) => a + b, 0);
       if (totalEvs >= 510 || selected.evs[statKey] >= 252) {
-        addNotification('Limite de EVs atingido para este PokÃƒÂ©mon ou atributo!');
+        addNotification('Limite de EVs atingido para este PokÃ©mon ou atributo!');
         return;
       }
       sound.playClick();
@@ -418,7 +418,7 @@ export const TeamPC: React.FC<Props> = ({
         evs: nextEvs,
         stats: { ...nextStats, hp: Math.min(nextStats.maxHp, selected.stats.hp) },
       });
-      addNotification(`Ã°Å¸â€™Âª +${inc} EV em ${statKey.toUpperCase()} aplicado em ${selected.name}!`);
+      addNotification(`ðŸ’ª +${inc} EV em ${statKey.toUpperCase()} aplicado em ${selected.name}!`);
     } else if (item.category === 'berry') {
       const res = applyBerryOutOfBattle(selected, itemId);
       if (!res.changed) {
@@ -491,10 +491,10 @@ export const TeamPC: React.FC<Props> = ({
             )}
             <div className="min-w-0">
               <h2 className="font-display font-bold text-base sm:text-lg text-white truncate">
-                {mode === 'pc' ? 'PC do Centro PokÃƒÂ©mon Ã‚Â· Box & Equipe' : 'Equipe Ativa Ã‚Â· Status & Golpes'}
+                {mode === 'pc' ? 'PC do Centro PokÃ©mon Â· Box & Equipe' : 'Equipe Ativa Â· Status & Golpes'}
               </h2>
               <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                Clique em qualquer PokÃƒÂ©mon para inspecionar informaÃƒÂ§ÃƒÂµes, reordenar ou trocar golpes e distribuir EVs
+                Clique em qualquer PokÃ©mon para inspecionar informaÃ§Ãµes, reordenar ou trocar golpes e distribuir EVs
               </p>
             </div>
           </div>
@@ -508,7 +508,7 @@ export const TeamPC: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Mobile Switcher (< lg screens) so info is always immediately visible when clicking a PokÃƒÂ©mon */}
+        {/* Mobile Switcher (< lg screens) so info is always immediately visible when clicking a PokÃ©mon */}
         <div className="lg:hidden flex items-center gap-2 px-4 py-2 bg-slate-950/80 border-b border-slate-800">
           <button
             type="button"
@@ -564,7 +564,7 @@ export const TeamPC: React.FC<Props> = ({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-bold text-sm text-white truncate">
-                            {idx === 0 ? 'Ã¢Ëœâ€¦ ' : ''}
+                            {idx === 0 ? 'â˜… ' : ''}
                             {p.shiny ? (
                               <span className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">
                                 S
@@ -605,7 +605,7 @@ export const TeamPC: React.FC<Props> = ({
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                    Box do PC Ã‚Â· PokÃƒÂ©mon Capturados ({pcBox.length})
+                    Box do PC Â· PokÃ©mon Capturados ({pcBox.length})
                   </h3>
                   {pcBox.length > 0 && (
                     <div className="relative">
@@ -614,8 +614,8 @@ export const TeamPC: React.FC<Props> = ({
                         type="text"
                         value={pcSearch}
                         onChange={(e) => setPcSearch(e.target.value)}
-                        placeholder="Buscar na Box..."
-                        className="bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                        placeholíder="Buscar na Box..."
+                        className="bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1 text-xs text-white placeholíder:text-slate-500 focus:outline-none focus:border-cyan-400"
                       />
                     </div>
                   )}
@@ -660,11 +660,11 @@ export const TeamPC: React.FC<Props> = ({
                   ))}
                   {pcBox.length === 0 ? (
                     <div className="col-span-full py-6 text-center text-xs text-slate-500 bg-slate-950/50 rounded-xl border border-slate-800">
-                      Sua Box do PC estÃƒÂ¡ vazia. Capture PokÃƒÂ©mon na grama alta ou guarde membros da equipe aqui!
+                      Sua Box do PC estÃ¡ vazia. Capture PokÃ©mon na grama alta ou guarde membros da equipe aqui!
                     </div>
                   ) : filteredPcBox.length === 0 ? (
                     <div className="col-span-full py-6 text-center text-xs text-slate-500 bg-slate-950/50 rounded-xl border border-slate-800">
-                      Nenhum PokÃƒÂ©mon encontrado para &ldquo;{pcSearch}&rdquo;.
+                      Nenhum PokÃ©mon encontrado para &ldquo;{pcSearch}&rdquo;.
                     </div>
                   ) : null}
                 </div>
@@ -674,13 +674,13 @@ export const TeamPC: React.FC<Props> = ({
                 <Monitor className="w-5 h-5 text-cyan-400 shrink-0" />
                 <div className="text-xs text-slate-300">
                   <span className="font-bold text-cyan-300">Box do PC ({pcBox.length} guardados):</span>{' '}
-                  Entre em qualquer Centro PokÃƒÂ©mon e acesse o terminal <strong>PC</strong> ÃƒÂ  direita do balcÃƒÂ£o para gerenciar a Box ou descartar PokÃƒÂ©mon.
+                  Entre em qualquer Centro PokÃ©mon e acesse o terminal <strong>PC</strong> Ã  direita do balcÃ£o para gerenciar a Box ou descartar PokÃ©mon.
                 </div>
               </div>
             )}
           </div>
 
-          {/* Right: Complete PokÃƒÂ©mon Inspector (Info, Moveset Reorder/Swap, EV/IVs, Items) */}
+          {/* Right: Complete PokÃ©mon Inspector (Info, Moveset Reorder/Swap, EV/IVs, Items) */}
           <div
             ref={inspectorScrollRef}
             className={`lg:col-span-6 lg:overflow-y-auto bg-slate-950/85 border border-slate-800 rounded-2xl p-4 sm:p-5 flex-col gap-4 ${
@@ -741,7 +741,7 @@ export const TeamPC: React.FC<Props> = ({
                     </div>
 
                     <div className="text-xs text-amber-300 font-semibold mt-1.5">
-                      Nv.{selected.level} Ã‚Â· HP {selected.stats.hp}/{selected.stats.maxHp} Ã‚Â· {natureInfo?.label || selected.nature}
+                      Nv.{selected.level} Â· HP {selected.stats.hp}/{selected.stats.maxHp} Â· {natureInfo?.label || selected.nature}
                     </div>
 
                     <div className="text-xs text-slate-300 mt-0.5">
@@ -757,7 +757,7 @@ export const TeamPC: React.FC<Props> = ({
                         <span>EXP</span>
                         <span>
                           {selected.level >= 100
-                            ? 'MÃƒÂX (Nv.100)'
+                            ? 'MÃX (Nv.100)'
                             : `${selected.exp} / ${expCap} (${expPct}%)`}
                         </span>
                       </div>
@@ -772,7 +772,7 @@ export const TeamPC: React.FC<Props> = ({
                     {selectedSpecies?.evolvesTo && selectedEvoTarget && (
                       <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
                         <span className="text-[11px] font-mono text-emerald-300">
-                          Evolui no Nv.{selectedSpecies.evolvesTo.level} Ã¢â€ â€™ {selectedEvoTarget.name}
+                          Evolui no Nv.{selectedSpecies.evolvesTo.level} â†’ {selectedEvoTarget.name}
                         </span>
                         {canManualEvolve && (
                           <button
@@ -872,10 +872,10 @@ export const TeamPC: React.FC<Props> = ({
                     {/* Active 4 Moves List with Reorder & Swap */}
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-300 uppercase">
-                        SequÃƒÂªncia de Golpes ({selected.moves.length}/4)
+                        SequÃªncia de Golpes ({selected.moves.length}/4)
                       </span>
                       <span className="text-[11px] text-slate-400">
-                        Use Ã¢â€ â€˜ Ã¢â€ â€œ para ordenar ou Trocar Golpe
+                        Use â†‘ â†“ para ordenar ou Trocar Golpe
                       </span>
                     </div>
 
@@ -957,7 +957,7 @@ export const TeamPC: React.FC<Props> = ({
                                 {catMeta.label}
                               </span>
                               <span className="text-slate-300">
-                                Poder: <strong className="text-white">{mv.power > 0 ? mv.power : 'Ã¢â‚¬â€'}</strong>
+                                Poder: <strong className="text-white">{mv.power > 0 ? mv.power : 'â€”'}</strong>
                               </span>
                               <span className="text-slate-300">
                                 Prec.: <strong className="text-white">{mv.accuracy}%</strong>
@@ -997,7 +997,7 @@ export const TeamPC: React.FC<Props> = ({
                       <div className="bg-slate-900 border border-amber-500/40 rounded-xl p-3 flex flex-col gap-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-amber-300">
-                            Escolher golpe da espÃƒÂ©cie para o Slot #{swapMoveSlotIdx + 1}
+                            Escolher golpe da espÃ©cie para o Slot #{swapMoveSlotIdx + 1}
                           </span>
                           <button
                             type="button"
@@ -1036,7 +1036,7 @@ export const TeamPC: React.FC<Props> = ({
                                 </div>
                                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mt-1">
                                   <span>
-                                    Nv.{learnLevel} Ã‚Â· {move.power > 0 ? `${move.power} Pow` : 'Status'}
+                                    Nv.{learnLevel} Â· {move.power > 0 ? `${move.power} Pow` : 'Status'}
                                   </span>
                                   {equippedAt >= 0 && (
                                     <span className="text-cyan-300 font-bold">
@@ -1049,7 +1049,7 @@ export const TeamPC: React.FC<Props> = ({
                           })}
                         </div>
                         <p className="text-[10px] text-slate-400">
-                          Ã°Å¸â€™Â¡ Quer golpes competitivos extras ou Egg Moves? Fale com os NPCs <strong>Tutor de Golpes</strong>, <strong>Tutor Egg Moves</strong> e <strong>Lembrador</strong> espalhados pelas cidades!
+                          ðŸ’¡ Quer golpes competitivos extras ou Egg Moves? Fale com os NPCs <strong>Tutor de Golpes</strong>, <strong>Tutor Egg Moves</strong> e <strong>Lembrador</strong> espalhados pelas cidades!
                         </p>
                       </div>
                     )}
@@ -1062,17 +1062,17 @@ export const TeamPC: React.FC<Props> = ({
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div>
                         <div className="text-xs font-bold text-slate-300 uppercase">
-                          Atributos, IVs ({ivTotal}/186 Ã‚Â· {ivPercent}%) e EVs
+                          Atributos, IVs ({ivTotal}/186 Â· {ivPercent}%) e EVs
                         </div>
                         <div className="text-[11px] font-mono text-emerald-300 tabular-nums">
-                          Total EVs: {draftEvTotal}/510 Ã‚Â· Restantes: {Math.max(0, 510 - draftEvTotal)}
+                          Total EVs: {draftEvTotal}/510 Â· Restantes: {Math.max(0, 510 - draftEvTotal)}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={handleResetEvs}
                         disabled={savedEvTotal <= 0}
-                        title="Zera todos os EVs salvos deste PokÃƒÂ©mon por $500 moedas"
+                        title="Zera todos os EVs salvos deste PokÃ©mon por $500 moedas"
                         className="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 disabled:opacity-40 disabled:cursor-not-allowed border border-rose-500/40 text-rose-200 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
@@ -1106,8 +1106,8 @@ export const TeamPC: React.FC<Props> = ({
                           <div key={k} className="grid grid-cols-12 gap-1 items-center">
                             <span className="col-span-2 uppercase font-bold text-slate-300 flex items-center gap-0.5">
                               <span>{k}</span>
-                              {natUp && <span className="text-emerald-400 text-[10px]">Ã¢â€“Â²</span>}
-                              {natDown && <span className="text-rose-400 text-[10px]">Ã¢â€“Â¼</span>}
+                              {natUp && <span className="text-emerald-400 text-[10px]">â–²</span>}
+                              {natDown && <span className="text-rose-400 text-[10px]">â–¼</span>}
                             </span>
                             <span className="col-span-2 text-right text-white font-bold">{statVal}</span>
                             <span
@@ -1234,7 +1234,7 @@ export const TeamPC: React.FC<Props> = ({
                       )}
                       {!hasBracelet && (
                         <div className="text-[10px] text-amber-400/90">
-                          Ã¢Å’Å¡ Requer o <strong>Bracelete Mega & Z-Ring</strong> (aba RelÃƒÂ­quias do Mercado) para ativar Mega/Z-Move em batalha.
+                          âŒš Requer o <strong>Bracelete Mega & Z-Ring</strong> (aba RelÃ­quias do Mercado) para ativar Mega/Z-Move em batalha.
                         </div>
                       )}
                     </div>
@@ -1278,7 +1278,7 @@ export const TeamPC: React.FC<Props> = ({
 
                     {heldOptions.length === 0 && usefulItems.length === 0 && ownedBerries.length === 0 && (
                       <div className="text-xs text-slate-500 text-center py-4 bg-slate-900/60 rounded-xl border border-slate-800">
-                        Nenhum item equipÃƒÂ¡vel, vitamina ou berry disponÃƒÂ­vel na mochila no momento.
+                        Nenhum item equipÃ¡vel, vitamina ou berry disponÃ­vel na mochila no momento.
                       </div>
                     )}
                   </div>
@@ -1293,14 +1293,14 @@ export const TeamPC: React.FC<Props> = ({
                           onClick={() => makeLead(selected.uid)}
                           className="flex-1 min-w-[130px] py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <ArrowUpCircle className="w-4 h-4" /> Tornar LÃƒÂ­der
+                          <ArrowUpCircle className="w-4 h-4" /> Tornar LÃ­der
                         </button>
                       )}
                       {party.length > 1 && (
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
-                            title="Subir posiÃƒÂ§ÃƒÂ£o na equipe"
+                            title="Subir posiÃ§Ã£o na equipe"
                             disabled={selectedPartyIndex === 0}
                             onClick={() => reorderPartyMember(selected.uid, -1)}
                             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
@@ -1309,7 +1309,7 @@ export const TeamPC: React.FC<Props> = ({
                           </button>
                           <button
                             type="button"
-                            title="Descer posiÃƒÂ§ÃƒÂ£o na equipe"
+                            title="Descer posiÃ§Ã£o na equipe"
                             disabled={selectedPartyIndex === party.length - 1}
                             onClick={() => reorderPartyMember(selected.uid, 1)}
                             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
@@ -1351,7 +1351,7 @@ export const TeamPC: React.FC<Props> = ({
               </>
             ) : (
               <div className="py-12 text-center text-xs text-slate-500">
-                Selecione um PokÃƒÂ©mon na lista ao lado para ver detalhes, golpes e EVs.
+                Selecione um PokÃ©mon na lista ao lado para ver detalhes, golpes e EVs.
               </div>
             )}
           </div>
@@ -1363,7 +1363,7 @@ export const TeamPC: React.FC<Props> = ({
             <div className="bg-slate-900 border border-rose-500/50 rounded-2xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 text-center">
               <div className="flex items-center justify-center gap-2 text-rose-400 font-display font-bold text-base">
                 <Trash2 className="w-5 h-5" />
-                <span>Descartar PokÃƒÂ©mon da Box?</span>
+                <span>Descartar PokÃ©mon da Box?</span>
               </div>
               <div className="flex flex-col items-center gap-1 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
                 <img
@@ -1373,22 +1373,22 @@ export const TeamPC: React.FC<Props> = ({
                   className="w-16 h-16 object-contain"
                 />
                 <div className="font-bold text-sm text-white">
-                  {confirmReleasePk.shiny ? 'Ã¢Å“Â¨ SHINY ' : ''}
+                  {confirmReleasePk.shiny ? 'âœ¨ SHINY ' : ''}
                   {confirmReleasePk.name} (Nv.{confirmReleasePk.level})
                 </div>
                 {confirmReleasePk.shiny && (
                   <div className="text-[11px] font-bold text-amber-300">
-                    AtenÃƒÂ§ÃƒÂ£o: este PokÃƒÂ©mon ÃƒÂ© SHINY!
+                    AtenÃ§Ã£o: este PokÃ©mon Ã© SHINY!
                   </div>
                 )}
                 {confirmReleasePk.heldItem && (
                   <div className="text-[11px] text-cyan-300">
-                    O item equipado serÃƒÂ¡ devolvido automaticamente ÃƒÂ  mochila.
+                    O item equipado serÃ¡ devolvido automaticamente Ã  mochila.
                   </div>
                 )}
               </div>
               <p className="text-xs text-slate-400">
-                Esta aÃƒÂ§ÃƒÂ£o remove o PokÃƒÂ©mon permanentemente da sua Box do PC.
+                Esta aÃ§Ã£o remove o PokÃ©mon permanentemente da sua Box do PC.
               </p>
               <div className="flex gap-2 pt-1">
                 <button

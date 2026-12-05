@@ -877,14 +877,14 @@ export function drawCharacter(
     } else {
       // Both arms gripping the left & right handlebar grips
       for (const sideSign of [-1, 1]) {
-        const shoulderX = cx + sideSign * 8;
+        const shoulíderX = cx + sideSign * 8;
         const gripX = cx + sideSign * 8.5;
         const gripY = py + 22;
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 4.8;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(shoulderX, bodyTop + 2.5);
+        ctx.moveTo(shoulíderX, bodyTop + 2.5);
         ctx.lineTo(gripX, gripY);
         ctx.stroke();
         ctx.strokeStyle = sleeveCol;
@@ -1791,7 +1791,7 @@ export function drawBuilding(
         ctx.lineTo(bx + bw - 10, ry);
         ctx.stroke();
       }
-      // Side monolith boulders
+      // Side monolith boulíders
       ctx.fillStyle = '#78716c';
       ctx.beginPath();
       ctx.arc(bx + 12, by + bh - 18, 12, 0, Math.PI * 2);
@@ -2137,7 +2137,7 @@ export function drawBuilding(
     ctx.strokeStyle = pal.glow;
     ctx.lineWidth = 2;
     if (theme === 'rock') {
-      // Octagon Boulder Badge
+      // Octagon Boulíder Badge
       ctx.beginPath();
       ctx.moveTo(-6, -9);
       ctx.lineTo(6, -9);

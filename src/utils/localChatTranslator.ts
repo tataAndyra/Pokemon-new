@@ -107,7 +107,7 @@ const PHRASES: LexEntry[] = [
   { pt: 'preciso curar', en: 'need to heal', es: 'necesito curar', fr: 'besoin de soigner', de: 'muss heilen', ja: '回復が必要です', ko: '치료가 필요해요', zh: '需要治疗' },
   { pt: 'vara de pesca', en: 'fishing rod', es: 'cana de pescar', fr: 'canne a peche', de: 'angelrute', ja: 'つりざお', ko: '낚싯대', zh: '钓竿' },
   { pt: 'líder de ginásio', en: 'gym leader', es: 'lider de gimnasio', fr: "champion d'arene", de: 'arenaleiter', ja: 'ジムリーダー', ko: '체육관 관장', zh: '道馆馆主' },
-  { pt: 'minério de ouro', en: 'gold ore', es: 'mineral de oro', fr: "minerai d'or", de: 'golderz', ja: '金鉱石', ko: '금광석', zh: '金矿石' },
+  { pt: 'minério de ouro', en: 'gold ore', es: 'mineral de oro', fr: "minerai d'or", de: 'golíderz', ja: '金鉱石', ko: '금광석', zh: '金矿石' },
   { pt: 'diamante puro', en: 'pure diamond', es: 'diamante puro', fr: 'diamant pur', de: 'reiner diamant', ja: '純粋なダイヤ', ko: '순수 다이아몬드', zh: '纯钻石' },
   { pt: 'falta pouco', en: 'almost there', es: 'falta poco', fr: 'presque fini', de: 'fast geschafft', ja: 'もう少し', ko: '거의 다 왔어요', zh: '快好了' },
 
@@ -584,10 +584,10 @@ export function translateWithBuiltInEngine(
   }
 
   // 1. Protect URLs, @mentions, numbers/stats (e.g. 6IV, Nv.100, 1/100)
-  const placeholders: string[] = [];
+  const placeholíders: string[] = [];
   const protect = (val: string) => {
-    const token = `__TOK${placeholders.length}__`;
-    placeholders.push(val);
+    const token = `__TOK${placeholíders.length}__`;
+    placeholíders.push(val);
     return token;
   };
 
@@ -609,7 +609,7 @@ export function translateWithBuiltInEngine(
         }
       }
     }
-    working = working.replace(/__TOK(\d+)__/g, (_, i) => placeholders[Number(i)] || '').replace(/\s+/g, ' ').trim();
+    working = working.replace(/__TOK(\d+)__/g, (_, i) => placeholíders[Number(i)] || '').replace(/\s+/g, ' ').trim();
     const changed = normalizeLookup(working) !== normalizeLookup(clean);
     return {
       original: clean,
@@ -653,14 +653,14 @@ export function translateWithBuiltInEngine(
       .replace(/\s+/g, '\\s+');
     const regex = new RegExp(`(^|[^a-zA-ZÀ-ÿ0-9_])${flexPattern}(?=[^a-zA-ZÀ-ÿ0-9_]|$)`, 'gi');
     const targetPhrase = getEntryValue(entry, targetLang);
-    const phrIdx = placeholders.length;
+    const phrIdx = placeholíders.length;
     let matchedAny = false;
     resultText = resultText.replace(regex, (_full, pre) => {
       matchedAny = true;
       return `${pre}__PHR${phrIdx}__`;
     });
     if (matchedAny) {
-      placeholders.push(targetPhrase);
+      placeholíders.push(targetPhrase);
     }
   }
 
@@ -685,7 +685,7 @@ export function translateWithBuiltInEngine(
 
   // 6. Restore protected tokens & translated phrases
   resultText = resultText
-    .replace(/__(?:TOK|PHR)(\d+)__/g, (_, i) => placeholders[Number(i)] || '')
+    .replace(/__(?:TOK|PHR)(\d+)__/g, (_, i) => placeholíders[Number(i)] || '')
     .replace(/\s+([?!.,;:])/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();

@@ -12,35 +12,35 @@ export const CHAT_CHANNELS: {
   id: ChatChannelId;
   label: string;
   tagPrefix: string;
-  placeholder: string;
+  placeholíder: string;
   badgeColor: string;
 }[] = [
   {
     id: 'global',
     label: 'Global',
     tagPrefix: '',
-    placeholder: 'Mensagem no chat global...',
+    placeholíder: 'Mensagem no chat global...',
     badgeColor: 'text-sky-300',
   },
   {
     id: 'trade',
     label: 'Trocas',
     tagPrefix: '[#troca] ',
-    placeholder: 'Anunciar troca ou compra/venda...',
+    placeholíder: 'Anunciar troca ou compra/venda...',
     badgeColor: 'text-amber-300',
   },
   {
     id: 'help',
     label: 'Ajuda',
     tagPrefix: '[#ajuda] ',
-    placeholder: 'Pedir ou responder dúvidas do jogo...',
+    placeholíder: 'Pedir ou responder dúvidas do jogo...',
     badgeColor: 'text-emerald-300',
   },
   {
     id: 'pvp',
     label: 'PvP',
     tagPrefix: '[#pvp] ',
-    placeholder: 'Chamar para PvP ou avisar hordas...',
+    placeholíder: 'Chamar para PvP ou avisar hordas...',
     badgeColor: 'text-rose-300',
   },
 ];

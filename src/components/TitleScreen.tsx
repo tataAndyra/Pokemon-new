@@ -604,7 +604,7 @@ export const TitleScreen: React.FC<Props> = ({
                         setEmail(e.target.value);
                         setAuthError('');
                       }}
-                      placeholder="treinador@email.com"
+                      placeholíder="treinador@email.com"
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
                       required
                     />
@@ -620,7 +620,7 @@ export const TitleScreen: React.FC<Props> = ({
                         setPassword(e.target.value);
                         setAuthError('');
                       }}
-                      placeholder="••••••"
+                      placeholíder="••••••"
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
                       required
                     />

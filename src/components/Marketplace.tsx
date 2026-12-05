@@ -550,8 +550,8 @@ export const Marketplace: React.FC<Props> = ({
                     type="text"
                     value={p2pSearch}
                     onChange={(e) => setP2pSearch(e.target.value)}
-                    placeholder="Buscar item, Pokémon ou vendedor..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
+                    placeholíder="Buscar item, Pokémon ou vendedor..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholíder:text-slate-500 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
               </div>

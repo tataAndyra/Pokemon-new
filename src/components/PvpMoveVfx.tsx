@@ -470,7 +470,7 @@ function drawLeaf(
   ctx.restore();
 }
 
-function drawBoulder(
+function drawBoulíder(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -706,7 +706,7 @@ function drawLayeredBeam(
   ctx.shadowColor = midColor;
   ctx.shadowBlur = 22;
 
-  // Tapered translucent outer energy envelope
+  // Tapered translucent outer energy enívelope
   const outerGrad = ctx.createLinearGradient(0, 0, curLen, 0);
   outerGrad.addColorStop(0, midColor);
   outerGrad.addColorStop(0.55, outerColor);
@@ -2624,7 +2624,7 @@ export const PvpMoveVfx: React.FC<Props> = ({ activeVfx, width, height, myAnchor
               const mp = clamp01((p - m * 0.06) / 0.48);
               if (mp <= 0 || mp >= 1) continue;
               const t = easeInOutSine(mp);
-              drawBoulder(ctx, src.x + dx * t, src.y + dy * t - Math.sin(t * Math.PI) * 32, 9 * scaleMult, mp * 9, pal);
+              drawBoulíder(ctx, src.x + dx * t, src.y + dy * t - Math.sin(t * Math.PI) * 32, 9 * scaleMult, mp * 9, pal);
             }
             if (p >= 0.4) drawImpactDetonation(ctx, dst.x, dst.y, (p - 0.4) / 0.6, 52 * scaleMult, '#78350f', '#d97706', '#fde68a', 8);
             break;
@@ -2727,7 +2727,7 @@ export const PvpMoveVfx: React.FC<Props> = ({ activeVfx, width, height, myAnchor
                 const ba = (b * Math.PI * 2) / 12 + ip * 2.2;
                 const br = (22 + ip * 80) * scaleMult;
                 const bsz = (7 + (b % 3) * 3) * (1 - ip * 0.38);
-                drawBoulder(ctx, dst.x + Math.cos(ba) * br, dst.y + 14 + Math.sin(ba) * br * 0.6 - ip * 40, bsz, ba * 2, {
+                drawBoulíder(ctx, dst.x + Math.cos(ba) * br, dst.y + 14 + Math.sin(ba) * br * 0.6 - ip * 40, bsz, ba * 2, {
                   primary: '#78350f',
                   secondary: '#b45309',
                   core: '#fde68a',
@@ -3204,12 +3204,12 @@ export const PvpMoveVfx: React.FC<Props> = ({ activeVfx, width, height, myAnchor
 
         case 'Rock': {
           if (isZ) {
-            // Continental Crush (Z): gigantic molten-cracked meteor boulder descending from high sky -> seismic shatter
+            // Continental Crush (Z): gigantic molten-cracked meteor boulíder descending from high sky -> seismic shatter
             if (p < 0.58) {
               const t = easeOutCubic(p / 0.58);
               const bx = dst.x + 80 * (1 - t);
               const by = dst.y - 190 + t * 192;
-              drawBoulder(ctx, bx, by, 44 * scaleMult, p * 10, { ...pal, glow: '#f59e0b', secondary: '#fb923c' });
+              drawBoulíder(ctx, bx, by, 44 * scaleMult, p * 10, { ...pal, glow: '#f59e0b', secondary: '#fb923c' });
             }
             if (p >= 0.44) {
               drawImpactDetonation(ctx, dst.x, dst.y + 8, (p - 0.44) / 0.56, 98 * scaleMult, '#78350f', '#f59e0b', '#fef3c7', 18);
@@ -3263,7 +3263,7 @@ export const PvpMoveVfx: React.FC<Props> = ({ activeVfx, width, height, myAnchor
               for (let s = 0; s < 8; s++) {
                 const sa = (s * Math.PI * 2) / 8 + p * 3;
                 const sr = (16 + easeOutCubic((p - 0.35) / 0.65) * 44) * scaleMult;
-                drawBoulder(ctx, dst.x + Math.cos(sa) * sr, dst.y + 12 + Math.sin(sa) * sr * 0.7, 7 * scaleMult, sa, {
+                drawBoulíder(ctx, dst.x + Math.cos(sa) * sr, dst.y + 12 + Math.sin(sa) * sr * 0.7, 7 * scaleMult, sa, {
                   primary: '#b45309',
                   secondary: '#f59e0b',
                   core: '#ffffff',
@@ -3283,7 +3283,7 @@ export const PvpMoveVfx: React.FC<Props> = ({ activeVfx, width, height, myAnchor
             const t = easeInOutSine(bp);
             const bx = src.x + dx * t + (b - 1.5) * 16 * (1 - t * 0.4);
             const by = src.y + dy * t - Math.sin(t * Math.PI) * (64 + b * 12);
-            drawBoulder(ctx, bx, by, (15 + (b === 1 ? 4 : 0)) * scaleMult, bp * 8 + b, pal);
+            drawBoulíder(ctx, bx, by, (15 + (b === 1 ? 4 : 0)) * scaleMult, bp * 8 + b, pal);
           }
           if (p >= 0.44) {
             drawImpactDetonation(ctx, dst.x, dst.y, (p - 0.44) / 0.56, 62 * scaleMult, '#92400e', '#f59e0b', '#fde68a', 10);
@@ -3352,7 +3352,7 @@ export const PvpMoveVfx: React.FC<Props> = ({ activeVfx, width, height, myAnchor
                 ctx.lineTo(mx, my);
                 ctx.stroke();
                 ctx.restore();
-                drawBoulder(ctx, mx, my, 17 * scaleMult, mp * 8 + m, {
+                drawBoulíder(ctx, mx, my, 17 * scaleMult, mp * 8 + m, {
                   primary: '#4338ca',
                   secondary: '#f472b6',
                   core: '#ffffff',
@@ -3931,7 +3931,7 @@ export const PvpMoveVfx: React.FC<Props> = ({ activeVfx, width, height, myAnchor
             const startY = attackerSide === targetSide ? dst.y - 30 : src.y;
             const rx = startX + (tx - startX) * t;
             const ry = startY + (ty - startY) * t - Math.sin(t * Math.PI) * 32;
-            drawBoulder(ctx, rx, ry, 7.5, orbitAng, TYPE_VFX_PALETTES.Rock);
+            drawBoulíder(ctx, rx, ry, 7.5, orbitAng, TYPE_VFX_PALETTES.Rock);
           }
         }
         ctx.restore();

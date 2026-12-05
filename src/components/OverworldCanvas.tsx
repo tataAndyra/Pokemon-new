@@ -1952,7 +1952,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           }
         }
 
-        // 5. Indoor Boulders (Rock / Ground Gyms)
+        // 5. Indoor Boulíders (Rock / Ground Gyms)
         for (let y = 0; y < z.height; y++) {
           for (let x = 0; x < z.width; x++) {
             if (getSafeTile(z, x, y) !== 'rock') continue;
@@ -2291,14 +2291,14 @@ export const OverworldCanvas: React.FC<Props> = ({
             g.beginPath();
             g.ellipse(px + 23, py + 36, 17, 6.5, 0, 0, Math.PI * 2);
             g.fill();
-            // Outer boulder silhouette (multi-lobed natural stone)
+            // Outer boulíder silhouette (multi-lobed natural stone)
             g.fillStyle = '#0f172a';
             g.beginPath();
             g.arc(px + 18, py + 25, 13.5, 0, Math.PI * 2);
             g.arc(px + 28, py + 26, 11.5, 0, Math.PI * 2);
             g.arc(px + 22, py + 17 + h * 2, 12.5, 0, Math.PI * 2);
             g.fill();
-            // Midtone boulder
+            // Midtone boulíder
             g.fillStyle = t === 'ore' ? '#334155' : '#475569';
             g.beginPath();
             g.arc(px + 18, py + 24, 11.5, 0, Math.PI * 2);
@@ -2816,7 +2816,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                 ctx.fill();
               }
 
-              // Faceted Ore Crystal Boulder
+              // Faceted Ore Crystal Boulíder
               ctx.fillStyle = tier.baseColor;
               ctx.strokeStyle = '#0f172a';
               ctx.lineWidth = 1.5;
@@ -3782,7 +3782,7 @@ export const OverworldCanvas: React.FC<Props> = ({
 
         ctx.save();
 
-        // Glowing fracture cracks on the ore boulder after Strike 1 & Strike 2
+        // Glowing fracture cracks on the ore boulíder after Strike 1 & Strike 2
         const showCrack1 = m.phase === 'strike1' ? m.didHit1 : m.phase === 'strike2' || m.phase === 'shatter';
         const showCrack2 = m.phase === 'strike2' ? m.didHit2 : m.phase === 'shatter';
         if (showCrack1 && m.phase !== 'shatter') {

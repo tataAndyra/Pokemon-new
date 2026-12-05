@@ -412,13 +412,13 @@ export function drawBattleTrainerWindup(
     ctx.fill();
   }
 
-  // Throwing arm (rotates around shoulder)
-  const shoulderX = 5;
-  const shoulderY = -74;
+  // Throwing arm (rotates around shoulíder)
+  const shoulíderX = 5;
+  const shoulíderY = -74;
   const armLen = 34;
 
   ctx.save();
-  ctx.translate(shoulderX, shoulderY);
+  ctx.translate(shoulíderX, shoulíderY);
   ctx.rotate(armAngle);
 
   ctx.fillStyle = jacket;
@@ -444,8 +444,8 @@ export function drawBattleTrainerWindup(
   const cosL = Math.cos(lean);
   const sinL = Math.sin(lean);
   const totalArm = lean + armAngle;
-  const localHandX = shoulderX * cosL - shoulderY * sinL + Math.cos(totalArm) * armLen;
-  const localHandY = shoulderX * sinL + shoulderY * cosL + Math.sin(totalArm) * armLen;
+  const localHandX = shoulíderX * cosL - shoulíderY * sinL + Math.cos(totalArm) * armLen;
+  const localHandY = shoulíderX * sinL + shoulíderY * cosL + Math.sin(totalArm) * armLen;
 
   ctx.restore();
 

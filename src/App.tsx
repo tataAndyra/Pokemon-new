@@ -183,7 +183,7 @@ export default function App() {
     const now = Date.now();
     const status = getGoldRushStatus(lastGoldRushClaim, now);
     if (!status.canClaim) {
-      addNotification('â³ Gold Rush ainda estÃ¡ em recarga (a cada 6h).');
+      addNotification('⏳ Gold Rush ainda está em recarga (a cada 6h).');
       return;
     }
     sound.playCatchSuccess();
@@ -215,7 +215,7 @@ export default function App() {
     }
 
     addNotification(
-      'ðŸª™ GOLD RUSH ATIVO (20 min)! Chance 1/100 de Pedra Dourada ou Diamante! +$3.500, +35 Gemas e 1Ã— Star Piece!'
+      '🪙 GOLD RUSH ATIVO (20 min)! Chance 1/100 de Pedra Dourada ou Diamante! +$3.500, +35 Gemas e 1× Star Piece!'
     );
   };
 
@@ -265,7 +265,7 @@ export default function App() {
       },
       {
         id: 'mkt-init-3',
-        sellerName: 'CampeÃ£o_Red',
+        sellerName: 'Campeão_Red',
         type: 'pokemon',
         pokemon: createPokemonInstance(mewtwo, 60, { perfectIvs: true, shiny: true, ot: 'Red' }),
         price: 150,
@@ -280,8 +280,8 @@ export default function App() {
           id: 'bottlecap',
           name: 'Gold Bottle Cap',
           count: 1,
-          icon: 'ðŸ‘‘',
-          description: 'RelÃ­quia LendÃ¡ria Â· Maximiza todos os IVs (31/31) de um PokÃ©mon.',
+          icon: '👑',
+          description: 'Relíquia Lendária · Maximiza todos os IVs (31/31) de um Pokémon.',
         },
         price: 115,
         currency: 'gems',
@@ -374,7 +374,7 @@ export default function App() {
           }
           sound.playCatchSuccess();
           addNotification(
-            `Venda concluÃ­da no Marketplace! ${payout.buyerName} comprou ${payout.summary} (+${
+            `Venda concluída no Marketplace! ${payout.buyerName} comprou ${payout.summary} (+${
               payout.currency === 'gems'
                 ? `${payout.amount} Gemas`
                 : `$${payout.amount.toLocaleString()}`
@@ -539,7 +539,7 @@ export default function App() {
       if (!notifiedChallengesRef.current.has(ch.challengeId)) {
         notifiedChallengesRef.current.add(ch.challengeId);
         if (activeModal !== 'pvp' && !pvpSocket.room) {
-          addNotification(`âš”ï¸ ${ch.fromName} desafiou vocÃª para PvP! Abra Arena PvP para aceitar.`);
+          addNotification(`⚔️ ${ch.fromName} desafiou você para PvP! Abra Arena PvP para aceitar.`);
         }
       }
     }
@@ -556,8 +556,8 @@ export default function App() {
     if (room.isAi) {
       addNotification(
         won
-          ? 'ðŸ¤– VitÃ³ria sobre a I.A. Master PvP!'
-          : 'ðŸ¤– A I.A. Master PvP venceu este treino competitivo.'
+          ? '🤖 Vitória sobre a I.A. Master PvP!'
+          : '🤖 A I.A. Master PvP venceu este treino competitivo.'
       );
       return;
     }
@@ -565,8 +565,8 @@ export default function App() {
     if (!room.ranked) {
       addNotification(
         won
-          ? 'ðŸ¤ VitÃ³ria na partida Casual PvP! (Sem alteraÃ§Ã£o de ELO)'
-          : 'ðŸ¤ Partida Casual PvP encerrada.'
+          ? '🤝 Vitória na partida Casual PvP! (Sem alteração de ELO)'
+          : '🤝 Partida Casual PvP encerrada.'
       );
       return;
     }
@@ -577,7 +577,7 @@ export default function App() {
     }
     if (won) {
       setPvpWins((w) => w + 1);
-      addNotification('âš”ï¸ VitÃ³ria Ranqueada PvP! Ranking ELO atualizado.');
+      addNotification('⚔️ Vitória Ranqueada PvP! Ranking ELO atualizado.');
     } else {
       setPvpLosses((l) => l + 1);
     }
@@ -645,7 +645,7 @@ export default function App() {
     });
   }, [currentZoneId, activeInteriorZone, bestPickaxe.goldenChanceMultiplier, lastGoldRushClaim]);
 
-  // 1-minute ore node regeneration ticker + Gold/Diamond respawn roll (1/500 normal Â· 1/100 Gold Rush)
+  // 1-minute ore node regeneration ticker + Gold/Diamond respawn roll (1/500 normal · 1/100 Gold Rush)
   useEffect(() => {
     const keys = Object.keys(oreCooldowns);
     if (keys.length === 0) return;
@@ -697,7 +697,7 @@ export default function App() {
   const handleCraftRecipe = (recipe: CraftingRecipe) => {
     const cost = recipe.pokedollarsCost ?? 0;
     if (pokedollars < cost) {
-      addNotification('PokÃ©Dollars insuficientes para forjar este item!');
+      addNotification('PokéDollars insuficientes para forjar este item!');
       return;
     }
     const missing = recipe.ingredients.find((ing) => (inventory.find((i) => i.id === ing.itemId)?.count || 0) < ing.qty);
@@ -716,7 +716,7 @@ export default function App() {
         return { ...it, count };
       })
     );
-    addNotification(`âš’ï¸ Forjou com sucesso: ${recipe.resultQty > 1 ? `${recipe.resultQty}Ã— ` : ''}${recipe.resultName}!`);
+    addNotification(`⚒️ Forjou com sucesso: ${recipe.resultQty > 1 ? `${recipe.resultQty}× ` : ''}${recipe.resultName}!`);
   };
 
   const healAllParty = () => {
@@ -811,12 +811,12 @@ export default function App() {
         await saveCloudTrainerSave(firebaseUser.uid, payload);
         setCloudSave({ ...payload, ownerUid: firebaseUser.uid });
         if (notifySuccess) {
-          addNotification('â˜ï¸ Progresso salvo na nuvem com sucesso!');
+          addNotification('☁️ Progresso salvo na nuvem com sucesso!');
         }
       } catch (err) {
         console.error('Erro ao salvar na nuvem:', err);
         if (notifySuccess) {
-          addNotification('âš ï¸ NÃ£o foi possÃ­vel salvar na nuvem agora.');
+          addNotification('⚠️ Não foi possível salvar na nuvem agora.');
         }
       } finally {
         setCloudSaving(false);
@@ -836,11 +836,11 @@ export default function App() {
         window.localStorage.setItem('pkm_local_checkpoint_v1', JSON.stringify(payload));
         setLocalCheckpoint(payload);
         if (notifySuccess) {
-          addNotification('ðŸ’¾ Checkpoint local salvo com sucesso!');
+          addNotification('💾 Checkpoint local salvo com sucesso!');
         }
       } catch {
         if (notifySuccess) {
-          addNotification('âš ï¸ NÃ£o foi possÃ­vel gravar o checkpoint local.');
+          addNotification('⚠️ Não foi possível gravar o checkpoint local.');
         }
       }
     },
@@ -966,7 +966,7 @@ export default function App() {
     const saveBadges = save.badges || [];
     const starterToolIds = new Set(['oldrod', 'pickaxe', 'megabracelet']);
     const autoUnlockedIds = new Set<string>();
-    if (saveBadges.includes('boulder') || saveBadges.length >= 1) autoUnlockedIds.add('bicycle');
+    if (saveBadges.includes('boulíder') || saveBadges.length >= 1) autoUnlockedIds.add('bicycle');
     if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('surfboard');
     if (saveBadges.length >= 1) autoUnlockedIds.add('hm05'); // Flash
     if (saveBadges.includes('cascade') || saveBadges.length >= 2) autoUnlockedIds.add('hm03'); // Surf
@@ -999,14 +999,14 @@ export default function App() {
   const handleContinueCloudSave = (save: CloudSaveData) => {
     restoreSaveSnapshot(save, {
       offline: false,
-      toastMessage: `â˜ï¸ Bem-vindo de volta, ${save.trainerName}! Aventura carregada com sucesso.`,
+      toastMessage: `☁️ Bem-vindo de volta, ${save.trainerName}! Aventura carregada com sucesso.`,
     });
   };
 
   const handleContinueLocalCheckpoint = (save: CloudSaveData) => {
     restoreSaveSnapshot(save, {
       offline: !firebaseUser,
-      toastMessage: `ðŸ’¾ Checkpoint local carregado! Bem-vindo de volta, ${save.trainerName}.`,
+      toastMessage: `💾 Checkpoint local carregado! Bem-vindo de volta, ${save.trainerName}.`,
     });
   };
 
@@ -1054,8 +1054,8 @@ export default function App() {
     setActiveStoryChapter(REGION_STORY_CHAPTERS.kanto);
     addNotification(
       options?.offline
-        ? `Bem-vindo a Pallet Town, ${custom.name}! VÃ¡ ao LaboratÃ³rio do Prof. Carvalho!`
-        : `Bem-vindo a Pallet Town, ${custom.name}! Fale com o Prof. Carvalho no LaboratÃ³rio.`
+        ? `Bem-vindo a Pallet Town, ${custom.name}! Vá ao Laboratório do Prof. Carvalho!`
+        : `Bem-vindo a Pallet Town, ${custom.name}! Fale com o Prof. Carvalho no Laboratório.`
     );
   };
 
@@ -1064,8 +1064,8 @@ export default function App() {
     setDialogue({
       speaker: 'Prof. Carvalho',
       lines: [
-        'Ei! Espere! NÃ£o entre na grama alta ou tente pescar sem um PokÃ©mon!',
-        'PokÃ©mon selvagens vivem lÃ¡ fora. Entre no meu LaboratÃ³rio (prÃ©dio dourado aqui em Pallet Town) e fale comigo para escolher um dos 4 iniciais de Kanto!',
+        'Ei! Espere! Não entre na grama alta ou tente pescar sem um Pokémon!',
+        'Pokémon selvagens vivem lá fora. Entre no meu Laboratório (prédio dourado aqui em Pallet Town) e fale comigo para escolher um dos 4 iniciais de Kanto!',
       ],
       index: 0,
     });
@@ -1091,10 +1091,10 @@ export default function App() {
       const next = [...partyRef.current, starterPk];
       partyRef.current = next;
       setParty(next);
-      addNotification(`ðŸŽ‰ ${species.name} (Nv. 5) entrou para a sua equipe!`);
+      addNotification(`🎉 ${species.name} (Nv. 5) entrou para a sua equipe!`);
     } else {
       setPcBox((prev) => [...prev, starterPk]);
-      addNotification(`ðŸ’» Equipe cheia! ${species.name} (Nv. 5) foi enviado para o seu PC Box!`);
+      addNotification(`💻 Equipe cheia! ${species.name} (Nv. 5) foi enviado para o seu PC Box!`);
     }
     setActiveStarterOffer(null);
   };
@@ -1112,7 +1112,7 @@ export default function App() {
     if (res.leveledUp) {
       syncTrainerAccountLevel(res.nextLevel, miningLevel, huntingLevel);
       addNotification(
-        `ðŸŽ£ NÃ­vel de Pesca subiu para Nv. ${res.nextLevel}! Maior chance de raridades aquÃ¡ticas!`
+        `🎣 Nível de Pesca subiu para Nv. ${res.nextLevel}! Maior chance de raridades aquáticas!`
       );
     }
   };
@@ -1125,7 +1125,7 @@ export default function App() {
     if (res.leveledUp) {
       syncTrainerAccountLevel(fishingLevel, res.nextLevel, huntingLevel);
       addNotification(
-        `â›ï¸ MineraÃ§Ã£o subiu para Nv. ${res.nextLevel}! Veios mais valiosos liberados!`
+        `⛏️ Mineração subiu para Nv. ${res.nextLevel}! Veios mais valiosos liberados!`
       );
     }
     return res.nextLevel;
@@ -1139,7 +1139,7 @@ export default function App() {
     if (res.leveledUp) {
       syncTrainerAccountLevel(fishingLevel, miningLevel, res.nextLevel);
       addNotification(
-        `ðŸ¹ NÃ­vel de CaÃ§a (Hunting) subiu para Nv. ${res.nextLevel}! +${Math.round(
+        `🏹 Nível de Caça (Hunting) subiu para Nv. ${res.nextLevel}! +${Math.round(
           getHuntingRareBonus(res.nextLevel) * 100
         )}% chance de raridades!`
       );
@@ -1209,7 +1209,7 @@ export default function App() {
     }
     if (!partyRef.current.some((pk) => pk.stats.hp > 0)) {
       healAllParty();
-      addNotification('ðŸ¥ Sua equipe estava sem energia e foi restaurada automaticamente!');
+      addNotification('🏥 Sua equipe estava sem energia e foi restaurada automaticamente!');
       return;
     }
     const leadMon = partyRef.current[0];
@@ -1296,33 +1296,33 @@ export default function App() {
     const rarityLabel = POKEMON_RARITY_META[chosenSp.rarity].label;
     if (isSoloLegendary) {
       sound.playShiny();
-      addNotification(`âš¡ Encontro LendÃ¡rio Raro! ${chosenSp.name} apareceu! (+${huntEncExp} EXP CaÃ§a)`);
+      addNotification(`⚡ Encontro Lendário Raro! ${chosenSp.name} apareceu! (+${huntEncExp} EXP Caça)`);
     } else if (enemies.some((e) => e.shiny)) {
       sound.playShiny();
-      addNotification(`Um ${chosenSp.name} SHINY apareceu${count > 1 ? ' na horda!' : '!'} (+${huntEncExp} EXP CaÃ§a)`);
+      addNotification(`Um ${chosenSp.name} SHINY apareceu${count > 1 ? ' na horda!' : '!'} (+${huntEncExp} EXP Caça)`);
     } else if (triggerOutbreak && zoneOutbreak) {
       sound.playEncounter();
-      addNotification(`ðŸ”¥ Outbreak de 3h! Uma horda de 3Ã— ${chosenSp.name} (${rarityLabel}) surgiu!`);
+      addNotification(`🔥 Outbreak de 3h! Uma horda de 3× ${chosenSp.name} (${rarityLabel}) surgiu!`);
     } else if (fieldFx.attractType && chosenSp.types.includes(fieldFx.attractType)) {
-      addNotification(`[${fieldFx.leadAbility}] AtraÃ­u ${chosenSp.name} (${fieldFx.attractType})!`);
+      addNotification(`[${fieldFx.leadAbility}] Atraíu ${chosenSp.name} (${fieldFx.attractType})!`);
     } else if (syncedAny && fieldFx.synchronizeNature) {
       addNotification(`[Synchronize] ${chosenSp.name} apareceu com natureza ${fieldFx.synchronizeNature}!`);
     } else if (foundHeldAny && (fieldFx.leadAbility === 'Compound Eyes' || fieldFx.leadAbility === 'Super Luck')) {
-      addNotification(`[${fieldFx.leadAbility}] ${chosenSp.name} estÃ¡ segurando um item!`);
+      addNotification(`[${fieldFx.leadAbility}] ${chosenSp.name} está segurando um item!`);
     }
 
     setActiveBattle({
       mode: isSoloLegendary ? 'wild' : terrain === 'horde' ? 'horde' : 'wild',
       terrain,
       title: isSoloLegendary
-        ? `LendÃ¡rio Â· ${chosenSp.name}`
+        ? `Lendário · ${chosenSp.name}`
         : count > 1
         ? triggerOutbreak
-          ? `Outbreak 3h Â· 3Ã— ${chosenSp.name} (${rarityLabel})`
-          : `Horda Â· 3Ã— ${chosenSp.name} (${rarityLabel})`
+          ? `Outbreak 3h · 3× ${chosenSp.name} (${rarityLabel})`
+          : `Horda · 3× ${chosenSp.name} (${rarityLabel})`
         : terrain === 'water'
-        ? `AquÃ¡tico Â· ${chosenSp.name} (${rarityLabel})`
-        : `Selvagem Â· ${chosenSp.name} (${rarityLabel})`,
+        ? `Aquático · ${chosenSp.name} (${rarityLabel})`
+        : `Selvagem · ${chosenSp.name} (${rarityLabel})`,
       enemies,
       currentEnemyIndex: 0,
       rewardMoney: isSoloLegendary ? 2400 : count > 1 ? 1050 : 380,
@@ -1333,12 +1333,12 @@ export default function App() {
     if (npc.id === 'ss_anne_captain' && !hasItem('hm01')) {
       grantItem('hm01', 1);
       sound.playBadge();
-      addNotification('ðŸ’½ Recebeu HM01 Â· Cut (ReutilizÃ¡vel) do CapitÃ£o do S.S. Anne!');
+      addNotification('💽 Recebeu HM01 · Cut (Reutilizável) do Capitão do S.S. Anne!');
       setDialogue({
         speaker: npc.name,
         lines: [
           ...npc.dialogue,
-          'Receba a HM01 (Cut)! HMs sÃ£o discos reutilizÃ¡veis na Mochila que nunca somem apÃ³s ensinar seus PokÃ©mon.',
+          'Receba a HM01 (Cut)! HMs são discos reutilizáveis na Mochila que nunca somem após ensinar seus Pokémon.',
         ],
         index: 0,
       });
@@ -1385,8 +1385,8 @@ export default function App() {
           speaker: npc.name,
           lines: [
             profOffer.region === 'kanto'
-              ? 'OlÃ¡! Bem-vindo ao meu LaboratÃ³rio! Escolha um destes 4 PokÃ©mon iniciais para iniciar sua aventura!'
-              : `Que Ã³timo encontrar vocÃª em ${profOffer.region.toUpperCase()}! Separei 3 iniciais regionais para fortalecer sua jornada!`,
+              ? 'Olá! Bem-vindo ao meu Laboratório! Escolha um destes 4 Pokémon iniciais para iniciar sua aventura!'
+              : `Que ótimo encontrar você em ${profOffer.region.toUpperCase()}! Separei 3 iniciais regionais para fortalecer sua jornada!`,
           ],
           index: 0,
           onComplete: () => setActiveStarterOffer(profOffer),
@@ -1396,7 +1396,7 @@ export default function App() {
       setDialogue({
         speaker: npc.name,
         lines: [
-          `VocÃª jÃ¡ escolheu seu parceiro de ${profOffer.region.toUpperCase()}! Continue capturando novas espÃ©cies para completar as 809 entradas da PokÃ©dex!`,
+          `Você já escolheu seu parceiro de ${profOffer.region.toUpperCase()}! Continue capturando novas espécies para completar as 809 entradas da Pokédex!`,
         ],
         index: 0,
       });
@@ -1425,8 +1425,8 @@ export default function App() {
         setDialogue({
           speaker: npc.name,
           lines: [
-            `Espere! Minha equipe Ã© de alto nÃ­vel (mÃ­nimo Nv.${npcMinLevel}).`,
-            `FortaleÃ§a pelo menos um PokÃ©mon atÃ© o NÃ­vel ${npcMinLevel} antes de me desafiar! (Seu maior nÃ­vel atual: Nv.${highestPartyLevel}).`,
+            `Espere! Minha equipe é de alto nível (mínimo Nv.${npcMinLevel}).`,
+            `Fortaleça pelo menos um Pokémon até o Nível ${npcMinLevel} antes de me desafiar! (Seu maior nível atual: Nv.${highestPartyLevel}).`,
           ],
           index: 0,
         });
@@ -1438,7 +1438,7 @@ export default function App() {
           sound.playHit();
           setDialogue({
             speaker: npc.name,
-            lines: ['Esta Ã© uma Batalha em Dupla (2v2)! VocÃª precisa ter pelo menos 2 PokÃ©mon ativos e saudÃ¡veis na equipe para nos enfrentar!'],
+            lines: ['Esta é uma Batalha em Dupla (2v2)! Você precisa ter pelo menos 2 Pokémon ativos e saudáveis na equipe para nos enfrentar!'],
             index: 0,
           });
           return;
@@ -1471,15 +1471,15 @@ export default function App() {
             mode: npc.role === 'gym_leader' || isLeagueChallenge ? 'gym' : 'trainer',
             title:
               npc.role === 'champion'
-                ? `â™› CampeÃ£o Â· ${npc.name}`
+                ? `♛ Campeão · ${npc.name}`
                 : npc.role === 'elite_four'
-                ? `âš”ï¸ Elite Four Â· ${npc.name}`
+                ? `⚔️ Elite Four · ${npc.name}`
                 : npc.role === 'gym_leader'
-                ? `GinÃ¡sio Â· ${npc.name}`
+                ? `Ginásio · ${npc.name}`
                 : npc.role === 'rival'
-                ? `Rival Â· ${npc.name}`
+                ? `Rival · ${npc.name}`
                 : npc.isDouble
-                ? `Batalha em Dupla Â· ${npc.name}`
+                ? `Batalha em Dupla · ${npc.name}`
                 : `Desafiante ${npc.name}`,
             enemies: teamInstances,
             currentEnemyIndex: 0,
@@ -1497,7 +1497,7 @@ export default function App() {
     if (alreadyDefeated && npc.role === 'gym_leader') {
       setDialogue({
         speaker: npc.name,
-        lines: ['VocÃª jÃ¡ conquistou minha InsÃ­gnia! Siga para a Elite Four desta regiÃ£o ou avance para o prÃ³ximo destino!'],
+        lines: ['Você já conquistou minha Insígnia! Siga para a Elite Four desta região ou avance para o próximo destino!'],
         index: 0,
       });
       return;
@@ -1506,7 +1506,7 @@ export default function App() {
     if (alreadyDefeated && npc.role === 'rival') {
       setDialogue({
         speaker: npc.name,
-        lines: ['VocÃª me superou desta vez, mas vou continuar treinando para o nosso prÃ³ximo encontro!'],
+        lines: ['Você me superou desta vez, mas vou continuar treinando para o nosso próximo encontro!'],
         index: 0,
       });
       return;
@@ -1529,9 +1529,9 @@ export default function App() {
       counts.set(b.id, { name: b.name, count: (cur?.count || 0) + 1 });
     });
     const summary = Array.from(counts.values())
-      .map((entry) => `${entry.count}Ã— ${entry.name}`)
+      .map((entry) => `${entry.count}× ${entry.name}`)
       .join(', ');
-    addNotification(`ðŸ’ Colheu Berries frescas: ${summary}!`);
+    addNotification(`🍒 Colheu Berries frescas: ${summary}!`);
   };
 
   const handleMineOre = (x: number, y: number) => {
@@ -1576,7 +1576,7 @@ export default function App() {
       if (Math.random() < 0.6) grantItem('metalcoat', 1);
       if (Math.random() < 0.35) grantItem('abilitypatch', 1);
       addNotification(
-        `ðŸ’Ž PEDRA DE DIAMANTE! +${oreQty}Ã— Diamante Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
+        `💎 PEDRA DE DIAMANTE! +${oreQty}× Diamante Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
       );
       return;
     }
@@ -1590,7 +1590,7 @@ export default function App() {
       if (Math.random() < 0.5) grantItem('metalcoat', 1);
       if (Math.random() < 0.18) grantItem('bottlecap', 1);
       addNotification(
-        `ðŸŒŸ PEDRA DOURADA! +${oreQty}Ã— Ouro Dourado Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
+        `🌟 PEDRA DOURADA! +${oreQty}× Ouro Dourado Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
       );
       return;
     }
@@ -1604,10 +1604,10 @@ export default function App() {
     let bonusLabel = '';
     if (nextLv >= 3 && roll < 0.16) {
       grantItem('metalcoat', 1);
-      bonusLabel = ' + 1Ã— Metal Coat';
+      bonusLabel = ' + 1× Metal Coat';
     } else if (nextLv >= 5 && roll < 0.3) {
       grantItem('starpiece', 1);
-      bonusLabel = ' + 1Ã— Star Piece';
+      bonusLabel = ' + 1× Star Piece';
     } else if (roll < 0.48) {
       const preferredStone = isLunarCave
         ? 'moonstone'
@@ -1618,14 +1618,14 @@ export default function App() {
       bonusLabel = ' + Pedra Evolutiva';
     } else if (nextLv >= 8 && roll < 0.58) {
       grantItem('rarecandy', 1);
-      bonusLabel = ' + 1Ã— Rare Candy';
+      bonusLabel = ' + 1× Rare Candy';
     } else if (roll < 0.72) {
       grantItem('ultraball', 2);
-      bonusLabel = ' + 2Ã— Ultra Ball';
+      bonusLabel = ' + 2× Ultra Ball';
     }
 
     addNotification(
-      `â›ï¸ [${tier.name}] +${oreQty}Ã— ${tier.oreItemName}, +$${cashGain.toLocaleString()}, +${gemGain} Gemas (+${tier.expReward} EXP)${bonusLabel}!`
+      `⛏️ [${tier.name}] +${oreQty}× ${tier.oreItemName}, +$${cashGain.toLocaleString()}, +${gemGain} Gemas (+${tier.expReward} EXP)${bonusLabel}!`
     );
   };
 
@@ -1634,7 +1634,7 @@ export default function App() {
       sound.playCatchSuccess();
       setVermilionModalMode('arena');
       setActiveModal('vermilion_tournaments');
-      addNotification('ðŸ† Entrou na Arena de Torneios de Vermilion!');
+      addNotification('🏆 Entrou na Arena de Torneios de Vermilion!');
       return;
     }
     const outdoorZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
@@ -1642,7 +1642,7 @@ export default function App() {
     setActiveInteriorZone(interior.zone);
     setPlayerPos({ x: interior.spawnX, y: interior.spawnY });
     if (mountMode === 'bike') setMountMode('walk');
-    addNotification(`ðŸšª Entrou em ${b.label}`);
+    addNotification(`🚪 Entrou em ${b.label}`);
   };
 
   const handlePortalEnter = (targetZoneId: string, tx: number, ty: number, requiredBadges = 0) => {
@@ -1658,13 +1658,13 @@ export default function App() {
     }
     if (badges.length < requiredBadges) {
       sound.playHit();
-      addNotification(`ðŸ”’ Ãrea bloqueada! Conquiste ${requiredBadges} InsÃ­gnia(s) para avanÃ§ar.`);
+      addNotification(`🔒 Área bloqueada! Conquiste ${requiredBadges} Insígnia(s) para avançar.`);
       return;
     }
     const nextZone = WORLD_ZONES[targetZoneId];
     if (!nextZone) {
       console.warn('Portal target zone not found:', targetZoneId);
-      addNotification('âš ï¸ Destino indisponÃ­vel no momento.');
+      addNotification('⚠️ Destino indisponível no momento.');
       return;
     }
     sound.playStep();
@@ -1674,7 +1674,7 @@ export default function App() {
       x: Math.max(0, Math.min(nextZone.width - 1, tx)),
       y: Math.max(0, Math.min(nextZone.height - 1, ty)),
     });
-    addNotification(`ðŸ—ºï¸ Entrou em ${nextZone.name}`);
+    addNotification(`🗺️ Entrou em ${nextZone.name}`);
     triggerRegionStoryIfNew(nextZone.region);
   };
 
@@ -1754,8 +1754,8 @@ export default function App() {
 
     const skillExpTag =
       fishCatchExp > 0
-        ? ` (+${huntCatchExp} CaÃ§a Â· +${fishCatchExp} Pesca)`
-        : ` (+${huntCatchExp} EXP CaÃ§a)`;
+        ? ` (+${huntCatchExp} Caça · +${fishCatchExp} Pesca)`
+        : ` (+${huntCatchExp} EXP Caça)`;
 
     if (defeatedOthers.length > 0) {
       const hordeDrops = rollWildPveDrops(defeatedOthers, {
@@ -1770,9 +1770,9 @@ export default function App() {
 
     if (result.nextParty.length >= 6) {
       setPcBox((b) => [...b, caught]);
-      addNotification(`ðŸ’» ${caught.name} foi enviado para o seu PC Box!${skillExpTag}`);
+      addNotification(`💻 ${caught.name} foi enviado para o seu PC Box!${skillExpTag}`);
     } else {
-      addNotification(`ðŸŽ‰ ${caught.name} entrou para a sua Equipe!${skillExpTag}`);
+      addNotification(`🎉 ${caught.name} entrou para a sua Equipe!${skillExpTag}`);
     }
 
     if (result.evolvedIds.length > 0) {
@@ -1817,8 +1817,8 @@ export default function App() {
           grantItem(d.itemId, d.qty);
           mergeDrop(d.itemId, d.itemName, d.qty);
         });
-        const dropText = wildDrops.map((d) => `${d.qty}Ã— ${d.itemName}`).join(', ');
-        victoryNotifications.push(`ðŸŽ Drop selvagem: ${dropText}`);
+        const dropText = wildDrops.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
+        victoryNotifications.push(`🎁 Drop selvagem: ${dropText}`);
       }
     }
 
@@ -1860,7 +1860,7 @@ export default function App() {
       if (isFirstClear && battle.npcId.startsWith('champ_')) {
         grantItem('masterball', 1);
         sound.playBadge();
-        addNotification(`ðŸ† CAMPEÃƒO DERROTADO! VocÃª ganhou 1x ðŸŸ£ Master Ball e +${battle.rewardGems || 0} ðŸ’Ž Gemas!`);
+        addNotification(`🏆 CAMPEÃO DERROTADO! Você ganhou 1x 🟣 Master Ball e +${battle.rewardGems || 0} 💎 Gemas!`);
         if (!deferClose) setActiveBattle(null);
         return victorySummaryPayload;
       }
@@ -1870,39 +1870,39 @@ export default function App() {
       const badgeObj = BADGES.find((b) => b.id === battle.badgeReward);
       const nextBadgeCount = badges.length + 1;
       setBadges((prev) => [...prev, battle.badgeReward!]);
-      if (battle.badgeReward === 'boulder' && !hasItem('bicycle')) grantItem('bicycle', 1);
+      if (battle.badgeReward === 'boulíder' && !hasItem('bicycle')) grantItem('bicycle', 1);
       if (battle.badgeReward === 'cascade' && !hasItem('surfboard')) grantItem('surfboard', 1);
       const gymTmRewards: Record<string, { id: string; label: string }> = {
-        boulder: { id: 'tm_rockslide', label: 'TM80 Â· Rock Slide' },
-        cascade: { id: 'tm_scald', label: 'TM55 Â· Scald' },
-        thunder: { id: 'tm_thunderbolt', label: 'TM24 Â· Thunderbolt' },
-        rainbow: { id: 'tm_gigadrain', label: 'TM19 Â· Giga Drain' },
-        soul: { id: 'tm_toxic', label: 'TM06 Â· Toxic' },
-        marsh: { id: 'tm_calmmind', label: 'TM04 Â· Calm Mind' },
-        volcano: { id: 'tm_flamethrower', label: 'TM35 Â· Flamethrower' },
-        earth: { id: 'tm_earthquake', label: 'TM26 Â· Earthquake' },
-        fog: { id: 'tm_shadowball', label: 'TM30 Â· Shadow Ball' },
-        rain: { id: 'tm_icebeam', label: 'TM13 Â· Ice Beam' },
-        beacon: { id: 'tm_voltswitch', label: 'TM72 Â· Volt Switch' },
-        legend: { id: 'tm_dragonclaw', label: 'TM02 Â· Dragon Claw' },
-        psychic_kalos: { id: 'tm_dazzlinggleam', label: 'TM99 Â· Dazzling Gleam' },
-        alola_champ: { id: 'tm_stoneedge', label: 'TM71 Â· Stone Edge' },
+        boulíder: { id: 'tm_rockslide', label: 'TM80 · Rock Slide' },
+        cascade: { id: 'tm_scald', label: 'TM55 · Scald' },
+        thunder: { id: 'tm_thunderbolt', label: 'TM24 · Thunderbolt' },
+        rainbow: { id: 'tm_gigadrain', label: 'TM19 · Giga Drain' },
+        soul: { id: 'tm_toxic', label: 'TM06 · Toxic' },
+        marsh: { id: 'tm_calmmind', label: 'TM04 · Calm Mind' },
+        volcano: { id: 'tm_flamethrower', label: 'TM35 · Flamethrower' },
+        earth: { id: 'tm_earthquake', label: 'TM26 · Earthquake' },
+        fog: { id: 'tm_shadowball', label: 'TM30 · Shadow Ball' },
+        rain: { id: 'tm_icebeam', label: 'TM13 · Ice Beam' },
+        beacon: { id: 'tm_voltswitch', label: 'TM72 · Volt Switch' },
+        legend: { id: 'tm_dragonclaw', label: 'TM02 · Dragon Claw' },
+        psychic_kalos: { id: 'tm_dazzlinggleam', label: 'TM99 · Dazzling Gleam' },
+        alola_champ: { id: 'tm_stoneedge', label: 'TM71 · Stone Edge' },
       };
       const gymTm = gymTmRewards[battle.badgeReward];
       if (gymTm) {
         grantItem(gymTm.id, 1);
-        addNotification(`ðŸ’¿ TM recebida: ${gymTm.label}!`);
+        addNotification(`💿 TM recebida: ${gymTm.label}!`);
       }
 
       const hmUnlocks: Array<{ cond: boolean; id: string; label: string }> = [
-        { cond: nextBadgeCount >= 1, id: 'hm05', label: 'HM05 Â· Flash' },
-        { cond: battle.badgeReward === 'cascade' || nextBadgeCount >= 2, id: 'hm03', label: 'HM03 Â· Surf' },
-        { cond: nextBadgeCount >= 3, id: 'hm01', label: 'HM01 Â· Cut' },
-        { cond: nextBadgeCount >= 3, id: 'hm06', label: 'HM06 Â· Rock Smash' },
-        { cond: nextBadgeCount >= 4, id: 'hm02', label: 'HM02 Â· Fly' },
-        { cond: nextBadgeCount >= 5, id: 'hm04', label: 'HM04 Â· Strength' },
-        { cond: nextBadgeCount >= 7, id: 'hm07', label: 'HM07 Â· Waterfall' },
-        { cond: nextBadgeCount >= 8, id: 'hm08', label: 'HM08 Â· Dive' },
+        { cond: nextBadgeCount >= 1, id: 'hm05', label: 'HM05 · Flash' },
+        { cond: battle.badgeReward === 'cascade' || nextBadgeCount >= 2, id: 'hm03', label: 'HM03 · Surf' },
+        { cond: nextBadgeCount >= 3, id: 'hm01', label: 'HM01 · Cut' },
+        { cond: nextBadgeCount >= 3, id: 'hm06', label: 'HM06 · Rock Smash' },
+        { cond: nextBadgeCount >= 4, id: 'hm02', label: 'HM02 · Fly' },
+        { cond: nextBadgeCount >= 5, id: 'hm04', label: 'HM04 · Strength' },
+        { cond: nextBadgeCount >= 7, id: 'hm07', label: 'HM07 · Waterfall' },
+        { cond: nextBadgeCount >= 8, id: 'hm08', label: 'HM08 · Dive' },
       ];
       const unlockedLabels: string[] = [];
       hmUnlocks.forEach((u) => {
@@ -1912,9 +1912,9 @@ export default function App() {
         }
       });
       sound.playBadge();
-      addNotification(`ðŸ… Conquistou ${badgeObj?.icon || ''} ${badgeObj?.name || 'Nova InsÃ­gnia'}! ${badgeObj?.unlocks || ''}`);
+      addNotification(`🏅 Conquistou ${badgeObj?.icon || ''} ${badgeObj?.name || 'Nova Insígnia'}! ${badgeObj?.unlocks || ''}`);
       if (unlockedLabels.length > 0) {
-        addNotification(`ðŸ’½ HM Desbloqueada: ${unlockedLabels.join(', ')} (Mochila â†’ TMs & HMs)!`);
+        addNotification(`💽 HM Desbloqueada: ${unlockedLabels.join(', ')} (Mochila → TMs & HMs)!`);
       }
     } else if (battle.mode === 'pvp') {
       const greedElo = hasItem('greedcharm') ? 1.1 : 1;
@@ -1934,17 +1934,17 @@ export default function App() {
               : item
           )
         );
-        addNotification(`ðŸ”¥ Raid Sazonal Vencida! Recebeu ${ev.rewardItem}!`);
+        addNotification(`🔥 Raid Sazonal Vencida! Recebeu ${ev.rewardItem}!`);
       }
     } else if (droppedItems.length > 0) {
-      const dropSummary = droppedItems.map((d) => `${d.qty}Ã— ${d.itemName}`).join(', ');
-      const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP Â· ` : '';
-      const lvlBit = expResult.leveledCount > 0 ? ` Â· ðŸŽ‰ +${expResult.leveledCount} NÃ­vel!` : '';
-      addNotification(`VitÃ³ria! ${expBit}+$${cash.toLocaleString()}${lvlBit} Â· ðŸŽ ${dropSummary}`);
+      const dropSummary = droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
+      const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP · ` : '';
+      const lvlBit = expResult.leveledCount > 0 ? ` · 🎉 +${expResult.leveledCount} Nível!` : '';
+      addNotification(`Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit} · 🎁 ${dropSummary}`);
     } else {
-      const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP Â· ` : '';
-      const lvlBit = expResult.leveledCount > 0 ? ` Â· ðŸŽ‰ +${expResult.leveledCount} NÃ­vel!` : '';
-      addNotification(`VitÃ³ria! ${expBit}+$${cash.toLocaleString()}${lvlBit}`);
+      const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP · ` : '';
+      const lvlBit = expResult.leveledCount > 0 ? ` · 🎉 +${expResult.leveledCount} Nível!` : '';
+      addNotification(`Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit}`);
     }
 
     if (!deferClose) setActiveBattle(null);
@@ -1962,7 +1962,7 @@ export default function App() {
       setPvpLosses((l) => l + 1);
     }
     setActiveBattle(null);
-    addNotification('ðŸ¥ VocÃª retornou ao Centro PokÃ©mon de Pallet Town e sua equipe foi curada.');
+    addNotification('🏥 Você retornou ao Centro Pokémon de Pallet Town e sua equipe foi curada.');
   };
 
   if (!gameStarted) {
@@ -1987,7 +1987,7 @@ export default function App() {
       {/* Global Toast Notification */}
       {toast && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-950/95 border border-amber-400/80 text-amber-200 px-5 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2 pointer-events-none">
-          <span>ðŸ””</span>
+          <span>🔔</span>
           <span>{toast}</span>
         </div>
       )}
@@ -2050,7 +2050,7 @@ export default function App() {
           onEnterBuilding={handleEnterBuilding}
           onStepHealPad={() => {
             healAllParty();
-            addNotification('ðŸ¥ Equipe 100% restaurada no Centro PokÃ©mon!');
+            addNotification('🏥 Equipe 100% restaurada no Centro Pokémon!');
           }}
           onMineOre={handleMineOre}
           onPickBerry={handlePickBerry}
@@ -2061,7 +2061,7 @@ export default function App() {
             }
             if (!partyRef.current.some((pk) => pk.stats.hp > 0)) {
               healAllParty();
-              addNotification('ðŸ¥ Sua equipe foi restaurada! Lance a vara novamente para pescar.');
+              addNotification('🏥 Sua equipe foi restaurada! Lance a vara novamente para pescar.');
               return;
             }
             const rod = getBestRod(inventory);
@@ -2098,19 +2098,19 @@ export default function App() {
               const rarityLabel = POKEMON_RARITY_META[sp.rarity].label;
               sound.playShiny();
               addNotification(
-                `ðŸŽ£ [${rod.name}] Fisgou raridade aquÃ¡tica: ${sp.name}! (+${fishHookExp} Pesca Â· +${huntEncExp} CaÃ§a)`
+                `🎣 [${rod.name}] Fisgou raridade aquática: ${sp.name}! (+${fishHookExp} Pesca · +${huntEncExp} Caça)`
               );
               setActiveBattle({
                 mode: 'wild',
                 terrain: 'water',
-                title: `${rod.name} Â· ${sp.name} (${rarityLabel})`,
+                title: `${rod.name} · ${sp.name} (${rarityLabel})`,
                 enemies: [finalMon],
                 currentEnemyIndex: 0,
                 rewardMoney: 650 + rod.tier * 350,
               });
               return;
             }
-            addNotification(`ðŸŽ£ [${rod.name}] Fisgou! Um PokÃ©mon aquÃ¡tico saltou da Ã¡gua!`);
+            addNotification(`🎣 [${rod.name}] Fisgou! Um Pokémon aquático saltou da água!`);
             spawnWildBattle('water');
           }}
           onPortalEnter={handlePortalEnter}
@@ -2185,7 +2185,7 @@ export default function App() {
           onUseKeyTool={(toolId) => {
             if (toolId === 'bicycle') {
               if (activeInteriorZone) {
-                addNotification('ðŸš² VocÃª nÃ£o pode andar de bicicleta dentro de prÃ©dios!');
+                addNotification('🚲 Você não pode andar de bicicleta dentro de prédios!');
                 return;
               }
               setMountMode((m) => (m === 'bike' ? 'walk' : 'bike'));
@@ -2268,7 +2268,7 @@ export default function App() {
           currentTeam={pvpTeam}
           onImportTeam={(imported) => {
             updatePvpTeam(imported);
-            addNotification(`ðŸ“‹ Equipe PvP importada com sucesso (${imported.length} PokÃ©mon)!`);
+            addNotification(`📋 Equipe PvP importada com sucesso (${imported.length} Pokémon)!`);
           }}
           onClose={() => setActiveModal(teamModalReturnTo)}
         />
@@ -2278,7 +2278,7 @@ export default function App() {
         <FactoryTeamsModal
           onSelectTeam={(factoryTeam) => {
             updatePvpTeam(factoryTeam);
-            addNotification('ðŸ›¡ï¸ Time de fÃ¡brica PvP carregado com sucesso!');
+            addNotification('🛡️ Time de fábrica PvP carregado com sucesso!');
           }}
           onClose={() => setActiveModal(teamModalReturnTo)}
         />
@@ -2335,7 +2335,7 @@ export default function App() {
                   });
                 } catch (err) {
                   addNotification(
-                    err instanceof Error ? err.message : 'Erro ao anunciar PokÃ©mon no mercado.'
+                    err instanceof Error ? err.message : 'Erro ao anunciar Pokémon no mercado.'
                   );
                   return false;
                 }
@@ -2343,7 +2343,7 @@ export default function App() {
                 setListings((prev) => [
                   {
                     id: `mkt-${Date.now()}`,
-                    sellerName: customization.name || 'VocÃª',
+                    sellerName: customization.name || 'Você',
                     type: 'pokemon',
                     pokemon,
                     price,
@@ -2385,7 +2385,7 @@ export default function App() {
                 setListings((prev) => [
                   {
                     id: `mkt-${Date.now()}`,
-                    sellerName: customization.name || 'VocÃª',
+                    sellerName: customization.name || 'Você',
                     type: 'item',
                     item: listingItem,
                     price,
@@ -2404,7 +2404,7 @@ export default function App() {
           }}
           onBuyListing={async (listing) => {
             if (listing.currency === 'pokedollars' && pokedollars < listing.price) {
-              addNotification('PokÃ©Dollars insuficientes!');
+              addNotification('PokéDollars insuficientes!');
               return false;
             }
             if (listing.currency === 'gems' && gems < listing.price) {
@@ -2414,14 +2414,14 @@ export default function App() {
 
             if (listing.sellerUid) {
               if (!firebaseUser) {
-                addNotification('FaÃ§a login online para comprar anÃºncios de outros jogadores.');
+                addNotification('Faça login online para comprar anúncios de outros jogadores.');
                 return false;
               }
               try {
                 await purchaseGlobalMarketListing(listing.id, customization.name || 'Treinador');
               } catch (err) {
                 addNotification(
-                  err instanceof Error ? err.message : 'NÃ£o foi possÃ­vel concluir a compra.'
+                  err instanceof Error ? err.message : 'Não foi possível concluir a compra.'
                 );
                 return false;
               }
@@ -2456,7 +2456,7 @@ export default function App() {
                 await cancelGlobalMarketListing(listing.id);
               } catch (err) {
                 addNotification(
-                  err instanceof Error ? err.message : 'Erro ao cancelar anÃºncio.'
+                  err instanceof Error ? err.message : 'Erro ao cancelar anúncio.'
                 );
                 return false;
               }
@@ -2470,7 +2470,7 @@ export default function App() {
             } else if (listing.item) {
               grantItem(listing.item.id, listing.item.count);
               addNotification(
-                `Retirou ${listing.item.count}x ${listing.item.name} do Marketplace (devolvido Ã  Mochila).`
+                `Retirou ${listing.item.count}x ${listing.item.name} do Marketplace (devolvido à Mochila).`
               );
             }
             return true;
@@ -2493,10 +2493,10 @@ export default function App() {
             setCaughtSpeciesIds((prev) => (prev.includes(pk.speciesId) ? prev : [...prev, pk.speciesId]));
             if (party.length < 6) {
               setParty((p) => [...p, pk]);
-              addNotification(`ðŸŽ‰ ${pk.name} entrou para a sua Equipe!`);
+              addNotification(`🎉 ${pk.name} entrou para a sua Equipe!`);
             } else {
               setPcBox((b) => [...b, pk]);
-              addNotification(`ðŸ’» ${pk.name} foi enviado para o seu PC Box!`);
+              addNotification(`💻 ${pk.name} foi enviado para o seu PC Box!`);
             }
           }}
           trainerName={customization.name}
@@ -2522,7 +2522,7 @@ export default function App() {
             addHuntingExp(getHuntingEncounterExp([bossInstance]));
             setActiveBattle({
               mode: 'boss',
-              title: `Raid Sazonal Â· ${ev.bossName}`,
+              title: `Raid Sazonal · ${ev.bossName}`,
               enemies: [bossInstance],
               currentEnemyIndex: 0,
               eventId: ev.id,
@@ -2567,7 +2567,7 @@ export default function App() {
             setCurrentZoneId(zoneId);
             setPlayerPos({ x: 15, y: 11 });
             setActiveModal(null);
-            addNotification(`ðŸ•Šï¸ Voou para ${WORLD_ZONES[zoneId].name}!`);
+            addNotification(`🕊️ Voou para ${WORLD_ZONES[zoneId].name}!`);
             triggerRegionStoryIfNew(WORLD_ZONES[zoneId].region);
           }}
           onClose={() => setActiveModal(null)}
@@ -2585,7 +2585,7 @@ export default function App() {
             setCurrentZoneId(zoneId);
             setPlayerPos({ x: 15, y: 11 });
             setActiveModal(null);
-            addNotification(`âœ¨ Viajou atÃ© o Outbreak em ${WORLD_ZONES[zoneId].name}!`);
+            addNotification(`✨ Viajou até o Outbreak em ${WORLD_ZONES[zoneId].name}!`);
             triggerRegionStoryIfNew(WORLD_ZONES[zoneId].region);
           }}
           onClose={() => setActiveModal(null)}
@@ -2597,7 +2597,7 @@ export default function App() {
           <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl flex flex-col gap-2.5 text-center">
             <h2 className="font-display font-bold text-xl text-white">Menu de Pausa</h2>
             <p className="text-xs text-slate-400">
-              {customization.name} Â· {badges.length}/{BADGES.length} InsÃ­gnias Â· {caughtSpeciesIds.length} PokÃ©dex
+              {customization.name} · {badges.length}/{BADGES.length} Insígnias · {caughtSpeciesIds.length} Pokédex
             </p>
             <button
               onClick={() => { sound.playClick(); setActiveModal(null); }}
@@ -2609,7 +2609,7 @@ export default function App() {
               onClick={() => { sound.playClick(); setActiveModal('options'); }}
               className="w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 font-bold rounded-xl text-xs cursor-pointer"
             >
-              âš™ï¸ OpÃ§Ãµes & Controles
+              ⚙️ Opções & Controles
             </button>
             {firebaseUser && !offlineGuest ? (
               <button
@@ -2620,14 +2620,14 @@ export default function App() {
                 disabled={cloudSaving}
                 className="w-full py-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-60"
               >
-                {cloudSaving ? 'Salvando Progresso...' : 'â˜ï¸ Salvar Progresso Online'}
+                {cloudSaving ? 'Salvando Progresso...' : '☁️ Salvar Progresso Online'}
               </button>
             ) : (
               <button
                 onClick={() => saveLocalCheckpoint(true)}
                 className="w-full py-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold rounded-xl text-xs cursor-pointer"
               >
-                ðŸ’¾ Salvar Checkpoint Local
+                💾 Salvar Checkpoint Local
               </button>
             )}
             <button
@@ -2641,7 +2641,7 @@ export default function App() {
               }}
               className="w-full py-2.5 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 font-bold rounded-xl text-xs cursor-pointer"
             >
-              Voltar Ã  Tela Inicial
+              Voltar à Tela Inicial
             </button>
             {firebaseUser && (
               <button
@@ -2740,11 +2740,11 @@ export default function App() {
           pokedollars={pokedollars}
           onTravel={(stop: TransportStop) => {
             if (badges.length < stop.requiredBadges) {
-              addNotification(`Requer ${stop.requiredBadges} InsÃ­gnias para viajar atÃ© ${stop.title}!`);
+              addNotification(`Requer ${stop.requiredBadges} Insígnias para viajar até ${stop.title}!`);
               return;
             }
             if (pokedollars < stop.ticketPrice) {
-              addNotification('PokÃ©Dollars insuficientes para a passagem!');
+              addNotification('PokéDollars insuficientes para a passagem!');
               return;
             }
             if (stop.ticketPrice > 0) {
@@ -2757,7 +2757,7 @@ export default function App() {
             setPlayerPos({ x: stop.arrivalX, y: stop.arrivalY });
             setActiveModal(null);
             addNotification(
-              `${activeModal === 'travel_boat' ? 'âš“ Desembarcou' : 'ðŸš† Chegou'} em ${stop.title}!`
+              `${activeModal === 'travel_boat' ? '⚓ Desembarcou' : '🚆 Chegou'} em ${stop.title}!`
             );
             triggerRegionStoryIfNew(stop.region);
           }}
@@ -2787,10 +2787,10 @@ export default function App() {
             );
             if (party.length < 6) {
               setParty((p) => [...p, pk]);
-              addNotification(`ðŸŽ‰ ${pk.name} entrou para sua Equipe!`);
+              addNotification(`🎉 ${pk.name} entrou para sua Equipe!`);
             } else {
               setPcBox((b) => [...b, pk]);
-              addNotification(`ðŸ’» ${pk.name} foi enviado para o seu PC Box!`);
+              addNotification(`💻 ${pk.name} foi enviado para o seu PC Box!`);
             }
           }}
           addNotification={addNotification}
@@ -2805,12 +2805,12 @@ export default function App() {
         return (
           <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4">
             <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
-              <div className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">EvoluÃ§Ã£o</div>
-              <div className="text-lg font-black text-white mb-1">O que? {mon.name} estÃ¡ evoluindo!</div>
+              <div className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Evolução</div>
+              <div className="text-lg font-black text-white mb-1">O que? {mon.name} está evoluindo!</div>
               <div className="text-sm text-slate-300 mb-4">{mon.name} pode evoluir para <span className="font-bold text-emerald-300">{evoSp.name}</span>. Deseja evoluir?</div>
               <div className="flex items-center justify-center gap-4 mb-4">
                 <img src={mon.sprite} alt={mon.name} className="w-20 h-20 object-contain" style={{ imageRendering: 'pixelated' }} />
-                <div className="text-2xl text-slate-400">â†’</div>
+                <div className="text-2xl text-slate-400">→</div>
                 <img src={evoSp.sprite} alt={evoSp.name} className="w-20 h-20 object-contain" style={{ imageRendering: 'pixelated' }} />
               </div>
               <div className="flex gap-2">
@@ -2829,7 +2829,7 @@ export default function App() {
                     partyRef.current = next;
                     setParty(next);
                     setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, evolved.speciesId])));
-                    addNotification(`ParabÃ©ns! ${mon.name} evoluiu para ${evoSp.name}!`);
+                    addNotification(`Parabéns! ${mon.name} evoluiu para ${evoSp.name}!`);
                     sound.playEvolutionStart?.();
                     setPendingEvolution(null);
                   }}
@@ -2854,8 +2854,8 @@ export default function App() {
               <div className="text-xs font-bold uppercase tracking-widest text-sky-300 mb-2">Aprender golpe</div>
               <div className="text-lg font-black text-white mb-1">{mon.name} quer aprender {move.name}</div>
               <div className="text-sm text-slate-300 mb-3">
-                Tipo {move.type} Â· {move.category} Â· Poder {move.power || 'â€”'} Â· Acc {move.accuracy}%
-                {full ? ' Â· Escolha um golpe para esquecer, ou cancele.' : ''}
+                Tipo {move.type} · {move.category} · Poder {move.power || '—'} · Acc {move.accuracy}%
+                {full ? ' · Escolha um golpe para esquecer, ou cancele.' : ''}
               </div>
               {full && (
                 <div className="grid grid-cols-2 gap-2 mb-3">
@@ -2873,7 +2873,7 @@ export default function App() {
                       className="rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-700"
                     >
                       <div className="font-bold">{m.name}</div>
-                      <div className="text-slate-400">{m.type} Â· {m.power || 'â€”'} BP</div>
+                      <div className="text-slate-400">{m.type} · {m.power || '—'} BP</div>
                     </button>
                   ))}
                 </div>
@@ -2881,12 +2881,12 @@ export default function App() {
               <div className="flex gap-2">
                 <button
                   onClick={() => {
-                    addNotification(`${mon.name} nÃ£o aprendeu ${move.name}.`);
+                    addNotification(`${mon.name} não aprendeu ${move.name}.`);
                     setPendingMoveLearnQueue((q) => { const [n, ...r] = q; setTimeout(() => setPendingMoveLearn(n ?? null), 0); return r; });
                   }}
                   className="flex-1 rounded-xl border border-white/10 bg-slate-800 px-4 py-2 text-sm font-bold text-slate-200 hover:bg-slate-700"
                 >
-                  NÃ£o aprender
+                  Não aprender
                 </button>
                 {!full && (
                   <button

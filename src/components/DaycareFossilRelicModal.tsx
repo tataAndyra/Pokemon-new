@@ -357,7 +357,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                   <input
                     value={breedSearch}
                     onChange={(e) => setBreedSearch(e.target.value)}
-                    placeholder="Buscar na Equipe ou PC Box..."
+                    placeholíder="Buscar na Equipe ou PC Box..."
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-pink-400"
                   />
                 </div>

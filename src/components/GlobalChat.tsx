@@ -414,9 +414,9 @@ export const GlobalChat: React.FC<Props> = ({
               disabled={!isAuthenticated}
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder={
+              placeholíder={
                 isAuthenticated
-                  ? activeChannelMeta.placeholder
+                  ? activeChannelMeta.placeholíder
                   : 'Faça login para conversar'
               }
               className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500 disabled:opacity-50"

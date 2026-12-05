@@ -171,7 +171,7 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
                   setError(null);
                 }}
                 rows={9}
-                placeholder={`Garchomp @ Life Orb\nAbility: Rough Skin\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Outrage\n- Swords Dance\n- Fire Fang`}
+                placeholíder={`Garchomp @ Life Orb\nAbility: Rough Skin\nEVs: 252 Atk / 4 SpD / 252 Spe\nJolly Nature\n- Earthquake\n- Outrage\n- Swords Dance\n- Fire Fang`}
                 className="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-white focus:outline-none focus:border-cyan-400 resize-none"
               />
 

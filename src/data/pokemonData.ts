@@ -2287,7 +2287,7 @@ for (let id = 1; id <= 809; id++) {
 }
 
 export const BADGES: Badge[] = [
-  { id: 'boulder', name: 'Insígnia da Rocha', region: 'kanto', leader: 'Brock', icon: '🪨', description: 'Ginásio de Pewter (Kanto)', unlocks: 'Libera Bicicleta Mach & Cerulean City' },
+  { id: 'boulíder', name: 'Insígnia da Rocha', region: 'kanto', leader: 'Brock', icon: '🪨', description: 'Ginásio de Pewter (Kanto)', unlocks: 'Libera Bicicleta Mach & Cerulean City' },
   { id: 'cascade', name: 'Insígnia da Cascata', region: 'kanto', leader: 'Misty', icon: '💧', description: 'Ginásio de Cerulean (Kanto)', unlocks: 'Libera Prancha de Surf, Vermilion & Lavender' },
   { id: 'thunder', name: 'Insígnia do Trovão', region: 'kanto', leader: 'Lt. Surge', icon: '⚡', description: 'Ginásio de Vermilion (Kanto)', unlocks: 'Libera Saffron City & Celadon City' },
   { id: 'rainbow', name: 'Insígnia Arco-Íris', region: 'kanto', leader: 'Erika', icon: '🌿', description: 'Ginásio de Celadon (Kanto)', unlocks: 'Libera Ciclovia & Game Corner de Celadon' },

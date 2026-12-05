@@ -21,7 +21,7 @@ const CANONICAL_HEIGHT_DM_1_TO_809: readonly number[] = [
   10, 13, 9, 13, 15, 8, 15, 16, 7, 10,
   // #071–#080: Victreebel..Slowbro
   17, 9, 16, 4, 10, 14, 10, 17, 12, 16,
-  // #081–#090: Magnemite..Shellder
+  // #081–#090: Magnemite..Shellíder
   3, 10, 8, 14, 18, 11, 17, 9, 12, 3,
   // #091–#100: Cloyster..Voltorb
   15, 13, 16, 15, 88, 10, 16, 4, 13, 5,
@@ -206,7 +206,7 @@ const VISUAL_STATURE_DM_OVERRIDES: Record<number, number> = {
   // Heavy / Wide-bodied & Winged Titan stature balance
   6: 18,    // Charizard (commanding dragon stance)
   9: 17,    // Blastoise (armored cannon tortoise)
-  76: 16,   // Golem (heavy boulder body)
+  76: 16,   // Golem (heavy boulíder body)
   92: 9,    // Gastly (gas orb core shouldn't eclipse medium Pokémon)
   93: 13,   // Haunter
   94: 15,   // Gengar

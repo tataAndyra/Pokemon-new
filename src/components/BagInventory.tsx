@@ -677,8 +677,8 @@ export const BagInventory: React.FC<Props> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar item..."
-              className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
+              placeholíder="Buscar item..."
+              className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white placeholíder:text-slate-500 focus:outline-none focus:border-sky-400"
             />
           </div>
         </div>

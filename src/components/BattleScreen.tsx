@@ -111,7 +111,7 @@ export const BattlePlatform: React.FC<{
           strokeOpacity={selected ? '0.65' : '0.24'}
           strokeDasharray={biome === 'boss' ? '6 5' : undefined}
         />
-        {/* Ground Contact Shadow right beneath the PokÃ©mon's feet */}
+        {/* Ground Contact Shadow right beneath the Pokémon's feet */}
         <ellipse cx="110" cy="37" rx="54" ry="13" fill="rgba(2, 6, 23, 0.58)" />
       </svg>
     </div>
@@ -630,7 +630,7 @@ export const BattleScreen: React.FC<Props> = ({
   const enemy = enemies[enemyIdx] || enemies[0];
 
   const [logs, setLogs] = useState<string[]>([
-    `${battle.title}: ${enemy.shiny ? 'âœ¨ SHINY ' : ''}${enemy.name} (Nv.${enemy.level}) entrou em combate!`,
+    `${battle.title}: ${enemy.shiny ? '✨ SHINY ' : ''}${enemy.name} (Nv.${enemy.level}) entrou em combate!`,
   ]);
 
   const pushLog = (msg: string) => {
@@ -760,27 +760,27 @@ export const BattleScreen: React.FC<Props> = ({
     const ab = getEffectiveAbility(mon, megaActive);
     if (/drought/i.test(ab)) {
       setWeatherState('sun', 5);
-      pushLog(`â˜€ï¸ Drought de ${mon.name} invocou Sol Intenso!`);
+      pushLog(`☀️ Drought de ${mon.name} invocou Sol Intenso!`);
     } else if (/drizzle/i.test(ab)) {
       setWeatherState('rain', 5);
-      pushLog(`ðŸŒ§ï¸ Drizzle de ${mon.name} invocou Chuva Intensa!`);
+      pushLog(`🌧️ Drizzle de ${mon.name} invocou Chuva Intensa!`);
     } else if (/sand stream/i.test(ab)) {
       setWeatherState('sand', 5);
-      pushLog(`ðŸœï¸ Sand Stream de ${mon.name} invocou Tempestade de Areia!`);
+      pushLog(`🏜️ Sand Stream de ${mon.name} invocou Tempestade de Areia!`);
     } else if (/electric surge/i.test(ab)) {
       setTerrainState('electric', 5);
-      pushLog(`âš¡ Electric Surge de ${mon.name} eletrificou o campo!`);
+      pushLog(`⚡ Electric Surge de ${mon.name} eletrificou o campo!`);
     } else if (/psychic surge/i.test(ab)) {
       setTerrainState('psychic', 5);
-      pushLog(`ðŸ”® Psychic Surge de ${mon.name} criou um Campo PsÃ­quico!`);
+      pushLog(`🔮 Psychic Surge de ${mon.name} criou um Campo Psíquico!`);
     } else if (/grassy surge/i.test(ab)) {
       setTerrainState('grassy', 5);
-      pushLog(`ðŸŒ¿ Grassy Surge de ${mon.name} cobriu o campo de grama!`);
+      pushLog(`🌿 Grassy Surge de ${mon.name} cobriu o campo de grama!`);
     } else if (/misty surge/i.test(ab)) {
       setTerrainState('misty', 5);
-      pushLog(`âœ¨ Misty Surge de ${mon.name} criou NÃ©voa FeÃ©rica!`);
+      pushLog(`✨ Misty Surge de ${mon.name} criou Névoa Feérica!`);
     } else if (/(air lock|cloud nine)/i.test(ab)) {
-      pushLog(`ðŸŒ¬ï¸ ${ab} de ${mon.name} neutralizou os efeitos climÃ¡ticos!`);
+      pushLog(`🌬️ ${ab} de ${mon.name} neutralizou os efeitos climáticos!`);
     }
   };
 
@@ -996,14 +996,14 @@ export const BattleScreen: React.FC<Props> = ({
     setPlayerFainting(true);
     const nextAlive = updatedParty.findIndex((pk) => pk.stats.hp > 0);
     if (nextAlive === -1) {
-      pushLog('Toda a sua equipe desmaiou! Retornando ao Centro PokÃ©mon...');
+      pushLog('Toda a sua equipe desmaiou! Retornando ao Centro Pokémon...');
       schedule(() => {
         setPveVfx(null);
         setPlayerFainting(false);
         onBattleDefeat();
       }, 1350);
     } else {
-      pushLog(`${faintedName} desmaiou! Escolha outro PokÃ©mon.`);
+      pushLog(`${faintedName} desmaiou! Escolha outro Pokémon.`);
       schedule(() => {
         setPveVfx(null);
         setPlayerFainting(false);
@@ -1023,7 +1023,7 @@ export const BattleScreen: React.FC<Props> = ({
     setFaintingEnemyIdx(faintedIdx);
     if (allDefeated) {
       sound.playBadge();
-      pushLog(`VitÃ³ria! Todos os oponentes foram derrotados!`);
+      pushLog(`Vitória! Todos os oponentes foram derrotados!`);
       schedule(() => {
         setPveVfx(null);
         setFaintingEnemyIdx(null);
@@ -1035,10 +1035,10 @@ export const BattleScreen: React.FC<Props> = ({
           ];
           if (summary.droppedItems && summary.droppedItems.length > 0) {
             rewardParts.push(
-              `ðŸŽ ${summary.droppedItems.map((d) => `${d.qty}Ã— ${d.itemName}`).join(', ')}`
+              `🎁 ${summary.droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ')}`
             );
           }
-          pushLog(`ðŸ† VitÃ³ria! ${rewardParts.join(' Â· ')}`);
+          pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
           summary.notifications.forEach((n) => pushLog(n));
           setVictorySummary(summary);
           setBusy(false);
@@ -1046,7 +1046,7 @@ export const BattleScreen: React.FC<Props> = ({
       }, isQuickWildVictory ? 550 : 950);
     } else {
       sound.playCatchSuccess();
-      pushLog(`${faintedName} foi derrotado! Escolha o prÃ³ximo alvo.`);
+      pushLog(`${faintedName} foi derrotado! Escolha o próximo alvo.`);
       schedule(() => {
         setPveVfx(null);
         setFaintingEnemyIdx(null);
@@ -1168,7 +1168,7 @@ export const BattleScreen: React.FC<Props> = ({
           partyRef.current = nextP;
           onUpdateParty(nextP);
           sound.playHit();
-          pushLog(`ðŸœï¸ ${latestP.name} sofreu ${chip} de dano da Tempestade de Areia!`);
+          pushLog(`🏜️ ${latestP.name} sofreu ${chip} de dano da Tempestade de Areia!`);
           if (nextHp <= 0) {
             playerDied = true;
             handlePlayerFaintTransition(nextP, latestP.name);
@@ -1198,7 +1198,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = nextE;
           setEnemies(nextE);
           sound.playHit();
-          pushLog(`ðŸœï¸ ${latestE.name} sofreu ${chip} de dano da Tempestade de Areia!`);
+          pushLog(`🏜️ ${latestE.name} sofreu ${chip} de dano da Tempestade de Areia!`);
           if (nextHp <= 0) {
             enemyDied = true;
             handleEnemyFaintTransition(nextE, eIdx, latestE.name);
@@ -1221,7 +1221,7 @@ export const BattleScreen: React.FC<Props> = ({
           );
           partyRef.current = nextP;
           onUpdateParty(nextP);
-          pushLog(`ðŸŒ¿ ${latestP.name} recuperou ${heal} HP pelo Grassy Terrain!`);
+          pushLog(`🌿 ${latestP.name} recuperou ${heal} HP pelo Grassy Terrain!`);
         }
         const latestE = enemiesRef.current[eIdx];
         if (latestE && latestE.stats.hp > 0 && latestE.stats.hp < latestE.stats.maxHp && isMonGrounded(latestE, false) && !(enemyChargingRef.current?.uid === latestE.uid && enemyChargingRef.current?.semiInvulnerable)) {
@@ -1231,7 +1231,7 @@ export const BattleScreen: React.FC<Props> = ({
           );
           enemiesRef.current = nextE;
           setEnemies(nextE);
-          pushLog(`ðŸŒ¿ ${latestE.name} recuperou ${heal} HP pelo Grassy Terrain!`);
+          pushLog(`🌿 ${latestE.name} recuperou ${heal} HP pelo Grassy Terrain!`);
         }
       }, delay + 80);
       delay += 260;
@@ -1247,10 +1247,10 @@ export const BattleScreen: React.FC<Props> = ({
           setWeatherState('none', 0);
           pushLog(
             ended === 'sun'
-              ? 'â˜€ï¸ O Sol voltou ao normal.'
+              ? '☀️ O Sol voltou ao normal.'
               : ended === 'rain'
-              ? 'ðŸŒ§ï¸ A chuva parou.'
-              : 'ðŸœï¸ A tempestade de areia cessou.'
+              ? '🌧️ A chuva parou.'
+              : '🏜️ A tempestade de areia cessou.'
           );
         } else {
           setWeatherState(pveWeatherRef.current, nextWT);
@@ -1260,7 +1260,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextTT = pveTerrainTurnsRef.current - 1;
         if (nextTT <= 0) {
           setTerrainState('none', 0);
-          pushLog('âœ¨ O terreno da arena voltou ao normal.');
+          pushLog('✨ O terreno da arena voltou ao normal.');
         } else {
           setTerrainState(pveTerrainRef.current, nextTT);
         }
@@ -1298,7 +1298,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (enemyFlinchRef.current && (isResolvingChargeTurn || atkIndex === enemyIdxRef.current)) {
       enemyFlinchRef.current = false;
       if (isResolvingChargeTurn) setEnemyCharging(null);
-      pushLog(`${attackingEnemy.name} recuou e nÃ£o conseguiu atacar!`);
+      pushLog(`${attackingEnemy.name} recuou e não conseguiu atacar!`);
       onDone(true, 620);
       return;
     }
@@ -1320,7 +1320,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p2', targetSide: 'p2', statusAfter: 'sleep' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`${attackingEnemy.name} estÃ¡ dormindo!`);
+        pushLog(`${attackingEnemy.name} está dormindo!`);
         onDone(true, 720);
         return;
       }
@@ -1352,7 +1352,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p2', targetSide: 'p2', moveType: 'Ice', statusAfter: 'freeze' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`${attackingEnemy.name} estÃ¡ congelado e nÃ£o pode se mover!`);
+        pushLog(`${attackingEnemy.name} está congelado e não pode se mover!`);
         onDone(true, 720);
         return;
       }
@@ -1366,7 +1366,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'status', side: 'p2', targetSide: 'p2', moveType: 'Electric', statusAfter: 'paralyze' },
       });
       schedule(() => setPveVfx(null), 650);
-      pushLog(`${attackingEnemy.name} estÃ¡ paralisado e nÃ£o conseguiu atacar!`);
+      pushLog(`${attackingEnemy.name} está paralisado e não conseguiu atacar!`);
       onDone(true, 720);
       return;
     }
@@ -1411,9 +1411,9 @@ export const BattleScreen: React.FC<Props> = ({
         enemiesRef.current = updatedE;
         setEnemies(updatedE);
         workingEnemy = { ...workingEnemy, heldItem: undefined };
-        pushLog(`ðŸŒ¿ ${workingEnemy.name} consumiu seu Power Herb para ativar ${bestMove.name} em 1 turno!`);
+        pushLog(`🌿 ${workingEnemy.name} consumiu seu Power Herb para ativar ${bestMove.name} em 1 turno!`);
       } else {
-        pushLog(`${effWeather === 'sun' ? 'â˜€ï¸ O Sol Intenso' : 'ðŸŒ§ï¸ A Chuva Intensa'} permitiu ${bestMove.name} instantÃ¢neo!`);
+        pushLog(`${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} permitiu ${bestMove.name} instantâneo!`);
       }
     }
 
@@ -1546,7 +1546,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${p.name} bloqueou ${bestMove.name} com proteÃ§Ã£o!`);
+        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
         onDone(true, 780);
         return;
       }
@@ -1632,7 +1632,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (playerProtectRef.current && twoTurnCfg?.bypassProtect) {
       playerProtectRef.current = false;
       playerKingsShieldRef.current = false;
-      pushLog(`ðŸ‘» ${bestMove.name} atravessou a proteÃ§Ã£o de ${p.name}!`);
+      pushLog(`👻 ${bestMove.name} atravessou a proteção de ${p.name}!`);
     } else if (playerProtectRef.current) {
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -1641,7 +1641,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${p.name} bloqueou ${bestMove.name} com proteÃ§Ã£o!`);
+      pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
       if (
         playerKingsShieldRef.current &&
         doesMoveMakeContact(bestMove, atkAbility) &&
@@ -1818,7 +1818,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (damage >= p.stats.hp && p.stats.hp === p.stats.maxHp && (hasSturdy || hasSash)) {
       damage = Math.max(0, p.stats.hp - 1);
       if (hasSash && !hasSturdy) nextHeldItem = undefined;
-      focusSashNote = `ðŸ›¡ï¸ ${p.name} resistiu por 1 HP graÃ§as a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
+      focusSashNote = `🛡️ ${p.name} resistiu por 1 HP graças a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
     }
 
     const actualDamage = Math.min(p.stats.hp, damage);
@@ -1883,7 +1883,7 @@ export const BattleScreen: React.FC<Props> = ({
         playerFlinchRef.current = true;
       }
 
-      // Secondary stat drops / stat-up chance (enemy attacker â†’ player target)
+      // Secondary stat drops / stat-up chance (enemy attacker → player target)
       if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility)) && actualDamage > 0 && updatedParty[pIdx].stats.hp > 0) {
         const statLabel: Record<string, string> = {
           atk: 'Ataque',
@@ -1938,11 +1938,11 @@ export const BattleScreen: React.FC<Props> = ({
       }
 
       const effNote = eff >= 2 ? ' Super efetivo!' : eff > 0 && eff < 1 ? ' Pouco efetivo.' : eff === 0 ? ' Sem efeito!' : '';
-      pushLog(`${attackingEnemy.name} usou ${bestMove.name}! ${actualDamage} de dano.${crit ? ' CrÃ­tico!' : ''}${effNote}`);
+      pushLog(`${attackingEnemy.name} usou ${bestMove.name}! ${actualDamage} de dano.${crit ? ' Crítico!' : ''}${effNote}`);
       if (focusSashNote) pushLog(focusSashNote);
       if (heldConsumedNote) {
         sound.playHeal();
-        pushLog(`ðŸ’ ${heldConsumedNote}`);
+        pushLog(`🍒 ${heldConsumedNote}`);
       }
 
       // Apply contact ability / Rocky Helmet damage & secondary contact statuses on attackingEnemy
@@ -1962,16 +1962,16 @@ export const BattleScreen: React.FC<Props> = ({
         if (eHp > 0 && eSt === 'none') {
           if (/static/i.test(defAbility) && !isStatusImmune('paralyze', attackingEnemy.types) && Math.random() < 0.3) {
             eSt = 'paralyze';
-            pushLog(`âš¡ Static de ${p.name} paralisou ${attackingEnemy.name}!`);
+            pushLog(`⚡ Static de ${p.name} paralisou ${attackingEnemy.name}!`);
           } else if (/flame body/i.test(defAbility) && !isStatusImmune('burn', attackingEnemy.types) && Math.random() < 0.3) {
             eSt = 'burn';
-            pushLog(`ðŸ”¥ Flame Body de ${p.name} queimou ${attackingEnemy.name}!`);
+            pushLog(`🔥 Flame Body de ${p.name} queimou ${attackingEnemy.name}!`);
           } else if (/effect spore/i.test(defAbility) && !attackingEnemy.types.includes('Grass') && !/overcoat/i.test(atkAbility) && Math.random() < 0.3) {
             const roll = Math.random();
             const chosen: StatusCondition = roll < 0.34 ? 'sleep' : roll < 0.67 ? 'paralyze' : 'poison';
             if (!isStatusImmune(chosen, attackingEnemy.types)) {
               eSt = chosen;
-              pushLog(`ðŸ„ Effect Spore aplicou ${chosen} em ${attackingEnemy.name}!`);
+              pushLog(`🍄 Effect Spore aplicou ${chosen} em ${attackingEnemy.name}!`);
             }
           }
         }
@@ -1979,7 +1979,7 @@ export const BattleScreen: React.FC<Props> = ({
           const ns = applyStageChange(enemyStagesRef.current, { spe: -1 });
           enemyStagesRef.current = ns;
           setEnemyStages(ns);
-          pushLog(`ðŸ’§ Gooey reduziu a Velocidade de ${attackingEnemy.name}!`);
+          pushLog(`💧 Gooey reduziu a Velocidade de ${attackingEnemy.name}!`);
         }
         const contactUpdatedE = enemiesRef.current.map((en) =>
           en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: eHp }, status: eSt } : en
@@ -2064,7 +2064,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (playerFlinchRef.current) {
       playerFlinchRef.current = false;
       if (isResolvingChargeTurn) setPlayerCharging(null);
-      pushLog(`${p.name} recuou e nÃ£o conseguiu atacar!`);
+      pushLog(`${p.name} recuou e não conseguiu atacar!`);
       onDone(true, 620);
       return;
     }
@@ -2085,7 +2085,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p1', targetSide: 'p1', statusAfter: 'sleep' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`${p.name} estÃ¡ dormindo!`);
+        pushLog(`${p.name} está dormindo!`);
         onDone(true, 720);
         return;
       }
@@ -2107,7 +2107,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p1', targetSide: 'p1', moveType: 'Ice', statusAfter: 'freeze' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`${p.name} estÃ¡ congelado e nÃ£o pode se mover!`);
+        pushLog(`${p.name} está congelado e não pode se mover!`);
         onDone(true, 720);
         return;
       }
@@ -2122,7 +2122,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'status', side: 'p1', targetSide: 'p1', moveType: 'Electric', statusAfter: 'paralyze' },
       });
       schedule(() => setPveVfx(null), 650);
-      pushLog(`${p.name} estÃ¡ paralisado e falhou o golpe!`);
+      pushLog(`${p.name} está paralisado e falhou o golpe!`);
       onDone(true, 720);
       return;
     }
@@ -2136,7 +2136,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.isZMove) {
       setZUsed(true);
       sound.playZMove();
-      pushLog(`âš¡ ${p.name} despertou o Poder Z: ${move.name}!`);
+      pushLog(`⚡ ${p.name} despertou o Poder Z: ${move.name}!`);
       setPveVfx({
         id: ++pveVfxIdRef.current,
         attackerSide: 'me',
@@ -2209,9 +2209,9 @@ export const BattleScreen: React.FC<Props> = ({
         partyRef.current = consumedParty;
         onUpdateParty(consumedParty);
         p = consumedParty[pIdx];
-        pushLog(`ðŸŒ¿ ${p.name} consumiu seu Power Herb para ativar ${move.name} em 1 turno!`);
+        pushLog(`🌿 ${p.name} consumiu seu Power Herb para ativar ${move.name} em 1 turno!`);
       } else {
-        pushLog(`${effWeather === 'sun' ? 'â˜€ï¸ O Sol Intenso' : 'ðŸŒ§ï¸ A Chuva Intensa'} liberou ${move.name} instantaneamente!`);
+        pushLog(`${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} liberou ${move.name} instantaneamente!`);
       }
     }
 
@@ -2243,10 +2243,10 @@ export const BattleScreen: React.FC<Props> = ({
       schedule(() => setPveVfx(null), 700);
       pushLog(
         nextW === 'sun'
-          ? `${p.name} usou ${move.name}! â˜€ï¸ O Sol ficou intenso!`
+          ? `${p.name} usou ${move.name}! ☀️ O Sol ficou intenso!`
           : nextW === 'rain'
-          ? `${p.name} usou ${move.name}! ðŸŒ§ï¸ ComeÃ§ou a chover forte!`
-          : `${p.name} usou ${move.name}! ðŸœï¸ Uma tempestade de areia comeÃ§ou!`
+          ? `${p.name} usou ${move.name}! 🌧️ Começou a chover forte!`
+          : `${p.name} usou ${move.name}! 🏜️ Uma tempestade de areia começou!`
       );
       onDone(true, 780);
       return;
@@ -2354,12 +2354,12 @@ export const BattleScreen: React.FC<Props> = ({
       }
       const appliedStatus = move.effect as StatusCondition;
       if (e.status !== 'none') {
-        pushLog(`${p.name} usou ${move.name}, mas ${e.name} jÃ¡ estÃ¡ com status alterado!`);
+        pushLog(`${p.name} usou ${move.name}, mas ${e.name} já está com status alterado!`);
         onDone(true, 700);
         return;
       }
       if (isStatusImmune(appliedStatus, e.types)) {
-        pushLog(`${p.name} usou ${move.name}, mas ${e.name} Ã© imune!`);
+        pushLog(`${p.name} usou ${move.name}, mas ${e.name} é imune!`);
         onDone(true, 700);
         return;
       }
@@ -2405,7 +2405,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${e.name} bloqueou ${move.name} com proteÃ§Ã£o!`);
+        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
         onDone(true, 780);
         return;
       }
@@ -2454,7 +2454,7 @@ export const BattleScreen: React.FC<Props> = ({
     const livingEnemiesCount = enemiesRef.current.filter((en) => en.stats.hp > 0).length;
     // Canon: spread hits multiple targets only when >1 is actually on the field
     // (horde/double). In a single battle `enemies` still holds the trainer's whole
-    // team on the bench â€” those must NOT be hit (Gen IV+: >1 target at execution).
+    // team on the bench — those must NOT be hit (Gen IV+: >1 target at execution).
     const isMultiOnFieldForAoE = battle.mode === 'horde' || Boolean(battle.isDouble);
     const isAoE = Boolean(move.isSpread && livingEnemiesCount > 1 && isMultiOnFieldForAoE);
     const impactDelay = move.isZMove ? 500 : 350;
@@ -2538,7 +2538,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = updatedEnemies;
           setEnemies(updatedEnemies);
           pushLog(
-            `ðŸ’¥ ${p.name} usou ${move.name} em ÃREA! ${totalDmg} de dano total nos ${livingEnemiesCount} alvos!${knockedCount > 0 ? ` (${knockedCount} nocauteado${knockedCount > 1 ? 's' : ''}!)` : ''}`
+            `💥 ${p.name} usou ${move.name} em ÁREA! ${totalDmg} de dano total nos ${livingEnemiesCount} alvos!${knockedCount > 0 ? ` (${knockedCount} nocauteado${knockedCount > 1 ? 's' : ''}!)` : ''}`
           );
 
           // Spread secondaries: flinch / stat drop (stages are shared across the
@@ -2567,7 +2567,7 @@ export const BattleScreen: React.FC<Props> = ({
           if (allDefeated) {
             setEnemyCharging(null);
             sound.playBadge();
-            pushLog('VitÃ³ria! Toda a horda foi derrotada!');
+            pushLog('Vitória! Toda a horda foi derrotada!');
             const defeatDelay = isQuickWildVictory ? 650 : 1150;
             schedule(() => {
               setPveVfx(null);
@@ -2579,10 +2579,10 @@ export const BattleScreen: React.FC<Props> = ({
                 ];
                 if (summary.droppedItems && summary.droppedItems.length > 0) {
                   rewardParts.push(
-                    `ðŸŽ ${summary.droppedItems.map((d) => `${d.qty}Ã— ${d.itemName}`).join(', ')}`
+                    `🎁 ${summary.droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ')}`
                   );
                 }
-                pushLog(`ðŸ† VitÃ³ria! ${rewardParts.join(' Â· ')}`);
+                pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
                 summary.notifications.forEach((n) => pushLog(n));
                 setVictorySummary(summary);
                 setBusy(false);
@@ -2634,7 +2634,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (enemyProtectRef.current && !move.isZMove && twoTurnCfg?.bypassProtect) {
       enemyProtectRef.current = false;
       enemyKingsShieldRef.current = false;
-      pushLog(`ðŸ‘» ${move.name} atravessou a proteÃ§Ã£o de ${e.name}!`);
+      pushLog(`👻 ${move.name} atravessou a proteção de ${e.name}!`);
     } else if (enemyProtectRef.current && !move.isZMove) {
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -2643,7 +2643,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${e.name} bloqueou ${move.name} com proteÃ§Ã£o!`);
+      pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
       if (
         enemyKingsShieldRef.current &&
         doesMoveMakeContact(move, atkAbility) &&
@@ -2786,7 +2786,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (damage >= e.stats.hp && e.stats.hp === e.stats.maxHp && (eHasSturdy || eHasSash)) {
       damage = Math.max(0, e.stats.hp - 1);
       if (eHasSash && !eHasSturdy) enemySashConsumed = true;
-      enemySashNote = `ðŸ›¡ï¸ ${e.name} resistiu por 1 HP graÃ§as a ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
+      enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
     }
 
     const actualDamage = Math.min(e.stats.hp, damage);
@@ -2920,8 +2920,8 @@ export const BattleScreen: React.FC<Props> = ({
         }
 
         const effNote = eff >= 2 ? ' Super efetivo!' : eff > 0 && eff < 1 ? ' Pouco efetivo.' : eff === 0 ? ' Sem efeito!' : '';
-        pushLog(`${p.name} usou ${move.name}! ${actualDamage} de dano.${crit ? ' CrÃ­tico!' : ''}${effNote}`);
-        if (consumedResistBerry) pushLog(`ðŸ’ ${e.name} comeu ${consumedResistBerry} e reduziu o dano!`);
+        pushLog(`${p.name} usou ${move.name}! ${actualDamage} de dano.${crit ? ' Crítico!' : ''}${effNote}`);
+        if (consumedResistBerry) pushLog(`🍒 ${e.name} comeu ${consumedResistBerry} e reduziu o dano!`);
         if (enemySashNote) pushLog(enemySashNote);
 
         // Apply contact effects against player (Rough Skin / Iron Barbs / Rocky Helmet / Static / Flame Body / Effect Spore / Gooey)
@@ -2941,16 +2941,16 @@ export const BattleScreen: React.FC<Props> = ({
           if (pHp > 0 && pSt === 'none') {
             if (/static/i.test(defAbility) && !isStatusImmune('paralyze', atkTypes) && Math.random() < 0.3) {
               pSt = 'paralyze';
-              pushLog(`âš¡ Static de ${e.name} paralisou ${p.name}!`);
+              pushLog(`⚡ Static de ${e.name} paralisou ${p.name}!`);
             } else if (/flame body/i.test(defAbility) && !isStatusImmune('burn', atkTypes) && Math.random() < 0.3) {
               pSt = 'burn';
-              pushLog(`ðŸ”¥ Flame Body de ${e.name} queimou ${p.name}!`);
+              pushLog(`🔥 Flame Body de ${e.name} queimou ${p.name}!`);
             } else if (/effect spore/i.test(defAbility) && !atkTypes.includes('Grass') && !/overcoat/i.test(atkAbility) && Math.random() < 0.3) {
               const roll = Math.random();
               const chosen: StatusCondition = roll < 0.34 ? 'sleep' : roll < 0.67 ? 'paralyze' : 'poison';
               if (!isStatusImmune(chosen, atkTypes)) {
                 pSt = chosen;
-                pushLog(`ðŸ„ Effect Spore aplicou ${chosen} em ${p.name}!`);
+                pushLog(`🍄 Effect Spore aplicou ${chosen} em ${p.name}!`);
               }
             }
           }
@@ -2958,7 +2958,7 @@ export const BattleScreen: React.FC<Props> = ({
             const ns = applyStageChange(playerStagesRef.current, { spe: -1 });
             playerStagesRef.current = ns;
             setPlayerStages(ns);
-            pushLog(`ðŸ’§ Gooey reduziu a Velocidade de ${p.name}!`);
+            pushLog(`💧 Gooey reduziu a Velocidade de ${p.name}!`);
           }
           if (pHp !== (partyRef.current[pIdx]?.stats.hp ?? pHp) || pSt !== (partyRef.current[pIdx]?.status ?? pSt)) {
             const contactP = partyRef.current.map((pk, idx) =>
@@ -3051,7 +3051,7 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
     if (!isPlayerTurn2 && !move.isZMove && move.id !== 'struggle' && move.pp <= 0) {
-      pushLog(`${move.name} estÃ¡ sem PP!`);
+      pushLog(`${move.name} está sem PP!`);
       return;
     }
     if (move.id === 'fakeout' && playerTurnsOnFieldRef.current > 0) {
@@ -3138,11 +3138,11 @@ export const BattleScreen: React.FC<Props> = ({
         kind: 'mega',
         side: 'p1',
         targetSide: 'p1',
-        moveName: playerSpecies?.megaName || 'Mega EvoluÃ§Ã£o',
+        moveName: playerSpecies?.megaName || 'Mega Evolução',
         moveType: activePlayerTypes[0] || 'Normal',
       },
     });
-    pushLog(`âš¡ ${player.name} estÃ¡ Mega Evoluindo para ${playerSpecies?.megaName || 'Mega Forma'}!`);
+    pushLog(`⚡ ${player.name} está Mega Evoluindo para ${playerSpecies?.megaName || 'Mega Forma'}!`);
     schedule(() => {
       setIsMega(true);
       isMegaRef.current = true;
@@ -3185,7 +3185,7 @@ export const BattleScreen: React.FC<Props> = ({
         ? 1
         : Math.min(0.92, Math.max(0.015, (hpFactor * baseRate * mult * statusMult * charmMult) / 255));
 
-    pushLog(`VocÃª arremessou uma ${ballId.toUpperCase()}${hasCatchingCharm && ballId !== 'masterball' ? ' (Catching Charm +15%)' : ''}!`);
+    pushLog(Voc� arremessou uma !);
     setCaptureStage('throwing');
 
     // Sync with 60fps TrainerThrowCanvas: 0-230ms windup, 230-330ms whip release, 330-780ms parabolic flight
@@ -3210,7 +3210,7 @@ export const BattleScreen: React.FC<Props> = ({
               if (success) {
                 setCaptureStage('success');
                 sound.playCatchSuccess();
-                pushLog(`ðŸŽ‰ Sucesso! ${enemy.name} foi capturado!`);
+                pushLog(Sucesso!  foi capturado!);
                 schedule(() => {
                   setPokeballThrown(null);
                   setCaptureStage('idle');
@@ -3222,7 +3222,7 @@ export const BattleScreen: React.FC<Props> = ({
               } else {
                 setCaptureStage('escaped');
                 sound.playHit();
-                pushLog(`Quase! ${enemy.name} escapou da PokÃ© Ball!`);
+                pushLog(Quase!  escapou da Pok� Ball!);
                 schedule(() => {
                   setPokeballThrown(null);
                   setCaptureStage('idle');
@@ -3259,7 +3259,7 @@ export const BattleScreen: React.FC<Props> = ({
     partyRef.current = updated;
     onUpdateParty(updated);
     const itemName = inventory.find((i) => i.id === itemId)?.name || itemId;
-    pushLog(`VocÃª usou ${itemName} em ${player.name}!`);
+    pushLog(`Você usou ${itemName} em ${player.name}!`);
     schedule(() => {
       executeEnemyAttack((alive) => {
         if (alive) setBusy(false);
@@ -3313,7 +3313,7 @@ export const BattleScreen: React.FC<Props> = ({
 
     partyRef.current = updated;
     onUpdateParty(updated);
-    pushLog(`ðŸ’ ${note}`);
+    pushLog(`🍒 ${note}`);
     schedule(() => {
       executeEnemyAttack((alive) => {
         if (alive) setBusy(false);
@@ -3511,7 +3511,7 @@ export const BattleScreen: React.FC<Props> = ({
         e.preventDefault();
         if (party.length < 2) {
           sound.playHit();
-          pushLog('VocÃª sÃ³ possui 1 PokÃ©mon na equipe!');
+          pushLog('Você só possui 1 Pokémon na equipe!');
         } else {
           sound.playClick();
           setZArmed(false);
@@ -3530,7 +3530,7 @@ export const BattleScreen: React.FC<Props> = ({
           onFlee();
         } else {
           sound.playHit();
-          pushLog('NÃ£o Ã© possÃ­vel fugir desta batalha oficial!');
+          pushLog('Não é possível fugir desta batalha oficial!');
         }
       } else if (matchesHotkey(e.key, hk.zMove) && canZMove) {
         e.preventDefault();
@@ -3562,7 +3562,7 @@ export const BattleScreen: React.FC<Props> = ({
       if (!mv || mv.pp <= 0) {
         if (mv) {
           sound.playHit();
-          pushLog(`${mv.name} estÃ¡ sem PP!`);
+          pushLog(`${mv.name} está sem PP!`);
         }
         return;
       }
@@ -3571,7 +3571,7 @@ export const BattleScreen: React.FC<Props> = ({
         const zCompat = isMoveCompatibleWithZCrystal(player.heldItem, mv, player.moves);
         if (!zCompat) {
           sound.playHit();
-          pushLog(`${mv.name} nÃ£o Ã© compatÃ­vel com ${player.heldItem}!`);
+          pushLog(`${mv.name} não é compatível com ${player.heldItem}!`);
           return;
         }
         const zCardMove = resolveZMoveForMove(
@@ -3678,7 +3678,7 @@ export const BattleScreen: React.FC<Props> = ({
             )}
             <div className="min-w-0">
               <div className="font-display font-bold text-sm sm:text-base text-white truncate">
-                {battle.title}{battle.pvpOpponentName ? ` Â· vs ${battle.pvpOpponentName}` : ''}
+                {battle.title}{battle.pvpOpponentName ? ` · vs ${battle.pvpOpponentName}` : ''}
               </div>
             </div>
           </div>
@@ -3716,11 +3716,11 @@ export const BattleScreen: React.FC<Props> = ({
                 sound.playClick();
                 setOptionsOpen(true);
               }}
-              title="OpÃ§Ãµes e Hotkeys"
+              title="Opções e Hotkeys"
               className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer transition shrink-0"
             >
               <Settings className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">OpÃ§Ãµes</span>
+              <span className="hidden sm:inline">Opções</span>
             </button>
             <AudioControlButton placement="down" align="right" />
           </div>
@@ -3807,7 +3807,7 @@ export const BattleScreen: React.FC<Props> = ({
                   </span>
                   <span className="text-slate-300/90">
                     {player.level >= 100
-                      ? 'NÃVEL MÃX.'
+                      ? 'NÍVEL MÁX.'
                       : `${player.exp.toLocaleString()} / ${Math.max(1, player.expToNext).toLocaleString()} (${Math.min(
                           100,
                           Math.floor((player.exp / Math.max(1, player.expToNext)) * 100)
@@ -3872,7 +3872,7 @@ export const BattleScreen: React.FC<Props> = ({
                       >
                         <div className="flex items-center justify-between gap-1 mb-0.5">
                           <span className="font-display font-bold text-[10px] text-white truncate flex items-center">
-                            {isSelected && !isDead ? 'ðŸŽ¯' : ''}{eItem.shiny ? <span className="text-amber-300 font-black mr-0.5">S</span> : ''}{eItem.name}
+                            {isSelected && !isDead ? '🎯' : ''}{eItem.shiny ? <span className="text-amber-300 font-black mr-0.5">S</span> : ''}{eItem.name}
                           </span>
                           <span className="text-[8px] font-mono font-bold text-rose-200 shrink-0 tabular-nums">
                             Nv.{eItem.level}
@@ -3953,7 +3953,7 @@ export const BattleScreen: React.FC<Props> = ({
                       <div className="flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-0.5 tabular-nums gap-1">
                         <span className="truncate text-slate-300/80">
                           {eItem.types.join('/')}
-                          {rarityMeta ? ` Â· ${rarityMeta.label}` : ''}
+                          {rarityMeta ? ` · ${rarityMeta.label}` : ''}
                         </span>
                         <span className={`font-semibold shrink-0 ${eItem.status === 'freeze' ? 'text-cyan-200' : 'text-rose-200'}`}>
                           {eItem.stats.hp}/{eItem.stats.maxHp} ({eHpPct}%)
@@ -3980,7 +3980,7 @@ export const BattleScreen: React.FC<Props> = ({
           {!arenaImgError && (
             <img
               src={arenaBgUrl}
-              alt="CenÃ¡rio de batalha"
+              alt="Cenário de batalha"
               loading="eager"
               decoding="sync"
               fetchPriority="high"
@@ -4013,7 +4013,7 @@ export const BattleScreen: React.FC<Props> = ({
             <div className="absolute inset-0 z-30 bg-slate-950/90 flex flex-col items-center justify-center gap-2.5 pointer-events-none">
               <PokeballSvg className="w-10 h-10 animate-spin" />
               <span className="text-xs font-display font-bold tracking-wider uppercase text-slate-300">
-                Carregando cenÃ¡rio da batalha...
+                Carregando cenário da batalha...
               </span>
             </div>
           )}
@@ -4061,7 +4061,7 @@ export const BattleScreen: React.FC<Props> = ({
             </div>
           )}
 
-          {/* FAR-RIGHT ARENA GROUND: Opponent PokÃ©mon on 3D Perspective Platforms */}
+          {/* FAR-RIGHT ARENA GROUND: Opponent Pokémon on 3D Perspective Platforms */}
           {(isMultiOnField ? enemies : [enemy]).map((eItem, vi) => {
             const i = isMultiOnField ? vi : enemyIdx;
             const isSelected = i === enemyIdx;
@@ -4096,7 +4096,7 @@ export const BattleScreen: React.FC<Props> = ({
                     : 'opacity-100 cursor-pointer'
                 }`}
               >
-                {/* Grounded Sprite or Capture PokÃ© Ball standing directly on top of the 3D Platform */}
+                {/* Grounded Sprite or Capture Poké Ball standing directly on top of the 3D Platform */}
                 <div className="relative flex items-end justify-center" style={{ marginBottom: `${-Math.round(platformW * 0.175)}px`, zIndex: 2 }}>
 
                   {captureStage !== 'idle' && captureStage !== 'throwing' && enemyIdx === i ? (
@@ -4133,7 +4133,7 @@ export const BattleScreen: React.FC<Props> = ({
                           <div className="absolute inset-0 bg-amber-400/60 rounded-full blur-xl animate-ping" />
                         </div>
                       )}
-                      {captureStage === 'escaped' && <div className="text-4xl animate-ping">ðŸ’¥</div>}
+                      {captureStage === 'escaped' && <div className="text-4xl animate-ping">💥</div>}
                     </div>
                   ) : pokeballThrown && captureStage !== 'throwing' && enemyIdx === i ? (
                     <div
@@ -4171,7 +4171,7 @@ export const BattleScreen: React.FC<Props> = ({
             );
           })}
 
-          {/* FOREGROUND-LEFT ARENA GROUND: Player PokÃ©mon on 3D Perspective Platform */}
+          {/* FOREGROUND-LEFT ARENA GROUND: Player Pokémon on 3D Perspective Platform */}
           <div
             style={{ left: '9%', bottom: '5%' }}
             className={`absolute z-10 flex flex-col items-center justify-end pointer-events-none transition-all duration-200 ${
@@ -4243,7 +4243,7 @@ export const BattleScreen: React.FC<Props> = ({
             );
           })()}
 
-          {/* 60fps Animated Trainer Windup + PokÃ©ball Parabolic Throw */}
+          {/* 60fps Animated Trainer Windup + Pokéball Parabolic Throw */}
           {(() => {
             const activeSlot = isMultiOnField
               ? hordeSlotPositions[enemyIdx] || hordeSlotPositions[0]
@@ -4276,7 +4276,7 @@ export const BattleScreen: React.FC<Props> = ({
             <div className="bg-slate-900/95 border border-emerald-400/50 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
               <div className="flex flex-col gap-0.5 min-w-0 text-center sm:text-left">
                 <div className="font-display font-bold text-sm text-emerald-300 flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                  <span>VitÃ³ria!</span>
+                  <span>Vitória!</span>
                   <span className="px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-mono">
                     +{victorySummary.totalExp} EXP
                   </span>
@@ -4297,7 +4297,7 @@ export const BattleScreen: React.FC<Props> = ({
                         >
                           <ItemIcon itemId={drop.itemId} className="w-3.5 h-3.5 shrink-0" />
                           <span>
-                            +{drop.qty}Ã— {drop.itemName}
+                            +{drop.qty}× {drop.itemName}
                           </span>
                         </span>
                       ))}
@@ -4306,7 +4306,7 @@ export const BattleScreen: React.FC<Props> = ({
                 </div>
                 {victorySummary.notifications.length > 0 && (
                   <div className="text-xs text-slate-200 truncate">
-                    {victorySummary.notifications.join(' Â· ')}
+                    {victorySummary.notifications.join(' · ')}
                   </div>
                 )}
               </div>
@@ -4322,7 +4322,7 @@ export const BattleScreen: React.FC<Props> = ({
                   <span>Continuar</span>
                   {settings.showHotkeyHints && (
                     <span className="px-1.5 py-0.5 rounded bg-slate-950/70 border border-white/25 text-[10px] font-mono">
-                      {formatKeyLabel(settings.battleHotkeys.back)} / ESPAÃ‡O
+                      {formatKeyLabel(settings.battleHotkeys.back)} / ESPAÇO
                     </span>
                   )}
                 </button>
@@ -4352,7 +4352,7 @@ export const BattleScreen: React.FC<Props> = ({
                   )}
                 </button>
 
-                {/* [2] PokÃ©mon */}
+                {/* [2] Pokémon */}
                 <button
                   type="button"
                   disabled={busy || party.length < 2}
@@ -4366,7 +4366,7 @@ export const BattleScreen: React.FC<Props> = ({
                 >
                   <span className="flex items-center gap-2 truncate">
                     <RefreshCw className="w-4 h-4 shrink-0" />
-                    <span>PokÃ©mon ({alivePartyCount})</span>
+                    <span>Pokémon ({alivePartyCount})</span>
                   </span>
                   {settings.showHotkeyHints && (
                     <span className="px-1.5 py-0.5 rounded bg-slate-950/70 border border-white/25 text-[11px] font-mono font-black text-amber-200 shrink-0">
@@ -4401,7 +4401,7 @@ export const BattleScreen: React.FC<Props> = ({
                 <button
                   type="button"
                   disabled={busy || !canFleeBattle}
-                  title={canFleeBattle ? 'Fugir da batalha selvagem' : 'NÃ£o Ã© possÃ­vel fugir de batalha oficial'}
+                  title={canFleeBattle ? 'Fugir da batalha selvagem' : 'Não é possível fugir de batalha oficial'}
                   onClick={() => {
                     if (!canFleeBattle) return;
                     sound.playClick();
@@ -4513,7 +4513,7 @@ export const BattleScreen: React.FC<Props> = ({
                       <div className="flex flex-col">
                         <span className="font-display font-bold text-sm text-white">Struggle (Sem PP)</span>
                         <span className="text-[11px] font-mono text-white/85">
-                          Poder 50 Â· Causa 25% do HP mÃ¡x. de recuo
+                          Poder 50 · Causa 25% do HP máx. de recuo
                         </span>
                       </div>
                       <span className="px-2 py-0.5 rounded bg-rose-600/80 border border-white/30 text-[10px] font-mono font-bold text-white">
@@ -4582,11 +4582,11 @@ export const BattleScreen: React.FC<Props> = ({
                           }
                           title={
                             isLockedOutByCharge
-                              ? `Carregando ${playerChargingState?.move.name} â€” selecione ele para concluir!`
+                              ? `Carregando ${playerChargingState?.move.name} — selecione ele para concluir!`
                               : isZIncompatible
-                              ? `IncompatÃ­vel com ${player.heldItem}`
+                              ? `Incompatível com ${player.heldItem}`
                               : isZMode
-                              ? `${zCardMove.name} (via ${move.name}) Â· Poder ${zCardMove.power}`
+                              ? `${zCardMove.name} (via ${move.name}) · Poder ${zCardMove.power}`
                               : undefined
                           }
                           style={getMoveButtonStyle(shownMove.type)}
@@ -4618,7 +4618,7 @@ export const BattleScreen: React.FC<Props> = ({
                               )}
                               {isMultiOnField && !isZMode && move.isSpread && (
                                 <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-emerald-500/35 border border-emerald-300/60 text-emerald-100">
-                                  ÃREA
+                                  ÁREA
                                 </span>
                               )}
                               <span className="text-[9px] font-mono text-white/90 uppercase flex items-center gap-0.5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
@@ -4629,7 +4629,7 @@ export const BattleScreen: React.FC<Props> = ({
                                 ) : (
                                   <Shield className="w-2.5 h-2.5 text-emerald-300" />
                                 )}
-                                {shownMove.category === 'physical' ? 'FÃS' : shownMove.category === 'special' ? 'ESP' : 'EST'}
+                                {shownMove.category === 'physical' ? 'FÍS' : shownMove.category === 'special' ? 'ESP' : 'EST'}
                               </span>
                               <span
                                 className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded text-white border border-white/25 shadow"
@@ -4642,13 +4642,13 @@ export const BattleScreen: React.FC<Props> = ({
                           <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-white/90 tabular-nums drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
                             <span className="truncate">
                               {isThisTurn2Move
-                                ? 'Pronto para disparar no 2Âº turno!'
+                                ? 'Pronto para disparar no 2º turno!'
                                 : isZMode && zCompat
-                                ? `Poder ${shownMove.power} Â· via ${move.name}`
-                                : `Poder ${move.power || 'â€”'} Â· PP ${move.pp}/${move.maxPp}`}
+                                ? `Poder ${shownMove.power} · via ${move.name}`
+                                : `Poder ${move.power || '—'} · PP ${move.pp}/${move.maxPp}`}
                             </span>
                             {isZIncompatible ? (
-                              <span className="font-bold text-rose-200 shrink-0">INCOMPATÃVEL</span>
+                              <span className="font-bold text-rose-200 shrink-0">INCOMPATÍVEL</span>
                             ) : (
                               effLabel && (
                                 <span
@@ -4678,7 +4678,7 @@ export const BattleScreen: React.FC<Props> = ({
                           setZArmed((v) => !v);
                         }}
                         disabled={busy || isChargingTurn2}
-                        title={`${zMove.name} â€” Clique ou pressione [${formatKeyLabel(settings.battleHotkeys.zMove)}] para armar Z-Move`}
+                        title={`${zMove.name} — Clique ou pressione [${formatKeyLabel(settings.battleHotkeys.zMove)}] para armar Z-Move`}
                         style={zArmed ? undefined : getMoveButtonStyle(zMove.type)}
                         className={`px-2.5 py-2 rounded-xl font-bold text-xs flex items-center justify-between gap-1.5 border-2 transition cursor-pointer shadow-lg min-w-0 disabled:opacity-40 ${
                           zArmed
@@ -4704,7 +4704,7 @@ export const BattleScreen: React.FC<Props> = ({
                         type="button"
                         onClick={handleMega}
                         disabled={busy || isChargingTurn2}
-                        title={`Mega Evoluir â€” Atalho [${formatKeyLabel(settings.battleHotkeys.mega)}]`}
+                        title={`Mega Evoluir — Atalho [${formatKeyLabel(settings.battleHotkeys.mega)}]`}
                         className="px-2.5 py-2 rounded-xl font-bold text-xs flex items-center justify-between gap-1.5 border transition cursor-pointer bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 border-amber-300 hover:brightness-110 shadow-lg disabled:opacity-40"
                       >
                         <span className="flex items-center gap-1.5 truncate">
@@ -4760,18 +4760,18 @@ export const BattleScreen: React.FC<Props> = ({
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display font-bold text-lg text-white">Mochila de Batalha</h3>
               <span className="text-[10px] font-mono text-slate-400">
-                â†‘â†“ Enter Â· [{formatKeyLabel(settings.battleHotkeys.back)}] Voltar
+                ↑↓ Enter · [{formatKeyLabel(settings.battleHotkeys.back)}] Voltar
               </span>
             </div>
             {bagFlatEntries.length === 0 ? (
               <div className="text-xs text-slate-400 py-4 text-center">
-                Nenhum item utilizÃ¡vel em batalha disponÃ­vel.
+                Nenhum item utilizável em batalha disponível.
               </div>
             ) : (
               <>
                 {bagBallItems.length > 0 && (
                   <div>
-                    <div className="text-xs font-semibold text-slate-400 mb-2">PokÃ© Balls (Capturar)</div>
+                    <div className="text-xs font-semibold text-slate-400 mb-2">Poké Balls (Capturar)</div>
                     <div className="grid grid-cols-2 gap-2">
                       {bagBallItems.map((b) => {
                         const flatIdx = bagFlatEntries.findIndex((e) => e.kind === 'ball' && e.item.id === b.id);
@@ -4799,7 +4799,7 @@ export const BattleScreen: React.FC<Props> = ({
                 )}
                 {bagPotionItems.length > 0 && (
                   <div>
-                    <div className="text-xs font-semibold text-slate-400 mb-2">PoÃ§Ãµes & Cura</div>
+                    <div className="text-xs font-semibold text-slate-400 mb-2">Poções & Cura</div>
                     <div className="grid grid-cols-2 gap-2">
                       {bagPotionItems.map((p) => {
                         const flatIdx = bagFlatEntries.findIndex((e) => e.kind === 'potion' && e.item.id === p.id);
@@ -4878,9 +4878,9 @@ export const BattleScreen: React.FC<Props> = ({
         <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-lg w-full shadow-2xl flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-bold text-lg text-white">Escolher PokÃ©mon da Equipe</h3>
+              <h3 className="font-display font-bold text-lg text-white">Escolher Pokémon da Equipe</h3>
               <span className="text-[10px] font-mono text-slate-400">
-                â†‘â†“ Enter{!forcedSwitch ? ` Â· [${formatKeyLabel(settings.battleHotkeys.back)}] Voltar` : ''}
+                ↑↓ Enter{!forcedSwitch ? ` · [${formatKeyLabel(settings.battleHotkeys.back)}] Voltar` : ''}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -4904,7 +4904,7 @@ export const BattleScreen: React.FC<Props> = ({
                     <img src={pk.sprite} alt={pk.name} referrerPolicy="no-referrer" className="w-12 h-12 object-contain shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-white truncate">
-                        {pk.name} (Nv.{pk.level}) {idx === activeIdx ? 'Â· Em campo' : ''}
+                        {pk.name} (Nv.{pk.level}) {idx === activeIdx ? '· Em campo' : ''}
                       </div>
                       <div className="text-[11px] font-mono text-emerald-400 tabular-nums">
                         {pk.stats.hp}/{pk.stats.maxHp} HP

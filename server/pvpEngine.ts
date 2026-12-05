@@ -3969,7 +3969,7 @@ export class PvpServerEngine {
       defRoomSide.spikes = 0;
       defRoomSide.toxicSpikes = 0;
       defRoomSide.stickyWeb = false;
-      const msg = `🌬️ ${attacker.name} dissipou as armadilhas do lado advers�rio com Defog!`;
+      const msg = `${attacker.name} dissipou as armadilhas do lado adversário com Defog!`;
       this.addLog(room, msg, 'effective');
       events.push({
         kind: 'buff',

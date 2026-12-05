@@ -353,7 +353,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                 <input
                   value={searchPk}
                   onChange={(e) => setSearchPk(e.target.value)}
-                  placeholder="Filtrar Pokémon..."
+                  placeholíder="Filtrar Pokémon..."
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
@@ -533,7 +533,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                         <input
                           value={moveSearch}
                           onChange={(e) => setMoveSearch(e.target.value)}
-                          placeholder="Buscar golpe por nome, tipo ou efeito..."
+                          placeholíder="Buscar golpe por nome, tipo ou efeito..."
                           className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         />
                       </div>
@@ -691,7 +691,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                       <input
                         value={moveSearch}
                         onChange={(e) => setMoveSearch(e.target.value)}
-                        placeholder="Filtrar golpes do learnset..."
+                        placeholíder="Filtrar golpes do learnset..."
                         className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400"
                       />
                     </div>
