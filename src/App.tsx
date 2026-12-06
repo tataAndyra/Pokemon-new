@@ -1720,6 +1720,16 @@ export default function App() {
       return;
     }
     const outdoorZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
+    // Torre Sprout (Violet/Johto): multi-andar com monges — entra na 1F.
+    if (b.id === 'vio_house' && WORLD_ZONES['johto_sprout_tower_1f']) {
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setCurrentZoneId('johto_sprout_tower_1f');
+      setPlayerPos({ x: 6, y: 9 });
+      if (mountMode === 'bike') setMountMode('walk');
+      addNotification(`🌱 Entrou em Torre Sprout`);
+      return;
+    }
     // Silph Co. (prédio multi-andar Saffron): entra na 1F.
     if (b.id === 'saf_silph' && WORLD_ZONES['kanto_silph_co_1f']) {
       sound.playStep();

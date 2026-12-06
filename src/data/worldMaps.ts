@@ -6746,6 +6746,48 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     isInterior: true,
     parentZoneId: 'johto_goldenrod',
   } as WorldMapZone,
+
+  // Torre Sprout (Johto · Violet) — multi-andar sagrado sobre o lago, monges em cada andar.
+  johto_sprout_tower_1f: {
+    id: 'johto_sprout_tower_1f', name: 'Torre Sprout 1F', subtitle: 'Torre Sprout (Violet) · Andar 1',
+    region: 'johto', width: 14, height: 12, requiredBadges: 8,
+    palette: { grass: '#fef3c7', grassAlt: '#fde68a', tallGrass: '#a16207', darkGrass: '#713f12', path: '#f5deb3', pathBorder: '#b45309', water: '#0284c7', tree: '#b45309', treeDark: '#78350f', ambient: 'sunlight' },
+    tiles: parseTiles(['##############','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','##############']),
+    buildings: [], signs: [{ x: 5, y: 9, title: 'Torre Sprout 1F', text: 'Torre Sprout, templo sagrado de Violet. Dizem que seus pilares balançam como um Bellsprout gigante. Suba com respeito.' }],
+    portals: [
+      { x: 6, y: 10, targetZoneId: 'johto_violet', targetX: 15, targetY: 8, label: 'Sair → Violet City' },
+      { x: 7, y: 10, targetZoneId: 'johto_violet', targetX: 15, targetY: 8, label: 'Sair → Violet City' },
+      { x: 11, y: 1, targetZoneId: 'johto_sprout_tower_2f', targetX: 2, targetY: 1, label: 'Subir → 2F' },
+    ],
+    npcs: [{ id: 'sprout_monk_1', name: 'Monge Sprout', role: 'trainer', x: 6, y: 5, dir: 'down', jacketColor: '#b45309', hairColor: '#78350f', dialogue: ['Os monges treinam com Bellsprout todos os dias ao nascer do sol.'], team: [{ speciesId: 69, level: 19 }, { speciesId: 69, level: 20 }], rewardMoney: 1500 }],
+    wildPool: [], isInterior: true, parentZoneId: 'johto_violet',
+  } as WorldMapZone,
+  johto_sprout_tower_2f: {
+    id: 'johto_sprout_tower_2f', name: 'Torre Sprout 2F', subtitle: 'Torre Sprout (Violet) · Andar 2',
+    region: 'johto', width: 14, height: 12, requiredBadges: 8,
+    palette: { grass: '#fef3c7', grassAlt: '#fde68a', tallGrass: '#a16207', darkGrass: '#713f12', path: '#f5deb3', pathBorder: '#b45309', water: '#0284c7', tree: '#b45309', treeDark: '#78350f', ambient: 'sunlight' },
+    tiles: parseTiles(['##############','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','##############']),
+    buildings: [], signs: [],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'johto_sprout_tower_1f', targetX: 11, targetY: 1, label: 'Descer → 1F' },
+      { x: 11, y: 1, targetZoneId: 'johto_sprout_tower_3f', targetX: 2, targetY: 1, label: 'Subir → 3F' },
+    ],
+    npcs: [{ id: 'sprout_monk_2', name: 'Monge Noturno', role: 'trainer', x: 6, y: 5, dir: 'down', jacketColor: '#713f12', hairColor: '#1c1917', dialogue: ['Treino sob o luar com Hoothoot. A torre inteira ouve nossos chamados!'], team: [{ speciesId: 163, level: 21 }, { speciesId: 70, level: 22 }], rewardMoney: 1800 }],
+    wildPool: [], isInterior: true, parentZoneId: 'johto_violet',
+  } as WorldMapZone,
+  johto_sprout_tower_3f: {
+    id: 'johto_sprout_tower_3f', name: 'Torre Sprout 3F', subtitle: 'Torre Sprout (Violet) · Topo — Elder Li',
+    region: 'johto', width: 14, height: 12, requiredBadges: 8,
+    palette: { grass: '#fef3c7', grassAlt: '#fde68a', tallGrass: '#a16207', darkGrass: '#713f12', path: '#f5deb3', pathBorder: '#b45309', water: '#0284c7', tree: '#b45309', treeDark: '#78350f', ambient: 'sunlight' },
+    tiles: parseTiles(['##############','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','##############']),
+    buildings: [], signs: [{ x: 5, y: 4, title: 'Torre Sprout · Topo', text: 'O topo da Torre Sprout. O Elder Li medita aqui, observando Violet City e o lago.' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'johto_sprout_tower_2f', targetX: 11, targetY: 1, label: 'Descer → 2F' },
+      { x: 6, y: 10, targetZoneId: 'johto_violet', targetX: 15, targetY: 8, label: 'Sair → Violet City' },
+    ],
+    npcs: [{ id: 'sprout_elder', name: 'Elder Li', role: 'trainer', x: 6, y: 4, dir: 'down', jacketColor: '#92400e', hairColor: '#e7e5e4', hairStyle: 'long', dialogue: ['Bem-vindo ao topo, jovem treinador. Seus Pokémon e os nossos, em equilíbrio. Mostre-me sua força!'], team: [{ speciesId: 69, level: 23 }, { speciesId: 69, level: 23 }, { speciesId: 70, level: 24 }], rewardMoney: 3000 }],
+    wildPool: [], isInterior: true, parentZoneId: 'johto_violet',
+  } as WorldMapZone,
 };
 
 const INDOOR_ONLY_ROLES = new Set([
