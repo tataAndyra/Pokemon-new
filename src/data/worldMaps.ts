@@ -1338,7 +1338,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: PALETTES.kanto,
     tiles: parseTiles([
       '################################',
-      '#^^*^^..,,,,........,,,,..^^*^^#',
+      '#^^*^^..,,,,....P...,,,,..^^*^^#',
       '#^^^^...,,,,.B....B.,,,,...^^^^#',
       '#..^^...;;,,..====..;;,,...^^..#',
       '#.......;;,,..====..;;,,.......#',
@@ -1367,6 +1367,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 11, targetZoneId: 'kanto_vermilion', targetX: 30, targetY: 11, label: 'Oeste → Vermilion City' },
       { x: 31, y: 10, targetZoneId: 'kanto_route12_15', targetX: 1, targetY: 10, label: 'Leste → Rota 12 / Ponte do Silêncio', requiredBadges: 3 },
       { x: 31, y: 11, targetZoneId: 'kanto_route12_15', targetX: 1, targetY: 11, label: 'Leste → Rota 12 / Ponte do Silêncio', requiredBadges: 3 },
+      { x: 16, y: 1, targetZoneId: 'kanto_diglett_cave', targetX: 5, targetY: 8, label: 'Entrar → Caverna Diglett' },
     ],
     npcs: [
       {
@@ -6581,6 +6582,58 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
     ],
     npcs: [], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
+  } as WorldMapZone,
+
+  // Caverna Diglett (Kanto · Rota 11) — caverna real com paredes de pedra.
+  kanto_diglett_cave: {
+    id: 'kanto_diglett_cave',
+    name: 'Caverna Diglett',
+    subtitle: 'Kanto (Gen 1) · Túnel subterrâneo entre a Rota 11 e Pewter',
+    region: 'kanto',
+    width: 12,
+    height: 11,
+    requiredBadges: 2,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles([
+      '############',
+      '#....##....#',
+      '#..........#',
+      '#..^^..^^..#',
+      '#..........#',
+      '#....##....#',
+      '#..........#',
+      '#..^^..^^..#',
+      '#..........#',
+      '#..........#',
+      '############',
+    ]),
+    buildings: [],
+    signs: [{ x: 4, y: 8, title: 'Caverna Diglett', text: 'A Caverna Diglett liga a Rota 11 a Pewter City. Diglett e Dugtrio cavam sem parar — cuidado com os desabamentos!' }],
+    portals: [
+      { x: 5, y: 9, targetZoneId: 'kanto_route11', targetX: 16, targetY: 2, label: 'Sair → Rota 11' },
+      { x: 6, y: 9, targetZoneId: 'kanto_route11', targetX: 16, targetY: 2, label: 'Sair → Rota 11' },
+    ],
+    npcs: [
+      {
+        id: 'diglett_excavator',
+        name: 'Escavador Tonhão',
+        role: 'trainer',
+        x: 6, y: 4, dir: 'down',
+        jacketColor: '#b45309', hairColor: '#292524',
+        dialogue: ['Os Diglett cavaram este túnel inteiro! Meus Pokémon de pedra adoram este lugar!'],
+        team: [{ speciesId: 74, level: 19 }, { speciesId: 66, level: 20 }],
+        rewardMoney: 1900,
+      },
+    ],
+    wildPool: [
+      { speciesId: 50, minLv: 15, maxLv: 21, weight: 50, terrain: 'grass' },
+      { speciesId: 51, minLv: 19, maxLv: 24, weight: 18, terrain: 'grass' },
+      { speciesId: 41, minLv: 14, maxLv: 18, weight: 20, terrain: 'grass' },
+      { speciesId: 42, minLv: 22, maxLv: 26, weight: 6, terrain: 'grass' },
+      { speciesId: 66, minLv: 17, maxLv: 20, weight: 6, terrain: 'grass' },
+    ],
+    isInterior: true,
+    parentZoneId: 'kanto_route11',
   } as WorldMapZone,
 };
 
