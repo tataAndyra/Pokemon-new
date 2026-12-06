@@ -263,6 +263,8 @@ export function applyExpAndEvsToParty(
     const levelHpDelta = nextLv > pk.level ? Math.max(2, nextStats.maxHp - (current.stats.maxHp || pk.stats.maxHp)) : 0;
     const nextHp = current.stats.hp > 0 ? Math.min(nextStats.maxHp, current.stats.hp + levelHpDelta) : 0;
 
+    // Amizade/felicidade canônica acumula em batalha (Gen 7); base 70, cap 255.
+    const nextFriendship = Math.max(0, Math.min(255, (current.friendship ?? 70) + (nextLv > pk.level ? 1 : 0)));
     return {
       ...current,
       level: nextLv,
@@ -270,6 +272,7 @@ export function applyExpAndEvsToParty(
       expToNext: nextExpCap,
       evs: nextEvs,
       stats: { ...nextStats, hp: nextHp },
+      friendship: nextFriendship,
     };
   });
 

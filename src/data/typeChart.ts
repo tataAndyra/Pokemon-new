@@ -244,5 +244,6 @@ export function createPokemonInstance(
     moves: getMovesForLevel(species, level),
     status: 'none',
     ot: options?.ot || 'Wild',
+    friendship: 70, // base canônico
   };
 }

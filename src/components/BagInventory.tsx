@@ -51,12 +51,13 @@ const POTION_HEAL_MAP: Record<string, { hp: number; full?: boolean }> = {
   fullrestore: { hp: 99999, full: true },
 };
 
+// Evolução por pedra canônica (Gen 7 SM/USUM; também Gen1/Gen2 onde aplicável). Pedras disponíveis no jogo.
 const STONE_EVOLUTION_MAP: Record<string, Record<number, number>> = {
-  firestone: { 133: 136, 58: 59, 37: 38 },
-  waterstone: { 133: 134, 120: 121 },
-  thunderstone: { 133: 135, 25: 26 },
-  leafstone: { 44: 45 },
-  moonstone: { 35: 36, 39: 40 },
+  firestone: { 37: 38, 58: 59, 133: 136, 513: 514 }, // Vulpix→Ninetales, Growlithe→Arcanine, Eevee→Flareon, Pansear→Simisear
+  waterstone: { 61: 62, 90: 91, 120: 121, 133: 134, 271: 272, 515: 516 }, // Poliwhirl→Poliwrath, Shellder→Cloyster, Staryu→Starmie, Eevee→Vaporeon, Lombre→Ludicolo, Panpour→Simipour
+  thunderstone: { 25: 26, 133: 135, 603: 604 }, // Pikachu→Raichu, Eevee→Jolteon, Eelektrik→Eelektross (Gen7; Charjabug→Vikavolt por nível)
+  leafstone: { 44: 45, 70: 71, 102: 103, 274: 275, 511: 512 }, // Gloom→Vileplume, Weepinbell→Victreebel, Exeggcute→Exeggutor, Nuzleaf→Shiftry, Pansage→Simisage
+  moonstone: { 30: 31, 33: 34, 35: 36, 39: 40, 300: 301, 517: 518 }, // Nidorina→Nidoqueen, Nidorino→Nidoking, Clefairy→Clefable, Jigglypuff→Wigglytuff, Skitty→Delcatty, Munna→Musharna
 };
 
 const HEAL_BERRY_IDS = new Set([
