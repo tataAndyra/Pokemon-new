@@ -162,6 +162,17 @@ export const TeamPC: React.FC<Props> = ({
       spd: Math.max(0, Math.min(252, Math.floor(nextEvs.spd || 0))),
       spe: Math.max(0, Math.min(252, Math.floor(nextEvs.spe || 0))),
     };
+    // Total canônico: nunca ultrapassa 510 (e nunca negativo). Garante que EV só vem de treino real.
+    let evTotal = clampedEvs.hp + clampedEvs.atk + clampedEvs.def + clampedEvs.spa + clampedEvs.spd + clampedEvs.spe;
+    if (evTotal > 510) {
+      const keys = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const;
+      for (const k of keys) {
+        if (evTotal <= 510) break;
+        const cut = Math.min(clampedEvs[k], evTotal - 510);
+        clampedEvs[k] -= cut;
+        evTotal -= cut;
+      }
+    }
     const nextStats = calculateStats(sp, pk.level, pk.ivs, clampedEvs, pk.nature, undefined, pk.formId);
     const wasFullHp = pk.stats.hp >= pk.stats.maxHp;
     const nextHp =
