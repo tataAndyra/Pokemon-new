@@ -265,6 +265,15 @@ export function applyExpAndEvsToParty(
 
     // Amizade/felicidade canônica acumula em batalha (Gen 7); base 70, cap 255.
     const nextFriendship = Math.max(0, Math.min(255, (current.friendship ?? 70) + (nextLv > pk.level ? 1 : 0)));
+    // Evolução por AMIZADE canônica: enfileira quando atinge o limiar (não auto-evolui; jogador confirma).
+    const friendEvoMethod = sp.evolvesTo?.method ?? 'level';
+    if (sp.evolvesTo && friendEvoMethod === 'friendship' && nextFriendship >= 220) {
+      const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
+      if (evo && !pendingEvolutions.some((p) => p.uid === current.uid)) {
+        pendingEvolutions.push({ uid: current.uid, fromSpeciesId: sp.id, toSpeciesId: evo.id, toName: evo.name, level: nextLv });
+        notifications.push(`O que? ${current.name} está evoluindo!`);
+      }
+    }
     return {
       ...current,
       level: nextLv,
