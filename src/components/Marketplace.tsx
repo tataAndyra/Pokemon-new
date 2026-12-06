@@ -102,8 +102,10 @@ export const Marketplace: React.FC<Props> = ({
 
   const selectedSellItem =
     sellableItems.find((i) => i.id === selectedItemId) || sellableItems[0] || null;
+  // Shiny NÃO é vendável no mercado P2P (nunca dump shiny; valor preservado).
+  const sellablePcBox = useMemo(() => pcBox.filter((p) => !p.shiny), [pcBox]);
   const selectedSellPokemon =
-    pcBox.find((p) => p.uid === selectedUid) || pcBox[0] || null;
+    sellablePcBox.find((p) => p.uid === selectedUid) || sellablePcBox[0] || null;
 
   useEffect(() => {
     if (selectedSellItem && selectedSellItem.id !== selectedItemId) {
@@ -216,6 +218,11 @@ export const Marketplace: React.FC<Props> = ({
       if (sellMode === 'pokemon') {
         if (!selectedSellPokemon) {
           addNotification('Selecione um Pokémon do seu PC Box para anunciar.');
+          return;
+        }
+        // Shiny NÃO é vendável no mercado (nunca dump shiny por precinho; valor preservado).
+        if (selectedSellPokemon.shiny) {
+          addNotification('Pokémon Shiny não pode ser anunciado no mercado.');
           return;
         }
         const ok = await onPublishListing({
@@ -749,7 +756,7 @@ export const Marketplace: React.FC<Props> = ({
                 )}
 
                 {sellAction === 'p2p' && sellMode === 'pokemon' ? (
-                  pcBox.length === 0 ? (
+                  sellablePcBox.length === 0 ? (
                     <p className="text-xs text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl p-4">
                       Seu PC Box está vazio. Mova um Pokémon para o PC no Centro Pokémon antes de anunciar.
                     </p>
@@ -764,7 +771,7 @@ export const Marketplace: React.FC<Props> = ({
                           onChange={(e) => setSelectedUid(e.target.value)}
                           className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white"
                         >
-                          {pcBox.map((p) => (
+                          {sellablePcBox.map((p) => (
                             <option key={p.uid} value={p.uid}>
                               {p.shiny ? '[S] ' : ''}
                               {p.name} (Nv.{p.level}) · {p.ability}
@@ -873,7 +880,7 @@ export const Marketplace: React.FC<Props> = ({
                 )}
 
                 {sellAction === 'p2p' &&
-                  ((sellMode === 'pokemon' && pcBox.length > 0) ||
+                  ((sellMode === 'pokemon' && sellablePcBox.length > 0) ||
                     (sellMode === 'item' && sellableItems.length > 0)) && (
                     <>
                       <div className="grid grid-cols-2 gap-3">

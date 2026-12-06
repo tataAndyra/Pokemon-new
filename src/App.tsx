@@ -302,55 +302,8 @@ export default function App() {
   const [inventory, setInventory] = useState<Item[]>(INITIAL_ITEMS);
   const [events, setEvents] = useState<SeasonalEvent[]>(SEASONAL_EVENTS_DATA);
 
-  const [listings, setListings] = useState<MarketplaceListing[]>(() => {
-    const mewtwo = POKEMON_SPECIES.find((s) => s.id === 150)!;
-    const garchomp = POKEMON_SPECIES.find((s) => s.id === 445)!;
-    const greninja = POKEMON_SPECIES.find((s) => s.id === 658)!;
-    return [
-      {
-        id: 'mkt-init-1',
-        sellerName: 'Prof. Carvalho',
-        type: 'pokemon',
-        pokemon: createPokemonInstance(greninja, 36, { perfectIvs: true, hiddenAbility: true, shiny: true, ot: 'Oak' }),
-        price: 18000,
-        currency: 'pokedollars',
-        createdAt: Date.now(),
-      },
-      {
-        id: 'mkt-init-2',
-        sellerName: 'Cynthia_Sinnoh',
-        type: 'pokemon',
-        pokemon: createPokemonInstance(garchomp, 45, { perfectIvs: true, hiddenAbility: true, ot: 'Cynthia' }),
-        price: 22000,
-        currency: 'pokedollars',
-        createdAt: Date.now(),
-      },
-      {
-        id: 'mkt-init-3',
-        sellerName: 'Campeão_Red',
-        type: 'pokemon',
-        pokemon: createPokemonInstance(mewtwo, 60, { perfectIvs: true, shiny: true, ot: 'Red' }),
-        price: 150,
-        currency: 'gems',
-        createdAt: Date.now(),
-      },
-      {
-        id: 'mkt-init-4',
-        sellerName: 'Cassino_VIP',
-        type: 'item',
-        item: {
-          id: 'bottlecap',
-          name: 'Gold Bottle Cap',
-          count: 1,
-          icon: '👑',
-          description: 'Relíquia Lendária · Maximiza todos os IVs (31/31) de um Pokémon.',
-        },
-        price: 115,
-        currency: 'gems',
-        createdAt: Date.now(),
-      },
-    ];
-  });
+  // Mercado P2P: SÓ o que os players anunciam. Nenhum anúncio semeado/NPC, nada dado de graça. Preço livre. Shiny NÃO entra.
+  const [listings, setListings] = useState<MarketplaceListing[]>([]);
 
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [activeBattle, setActiveBattle] = useState<BattleContext | null>(null);
@@ -2524,7 +2477,7 @@ export default function App() {
 
       {activeModal === 'market' && (
         <Marketplace
-          listings={firebaseUser ? [...cloudListings, ...listings] : listings}
+          listings={(firebaseUser ? [...cloudListings, ...listings] : listings).filter((l) => l.type !== 'pokemon' || !l.pokemon?.shiny)}
           currentUserUid={firebaseUser?.uid || null}
           trainerName={customization.name || 'Red'}
           isOnline={Boolean(firebaseUser)}
