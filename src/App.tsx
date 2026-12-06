@@ -1767,6 +1767,16 @@ export default function App() {
       return;
     }
     const outdoorZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
+    // Torre Fantasma multi-andar: entra na 1F como zona própria (não interior genérico).
+    if (b.id === 'lav_tower' && WORLD_ZONES['kanto_pokemon_tower_1f']) {
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setCurrentZoneId('kanto_pokemon_tower_1f');
+      setPlayerPos({ x: 6, y: 8 });
+      if (mountMode === 'bike') setMountMode('walk');
+      addNotification(`🏰 Entrou em Torre Fantasma · Pokémon Tower`);
+      return;
+    }
     const interior = createBuildingInterior(outdoorZone, b);
     // Centro Pokémon = checkpoint canônico: guarda o ponto de retorno ao sair (último PC usado).
     if (b.kind === 'pokecenter') {
