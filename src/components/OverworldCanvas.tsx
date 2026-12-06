@@ -2187,12 +2187,23 @@ export const OverworldCanvas: React.FC<Props> = ({
           }
         }
 
-        // 5. Indoor Boulíders (Rock / Ground Gyms)
+        // 5. Indoor Boulíders (Rock / Ground Gyms) + paredes de caverna
+        const isCaveZone = z.isInterior && !z.id.includes('gym') && !z.id.includes('silph') && !z.id.includes('tower') && /(cave|caverna|mt_moon|tunnel|chargestone|rock_tunnel)/i.test(z.id);
         for (let y = 0; y < z.height; y++) {
           for (let x = 0; x < z.width; x++) {
             if (getSafeTile(z, x, y) !== 'rock') continue;
             const px = x * TILE_SIZE;
             const py = y * TILE_SIZE;
+            if (isCaveZone) {
+              // Parede sólida de caverna (não boulder): bloco escuro + aresta clara.
+              g.fillStyle = z.palette.treeDark || '#292524';
+              g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+              g.fillStyle = z.palette.tree || '#57534e';
+              g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+              g.fillStyle = 'rgba(0,0,0,0.35)';
+              g.fillRect(px, py, TILE_SIZE, 3);
+              continue;
+            }
             g.fillStyle = 'rgba(0,0,0,0.3)';
             g.beginPath();
             g.ellipse(px + 22, py + 36, 17, 6.5, 0, 0, Math.PI * 2);
