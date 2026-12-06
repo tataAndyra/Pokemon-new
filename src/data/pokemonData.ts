@@ -339,7 +339,7 @@ const rawSpeciesList: PokemonSpecies[] = [
   },
   {
     id: 681, name: 'Aegislash', region: 'kalos', generation: 6, types: ['Steel', 'Ghost'],
-    baseStats: { hp: 60, atk: 150, def: 150, spa: 150, spd: 150, spe: 60 },
+    baseStats: { hp: 60, atk: 50, def: 140, spa: 50, spd: 140, spe: 60 },
     sprite: art(681), shinySprite: shinyArt(681),
     moves: [ALL_MOVES.shadowball, ALL_MOVES.ironhead, ALL_MOVES.shadowsneak, ALL_MOVES.kingsshield],
     catchRate: 45, rarity: 'ultra_rare', ability: 'Stance Change', hiddenAbility: 'Stance Change',

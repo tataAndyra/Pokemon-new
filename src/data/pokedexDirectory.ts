@@ -1,4 +1,5 @@
 import type { ElementType, PokemonRarity, StatBlock } from '../types/game.ts';
+import { BASE_STATS_OVERRIDE } from './baseStatsOverride.ts';
 
 // Complete Official Gen 1-7 National Pokédex Names (#1 to #809)
 export const DEX_NAMES_1_TO_809: string[] = [
@@ -218,7 +219,7 @@ const TYPE_MAP_OVERRIDE: Record<number, [ElementType, ElementType?]> = {
   273: ['Grass'], 274: ['Grass', 'Dark'], 275: ['Grass', 'Dark'],
   276: ['Normal', 'Flying'], 277: ['Normal', 'Flying'],
   278: ['Water', 'Flying'], 279: ['Water', 'Flying'],
-  283: ['Water', 'Bug'], 284: ['Water', 'Bug'],
+  283: ['Bug', 'Water'], 284: ['Bug', 'Flying'],
   285: ['Grass'], 286: ['Grass', 'Fighting'],
   287: ['Normal'], 288: ['Normal'], 289: ['Normal'],
   290: ['Bug', 'Ground'], 291: ['Bug', 'Flying'], 292: ['Bug', 'Ghost'],
@@ -243,9 +244,9 @@ const TYPE_MAP_OVERRIDE: Record<number, [ElementType, ElementType?]> = {
   339: ['Water', 'Ground'], 340: ['Water', 'Ground'],
   341: ['Water'], 342: ['Water', 'Dark'],
   343: ['Ground', 'Psychic'], 344: ['Ground', 'Psychic'],
-  345: ['Rock', 'Grass'], 346: ['Rock', 'Bug'], 347: ['Rock', 'Bug'],
-  348: ['Water'], 349: ['Water'], 351: ['Normal'],
-  352: ['Ghost'], 353: ['Ghost'],
+  345: ['Rock', 'Grass'], 346: ['Rock', 'Grass'], 347: ['Rock', 'Bug'],
+  348: ['Rock', 'Bug'], 349: ['Water'], 351: ['Normal'],
+  352: ['Normal'], 353: ['Ghost'],
   357: ['Grass', 'Flying'], 358: ['Psychic'], 360: ['Psychic'],
   361: ['Ice'], 362: ['Ice'],
   363: ['Ice', 'Water'], 364: ['Ice', 'Water'], 365: ['Ice', 'Water'],
@@ -262,21 +263,21 @@ const TYPE_MAP_OVERRIDE: Record<number, [ElementType, ElementType?]> = {
   399: ['Normal'], 400: ['Normal', 'Water'],
   401: ['Bug'], 402: ['Bug'],
   406: ['Grass', 'Poison'], 407: ['Grass', 'Poison'],
-  408: ['Rock'], 409: ['Rock', 'Steel'], 410: ['Rock', 'Steel'],
-  411: ['Bug'], 412: ['Bug', 'Grass'], 413: ['Bug', 'Flying'],
-  414: ['Bug', 'Flying'], 415: ['Bug', 'Flying'], 416: ['Electric'],
-  417: ['Water'], 418: ['Water'],
-  419: ['Grass'], 420: ['Grass'],
-  421: ['Water'], 422: ['Water', 'Ground'],
-  423: ['Normal'],
-  424: ['Ghost', 'Flying'], 425: ['Ghost', 'Flying'],
-  426: ['Normal'], 427: ['Normal'], 428: ['Ghost'],
+  408: ['Rock'], 409: ['Rock'], 410: ['Rock', 'Steel'],
+  411: ['Rock', 'Steel'], 412: ['Bug'], 413: ['Bug', 'Grass'],
+  414: ['Bug', 'Flying'], 415: ['Bug', 'Flying'], 416: ['Bug', 'Flying'],
+  417: ['Electric'], 418: ['Water'],
+  419: ['Water'], 420: ['Grass'],
+  421: ['Grass'], 422: ['Water'],
+  423: ['Water', 'Ground'],
+  424: ['Normal'], 425: ['Ghost', 'Flying'],
+  426: ['Ghost', 'Flying'], 427: ['Normal'], 428: ['Normal'],
   431: ['Normal'], 432: ['Normal'], 433: ['Psychic'],
   434: ['Poison', 'Dark'], 435: ['Poison', 'Dark'], 436: ['Steel', 'Psychic'],
-  438: ['Rock'], 439: ['Psychic'], 440: ['Normal'], 441: ['Normal', 'Flying'],
-  446: ['Normal'], 449: ['Fighting'],
-  451: ['Ghost', 'Dark'],
-  452: ['Dragon', 'Ground'], 453: ['Dragon', 'Ground'], 454: ['Dragon', 'Ground'],
+  438: ['Rock'], 439: ['Psychic', 'Fairy'], 440: ['Normal'], 441: ['Normal', 'Flying'],
+  446: ['Normal'], 449: ['Ground'],
+  451: ['Poison', 'Bug'],
+  452: ['Poison', 'Dark'], 453: ['Poison', 'Fighting'], 454: ['Poison', 'Fighting'],
   455: ['Grass'], 456: ['Water'], 457: ['Water'], 458: ['Water', 'Flying'],
   459: ['Grass', 'Ice'], 460: ['Grass', 'Ice'],
   463: ['Normal'],
@@ -337,7 +338,7 @@ const TYPE_MAP_OVERRIDE: Record<number, [ElementType, ElementType?]> = {
   631: ['Fire'], 632: ['Bug', 'Steel'],
   638: ['Steel', 'Fighting'], 639: ['Rock', 'Fighting'], 640: ['Grass', 'Fighting'],
   642: ['Electric', 'Flying'],
-  646: ['Dragon', 'Ice'], 647: ['Water', 'Fighting'], 648: ['Psychic', 'Normal'], 649: ['Bug', 'Steel'],
+  646: ['Dragon', 'Ice'], 647: ['Water', 'Fighting'], 648: ['Normal', 'Psychic'], 649: ['Bug', 'Steel'],
 
   // === KALOS (GEN 6) — tipos canônicos para as espécies ausentes do rawSpeciesList ===
   659: ['Normal'], 660: ['Normal', 'Ground'],
@@ -356,7 +357,7 @@ const TYPE_MAP_OVERRIDE: Record<number, [ElementType, ElementType?]> = {
   702: ['Electric', 'Fairy'],
   704: ['Dragon'], 705: ['Dragon'],
   708: ['Ghost', 'Grass'], 709: ['Ghost', 'Grass'], 710: ['Ghost', 'Grass'], 711: ['Ghost', 'Grass'],
-  712: ['Ice'], 713: ['Ice'], 714: ['Dragon', 'Flying'],
+  712: ['Ice'], 713: ['Ice'], 714: ['Flying', 'Dragon'],
   718: ['Dragon', 'Ground'], 719: ['Rock', 'Fairy'], 720: ['Psychic', 'Ghost'], 721: ['Fire', 'Water'],
 
   // === ALOLA (GEN 7) — tipos canônicos para as espécies ausentes do rawSpeciesList ===
@@ -365,7 +366,7 @@ const TYPE_MAP_OVERRIDE: Record<number, [ElementType, ElementType?]> = {
   736: ['Bug'], 737: ['Bug', 'Electric'], 738: ['Bug', 'Electric'],
   739: ['Fighting'],
   742: ['Bug', 'Fairy'], 743: ['Bug', 'Fairy'],
-  746: ['Water'], 747: ['Water', 'Poison'],
+  746: ['Water'], 747: ['Poison', 'Water'],
   749: ['Ground'], 750: ['Ground'],
   751: ['Water', 'Bug'], 752: ['Water', 'Bug'],
   753: ['Grass'], 754: ['Grass'], 755: ['Grass', 'Fairy'], 756: ['Grass', 'Fairy'],
@@ -468,7 +469,7 @@ export function getDirectorySpeciesMeta(id: number): {
   const isMidStage = Boolean(EVO_OVERRIDES[id] && !isStarterBase);
   const scale = isLeg ? 105 : isStarterBase ? 54 : isMidStage ? 72 : 68 + (id % 25);
 
-  const baseStats: StatBlock = {
+  const baseStats: StatBlock = BASE_STATS_OVERRIDE[id] || {
     hp: scale,
     atk: scale + ((id * 3) % 24) - 10,
     def: scale + ((id * 5) % 22) - 10,
