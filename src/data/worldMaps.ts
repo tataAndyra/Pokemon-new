@@ -3033,6 +3033,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'johto_mahogany', targetX: 1, targetY: 11, label: 'Leste → Mahogany & Lago da Fúria' },
       { x: 20, y: 0, targetZoneId: 'johto_blackthorn', targetX: 15, targetY: 18, label: 'Norte → Blackthorn & Caminho de Gelo', requiredBadges: 9 },
       { x: 21, y: 0, targetZoneId: 'johto_blackthorn', targetX: 16, targetY: 18, label: 'Norte → Blackthorn & Caminho de Gelo', requiredBadges: 9 },
+      { x: 22, y: 11, targetZoneId: 'johto_tin_tower_1f', targetX: 6, targetY: 8, label: 'Torre Fantasma · Tin Tower 1F' },
     ],
     npcs: [
       { id: 'johto_guide', name: 'Veterano de Johto', role: 'guide', x: 6, y: 7, dir: 'down', jacketColor: '#7c3aed', hairColor: '#cbd5e1', dialogue: ['Explore o Porto Olivine a oeste e o Lago da Fúria a leste antes de encarar o Ginásio Ecruteak ao norte!'] },
@@ -6481,6 +6482,66 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     wildPool: [],
     isInterior: true,
     parentZoneId: 'kanto_lavender',
+  } as WorldMapZone,
+
+  // Torre Fantasma · Tin Tower (Johto · Ecruteak) — MULTI-ANDAR com paredes de pedra.
+  johto_tin_tower_1f: {
+    id: 'johto_tin_tower_1f',
+    name: 'Torre Fantasma · Tin Tower 1F',
+    subtitle: 'Tin Tower (Ecruteak) · Andar 1',
+    region: 'johto',
+    width: 12, height: 11, requiredBadges: 8,
+    palette: { ...KANTO_CAVE_PALETTE, ambient: 'mist' },
+    tiles: parseTiles(['############','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','############']),
+    buildings: [],
+    signs: [{ x: 4, y: 8, title: 'Tin Tower 1F', text: 'Tin Tower, torre sagrada de Ecruteak. Suba as escadas. Atenção aos espíritos...' }],
+    portals: [
+      { x: 5, y: 9, targetZoneId: 'johto_goldenrod', targetX: 22, targetY: 12, label: 'Sair → Ecruteak' },
+      { x: 6, y: 9, targetZoneId: 'johto_goldenrod', targetX: 22, targetY: 12, label: 'Sair → Ecruteak' },
+      { x: 10, y: 1, targetZoneId: 'johto_tin_tower_2f', targetX: 1, targetY: 1, label: 'Subir → 2F' },
+    ],
+    npcs: [], wildPool: [{ speciesId: 92, minLv: 20, maxLv: 24, weight: 50, terrain: 'grass' }, { speciesId: 93, minLv: 22, maxLv: 26, weight: 30, terrain: 'grass' }],
+    isInterior: true, parentZoneId: 'johto_goldenrod',
+  } as WorldMapZone,
+  johto_tin_tower_2f: {
+    id: 'johto_tin_tower_2f',
+    name: 'Torre Fantasma · Tin Tower 2F', subtitle: 'Tin Tower (Ecruteak) · Andar 2',
+    region: 'johto', width: 12, height: 11, requiredBadges: 8,
+    palette: { ...KANTO_CAVE_PALETTE, ambient: 'mist' },
+    tiles: parseTiles(['############','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','############']),
+    buildings: [], signs: [],
+    portals: [
+      { x: 1, y: 1, targetZoneId: 'johto_tin_tower_1f', targetX: 10, targetY: 1, label: 'Descer → 1F' },
+      { x: 10, y: 1, targetZoneId: 'johto_tin_tower_3f', targetX: 1, targetY: 1, label: 'Subir → 3F' },
+    ],
+    npcs: [{ id: 'tin_channeler', name: 'Channeler · Exorcista', role: 'trainer', x: 6, y: 5, dir: 'down', jacketColor: '#6d28d9', hairColor: '#cbd5e1', hairStyle: 'long', jacketStyle: 'kimono', dialogue: ['Os espíritos desta torre testam o respeito. Batalhe com dignidade!'], team: [{ speciesId: 92, level: 24 }, { speciesId: 93, level: 26 }], rewardMoney: 2400 }],
+    wildPool: [{ speciesId: 93, minLv: 23, maxLv: 27, weight: 45, terrain: 'grass' }, { speciesId: 94, minLv: 25, maxLv: 28, weight: 15, terrain: 'grass' }],
+    isInterior: true, parentZoneId: 'johto_goldenrod',
+  } as WorldMapZone,
+  johto_tin_tower_3f: {
+    id: 'johto_tin_tower_3f', name: 'Torre Fantasma · Tin Tower 3F', subtitle: 'Tin Tower (Ecruteak) · Andar 3',
+    region: 'johto', width: 12, height: 11, requiredBadges: 8,
+    palette: { ...KANTO_CAVE_PALETTE, ambient: 'mist' },
+    tiles: parseTiles(['############','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','############']),
+    buildings: [], signs: [],
+    portals: [
+      { x: 1, y: 1, targetZoneId: 'johto_tin_tower_2f', targetX: 10, targetY: 1, label: 'Descer → 2F' },
+      { x: 10, y: 1, targetZoneId: 'johto_tin_tower_roof', targetX: 6, targetY: 9, label: 'Subir → Topo' },
+    ],
+    npcs: [], wildPool: [{ speciesId: 94, minLv: 26, maxLv: 30, weight: 30, terrain: 'grass' }, { speciesId: 93, minLv: 24, maxLv: 27, weight: 45, terrain: 'grass' }],
+    isInterior: true, parentZoneId: 'johto_goldenrod',
+  } as WorldMapZone,
+  johto_tin_tower_roof: {
+    id: 'johto_tin_tower_roof', name: 'Torre Fantasma · Tin Tower Topo', subtitle: 'Tin Tower (Ecruteak) · Topo',
+    region: 'johto', width: 12, height: 11, requiredBadges: 8,
+    palette: { ...KANTO_CAVE_PALETTE, ambient: 'mist' },
+    tiles: parseTiles(['############','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','#..........#','############']),
+    buildings: [], signs: [{ x: 5, y: 3, title: 'Tin Tower · Topo', text: 'Tin Tower. Um altar sagrado... Rainbow Wing repousa sobre... espíritos em paz.' }],
+    portals: [
+      { x: 6, y: 9, targetZoneId: 'johto_tin_tower_3f', targetX: 10, targetY: 1, label: 'Descer → 3F' },
+      { x: 5, y: 9, targetZoneId: 'johto_goldenrod', targetX: 22, targetY: 12, label: 'Sair → Ecruteak' },
+    ],
+    npcs: [], wildPool: [], isInterior: true, parentZoneId: 'johto_goldenrod',
   } as WorldMapZone,
 };
 
