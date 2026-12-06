@@ -95,6 +95,45 @@ export function evolvePokemonInstance(
   };
 }
 
+function evoTarget(speciesId: number): PokemonSpecies | undefined {
+  return POKEMON_SPECIES.find((s) => s.id === speciesId);
+}
+
+/**
+ * Evolução canônica por TROCA (trade). 
+ * 'trade' = só por troca; 'trade_item' = por troca segurando `item`.
+ * Retorna o Pokémon evoluído ou null se não puder.
+ */
+export function applyTradeEvolution(pk: PokemonInstance): PokemonInstance | null {
+  const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
+  const evo = sp?.evolvesTo;
+  if (!evo) return null;
+  const method = evo.method ?? 'level';
+  if (method !== 'trade' && method !== 'trade_item') return null;
+  if (method === 'trade_item') {
+    const held = (pk.heldItem || '').toLowerCase();
+    const need = (evo.item || '').toLowerCase();
+    // item canônico segurado (ex.: Metal Coat, Dragon Scale, Protector, Reaper Cloth)
+    if (!need || !held.includes(need.split(' ')[0].toLowerCase())) return null;
+  }
+  const target = evoTarget(evo.speciesId);
+  if (!target) return null;
+  return evolvePokemonInstance(pk, target);
+}
+
+/**
+ * Evolução canônica por AMIZADE/felicidade (friendship, Gen 7; padrão 220+).
+ */
+export function applyFriendshipEvolution(pk: PokemonInstance): PokemonInstance | null {
+  const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
+  const evo = sp?.evolvesTo;
+  if (!evo || (evo.method ?? 'level') !== 'friendship') return null;
+  if ((pk.friendship ?? 0) < 220) return null;
+  const target = evoTarget(evo.speciesId);
+  if (!target) return null;
+  return evolvePokemonInstance(pk, target);
+}
+
 export function calculateBattleExp(
   defeatedEnemies: PokemonInstance[],
   opts?: { isTrainerOrGym?: boolean; isHorde?: boolean; hasLuckyEgg?: boolean }
@@ -178,7 +217,9 @@ export function applyExpAndEvsToParty(
     }
 
     // Evolução canônica: não auto-evolui; enfileira para o jogador confirmar/cancelar.
-    if (sp.evolvesTo && nextLv >= sp.evolvesTo.level) {
+    // Só por NÍVEL evolui automaticamente; trade/friendship/stone/item/known_move/party/time têm método próprio.
+    const evoMethod = sp.evolvesTo?.method ?? 'level';
+    if (sp.evolvesTo && evoMethod === 'level' && nextLv >= sp.evolvesTo.level) {
       const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
       if (evo && !pendingEvolutions.some((p) => p.uid === current.uid)) {
         pendingEvolutions.push({

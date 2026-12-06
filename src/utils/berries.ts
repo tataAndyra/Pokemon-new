@@ -140,7 +140,7 @@ export function applyBerryOutOfBattle(
       nextExp -= nextCap;
       nextLv += 1;
       nextCap = expForNextLevel(nextLv);
-      while (sp.evolvesTo && nextLv >= sp.evolvesTo.level) {
+      while (sp.evolvesTo && (sp.evolvesTo.method ?? 'level') === 'level' && nextLv >= sp.evolvesTo.level) {
         const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
         if (!evo) break;
         evolvedIds.push(evo.id);

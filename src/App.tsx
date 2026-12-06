@@ -50,7 +50,7 @@ import {
   RegionalStarterOffer,
 } from './data/storyData';
 import { POKEMON_RARITY_META } from './utils/rarity';
-import { applyExpAndEvsToParty, resolvePendingEvolution } from './utils/progression';
+import { applyExpAndEvsToParty, resolvePendingEvolution, applyTradeEvolution } from './utils/progression';
 import type { PendingEvolution, PendingMoveLearn } from './utils/progression';
 import { rollHarvestBerries } from './utils/berries';
 import { getActiveHordeOutbreaks } from './utils/hordeSchedule';
@@ -2616,14 +2616,20 @@ export default function App() {
             }
             sound.playShiny();
             if (listing.pokemon) {
+              // Recebido por TROCA (market) → evolução canônica por trade/trade_item (Kadabra→Alakazam, Onix→Steelix+MetalCoat...).
+              const base = listing.pokemon!;
+              const evolved = applyTradeEvolution(base);
+              const mon = evolved || base;
               setCaughtSpeciesIds((prev) =>
-                prev.includes(listing.pokemon!.speciesId)
-                  ? prev
-                  : [...prev, listing.pokemon!.speciesId]
+                prev.includes(mon.speciesId) ? prev : [...prev, mon.speciesId]
               );
-              if (party.length < 6) setParty((p) => [...p, listing.pokemon!]);
-              else setPcBox((b) => [...b, listing.pokemon!]);
-              addNotification(`Comprou ${listing.pokemon.name} no Marketplace!`);
+              if (party.length < 6) setParty((p) => [...p, mon]);
+              else setPcBox((b) => [...b, mon]);
+              addNotification(
+                evolved
+                  ? `Comprou ${base.name} e ${base.name} evoluiu para ${mon.name} (evolução por troca canônica)!`
+                  : `Comprou ${base.name} no Marketplace!`
+              );
             } else if (listing.item) {
               grantItem(listing.item.id, listing.item.count);
               addNotification(`Comprou ${listing.item.count}x ${listing.item.name} no Marketplace!`);

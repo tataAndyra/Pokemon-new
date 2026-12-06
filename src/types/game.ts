@@ -156,6 +156,19 @@ export interface LearnsetEntry {
   move: Move;
 }
 
+// Método canônico de evolução (Gen 7). Nem todo Pokémon evolui por nível!
+export type EvolutionMethod =
+  | 'level' // por nível (padrão)
+  | 'trade' // só por troca (Kadabra→Alakazam, Machoke→Machamp, Graveler→Golem, Haunter→Gengar...)
+  | 'trade_item' // por troca segurando item (Onix→Steelix+MetalCoat, Scyther→Scizor+MetalCoat, Seadra→Kingdra+DragonScale, Porygon→Porygon2+Up-Grade...)
+  | 'friendship' // por amizade/felicidade (Golbat→Crobat, Chansey→Blissey, Munchlax→Snorlax, Eevee→Espeon/Umbreon/Sylveon...)
+  | 'stone' // por pedra evolutiva (Pikachu→Raichu ThunderStone, Eevee→..., etc.)
+  | 'item' // por item (Porygon2→Porygon-Z DubiousDisc...)
+  | 'known_move' // aprendendo golpe (Mimikyu.../Smeargle.../Shedinja...)
+  | 'party' // Pokémon na equipe (Mantyke→Mantine Remoraid...)
+  | 'time' // hora do dia (Eevee→Espeon dia / Umbreon noite...)
+  | 'unknown';
+
 export interface PokemonSpecies {
   id: number;
   name: string;
@@ -178,7 +191,7 @@ export interface PokemonSpecies {
   megaBoost?: Partial<StatBlock>;
   zMoveAvailable?: boolean;
   zMoveId?: string;
-  evolvesTo?: { speciesId: number; level: number };
+  evolvesTo?: { speciesId: number; level: number; method?: EvolutionMethod; item?: string };
 }
 
 export interface PokemonInstance {
@@ -202,6 +215,8 @@ export interface PokemonInstance {
   moves: Move[];
   status: StatusCondition;
   ot: string;
+  /** Amizade/felicidade (Gen 7, 0-255). Usada p/ evoluções por friendship. */
+  friendship?: number;
 }
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';

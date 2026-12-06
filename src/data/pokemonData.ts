@@ -11,6 +11,7 @@ import {
 import { getDirectorySpeciesMeta } from './pokedexDirectory.ts';
 import { getCanonEvYield } from './canonEncounterData.ts';
 import { CUSTOM_LEARNSETS, generateFallbackLearnset } from '../utils/learnsets.ts';
+import { EVOLUTION_OVERRIDES } from './evolutionOverrides.ts';
 import { getCanonLearnset } from './canonLearnsets.ts';
 
 export {
@@ -2285,6 +2286,15 @@ for (let id = 1; id <= 809; id++) {
     };
     sp.learnset = CUSTOM_LEARNSETS[id] || getCanonLearnset(id) || generateFallbackLearnset(sp);
     POKEMON_SPECIES.push(sp);
+  }
+}
+
+// Evolução canônica: aplica correções (trade/friendship/stone/item...), removendo evolução por NÍVEL errada.
+for (const sp of POKEMON_SPECIES) {
+  if (Object.prototype.hasOwnProperty.call(EVOLUTION_OVERRIDES, sp.id)) {
+    const ov = EVOLUTION_OVERRIDES[sp.id];
+    if (ov === null || ov === undefined) sp.evolvesTo = undefined;
+    else sp.evolvesTo = { ...ov };
   }
 }
 
