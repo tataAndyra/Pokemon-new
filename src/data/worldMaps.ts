@@ -6600,6 +6600,28 @@ for (const zone of Object.values(WORLD_ZONES)) {
   zone.tiles = zone.tiles.map((row) => row.map((t) => (t === 'heal_pad' ? 'path' : t)));
 }
 
+// Cavernas: renderizar como AMBIENTE INTERNO (piso + paredes de rocha, não "campo aberto"). Estrutura de cave real.
+const CAVE_ZONE_IDS = new Set<string>([
+  'kanto_mt_moon',
+  'kanto_rock_tunnel',
+  'kanto_diglett_cave',
+  'kanto_diglett',
+  'unova_chargestone',
+  'kalos_terminus',
+  'kalos_cave_terminus',
+  'johto_ilex_cave',
+  'johto_burned_tower',
+]);
+for (const id of CAVE_ZONE_IDS) {
+  const z = WORLD_ZONES[id];
+  if (z && !z.isInterior) z.isInterior = true;
+}
+// Detecta cavernas por nome/id também (sem perder zonas mistas; só padrões claros de caverna/túnel puros).
+for (const zone of Object.values(WORLD_ZONES)) {
+  if (zone.isInterior) continue;
+  if (/(^|_)(cave|caverna|rock_tunnel|tunnel_da_rocha)($|_)/i.test(zone.id)) zone.isInterior = true;
+}
+
 export const ZONE_ORDER = [
   'kanto_pallet',
   'kanto_route1',
