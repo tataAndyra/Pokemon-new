@@ -6543,6 +6543,45 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     npcs: [], wildPool: [], isInterior: true, parentZoneId: 'johto_goldenrod',
   } as WorldMapZone,
+
+  // Silph Co. (Kanto · Saffron) — prédio multi-andar com paredes.
+  kanto_silph_co_1f: {
+    id: 'kanto_silph_co_1f', name: 'Silph Co. 1F', subtitle: 'Sede Silph Co. · Andar 1',
+    region: 'kanto', width: 14, height: 12, requiredBadges: 2,
+    palette: { grass: '#1e293b', grassAlt: '#1e293b', tallGrass: '#1e293b', darkGrass: '#0f172a', path: '#cbd5e1', pathBorder: '#64748b', water: '#0284c7', tree: '#475569', treeDark: '#334155', ambient: 'sunlight' },
+    tiles: parseTiles(['##############','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','##############']),
+    buildings: [], signs: [{ x: 5, y: 9, title: 'Silph Co. 1F', text: 'Sede da Silph Co. Empresa líder em tecnologia Pokémon. Suba os elevadores.' }],
+    portals: [
+      { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
+      { x: 7, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
+      { x: 11, y: 1, targetZoneId: 'kanto_silph_co_2f', targetX: 2, targetY: 1, label: 'Subir → 2F' },
+    ],
+    npcs: [], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
+  } as WorldMapZone,
+  kanto_silph_co_2f: {
+    id: 'kanto_silph_co_2f', name: 'Silph Co. 2F', subtitle: 'Sede Silph Co. · Andar 2',
+    region: 'kanto', width: 14, height: 12, requiredBadges: 2,
+    palette: { grass: '#1e293b', grassAlt: '#1e293b', tallGrass: '#1e293b', darkGrass: '#0f172a', path: '#cbd5e1', pathBorder: '#64748b', water: '#0284c7', tree: '#475569', treeDark: '#334155', ambient: 'sunlight' },
+    tiles: parseTiles(['##############','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','##############']),
+    buildings: [], signs: [],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'kanto_silph_co_1f', targetX: 11, targetY: 1, label: 'Descer → 1F' },
+      { x: 11, y: 1, targetZoneId: 'kanto_silph_co_3f', targetX: 2, targetY: 1, label: 'Subir → 3F' },
+    ],
+    npcs: [], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
+  } as WorldMapZone,
+  kanto_silph_co_3f: {
+    id: 'kanto_silph_co_3f', name: 'Silph Co. 3F', subtitle: 'Sede Silph Co. · Andar 3',
+    region: 'kanto', width: 14, height: 12, requiredBadges: 2,
+    palette: { grass: '#1e293b', grassAlt: '#1e293b', tallGrass: '#1e293b', darkGrass: '#0f172a', path: '#cbd5e1', pathBorder: '#64748b', water: '#0284c7', tree: '#475569', treeDark: '#334155', ambient: 'sunlight' },
+    tiles: parseTiles(['##############','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','##############']),
+    buildings: [], signs: [{ x: 5, y: 4, title: 'Silph Co. 3F', text: 'Escritórios da Silph Co. Andar administrativo.' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'kanto_silph_co_2f', targetX: 11, targetY: 1, label: 'Descer → 2F' },
+      { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
+    ],
+    npcs: [], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
+  } as WorldMapZone,
 };
 
 const INDOOR_ONLY_ROLES = new Set([

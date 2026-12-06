@@ -1720,6 +1720,16 @@ export default function App() {
       return;
     }
     const outdoorZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
+    // Silph Co. (prédio multi-andar Saffron): entra na 1F.
+    if (b.id === 'saf_silph' && WORLD_ZONES['kanto_silph_co_1f']) {
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setCurrentZoneId('kanto_silph_co_1f');
+      setPlayerPos({ x: 6, y: 9 });
+      if (mountMode === 'bike') setMountMode('walk');
+      addNotification(`🏢 Entrou em Silph Co.`);
+      return;
+    }
     // Torre Fantasma multi-andar: entra na 1F como zona própria (não interior genérico).
     if (b.id === 'lav_tower' && WORLD_ZONES['kanto_pokemon_tower_1f']) {
       sound.playStep();
