@@ -10,6 +10,7 @@ import {
 } from './moves.ts';
 import { getDirectorySpeciesMeta } from './pokedexDirectory.ts';
 import { CUSTOM_LEARNSETS, generateFallbackLearnset } from '../utils/learnsets.ts';
+import { getCanonLearnset } from './canonLearnsets.ts';
 
 export {
   ALL_MOVES,
@@ -2233,7 +2234,7 @@ export const POKEMON_SPECIES: PokemonSpecies[] = [];
 for (let id = 1; id <= 809; id++) {
   if (existingSpeciesMap.has(id)) {
     const base = existingSpeciesMap.get(id)!;
-    const learnset = CUSTOM_LEARNSETS[id] || generateFallbackLearnset(base);
+    const learnset = CUSTOM_LEARNSETS[id] || getCanonLearnset(id) || generateFallbackLearnset(base);
     POKEMON_SPECIES.push({ ...base, learnset });
   } else {
     const region: RegionId =
@@ -2281,7 +2282,7 @@ for (let id = 1; id <= 809; id++) {
       evYield: { hp: meta.rarity === 'legendary' ? 3 : 1 },
       ...(meta.evolvesTo ? { evolvesTo: meta.evolvesTo } : {}),
     };
-    sp.learnset = CUSTOM_LEARNSETS[id] || generateFallbackLearnset(sp);
+    sp.learnset = CUSTOM_LEARNSETS[id] || getCanonLearnset(id) || generateFallbackLearnset(sp);
     POKEMON_SPECIES.push(sp);
   }
 }
