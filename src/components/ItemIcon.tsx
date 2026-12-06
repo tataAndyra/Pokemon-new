@@ -141,9 +141,23 @@ export const ItemIcon: React.FC<ItemIconProps> = ({ itemId, className = 'w-6 h-6
   }
 
   // === VITAMINS & RARE CANDY ===
-  if (id === 'protein' || id === 'calcium' || id === 'carbos') {
-    const col = id === 'protein' ? '#ef4444' : id === 'calcium' ? '#a855f7' : '#06b6d4';
-    const label = id === 'protein' ? 'ATK' : id === 'calcium' ? 'SPA' : 'SPE';
+  const vitaminIcon =
+    id === 'protein'
+      ? { col: '#ef4444', label: 'ATK' }
+      : id === 'calcium'
+      ? { col: '#a855f7', label: 'SPA' }
+      : id === 'carbos'
+      ? { col: '#06b6d4', label: 'SPE' }
+      : id === 'iron'
+      ? { col: '#f59e0b', label: 'DEF' }
+      : id === 'zinc'
+      ? { col: '#84cc16', label: 'SPD' }
+      : id === 'hpup'
+      ? { col: '#f43f5e', label: 'HP' }
+      : null;
+  if (vitaminIcon) {
+    const col = vitaminIcon.col;
+    const label = vitaminIcon.label;
     return (
       <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
         <ellipse cx="32" cy="58" rx="14" ry="3.5" fill="rgba(0,0,0,0.35)" />

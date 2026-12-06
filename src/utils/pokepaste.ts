@@ -292,6 +292,20 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
       // Lines like Tera Type:, Happiness:, Gigantamax: are accepted cleanly without errors
     }
 
+    // Clamp canônico: no máximo 510 EVs no total (por atributo já limitado a 252).
+    let evTotal = evs.hp + evs.atk + evs.def + evs.spa + evs.spd + evs.spe;
+    if (evTotal > 510) {
+      for (const k of ['spe', 'spd', 'spa', 'def', 'atk', 'hp'] as (keyof StatBlock)[]) {
+        if (evTotal <= 510) break;
+        const over = Math.min(evs[k], evTotal - 510);
+        evs[k] -= over;
+        evTotal -= over;
+      }
+      warnings.push(
+        `EVs de "${nickname || foundSpecies.name}" excediam 510 e foram ajustados para o limite canônico.`
+      );
+    }
+
     const inst = createPokemonInstance(foundSpecies, level, {
       perfectIvs: false,
       shiny,

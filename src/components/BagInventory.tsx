@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Item, PokemonInstance, StatBlock } from '../types/game';
-import { POKEMON_SPECIES, TM_HM_BY_ITEM_ID, canSpeciesLearnTmHm } from '../data/pokemonData';
+import { POKEMON_SPECIES, TM_HM_BY_ITEM_ID, canSpeciesLearnTmHm, VITAMIN_EV_STAT } from '../data/pokemonData';
 import { calculateStats, TYPE_COLORS } from '../data/typeChart';
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { getHpBarGradient, getStatusUi } from '../utils/battleUi';
@@ -280,10 +280,11 @@ export const BagInventory: React.FC<Props> = ({
       return pk.level >= 100 ? { ok: false, hint: 'Nv.100' } : { ok: true, hint: '+1 Nível' };
     }
 
-    if (item.id === 'protein' || item.id === 'calcium' || item.id === 'carbos') {
-      const statKey: keyof StatBlock =
-        item.id === 'protein' ? 'atk' : item.id === 'calcium' ? 'spa' : 'spe';
+    const vitaminStat = VITAMIN_EV_STAT[item.id];
+    if (vitaminStat) {
+      const statKey: keyof StatBlock = vitaminStat;
       const totalEvs = Object.values(pk.evs).reduce((a, b) => a + b, 0);
+      if (pk.evs[statKey] >= 100) return { ok: false, hint: 'EV ≥100' };
       if (totalEvs >= 510 || pk.evs[statKey] >= 252) return { ok: false, hint: 'EV máx.' };
       return { ok: true, hint: `+10 ${statKey.toUpperCase()}` };
     }
@@ -425,11 +426,18 @@ export const BagInventory: React.FC<Props> = ({
       return;
     }
 
-    if (item.id === 'protein' || item.id === 'calcium' || item.id === 'carbos') {
+    const vitaminStat = VITAMIN_EV_STAT[item.id];
+    if (vitaminStat) {
       if (!sp) return;
-      const statKey: keyof StatBlock =
-        item.id === 'protein' ? 'atk' : item.id === 'calcium' ? 'spa' : 'spe';
+      const statKey: keyof StatBlock = vitaminStat;
       const totalEvs = Object.values(pk.evs).reduce((a, b) => a + b, 0);
+      if (pk.evs[statKey] >= 100) {
+        pushFeedback(
+          `⚠️ Vitaminas só funcionam até 100 EVs — ${pk.name} já tem ${pk.evs[statKey]} EVs em ${statKey.toUpperCase()}. Treine contra Pokémon que dão esse EV!`,
+          'warn'
+        );
+        return;
+      }
       if (totalEvs >= 510 || pk.evs[statKey] >= 252) {
         pushFeedback(`Limite de EVs atingido para ${pk.name}.`, 'warn');
         return;

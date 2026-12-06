@@ -12,7 +12,7 @@ export interface BerryEffectMeta {
   cureStatus?: PokemonInstance['status'] | 'all';
   restorePp?: number;
   evStat?: keyof StatBlock;
-  evGain?: number;
+  evReduce?: number;
   expGain?: number;
   boostAtkStages?: number;
   resistType?: ElementType;
@@ -29,12 +29,12 @@ export const ALL_BERRIES: BerryEffectMeta[] = [
   { id: 'aspearberry', name: 'Aspear Berry', color: '#67e8f9', cureStatus: 'freeze', rarityWeight: 12 },
   { id: 'lumberry', name: 'Lum Berry', color: '#4ade80', cureStatus: 'all', rarityWeight: 8 },
   { id: 'leppaberry', name: 'Leppa Berry', color: '#f87171', restorePp: 10, rarityWeight: 9 },
-  { id: 'pomegberry', name: 'Pomeg Berry', color: '#fb7185', evStat: 'hp', evGain: 15, rarityWeight: 7 },
-  { id: 'kelpsyberry', name: 'Kelpsy Berry', color: '#60a5fa', evStat: 'atk', evGain: 15, rarityWeight: 7 },
-  { id: 'qualotberry', name: 'Qualot Berry', color: '#fbbf24', evStat: 'def', evGain: 15, rarityWeight: 7 },
-  { id: 'hondewberry', name: 'Hondew Berry', color: '#34d399', evStat: 'spa', evGain: 15, rarityWeight: 7 },
-  { id: 'grepaberry', name: 'Grepa Berry', color: '#fde047', evStat: 'spd', evGain: 15, rarityWeight: 7 },
-  { id: 'tamatoberry', name: 'Tamato Berry', color: '#f97316', evStat: 'spe', evGain: 15, rarityWeight: 7 },
+  { id: 'pomegberry', name: 'Pomeg Berry', color: '#fb7185', evStat: 'hp', evReduce: 10, rarityWeight: 7 },
+  { id: 'kelpsyberry', name: 'Kelpsy Berry', color: '#60a5fa', evStat: 'atk', evReduce: 10, rarityWeight: 7 },
+  { id: 'qualotberry', name: 'Qualot Berry', color: '#fbbf24', evStat: 'def', evReduce: 10, rarityWeight: 7 },
+  { id: 'hondewberry', name: 'Hondew Berry', color: '#34d399', evStat: 'spa', evReduce: 10, rarityWeight: 7 },
+  { id: 'grepaberry', name: 'Grepa Berry', color: '#fde047', evStat: 'spd', evReduce: 10, rarityWeight: 7 },
+  { id: 'tamatoberry', name: 'Tamato Berry', color: '#f97316', evStat: 'spe', evReduce: 10, rarityWeight: 7 },
   { id: 'occaberry', name: 'Occa Berry', color: '#ea580c', resistType: 'Fire', rarityWeight: 5 },
   { id: 'passhoberry', name: 'Passho Berry', color: '#0ea5e9', resistType: 'Water', rarityWeight: 5 },
   { id: 'rindoberry', name: 'Rindo Berry', color: '#16a34a', resistType: 'Grass', rarityWeight: 5 },
@@ -118,14 +118,16 @@ export function applyBerryOutOfBattle(
     }
   }
 
-  if (meta.evStat && meta.evGain) {
-    const totalEvs = Object.values(current.evs).reduce((a, b) => a + b, 0);
-    if (totalEvs < 510 && current.evs[meta.evStat] < 252) {
-      const inc = Math.min(meta.evGain, 252 - current.evs[meta.evStat], 510 - totalEvs);
-      current.evs[meta.evStat] += inc;
+  if (meta.evStat && meta.evReduce) {
+    // Canon (Gen 5+): berries Pomeg/Kelpsy/Qualot/Hondew/Grepa/Tamato REDUZEM
+    // 10 EVs do atributo (mínimo 0) — não concedem EVs.
+    const stat = meta.evStat;
+    if (current.evs[stat] > 0) {
+      const dec = Math.min(meta.evReduce, current.evs[stat]);
+      current.evs[stat] -= dec;
       const recalculated = calculateStats(sp, current.level, current.ivs, current.evs, current.nature);
       current.stats = { ...recalculated, hp: Math.min(recalculated.maxHp, current.stats.hp) };
-      parts.push(`+${inc} EV ${meta.evStat.toUpperCase()}`);
+      parts.push(`-${dec} EV ${stat.toUpperCase()}`);
       didChange = true;
     }
   }

@@ -1,4 +1,4 @@
-import type { PokemonSpecies, Item, SeasonalEvent, Badge, ElementType, Move, RegionId } from '../types/game.ts';
+import type { PokemonSpecies, Item, SeasonalEvent, Badge, ElementType, Move, RegionId, StatBlock } from '../types/game.ts';
 import {
   ALL_MOVES,
   Z_MOVES,
@@ -9,6 +9,7 @@ import {
   resolveZMoveType,
 } from './moves.ts';
 import { getDirectorySpeciesMeta } from './pokedexDirectory.ts';
+import { getCanonEvYield } from './canonEncounterData.ts';
 import { CUSTOM_LEARNSETS, generateFallbackLearnset } from '../utils/learnsets.ts';
 import { getCanonLearnset } from './canonLearnsets.ts';
 
@@ -241,7 +242,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     baseStats: { hp: 105, atk: 150, def: 90, spa: 150, spd: 90, spe: 95 },
     sprite: art(384), shinySprite: shinyArt(384),
     moves: [ALL_MOVES.dragonascent, ALL_MOVES.dracometeor, ALL_MOVES.earthquake, ALL_MOVES.flamethrower],
-    catchRate: 3, rarity: 'legendary', ability: 'Air Lock', hiddenAbility: 'Delta Stream',
+    catchRate: 45, rarity: 'legendary', ability: 'Air Lock', hiddenAbility: 'Delta Stream',
     evYield: { atk: 2, spa: 1 }, megaAvailable: true, megaName: 'Mega Rayquaza', megaBoost: { atk: 30, def: 10, spa: 30, spd: 10, spe: 20 }, zMoveAvailable: true,
   },
 
@@ -409,7 +410,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     baseStats: { hp: 137, atk: 137, def: 107, spa: 113, spd: 89, spe: 97 },
     sprite: art(791), shinySprite: shinyArt(791),
     moves: [ALL_MOVES.ironhead, ALL_MOVES.psychic, ALL_MOVES.flareblitz, ALL_MOVES.earthquake],
-    catchRate: 3, rarity: 'legendary', ability: 'Full Metal Body', hiddenAbility: 'Full Metal Body',
+    catchRate: 45, rarity: 'legendary', ability: 'Full Metal Body', hiddenAbility: 'Full Metal Body',
     evYield: { atk: 3 }, zMoveAvailable: true,
   },
 
@@ -1111,7 +1112,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     baseStats: { hp: 100, atk: 100, def: 100, spa: 100, spd: 100, spe: 100 },
     sprite: art(151), shinySprite: shinyArt(151),
     moves: [ALL_MOVES.psychic, ALL_MOVES.aurasphere, ALL_MOVES.flamethrower, ALL_MOVES.recover],
-    catchRate: 3, rarity: 'legendary', ability: 'Synchronize', hiddenAbility: 'Synchronize',
+    catchRate: 45, rarity: 'legendary', ability: 'Synchronize', hiddenAbility: 'Synchronize',
     evYield: { hp: 3 }, zMoveAvailable: true,
   },
   {
@@ -1367,7 +1368,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     baseStats: { hp: 137, atk: 113, def: 89, spa: 137, spd: 107, spe: 97 },
     sprite: art(792), shinySprite: shinyArt(792),
     moves: [ALL_MOVES.shadowball, ALL_MOVES.psychic, ALL_MOVES.moonblast, ALL_MOVES.aurasphere],
-    catchRate: 3, rarity: 'legendary', ability: 'Shadow Shield', hiddenAbility: 'Shadow Shield',
+    catchRate: 45, rarity: 'legendary', ability: 'Shadow Shield', hiddenAbility: 'Shadow Shield',
     evYield: { spa: 3 }, zMoveAvailable: true,
   },
   // === WEATHER, TERRAIN & OU COMPETITIVE STAPLES ===
@@ -1393,7 +1394,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(230), shinySprite: shinyArt(230),
     moves: [ALL_MOVES.hydropump, ALL_MOVES.dracometeor, ALL_MOVES.surf, ALL_MOVES.icebeam],
     catchRate: 45, rarity: 'very_rare', ability: 'Swift Swim', hiddenAbility: 'Sniper',
-    evYield: { spa: 2, spd: 1 }, zMoveAvailable: true,
+    evYield: { atk: 1, spa: 1, spd: 1 }, zMoveAvailable: true,
   },
   {
     id: 279, name: 'Pelipper', region: 'hoenn', generation: 3, types: ['Water', 'Flying'],
@@ -1536,7 +1537,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     baseStats: { hp: 59, atk: 181, def: 131, spa: 59, spd: 31, spe: 109 },
     sprite: art(798), shinySprite: shinyArt(798),
     moves: [ALL_MOVES.leafblade, ALL_MOVES.knockoff, ALL_MOVES.sacredsword, ALL_MOVES.smartstrike],
-    catchRate: 25, rarity: 'legendary', ability: 'Beast Boost', hiddenAbility: 'Beast Boost',
+    catchRate: 45, rarity: 'legendary', ability: 'Beast Boost', hiddenAbility: 'Beast Boost',
     evYield: { atk: 3 }, zMoveAvailable: true,
   },
   {
@@ -2085,7 +2086,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     baseStats: { hp: 110, atk: 65, def: 105, spa: 55, spd: 95, spe: 80 },
     sprite: art(630), shinySprite: shinyArt(630),
     moves: [ALL_MOVES.knockoff, ALL_MOVES.defog, ALL_MOVES.roost, ALL_MOVES.uturn],
-    catchRate: 60, rarity: 'rare', ability: 'Overcoat', hiddenAbility: 'Weak Armor', evYield: { spd: 2 },
+    catchRate: 60, rarity: 'rare', ability: 'Overcoat', hiddenAbility: 'Weak Armor', evYield: { spa: 2 },
   },
   {
     id: 668, name: 'Pyroar', region: 'kalos', generation: 6, types: ['Fire', 'Normal'],
@@ -2279,7 +2280,7 @@ for (let id = 1; id <= 809; id++) {
       rarity: meta.rarity,
       ability: meta.ability,
       hiddenAbility: meta.hiddenAbility,
-      evYield: { hp: meta.rarity === 'legendary' ? 3 : 1 },
+      evYield: getCanonEvYield(id) ?? {},
       ...(meta.evolvesTo ? { evolvesTo: meta.evolvesTo } : {}),
     };
     sp.learnset = CUSTOM_LEARNSETS[id] || getCanonLearnset(id) || generateFallbackLearnset(sp);
@@ -2382,6 +2383,46 @@ const TM_HM_ITEMS: Item[] = TM_HM_ENTRIES.map((e) => ({
   count: 0,
 }));
 
+// === SISTEMA DE EV (Gen 7 canônico) ===
+// Vitaminas: +10 EV no atributo, mas só funcionam enquanto o atributo tiver MENOS de 100 EVs
+// (regra Gen 5+); acima disso só treino em batalha. Caps globais: 252/atributo, 510 total.
+export const VITAMIN_EV_STAT: Record<string, keyof StatBlock> = {
+  hpup: 'hp',
+  protein: 'atk',
+  iron: 'def',
+  calcium: 'spa',
+  zinc: 'spd',
+  carbos: 'spe',
+};
+
+// Itens de EV segurados: Macho Brace dobra os EVs ganhos em batalha;
+// Power Items concedem +8 EVs do atributo por vencido (valor Gen 7+; Gen 4-6 era +4).
+// Os dois reduzem a Velocidade do portador pela metade em batalha.
+const POWER_ITEM_EV_BY_ID: Record<string, keyof StatBlock> = {
+  powerweight: 'hp',
+  powerbracer: 'atk',
+  powerbelt: 'def',
+  powerlens: 'spa',
+  powerband: 'spd',
+  poweranklet: 'spe',
+};
+
+export function normalizeHeldItemId(raw?: string): string {
+  return (raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+export function getEvHeldItemEffect(raw?: string): { macho: boolean; powerStat?: keyof StatBlock } {
+  const n = normalizeHeldItemId(raw);
+  if (n === 'machobrace') return { macho: true };
+  const powerStat = POWER_ITEM_EV_BY_ID[n];
+  return powerStat ? { macho: false, powerStat } : { macho: false };
+}
+
+export function isEvSpeedHalvingItem(raw?: string): boolean {
+  const n = normalizeHeldItemId(raw);
+  return n === 'machobrace' || Boolean(POWER_ITEM_EV_BY_ID[n]);
+}
+
 export const INITIAL_ITEMS: Item[] = [
   // PokéMart Oficial (Preços & Raridades autênticos estilo PokéMart / Dept. Store)
   { id: 'pokeball', name: 'Poké Ball', category: 'ball', rarity: 'common', source: 'mart', minBadges: 0, description: 'Esfera padrão para capturar Pokémon selvagens (taxa 1.0×).', price: 200, icon: '🔴', count: 15 },
@@ -2391,9 +2432,12 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'superpotion', name: 'Super Potion', category: 'potion', rarity: 'uncommon', source: 'mart', minBadges: 1, description: 'Spray melhorado que restaura 100 HP em batalha (Requer 1 Insígnia).', price: 700, icon: '🧴', count: 0 },
   { id: 'hyperpotion', name: 'Hyper Potion', category: 'potion', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Fórmula concentrada que restaura 200 HP (Requer 2 Insígnias).', price: 1200, icon: '💉', count: 0 },
   { id: 'fullrestore', name: 'Full Restore', category: 'potion', rarity: 'epic', source: 'mart', minBadges: 4, description: 'Recupera 100% do HP e cura qualquer problema de status.', price: 3000, icon: '✨', count: 0 },
-  { id: 'protein', name: 'Protein', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em Ataque físico.', price: 9800, icon: '💪', count: 0 },
-  { id: 'calcium', name: 'Calcium', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em Sp. Ataque.', price: 9800, icon: '🔮', count: 0 },
-  { id: 'carbos', name: 'Carbos', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em Velocidade.', price: 9800, icon: '💨', count: 0 },
+  { id: 'protein', name: 'Protein', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em Ataque físico (só até 100 EVs; acima disso treine em batalha).', price: 9800, icon: '💪', count: 0 },
+  { id: 'calcium', name: 'Calcium', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em Sp. Ataque (só até 100 EVs; acima disso treine em batalha).', price: 9800, icon: '🔮', count: 0 },
+  { id: 'carbos', name: 'Carbos', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em Velocidade (só até 100 EVs; acima disso treine em batalha).', price: 9800, icon: '💨', count: 0 },
+  { id: 'iron', name: 'Iron', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em Defesa (só até 100 EVs; acima disso treine em batalha).', price: 9800, icon: '🛡️', count: 0 },
+  { id: 'zinc', name: 'Zinc', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em Sp. Defesa (só até 100 EVs; acima disso treine em batalha).', price: 9800, icon: '🔩', count: 0 },
+  { id: 'hpup', name: 'HP Up', category: 'vitamin', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Vitamina da Dept. Store · Concede +10 EV em HP (só até 100 EVs; acima disso treine em batalha).', price: 9800, icon: '💗', count: 0 },
 
   // Pomar Completo de Berries (23 variedades · Árvores B dos mapas + PokéMart)
   { id: 'oranberry', name: 'Oran Berry', category: 'berry', rarity: 'common', source: 'mart', minBadges: 0, description: 'Cura 25 HP em uso manual ou 20 HP automático se segurada com HP ≤50%.', price: 120, icon: '🫐', count: 3 },
@@ -2405,12 +2449,12 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'aspearberry', name: 'Aspear Berry', category: 'berry', rarity: 'common', source: 'mart', minBadges: 0, description: 'Descongela um Pokémon congelado.', price: 120, icon: '🍐', count: 1 },
   { id: 'lumberry', name: 'Lum Berry', category: 'berry', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Cura qualquer status (manual ou segurada em batalha).', price: 900, icon: '🍏', count: 1 },
   { id: 'leppaberry', name: 'Leppa Berry', category: 'berry', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Restaura +10 PP dos golpes aprendidos.', price: 750, icon: '🍇', count: 1 },
-  { id: 'pomegberry', name: 'Pomeg Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Concede +15 EV em HP (Equipa na aba Equipe).', price: 0, icon: '🍅', count: 0 },
-  { id: 'kelpsyberry', name: 'Kelpsy Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Concede +15 EV em Ataque.', price: 0, icon: '🍈', count: 0 },
-  { id: 'qualotberry', name: 'Qualot Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Concede +15 EV em Defesa.', price: 0, icon: '🥭', count: 0 },
-  { id: 'hondewberry', name: 'Hondew Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Concede +15 EV em Sp.Atk.', price: 0, icon: '🥝', count: 0 },
-  { id: 'grepaberry', name: 'Grepa Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Concede +15 EV em Sp.Def.', price: 0, icon: '🍍', count: 0 },
-  { id: 'tamatoberry', name: 'Tamato Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Concede +15 EV em Velocidade.', price: 0, icon: '🌶️', count: 0 },
+  { id: 'pomegberry', name: 'Pomeg Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Reduz -10 EV em HP (uso fora de batalha).', price: 0, icon: '🍅', count: 0 },
+  { id: 'kelpsyberry', name: 'Kelpsy Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Reduz -10 EV em Ataque (uso fora de batalha).', price: 0, icon: '🍈', count: 0 },
+  { id: 'qualotberry', name: 'Qualot Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Reduz -10 EV em Defesa (uso fora de batalha).', price: 0, icon: '🥭', count: 0 },
+  { id: 'hondewberry', name: 'Hondew Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Reduz -10 EV em Sp.Atk (uso fora de batalha).', price: 0, icon: '🥝', count: 0 },
+  { id: 'grepaberry', name: 'Grepa Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Reduz -10 EV em Sp.Def (uso fora de batalha).', price: 0, icon: '🍍', count: 0 },
+  { id: 'tamatoberry', name: 'Tamato Berry', category: 'berry', rarity: 'uncommon', source: 'reward', description: 'Berry de Treino · Reduz -10 EV em Velocidade (uso fora de batalha).', price: 0, icon: '🌶️', count: 0 },
   { id: 'occaberry', name: 'Occa Berry', category: 'berry', rarity: 'rare', source: 'reward', description: 'Berry Protetora · Equipada reduz em 50% dano Fogo super efetivo.', price: 0, icon: '🔥', count: 0 },
   { id: 'passhoberry', name: 'Passho Berry', category: 'berry', rarity: 'rare', source: 'reward', description: 'Berry Protetora · Equipada reduz em 50% dano Água super efetivo.', price: 0, icon: '💧', count: 0 },
   { id: 'rindoberry', name: 'Rindo Berry', category: 'berry', rarity: 'rare', source: 'reward', description: 'Berry Protetora · Equipada reduz em 50% dano Planta super efetivo.', price: 0, icon: '🍃', count: 0 },
@@ -2461,6 +2505,15 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'powerherb', name: 'Power Herb', category: 'held', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Item Equipável · Permite disparar golpes de 2 turnos (Solar Beam, Geomancy, Fly, Meteor Beam...) em 1 único turno (uso único por batalha).', price: 2800, icon: '🌿', count: 0 },
   { id: 'megastone', name: 'Mega Stone', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para ativar Mega Evolução.', price: 0, gemPrice: 80, icon: '💠', count: 0 },
   { id: 'zcrystal', name: 'Z-Crystal Elemental', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para liberar Z-Moves Supremos.', price: 0, gemPrice: 95, icon: '⚡', count: 0 },
+
+  // Itens de EV (Gen 7 canônico) — segurados; treino de EVs em batalha
+  { id: 'machobrace', name: 'Macho Brace', category: 'held', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Item Equipável · Dobra todos os EVs ganhos em batalha pelo portador. Velocidade do portador reduzida pela metade.', price: 2800, icon: '🏋️', count: 0 },
+  { id: 'powerweight', name: 'Power Weight', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · +8 EVs em HP por Pokémon vencido em batalha (Gen 7). Velocidade do portador reduzida pela metade.', price: 4800, icon: '⚖️', count: 0 },
+  { id: 'powerbracer', name: 'Power Bracer', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · +8 EVs em Ataque por Pokémon vencido em batalha (Gen 7). Velocidade do portador reduzida pela metade.', price: 4800, icon: '🥊', count: 0 },
+  { id: 'powerbelt', name: 'Power Belt', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · +8 EVs em Defesa por Pokémon vencido em batalha (Gen 7). Velocidade do portador reduzida pela metade.', price: 4800, icon: '🧵', count: 0 },
+  { id: 'powerlens', name: 'Power Lens', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · +8 EVs em Sp. Ataque por Pokémon vencido em batalha (Gen 7). Velocidade do portador reduzida pela metade.', price: 4800, icon: '🔍', count: 0 },
+  { id: 'powerband', name: 'Power Band', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · +8 EVs em Sp. Defesa por Pokémon vencido em batalha (Gen 7). Velocidade do portador reduzida pela metade.', price: 4800, icon: '📿', count: 0 },
+  { id: 'poweranklet', name: 'Power Anklet', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · +8 EVs em Velocidade por Pokémon vencido em batalha (Gen 7). Velocidade do portador reduzida pela metade.', price: 4800, icon: '⛓️', count: 0 },
   { id: 'abilitypatch', name: 'Ability Patch', category: 'rare', rarity: 'legendary', source: 'gems', description: 'Relíquia Oficial · Substitui a habilidade atual pela Hidden Ability rara.', price: 0, gemPrice: 120, icon: '🧬', count: 0 },
   { id: 'bottlecap', name: 'Gold Bottle Cap', category: 'rare', rarity: 'legendary', source: 'gems', description: 'Hyper Training · Maximiza todos os 6 IVs (31/31) do Pokémon selecionado.', price: 0, gemPrice: 160, icon: '👑', count: 0 },
   { id: 'firestone', name: 'Fire Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra Evolutiva · Evolui certos Pokémon de Fogo.', price: 500, gemPrice: 30, icon: '🔥', count: 0 },

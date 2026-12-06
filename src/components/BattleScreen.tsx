@@ -4,6 +4,7 @@ import {
   POKEMON_SPECIES,
   Z_MOVES,
   isMoveCompatibleWithZCrystal,
+  isEvSpeedHalvingItem,
   resolveZMoveForMove,
   resolveZMoveForSet,
 } from '../data/pokemonData';
@@ -420,11 +421,12 @@ interface Props {
   spriteMode?: SpriteMode;
   onUpdateParty: (newParty: PokemonInstance[]) => void;
   onConsumeItem: (itemId: string) => void;
-  onCatchPokemon: (pokemon: PokemonInstance, defeatedOthers?: PokemonInstance[]) => void;
+  onCatchPokemon: (pokemon: PokemonInstance, defeatedOthers?: PokemonInstance[], participantUids?: string[]) => void;
   onBattleVictory: (
     battle: BattleContext,
     defeatedEnemies: PokemonInstance[],
-    deferClose?: boolean
+    deferClose?: boolean,
+    participantUids?: string[]
   ) => BattleVictorySummary | void;
   onCloseVictory?: () => void;
   onBattleDefeat: () => void;
@@ -451,6 +453,12 @@ export const BattleScreen: React.FC<Props> = ({
 
   const firstAlive = Math.max(0, party.findIndex((p) => p.stats.hp > 0));
   const [activeIdx, setActiveIdx] = useState(firstAlive);
+  // Quem entrou em campo nesta batalha — EVs só vão para os participantes.
+  const participatedRef = useRef<Set<string>>(new Set<string>());
+  useEffect(() => {
+    const pk = party[activeIdx];
+    if (pk) participatedRef.current.add(pk.uid);
+  }, [activeIdx, party]);
   const [enemies, setEnemies] = useState<PokemonInstance[]>(() =>
     battle.enemies.map((e) => ({
       ...e,
@@ -709,15 +717,19 @@ export const BattleScreen: React.FC<Props> = ({
   };
 
   const getEffectiveStats = (mon: PokemonInstance, megaActive: boolean) => {
-    if (!megaActive) return mon.stats;
-    const sp = POKEMON_SPECIES.find((s) => s.id === mon.speciesId);
-    if (!sp?.megaBoost) return mon.stats;
-    const calc = calculateStats(sp, mon.level, mon.ivs, mon.evs, mon.nature, sp.megaBoost);
-    return {
-      ...calc,
-      hp: mon.stats.hp,
-      maxHp: mon.stats.maxHp,
-    };
+    let base = mon.stats;
+    if (megaActive) {
+      const sp = POKEMON_SPECIES.find((s) => s.id === mon.speciesId);
+      if (sp?.megaBoost) {
+        const calc = calculateStats(sp, mon.level, mon.ivs, mon.evs, mon.nature, sp.megaBoost);
+        base = { ...calc, hp: mon.stats.hp, maxHp: mon.stats.maxHp };
+      }
+    }
+    // Canon: Macho Brace e Power Items cortam pela metade a Velocidade do portador.
+    if (isEvSpeedHalvingItem(mon.heldItem)) {
+      return { ...base, spe: Math.max(1, Math.floor(base.spe / 2)) };
+    }
+    return base;
   };
 
   const stageMult = (stage: number) => (stage >= 0 ? (2 + stage) / 2 : 2 / (2 - stage));
@@ -1027,7 +1039,7 @@ export const BattleScreen: React.FC<Props> = ({
       schedule(() => {
         setPveVfx(null);
         setFaintingEnemyIdx(null);
-        const summary = onBattleVictory(battle, updatedEnemies, Boolean(onCloseVictory));
+        const summary = onBattleVictory(battle, updatedEnemies, Boolean(onCloseVictory), [...participatedRef.current]);
         if (summary && onCloseVictory) {
           const rewardParts = [
             `+${summary.totalExp.toLocaleString()} EXP`,
@@ -2571,7 +2583,7 @@ export const BattleScreen: React.FC<Props> = ({
             const defeatDelay = isQuickWildVictory ? 650 : 1150;
             schedule(() => {
               setPveVfx(null);
-              const summary = onBattleVictory(battle, updatedEnemies, Boolean(onCloseVictory));
+              const summary = onBattleVictory(battle, updatedEnemies, Boolean(onCloseVictory), [...participatedRef.current]);
               if (summary && onCloseVictory) {
                 const rewardParts = [
                   `+${summary.totalExp.toLocaleString()} EXP`,
@@ -3219,7 +3231,7 @@ export const BattleScreen: React.FC<Props> = ({
                   const defeatedOthers = enemiesRef.current.filter(
                     (en, idx) => idx !== enemyIdxRef.current && en.stats.hp <= 0
                   );
-                  onCatchPokemon(enemy, defeatedOthers);
+                  onCatchPokemon(enemy, defeatedOthers, [...participatedRef.current]);
                 }, 900);
               } else {
                 setCaptureStage('escaped');

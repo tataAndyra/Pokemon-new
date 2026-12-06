@@ -2,6 +2,7 @@ import type { ElementType, PokemonRarity, StatBlock } from '../types/game.ts';
 import { BASE_STATS_OVERRIDE } from './baseStatsOverride.ts';
 import { ABILITY_OVERRIDE } from './abilitiesOverride.ts';
 import { LEVEL_EVOS } from './levelEvos.ts';
+import { CANON_CATCH_RATES, captureRateToRarity } from './canonEncounterData.ts';
 
 // Complete Official Gen 1-7 National Pokédex Names (#1 to #809)
 export const DEX_NAMES_1_TO_809: string[] = [
@@ -480,19 +481,11 @@ export function getDirectorySpeciesMeta(id: number): {
     spe: scale + ((id * 13) % 26) - 10,
   };
 
-  const rarity: PokemonRarity = isLeg
-    ? 'legendary'
-    : isStarterBase
-    ? 'uncommon'
-    : id % 19 === 0
-    ? 'very_rare'
-    : id % 7 === 0
-    ? 'rare'
-    : id % 3 === 0
-    ? 'uncommon'
-    : 'common';
-
-  const catchRate = isLeg ? 3 : isStarterBase ? 45 : rarity === 'very_rare' ? 45 : rarity === 'rare' ? 75 : 140;
+  // Canon (PokeAPI = main-series data): taxa de captura real + raridade derivada.
+  // Overrides do chamador: lendários/mythicals -> legendary; iniciais -> uncommon.
+  const canonRate = CANON_CATCH_RATES[id];
+  const catchRate = canonRate ?? (isLeg ? 3 : 145);
+  const rarity: PokemonRarity = isLeg ? 'legendary' : isStarterBase ? 'uncommon' : captureRateToRarity(catchRate);
   const [ability, hiddenAbility] = ABILITY_OVERRIDE[id] || ABILITY_BY_TYPE[t1] || ['Keen Eye', 'Infiltrator'];
 
   return {

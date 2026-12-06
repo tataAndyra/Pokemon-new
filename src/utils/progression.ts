@@ -1,5 +1,5 @@
 import type { Move, PokemonInstance, PokemonSpecies, StatBlock } from '../types/game.ts';
-import { POKEMON_SPECIES } from '../data/pokemonData.ts';
+import { POKEMON_SPECIES, getEvHeldItemEffect } from '../data/pokemonData.ts';
 import { calculateStats, expForNextLevel } from '../data/typeChart.ts';
 import { getSpeciesLearnset } from './learnsets.ts';
 import { POKEMON_RARITY_META } from './rarity.ts';
@@ -120,7 +120,7 @@ export function calculateBattleExp(
 export function applyExpAndEvsToParty(
   party: PokemonInstance[],
   defeatedEnemies: PokemonInstance[],
-  opts?: { isTrainerOrGym?: boolean; isHorde?: boolean; hasLuckyEgg?: boolean }
+  opts?: { isTrainerOrGym?: boolean; isHorde?: boolean; hasLuckyEgg?: boolean; participantUids?: string[] }
 ): {
   nextParty: PokemonInstance[];
   notifications: string[];
@@ -197,16 +197,25 @@ export function applyExpAndEvsToParty(
     }
 
     const nextEvs = { ...current.evs };
-    if (idx === 0) {
+    // EVs só para quem participou da batalha (ou o líder, quando não há rastreio).
+    const earnsEvs = opts?.participantUids?.length
+      ? opts.participantUids.includes(current.uid)
+      : idx === 0;
+    if (earnsEvs) {
+      // Itens de EV segurados (Gen 7): Macho Brace dobra o rendimento do alvo;
+      // Power Item concede +8 EVs fixos do seu atributo por vencido.
+      const heldFx = getEvHeldItemEffect(current.heldItem);
       let totalEv = Object.values(nextEvs).reduce((a, b) => a + b, 0);
+      const applyEvs = (k: keyof StatBlock, amount: number) => {
+        if (amount <= 0 || totalEv >= 510 || nextEvs[k] >= 252) return;
+        const inc = Math.min(amount, 252 - nextEvs[k], 510 - totalEv);
+        nextEvs[k] += inc;
+        totalEv += inc;
+      };
       (Object.keys(gainedEvs) as (keyof StatBlock)[]).forEach((k) => {
-        const add = gainedEvs[k] || 0;
-        if (add > 0 && totalEv < 510 && nextEvs[k] < 252) {
-          const inc = Math.min(add, 252 - nextEvs[k], 510 - totalEv);
-          nextEvs[k] += inc;
-          totalEv += inc;
-        }
+        applyEvs(k, (gainedEvs[k] || 0) * (heldFx.macho ? 2 : 1));
       });
+      if (heldFx.powerStat) applyEvs(heldFx.powerStat, 8);
     }
 
     const nextStats = calculateStats(sp, nextLv, current.ivs, nextEvs, current.nature);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PokemonInstance, Item, StatBlock, Move } from '../types/game';
-import { POKEMON_SPECIES } from '../data/pokemonData';
+import { POKEMON_SPECIES, VITAMIN_EV_STAT } from '../data/pokemonData';
 import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS } from '../data/typeChart';
 import { getAbilityDescription } from '../data/abilities';
 import { getRelearnableMovesForPokemon } from '../data/pveServices';
@@ -16,7 +16,6 @@ import {
   X,
   Trash2,
   RotateCcw,
-  Check,
   ChevronUp,
   ChevronDown,
   ArrowLeftRight,
@@ -89,24 +88,9 @@ export const TeamPC: React.FC<Props> = ({
     party[0] ||
     pcBox[0];
 
-  const [draftEvs, setDraftEvs] = useState<StatBlock>(() =>
-    selected ? { ...selected.evs } : { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
-  );
-
   useEffect(() => {
-    if (selected) {
-      setDraftEvs({ ...selected.evs });
-    }
     setSwapMoveSlotIdx(null);
-  }, [
-    selected?.uid,
-    selected?.evs.hp,
-    selected?.evs.atk,
-    selected?.evs.def,
-    selected?.evs.spa,
-    selected?.evs.spd,
-    selected?.evs.spe,
-  ]);
+  }, [selected?.uid]);
 
   const handleSelectPokemon = (uid: string) => {
     sound.playClick();
@@ -193,43 +177,10 @@ export const TeamPC: React.FC<Props> = ({
     };
   };
 
-  const adjustDraftEv = (stat: keyof StatBlock, delta: number) => {
-    if (!selected) return;
-    setDraftEvs((prev) => {
-      const savedFloor = selected.evs[stat];
-      const currentTotal = sumStats(prev);
-      const currentVal = prev[stat];
-      if (delta > 0) {
-        const roomInStat = Math.max(0, 252 - currentVal);
-        const roomInTotal = Math.max(0, 510 - currentTotal);
-        const add = Math.min(delta, roomInStat, roomInTotal);
-        if (add <= 0) return prev;
-        sound.playClick();
-        return { ...prev, [stat]: currentVal + add };
-      } else {
-        const nextVal = Math.max(savedFloor, currentVal + delta);
-        if (nextVal === currentVal) return prev;
-        sound.playClick();
-        return { ...prev, [stat]: nextVal };
-      }
-    });
-  };
-
-  const handleSaveDraftEvs = () => {
-    if (!selected) return;
-    const hasChanges = EV_STAT_KEYS.some((k) => draftEvs[k] !== selected.evs[k]);
-    if (!hasChanges) return;
-    sound.playBadge();
-    const updated = applyEvsToPokemon(selected, draftEvs);
-    updatePokemon(updated);
-    addNotification(`📊 EVs distribuídos em ${selected.name} (${sumStats(updated.evs)}/510)!`);
-  };
-
   const handleResetEvs = () => {
     if (!selected) return;
     const savedTotal = sumStats(selected.evs);
     if (savedTotal <= 0) {
-      setDraftEvs({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
       addNotification(`${selected.name} já está com todos os EVs zerados.`);
       return;
     }
@@ -244,7 +195,6 @@ export const TeamPC: React.FC<Props> = ({
     onSpendPokedollars(EV_RESET_COST);
     const zeroEvs: StatBlock = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
     const updated = applyEvsToPokemon(selected, zeroEvs);
-    setDraftEvs(zeroEvs);
     updatePokemon(updated);
     addNotification(
       `🔄 EVs de ${selected.name} resetados para 0! (-$${EV_RESET_COST} moedas)`
@@ -401,9 +351,15 @@ export const TeamPC: React.FC<Props> = ({
         onRegisterCaughtSpecies?.(result.evolvedIds);
       }
       result.notifications.forEach((msg) => addNotification(msg));
-    } else if (itemId === 'protein' || itemId === 'calcium' || itemId === 'carbos') {
-      const statKey: keyof StatBlock = itemId === 'protein' ? 'atk' : itemId === 'calcium' ? 'spa' : 'spe';
+    } else if (VITAMIN_EV_STAT[itemId]) {
+      const statKey: keyof StatBlock = VITAMIN_EV_STAT[itemId];
       const totalEvs = Object.values(selected.evs).reduce((a, b) => a + b, 0);
+      if (selected.evs[statKey] >= 100) {
+        addNotification(
+          `⚠️ Vitaminas só funcionam até 100 EVs — ${selected.name} já tem ${selected.evs[statKey]} EVs em ${statKey.toUpperCase()}. Treine em batalha!`
+        );
+        return;
+      }
       if (totalEvs >= 510 || selected.evs[statKey] >= 252) {
         addNotification('Limite de EVs atingido para este Pokémon ou atributo!');
         return;
@@ -436,7 +392,7 @@ export const TeamPC: React.FC<Props> = ({
   };
 
   const usefulItems = inventory.filter(
-    (i) => ['abilitypatch', 'bottlecap', 'rarecandy', 'protein', 'calcium', 'carbos'].includes(i.id) && i.count > 0
+    (i) => ['abilitypatch', 'bottlecap', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
   );
   const ownedBerries = inventory.filter((i) => i.category === 'berry' && i.count > 0);
   const heldOptions = inventory.filter((i) => {
@@ -463,16 +419,8 @@ export const TeamPC: React.FC<Props> = ({
   const isSelectedInPc = Boolean(selected && pcBox.some((p) => p.uid === selected.uid));
   const selectedPartyIndex = selected ? party.findIndex((p) => p.uid === selected.uid) : -1;
   const savedEvTotal = selected ? sumStats(selected.evs) : 0;
-  const draftEvTotal = sumStats(draftEvs);
   const ivTotal = selected ? sumStats(selected.ivs) : 0;
   const ivPercent = Math.round((ivTotal / 186) * 100);
-  const hasPendingEvDraft = Boolean(
-    selected && EV_STAT_KEYS.some((k) => draftEvs[k] !== selected.evs[k])
-  );
-  const previewStats =
-    selected && selectedSpecies
-      ? calculateStats(selectedSpecies, selected.level, selected.ivs, draftEvs, selected.nature, undefined, selected.formId)
-      : selected?.stats;
   const natureInfo = selected ? NATURES[selected.nature] || { label: selected.nature } : undefined;
   const relearnablePool =
     selected && selectedSpecies ? getRelearnableMovesForPokemon(selectedSpecies, selected.level) : [];
@@ -1056,7 +1004,7 @@ export const TeamPC: React.FC<Props> = ({
                   </div>
                 )}
 
-                {/* TAB 2: STATS, IVs & FREE EV ALLOCATOR */}
+                {/* TAB 2: STATS, IVs & EVs (somente leitura — EVs vêm de batalha/vitaminas) */}
                 {inspectorTab === 'stats' && (
                   <div className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1065,7 +1013,7 @@ export const TeamPC: React.FC<Props> = ({
                           Atributos, IVs ({ivTotal}/186 · {ivPercent}%) e EVs
                         </div>
                         <div className="text-[11px] font-mono text-emerald-300 tabular-nums">
-                          Total EVs: {draftEvTotal}/510 · Restantes: {Math.max(0, 510 - draftEvTotal)}
+                          Total EVs: {savedEvTotal}/510 · Vitamina até 100/atributo
                         </div>
                       </div>
                       <button
@@ -1086,22 +1034,14 @@ export const TeamPC: React.FC<Props> = ({
                         <span className="col-span-2 text-right">Total</span>
                         <span className="col-span-1 text-right">IV</span>
                         <span className="col-span-2 text-right">EV</span>
-                        <span className="col-span-5 text-right">Distribuir</span>
+                        <span className="col-span-5 text-right">Treino (252 máx.)</span>
                       </div>
                       {EV_STAT_KEYS.map((k) => {
-                        const statVal = previewStats
-                          ? k === 'hp'
-                            ? previewStats.maxHp
-                            : previewStats[k]
-                          : k === 'hp'
-                          ? selected.stats.maxHp
-                          : selected.stats[k];
-                        const currentEv = draftEvs[k];
-                        const savedFloor = selected.evs[k];
-                        const canMinus = currentEv > savedFloor;
-                        const canPlus = currentEv < 252 && draftEvTotal < 510;
+                        const statVal = k === 'hp' ? selected.stats.maxHp : selected.stats[k];
+                        const currentEv = selected.evs[k];
                         const natUp = natureInfo && 'up' in natureInfo && natureInfo.up === k;
                         const natDown = natureInfo && 'down' in natureInfo && natureInfo.down === k;
+                        const evPct = Math.min(100, Math.round((currentEv / 252) * 100));
                         return (
                           <div key={k} className="grid grid-cols-12 gap-1 items-center">
                             <span className="col-span-2 uppercase font-bold text-slate-300 flex items-center gap-0.5">
@@ -1117,81 +1057,28 @@ export const TeamPC: React.FC<Props> = ({
                             >
                               {selected.ivs[k]}
                             </span>
-                            <span
-                              className={`col-span-2 text-right font-bold ${
-                                currentEv !== savedFloor ? 'text-amber-300' : 'text-emerald-400'
-                              }`}
-                            >
-                              {currentEv}
-                            </span>
-                            <div className="col-span-5 flex items-center justify-end gap-1">
-                              <button
-                                type="button"
-                                disabled={!canMinus}
-                                onClick={() => adjustDraftEv(k, -10)}
-                                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[10px] text-slate-200 cursor-pointer disabled:cursor-not-allowed"
-                              >
-                                -10
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!canMinus}
-                                onClick={() => adjustDraftEv(k, -1)}
-                                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-[10px] text-slate-200 cursor-pointer disabled:cursor-not-allowed"
-                              >
-                                -1
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!canPlus}
-                                onClick={() => adjustDraftEv(k, 1)}
-                                className="px-1.5 py-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600/50 disabled:opacity-30 text-[10px] text-emerald-200 cursor-pointer disabled:cursor-not-allowed"
-                              >
-                                +1
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!canPlus}
-                                onClick={() => adjustDraftEv(k, 10)}
-                                className="px-1.5 py-0.5 rounded bg-emerald-600/30 hover:bg-emerald-600/50 disabled:opacity-30 text-[10px] text-emerald-200 cursor-pointer disabled:cursor-not-allowed"
-                              >
-                                +10
-                              </button>
-                              <button
-                                type="button"
-                                disabled={!canPlus}
-                                onClick={() => adjustDraftEv(k, 252)}
-                                className="px-1.5 py-0.5 rounded bg-cyan-600/30 hover:bg-cyan-600/50 disabled:opacity-30 text-[10px] text-cyan-200 cursor-pointer disabled:cursor-not-allowed"
-                              >
-                                MAX
-                              </button>
+                            <span className="col-span-2 text-right font-bold text-emerald-400">{currentEv}</span>
+                            <div className="col-span-5 flex items-center justify-end gap-2">
+                              <div className="w-20 h-2 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+                                <div
+                                  className={`h-full ${currentEv >= 252 ? 'bg-amber-400' : 'bg-emerald-500'}`}
+                                  style={{ width: `${evPct}%` }}
+                                />
+                              </div>
+                              <span className="text-[10px] text-slate-400 w-12 text-right">{currentEv}/252</span>
                             </div>
                           </div>
                         );
                       })}
                     </div>
 
-                    {hasPendingEvDraft && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={handleSaveDraftEvs}
-                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
-                        >
-                          <Check className="w-4 h-4" /> Confirmar EVs ({draftEvTotal}/510)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            sound.playClick();
-                            setDraftEvs({ ...selected.evs });
-                          }}
-                          className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer transition"
-                        >
-                          Desfazer
-                        </button>
-                      </div>
-                    )}
+                    <div className="bg-slate-950/60 border border-emerald-900/40 rounded-xl p-3 text-[11px] leading-relaxed text-slate-400">
+                      <span className="font-bold text-emerald-300">Como ganhar EVs:</span> vença Pokémon em batalha — cada
+                      espécie dá os EVs dela (para treinar Speed, derrote Pokémon que dão Speed EVs). Vitaminas (Protein,
+                      Carbos, Iron…) só funcionam até <span className="text-emerald-300">100 EVs</span> por atributo;
+                      acima disso só em batalha. Segure <span className="text-amber-300">Macho Brace</span> (dobra EVs) ou
+                      um <span className="text-amber-300">Power Item</span> (+8 EVs do atributo) para treinar mais rápido.
+                    </div>
                   </div>
                 )}
 

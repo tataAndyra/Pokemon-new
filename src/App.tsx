@@ -1819,12 +1819,13 @@ export default function App() {
 
   const applyExpAndEvs = (
     defeatedEnemies: PokemonInstance[],
-    opts?: { isTrainerOrGym?: boolean; isHorde?: boolean }
+    opts?: { isTrainerOrGym?: boolean; isHorde?: boolean; participantUids?: string[] }
   ) => {
     const result = applyExpAndEvsToParty(partyRef.current, defeatedEnemies, {
       isTrainerOrGym: opts?.isTrainerOrGym,
       isHorde: opts?.isHorde,
       hasLuckyEgg: hasItem('luckyegg'),
+      participantUids: opts?.participantUids,
     });
 
     partyRef.current = result.nextParty;
@@ -1852,7 +1853,7 @@ export default function App() {
     return result;
   };
 
-  const handleCatchPokemon = (enemy: PokemonInstance, defeatedOthers: PokemonInstance[] = []) => {
+  const handleCatchPokemon = (enemy: PokemonInstance, defeatedOthers: PokemonInstance[] = [], participantUids?: string[]) => {
     const isNewDex = !caughtSpeciesIds.includes(enemy.speciesId);
     const wasFished = activeBattle?.terrain === 'water';
     setCaughtSpeciesIds((prev) => (prev.includes(enemy.speciesId) ? prev : [...prev, enemy.speciesId]));
@@ -1865,6 +1866,7 @@ export default function App() {
     const result = applyExpAndEvsToParty(partyRef.current, expTargets, {
       isHorde: defeatedOthers.length > 0,
       hasLuckyEgg: hasItem('luckyegg'),
+      participantUids,
     });
 
     const nextList = result.nextParty.length < 6 ? [...result.nextParty, caught] : result.nextParty;
@@ -1923,7 +1925,8 @@ export default function App() {
   const handleBattleVictory = (
     battle: BattleContext,
     defeatedEnemies: PokemonInstance[],
-    deferClose = false
+    deferClose = false,
+    participantUids?: string[]
   ): BattleVictorySummary => {
     const greedMult = hasItem('greedcharm') ? 1.25 : 1;
     const cash = Math.round(battle.rewardMoney * greedMult);
@@ -1933,6 +1936,7 @@ export default function App() {
     const expResult = applyExpAndEvs(defeatedEnemies, {
       isTrainerOrGym: battle.mode === 'trainer' || battle.mode === 'gym',
       isHorde: battle.mode === 'horde',
+      participantUids,
     });
 
     const droppedItems: { itemId: string; itemName: string; qty: number }[] = [];
