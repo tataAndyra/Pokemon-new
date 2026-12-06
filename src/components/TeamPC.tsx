@@ -201,6 +201,26 @@ export const TeamPC: React.FC<Props> = ({
     );
   };
 
+  // Redistribuição LIVRE de EVs acumulados (sem custo, sem precisar refazer do zero).
+  // Respeita caps canônicos: 0..252 por atributo e 510 total. Apenas move EVs já ganhos em batalha/vitamina/berry.
+  const handleAdjustEv = (k: keyof StatBlock, delta: number) => {
+    if (!selected) return;
+    const cur = selected.evs[k] || 0;
+    const total = sumStats(selected.evs);
+    let next = cur + delta;
+    if (next < 0) next = 0;
+    if (next > 252) next = 252;
+    // não pode ultrapassar 510 no total ao AUMENTAR
+    if (delta > 0) {
+      const room = 510 - total; // EVs livres restantes
+      next = Math.min(next, cur + Math.max(0, room));
+    }
+    if (next === cur) return;
+    sound.playClick();
+    const evs: StatBlock = { ...selected.evs, [k]: next };
+    updatePokemon(applyEvsToPokemon(selected, evs));
+  };
+
   const releaseFromPc = (pk: PokemonInstance) => {
     if (!pcBox.some((p) => p.uid === pk.uid)) return;
     sound.playClick();
@@ -1057,7 +1077,23 @@ export const TeamPC: React.FC<Props> = ({
                             >
                               {selected.ivs[k]}
                             </span>
-                            <span className="col-span-2 text-right font-bold text-emerald-400">{currentEv}</span>
+                            <span className="col-span-2 text-right font-bold text-emerald-400 flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleAdjustEv(k, -10)}
+                                disabled={currentEv <= 0}
+                                title="Tirar 10 EVs deste atributo"
+                                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-rose-900/40 disabled:opacity-30 text-rose-200 text-[10px] font-bold"
+                              >-10</button>
+                              <span className="w-8 text-right">{currentEv}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleAdjustEv(k, 10)}
+                                disabled={currentEv >= 252 || savedEvTotal >= 510}
+                                title="Pôr 10 EVs neste atributo (do total acumulado)"
+                                className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-900/40 disabled:opacity-30 text-emerald-200 text-[10px] font-bold"
+                              >+10</button>
+                            </span>
                             <div className="col-span-5 flex items-center justify-end gap-2">
                               <div className="w-20 h-2 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
                                 <div

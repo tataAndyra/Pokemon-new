@@ -136,11 +136,9 @@ export function getRelearnableMovesForPokemon(species: PokemonSpecies, level: nu
       byId.set(entry.move.id, { move: { ...entry.move }, learnLevel: entry.level });
     }
   }
-  for (const mv of species.moves) {
-    if (!byId.has(mv.id)) {
-      byId.set(mv.id, { move: { ...mv }, learnLevel: 1 });
-    }
-  }
+  // Canônico: move relearner relembra SÓ golpes do learnset por nível (nível alcançado).
+  // NÃO despeja species.moves (pool completo com TM-only, ex.: Gyarados Earthquake=TM26) como aprendível sem TM.
+  // Golpe só-por-TM exige o TM; só-por-tutor exige o tutor; nada "botado do nada".
   return Array.from(byId.values()).sort((a, b) => a.learnLevel - b.learnLevel);
 }
 

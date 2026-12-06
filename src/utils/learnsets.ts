@@ -242,14 +242,8 @@ export const CUSTOM_LEARNSETS: Record<number, LearnsetEntry[]> = {
     { level: 1, move: M.tackle },
     { level: 15, move: M.watergun },
   ],
-  130: [
-    { level: 1, move: M.bite },
-    { level: 20, move: M.watergun },
-    { level: 24, move: M.dragonbreath },
-    { level: 30, move: M.crunch },
-    { level: 36, move: M.surf },
-    { level: 44, move: M.hydropump },
-  ],
+  // Gyarados (130): learnset canônico Gen7 vem de canonLearnsets (bite,27 icefang,39 crunch,42 hydropump,45 dragondance,48 hurricane,51 raindance).
+  // Earthquake NÃO por nível — só TM26 (TM41 canônico). Removido override não-canônico.
   133: [
     { level: 1, move: M.tackle },
     { level: 1, move: M.growl },
