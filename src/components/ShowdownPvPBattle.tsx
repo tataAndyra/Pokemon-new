@@ -2567,7 +2567,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                   <input
                     value={chatText}
                     onChange={(e) => setChatText(e.target.value)}
-                    placeholíder="Enviar mensagem..."
+                    placeholder="Enviar mensagem..."
                     maxLength={180}
                     className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400"
                   />

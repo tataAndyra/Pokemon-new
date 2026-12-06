@@ -4636,8 +4636,10 @@ export class PvpServerEngine {
     }
 
     // Secondary effects (suppressed by Sheer Force or defender Shield Dust)
-    if (defender.stats.hp > 0 && !sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defender.ability))) {
-      const graceMult = /serene grace/i.test(attacker.ability) ? 2 : 1;
+    const secondaryEffectsApply =
+      defender.stats.hp > 0 && !sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defender.ability));
+    const graceMult = /serene grace/i.test(attacker.ability) ? 2 : 1;
+    if (secondaryEffectsApply) {
       if (move.effect === 'flinch' && !/inner focus/i.test(defender.ability)) {
         const flinchChance = move.id === 'fakeout' ? 1 : 0.3 * graceMult;
         if (this.rng() < flinchChance) {
@@ -4702,12 +4704,14 @@ export class PvpServerEngine {
       }
     }
     // Fang moves (Gen 7): flinch 10% e status 10% sao secundarios independentes.
-    if (secondaryEffectsApply && defender.stats.hp > 0) {
+    if (secondaryEffectsApply) {
       const fid = String(move.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if ((fid === 'firefang' || fid === 'icefang' || fid === 'thunderfang') && (move.effect === 'burn' || move.effect === 'freeze' || move.effect === 'paralyze')) {
         if (this.rng() < 0.1 * graceMult) {
-          defSide.flinch = true;
-          events.push({ kind: 'flinch', side: defSideKey, pokemonName: defender.name, label: `${defender.name} hesitou!` });
+          defSide.flinched = true;
+          const fMsg = `${defender.name} hesitou!`;
+          this.addLog(room, fMsg, 'status');
+          events.push({ kind: 'status', side: defSideKey, targetSide: defSideKey, moveType, statusAfter: defender.status, label: fMsg });
         }
       }
     }

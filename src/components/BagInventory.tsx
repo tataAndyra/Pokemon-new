@@ -4,7 +4,7 @@ import { POKEMON_SPECIES, TM_HM_BY_ITEM_ID, canSpeciesLearnTmHm } from '../data/
 import { calculateStats, TYPE_COLORS } from '../data/typeChart';
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { getHpBarGradient, getStatusUi } from '../utils/battleUi';
-import { evolvePokemonInstance, levelUpWithCandy } from '../utils/progression';
+import { evolvePokemonInstance, levelUpWithCandy, resolvePendingEvolution } from '../utils/progression';
 import { RARITY_STYLE, SOURCE_LABEL } from '../utils/rarity';
 import { getPokemonFallbackUrl, getPokemonSpriteUrl } from '../utils/sprites';
 import { sound } from '../utils/audio';
@@ -677,8 +677,8 @@ export const BagInventory: React.FC<Props> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholíder="Buscar item..."
-              className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white placeholíder:text-slate-500 focus:outline-none focus:border-sky-400"
+              placeholder="Buscar item..."
+              className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-8 pr-2.5 py-1 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
             />
           </div>
         </div>

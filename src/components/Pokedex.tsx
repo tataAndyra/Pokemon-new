@@ -174,7 +174,7 @@ export const Pokedex: React.FC<Props> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholíder="Buscar nome, #ID, tipo ou habilidade..."
+              placeholder="Buscar nome, #ID, tipo ou habilidade..."
               className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-400"
             />
           </div>

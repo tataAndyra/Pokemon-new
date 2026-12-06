@@ -584,10 +584,10 @@ export function translateWithBuiltInEngine(
   }
 
   // 1. Protect URLs, @mentions, numbers/stats (e.g. 6IV, Nv.100, 1/100)
-  const placeholíders: string[] = [];
+  const placeholders: string[] = [];
   const protect = (val: string) => {
-    const token = `__TOK${placeholíders.length}__`;
-    placeholíders.push(val);
+    const token = `__TOK${placeholders.length}__`;
+    placeholders.push(val);
     return token;
   };
 
@@ -609,7 +609,7 @@ export function translateWithBuiltInEngine(
         }
       }
     }
-    working = working.replace(/__TOK(\d+)__/g, (_, i) => placeholíders[Number(i)] || '').replace(/\s+/g, ' ').trim();
+    working = working.replace(/__TOK(\d+)__/g, (_, i) => placeholders[Number(i)] || '').replace(/\s+/g, ' ').trim();
     const changed = normalizeLookup(working) !== normalizeLookup(clean);
     return {
       original: clean,
@@ -653,14 +653,14 @@ export function translateWithBuiltInEngine(
       .replace(/\s+/g, '\\s+');
     const regex = new RegExp(`(^|[^a-zA-ZÀ-ÿ0-9_])${flexPattern}(?=[^a-zA-ZÀ-ÿ0-9_]|$)`, 'gi');
     const targetPhrase = getEntryValue(entry, targetLang);
-    const phrIdx = placeholíders.length;
+    const phrIdx = placeholders.length;
     let matchedAny = false;
     resultText = resultText.replace(regex, (_full, pre) => {
       matchedAny = true;
       return `${pre}__PHR${phrIdx}__`;
     });
     if (matchedAny) {
-      placeholíders.push(targetPhrase);
+      placeholders.push(targetPhrase);
     }
   }
 
@@ -685,7 +685,7 @@ export function translateWithBuiltInEngine(
 
   // 6. Restore protected tokens & translated phrases
   resultText = resultText
-    .replace(/__(?:TOK|PHR)(\d+)__/g, (_, i) => placeholíders[Number(i)] || '')
+    .replace(/__(?:TOK|PHR)(\d+)__/g, (_, i) => placeholders[Number(i)] || '')
     .replace(/\s+([?!.,;:])/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();

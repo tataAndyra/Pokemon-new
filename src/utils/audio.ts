@@ -1125,6 +1125,13 @@ class SoundManager {
     });
   }
 
+  playEvolutionStart() {
+    [523.25, 587.33, 659.25, 783.99, 880, 1046.5].forEach((f, i) => {
+      this.tone(f, f, 0.16, 'triangle', 0.15, i * 0.09);
+    });
+    this.tone(1318.51, 1318.51, 0.4, 'sine', 0.14, 0.58);
+  }
+
   playCatchSuccess() {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
       this.tone(f, f, 0.18, 'sine', 0.16, i * 0.1);

@@ -964,7 +964,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           cb.onOpenModal('fly_map');
         } else {
           sound.playClick();
-          cb.addNotification?.('Voce precisa da HM02 Fly (4 insignias) para usar Fly.');
+          cb.onToolFeedback?.('Voce precisa da HM02 Fly (4 insignias) para usar Fly.');
         }
         return;
       }

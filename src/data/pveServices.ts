@@ -124,7 +124,7 @@ export function canSpeciesLearnTutorOffer(species: PokemonSpecies, offer: TutorM
   // (fallback for species without a curated learnset).
   const learnsMove = getSpeciesLearnset(species).some((e) => e.move.id === offer.move.id);
   if (learnsMove) return true;
-  return species.types.some((t) => Boolean(t) && offer.compatibleTypes!.includes(t));
+  return species.types.some((t) => t !== undefined && offer.compatibleTypes!.includes(t));
 }
 
 export function getRelearnableMovesForPokemon(species: PokemonSpecies, level: number): { move: Move; learnLevel: number }[] {

@@ -379,7 +379,7 @@ export const PvPArena: React.FC<Props> = ({
                   <input
                     value={roomCodeInput}
                     onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-                    placeholíder="Código PKM-1234"
+                    placeholder="Código PKM-1234"
                     maxLength={10}
                     className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400"
                   />
@@ -407,7 +407,7 @@ export const PvPArena: React.FC<Props> = ({
                 <input
                   value={tourTitle}
                   onChange={(e) => setTourTitle(e.target.value)}
-                  placeholíder={`Nome (ex: Copa ${PVP_FORMAT_META[format].short})`}
+                  placeholder={`Nome (ex: Copa ${PVP_FORMAT_META[format].short})`}
                   maxLength={32}
                   className="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                 />

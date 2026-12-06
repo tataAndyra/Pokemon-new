@@ -614,8 +614,8 @@ export const TeamPC: React.FC<Props> = ({
                         type="text"
                         value={pcSearch}
                         onChange={(e) => setPcSearch(e.target.value)}
-                        placeholíder="Buscar na Box..."
-                        className="bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1 text-xs text-white placeholíder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                        placeholder="Buscar na Box..."
+                        className="bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
                       />
                     </div>
                   )}
