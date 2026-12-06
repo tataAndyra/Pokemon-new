@@ -4376,6 +4376,28 @@ export class PvpServerEngine {
     const sheerForceActive = calc.sheerForceActive;
     let damage = calc.damage;
 
+    // Golpe multi-hit canônico (Gen 7): ex. Water Shuriken 2-5; Skill Link=máx; Battle Bond=3. Quebra Sturdy/Focus Sash.
+    const mh = move.multiHit;
+    let multiHitCount = 1;
+    if (mh && damage > 0) {
+      if (move.id === 'watershuriken' && attacker.battleBondActive) {
+        multiHitCount = 3;
+      } else if (/skill link/i.test(attacker.ability)) {
+        multiHitCount = Math.max(1, Math.floor(mh.max));
+      } else {
+        const min = Math.max(1, Math.floor(mh.min));
+        const max = Math.max(min, Math.floor(mh.max));
+        if (min === max) multiHitCount = min;
+        else if (min === 2 && max === 5) {
+          const r = this.rng();
+          multiHitCount = r < 0.375 ? 2 : r < 0.75 ? 3 : r < 0.875 ? 4 : 5;
+        } else {
+          multiHitCount = min + Math.floor(this.rng() * (max - min + 1));
+        }
+      }
+      damage = Math.max(1, damage * multiHitCount);
+    }
+
     if (calc.consumedResistBerry && !/unnerve/i.test(attacker.ability)) {
       const berryName = defender.heldItem;
       defender.heldItem = undefined;
@@ -4389,7 +4411,7 @@ export class PvpServerEngine {
     const wasFullHp = defender.stats.hp === defender.stats.maxHp;
     const hasSturdy = !ignoresAbility && /sturdy/i.test(defender.ability);
     const hasSash = /focus sash/i.test(defender.heldItem || '') && !defender.focusSashUsed;
-    if (damage >= defender.stats.hp && wasFullHp && (hasSash || hasSturdy)) {
+    if (multiHitCount <= 1 && damage >= defender.stats.hp && wasFullHp && (hasSash || hasSturdy)) {
       damage = Math.max(0, defender.stats.hp - 1);
       if (hasSash && !hasSturdy) {
         defender.focusSashUsed = true;
