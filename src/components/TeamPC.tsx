@@ -4,7 +4,7 @@ import { POKEMON_SPECIES, VITAMIN_EV_STAT } from '../data/pokemonData';
 import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS } from '../data/typeChart';
 import { getAbilityDescription } from '../data/abilities';
 import { getRelearnableMovesForPokemon } from '../data/pveServices';
-import { levelUpWithCandy, evolvePokemonInstance, resolvePendingEvolution } from '../utils/progression';
+import { levelUpWithCandy, evolvePokemonInstance, resolvePendingEvolution, applyFriendshipEvolution } from '../utils/progression';
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { sound } from '../utils/audio';
@@ -81,6 +81,9 @@ export const TeamPC: React.FC<Props> = ({
   const [swapMoveSlotIdx, setSwapMoveSlotIdx] = useState<number | null>(null);
   const [mobilePane, setMobilePane] = useState<'list' | 'detail'>('list');
   const inspectorScrollRef = useRef<HTMLDivElement | null>(null);
+  // Total de EVs REALMENTE ganhos (batalha/vitamina) por Pokémon nesta sessão do PC.
+  // A redistribuição só move EVs desse total — nunca cria EV do nada.
+  const earnedEvRef = useRef<Record<string, number>>({});
 
   const selected =
     party.find((p) => p.uid === selectedUid) ||
@@ -203,6 +206,7 @@ export const TeamPC: React.FC<Props> = ({
       return;
     }
     sound.playHeal();
+    earnedEvRef.current[selected.uid] = 0;
     onSpendPokedollars(EV_RESET_COST);
     const zeroEvs: StatBlock = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
     const updated = applyEvsToPokemon(selected, zeroEvs);
@@ -214,17 +218,32 @@ export const TeamPC: React.FC<Props> = ({
 
   // Redistribuição LIVRE de EVs acumulados (sem custo, sem precisar refazer do zero).
   // Respeita caps canônicos: 0..252 por atributo e 510 total. Apenas move EVs já ganhos em batalha/vitamina/berry.
+  const getEarnedEvTotal = (pk: PokemonInstance): number => {
+    const total = sumStats(pk.evs);
+    const prev = earnedEvRef.current[pk.uid] ?? 0;
+    const earned = Math.max(prev, total);
+    earnedEvRef.current[pk.uid] = earned;
+    return earned;
+  };
+
   const handleAdjustEv = (k: keyof StatBlock, delta: number) => {
     if (!selected) return;
     const cur = selected.evs[k] || 0;
     const total = sumStats(selected.evs);
     let next = cur + delta;
-    if (next < 0) next = 0;
-    if (next > 252) next = 252;
-    // não pode ultrapassar 510 no total ao AUMENTAR
     if (delta > 0) {
-      const room = 510 - total; // EVs livres restantes
-      next = Math.min(next, cur + Math.max(0, room));
+      // Pool = EVs ganhos que estão livres (earned - aplicado). Ex.: só 1 Magikarp morto = 1 livre, nunca 509.
+      const pool = Math.max(0, getEarnedEvTotal(selected) - total);
+      if (pool <= 0) {
+        sound.playHit();
+        addNotification(
+          `Sem EVs livres para distribuir em ${selected.name}: ganhe em batalha ou tire de outro atributo com -10.`
+        );
+        return;
+      }
+      next = Math.min(252, cur + Math.min(delta, pool));
+    } else {
+      if (next < 0) next = 0;
     }
     if (next === cur) return;
     sound.playClick();
@@ -321,7 +340,26 @@ export const TeamPC: React.FC<Props> = ({
   const handleManualEvolve = () => {
     if (!selected) return;
     const sp = POKEMON_SPECIES.find((s) => s.id === selected.speciesId);
-    if (!sp?.evolvesTo || selected.level < sp.evolvesTo.level) return;
+    if (!sp?.evolvesTo) return;
+    const method = sp.evolvesTo.method ?? 'level';
+    if (method === 'friendship') {
+      const evolved = applyFriendshipEvolution(selected);
+      if (!evolved) {
+        addNotification(`${selected.name} precisa de amizade maior (atual ${selected.friendship ?? 70}/220+) para evoluir.`);
+        return;
+      }
+      sound.playBadge();
+      updatePokemon(evolved);
+      onRegisterCaughtSpecies?.([evolved.speciesId]);
+      addNotification(`✨ Incrível! ${selected.name} evoluiu para ${evolved.name}!`);
+      return;
+    }
+    if (method !== 'level') {
+      // trade/trade_item/item/stone/etc. não evoluem por botão no PC.
+      addNotification(`${sp.name} não evolui por nível aqui — método: ${method}${sp.evolvesTo.item ? ` (${sp.evolvesTo.item})` : ''}.`);
+      return;
+    }
+    if (selected.level < sp.evolvesTo.level) return;
     const evoTarget = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
     if (!evoTarget) return;
 
@@ -440,9 +478,27 @@ export const TeamPC: React.FC<Props> = ({
   const selectedEvoTarget = selectedSpecies?.evolvesTo
     ? POKEMON_SPECIES.find((s) => s.id === selectedSpecies.evolvesTo!.speciesId)
     : undefined;
+  const evoMethod = selectedSpecies?.evolvesTo?.method ?? 'level';
   const canManualEvolve = Boolean(
-    selected && selectedSpecies?.evolvesTo && selectedEvoTarget && selected.level >= selectedSpecies.evolvesTo.level
+    selected &&
+      selectedSpecies?.evolvesTo &&
+      selectedEvoTarget &&
+      ((evoMethod === 'level' && selected.level >= selectedSpecies.evolvesTo.level) ||
+        (evoMethod === 'friendship' && (selected.friendship ?? 70) >= 220))
   );
+  const evoMethodLabel = (() => {
+    const evo = selectedSpecies?.evolvesTo;
+    if (!evo) return '';
+    switch (evo.method ?? 'level') {
+      case 'trade': return 'Evolui só por troca';
+      case 'trade_item': return `Evolui por troca segurando ${evo.item || 'item'}`;
+      case 'item': return `Evolui com ${evo.item || 'item'}`;
+      case 'friendship': return `Evolui por amizade (${selected?.friendship ?? 70}/220+)`;
+      case 'stone': return 'Evolui por pedra evolutiva';
+      case 'level': return `Evolui no Nv.${evo.level}`;
+      default: return `Evolui por ${evo.method}`;
+    }
+  })();
   const selectedRarity = selectedSpecies ? POKEMON_RARITY_META[selectedSpecies.rarity] : undefined;
   const expCap = selected ? Math.max(1, selected.expToNext || expForNextLevel(selected.level)) : 100;
   const expPct = selected ? (selected.level >= 100 ? 100 : Math.min(100, Math.round((selected.exp / expCap) * 100))) : 0;
@@ -450,6 +506,8 @@ export const TeamPC: React.FC<Props> = ({
   const isSelectedInPc = Boolean(selected && pcBox.some((p) => p.uid === selected.uid));
   const selectedPartyIndex = selected ? party.findIndex((p) => p.uid === selected.uid) : -1;
   const savedEvTotal = selected ? sumStats(selected.evs) : 0;
+  const earnedEvTotal = selected ? getEarnedEvTotal(selected) : 0;
+  const freeEvPool = Math.max(0, earnedEvTotal - savedEvTotal);
   const ivTotal = selected ? sumStats(selected.ivs) : 0;
   const ivPercent = Math.round((ivTotal / 186) * 100);
   const natureInfo = selected ? NATURES[selected.nature] || { label: selected.nature } : undefined;
@@ -751,7 +809,7 @@ export const TeamPC: React.FC<Props> = ({
                     {selectedSpecies?.evolvesTo && selectedEvoTarget && (
                       <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
                         <span className="text-[11px] font-mono text-emerald-300">
-                          Evolui no Nv.{selectedSpecies.evolvesTo.level} → {selectedEvoTarget.name}
+                          {evoMethodLabel} → {selectedEvoTarget.name}
                         </span>
                         {canManualEvolve && (
                           <button
@@ -1044,7 +1102,7 @@ export const TeamPC: React.FC<Props> = ({
                           Atributos, IVs ({ivTotal}/186 · {ivPercent}%) e EVs
                         </div>
                         <div className="text-[11px] font-mono text-emerald-300 tabular-nums">
-                          Total EVs: {savedEvTotal}/510 · Vitamina até 100/atributo
+                          Total EVs: {savedEvTotal}/510 · Livres p/ distribuir: {freeEvPool} (só EVs já ganhos) · Vitamina até 100/atributo
                         </div>
                       </div>
                       <button
@@ -1100,8 +1158,8 @@ export const TeamPC: React.FC<Props> = ({
                               <button
                                 type="button"
                                 onClick={() => handleAdjustEv(k, 10)}
-                                disabled={currentEv >= 252 || savedEvTotal >= 510}
-                                title="Pôr 10 EVs neste atributo (do total acumulado)"
+                                disabled={currentEv >= 252 || freeEvPool <= 0}
+                                title={freeEvPool <= 0 ? 'Sem EVs livres: tire de outro atributo ou ganhe em batalha' : `Pôr até 10 EVs livres neste atributo (${freeEvPool} livres)`}
                                 className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-900/40 disabled:opacity-30 text-emerald-200 text-[10px] font-bold"
                               >+10</button>
                             </span>

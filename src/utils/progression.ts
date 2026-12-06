@@ -309,7 +309,7 @@ export function levelUpWithCandy(pk: PokemonInstance): {
     moves: learnMovesUpToLevel(pk.moves, sp, nextLv, pk.name, notifications, nextLv, pendingMoveLearns, pk.uid),
   };
 
-  if (sp.evolvesTo && nextLv >= sp.evolvesTo.level) {
+  if (sp.evolvesTo && (sp.evolvesTo.method ?? 'level') === 'level' && nextLv >= sp.evolvesTo.level) {
     const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
     if (evo) {
       pendingEvolutions.push({ uid: current.uid, fromSpeciesId: sp.id, toSpeciesId: evo.id, toName: evo.name, level: nextLv });
