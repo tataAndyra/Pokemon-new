@@ -761,7 +761,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     tiles: parseTiles([
       '####################PP##########',
       '#~~~~~~~~~~....=======~~~~~~~~~#',
-      '#~~SSSSSSS.....=======SSSSSSS~~#',
+      '#~~SPSSSSS.....=======SSSSSSS~~#',
       '#~~S======.....==...========S~~#',
       '#~~S======.....==...========S~~#',
       '#~~S======.....==...========S~~#',
@@ -798,6 +798,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kanto_rock_tunnel', targetX: 1, targetY: 11, label: 'Leste → Rota 9 / Túnel da Rocha', requiredBadges: 2 },
       { x: 15, y: 19, targetZoneId: 'kanto_route5', targetX: 15, targetY: 1, label: 'Sul → Rota 5 / Saffron City', requiredBadges: 2 },
       { x: 16, y: 19, targetZoneId: 'kanto_route5', targetX: 16, targetY: 1, label: 'Sul → Rota 5 / Saffron City', requiredBadges: 2 },
+      { x: 4, y: 2, targetZoneId: 'kanto_cerulean_cave', targetX: 5, targetY: 8, label: 'Entrar → Caverna Cerulean', requiredBadges: 8 },
     ],
     npcs: [
       {
@@ -6634,6 +6635,62 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     isInterior: true,
     parentZoneId: 'kanto_route11',
+  } as WorldMapZone,
+
+  // Caverna Cerulean (Kanto) — caverna profunda de fim de jogo, paredes de pedra, lago interno.
+  kanto_cerulean_cave: {
+    id: 'kanto_cerulean_cave',
+    name: 'Caverna Cerulean',
+    subtitle: 'Kanto · Caverna profunda ao norte de Cerulean City',
+    region: 'kanto',
+    width: 12,
+    height: 11,
+    requiredBadges: 8,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles([
+      '############',
+      '#....##....#',
+      '#..........#',
+      '#.~~....~~.#',
+      '#..........#',
+      '#..^^..^^..#',
+      '#..........#',
+      '#.~~....~~.#',
+      '#..........#',
+      '#..........#',
+      '############',
+    ]),
+    buildings: [],
+    signs: [{ x: 4, y: 8, title: 'Caverna Cerulean', text: 'Uma caverna profunda habitada por Pokémon fortíssimos. Algo lendário descansa nas profundezas... Entre só com um time de elite!' }],
+    portals: [
+      { x: 5, y: 9, targetZoneId: 'kanto_cerulean', targetX: 4, targetY: 3, label: 'Sair → Cerulean City' },
+      { x: 6, y: 9, targetZoneId: 'kanto_cerulean', targetX: 4, targetY: 3, label: 'Sair → Cerulean City' },
+    ],
+    npcs: [
+      {
+        id: 'cerulean_cave_ace',
+        name: 'Blackbelt Kenji',
+        role: 'trainer',
+        x: 6, y: 4, dir: 'down',
+        jacketColor: '#7c2d12', hairColor: '#0f172a',
+        dialogue: ['Só os mais fortes descem a Caverna Cerulean. Meu Machamp não recua!'],
+        team: [{ speciesId: 68, level: 58 }, { speciesId: 212, level: 60 }],
+        rewardMoney: 5600,
+      },
+    ],
+    wildPool: [
+      { speciesId: 64, minLv: 52, maxLv: 60, weight: 18, terrain: 'grass' },
+      { speciesId: 42, minLv: 50, maxLv: 58, weight: 16, terrain: 'grass' },
+      { speciesId: 53, minLv: 54, maxLv: 62, weight: 12, terrain: 'grass' },
+      { speciesId: 101, minLv: 52, maxLv: 60, weight: 12, terrain: 'grass' },
+      { speciesId: 82, minLv: 52, maxLv: 60, weight: 12, terrain: 'grass' },
+      { speciesId: 132, minLv: 50, maxLv: 58, weight: 10, terrain: 'grass' },
+      { speciesId: 113, minLv: 55, maxLv: 62, weight: 8, terrain: 'grass' },
+      { speciesId: 130, minLv: 55, maxLv: 65, weight: 8, terrain: 'water' },
+      { speciesId: 150, minLv: 70, maxLv: 70, weight: 2, terrain: 'grass' },
+    ],
+    isInterior: true,
+    parentZoneId: 'kanto_cerulean',
   } as WorldMapZone,
 };
 
