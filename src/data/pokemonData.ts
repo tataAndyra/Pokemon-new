@@ -603,7 +603,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(570), shinySprite: shinyArt(570),
     moves: [ALL_MOVES.darkpulse, ALL_MOVES.shadowball, ALL_MOVES.flamethrower, ALL_MOVES.quickattack],
     catchRate: 75, rarity: 'uncommon', ability: 'Illusion', hiddenAbility: 'Illusion',
-    evYield: { spa: 1 }, evolvesTo: { speciesId: 571, level: 36 },
+    evYield: { spa: 1 }, evolvesTo: { speciesId: 571, level: 30 },
   },
   {
     id: 633, name: 'Deino', region: 'unova', generation: 5, types: ['Dark', 'Dragon'],
@@ -611,7 +611,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(633), shinySprite: shinyArt(633),
     moves: [ALL_MOVES.crunch, ALL_MOVES.dragonclaw, ALL_MOVES.darkpulse, ALL_MOVES.dracometeor],
     catchRate: 45, rarity: 'very_rare', ability: 'Hustle', hiddenAbility: 'Hustle',
-    evYield: { atk: 1 }, evolvesTo: { speciesId: 634, level: 36 },
+    evYield: { atk: 1 }, evolvesTo: { speciesId: 634, level: 50 },
   },
   {
     id: 636, name: 'Larvesta', region: 'unova', generation: 5, types: ['Bug', 'Fire'],
@@ -619,7 +619,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(636), shinySprite: shinyArt(636),
     moves: [ALL_MOVES.ember, ALL_MOVES.flamethrower, ALL_MOVES.bugbuzz, ALL_MOVES.flareblitz],
     catchRate: 45, rarity: 'very_rare', ability: 'Flame Body', hiddenAbility: 'Swarm',
-    evYield: { atk: 1 }, evolvesTo: { speciesId: 637, level: 42 },
+    evYield: { atk: 1 }, evolvesTo: { speciesId: 637, level: 59 },
   },
   {
     id: 663, name: 'Talonflame', region: 'kalos', generation: 6, types: ['Fire', 'Flying'],
@@ -709,7 +709,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(81), shinySprite: shinyArt(81),
     moves: [ALL_MOVES.thundershock, ALL_MOVES.thunderbolt, ALL_MOVES.flashcannon],
     catchRate: 190, rarity: 'common', ability: 'Magnet Pull', hiddenAbility: 'Analytic',
-    evYield: { spa: 1 }, evolvesTo: { speciesId: 82, level: 24 },
+    evYield: { spa: 1 }, evolvesTo: { speciesId: 82, level: 30 },
   },
   {
     id: 82, name: 'Magneton', region: 'kanto', generation: 1, types: ['Electric', 'Steel'],
@@ -983,7 +983,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(111), shinySprite: shinyArt(111),
     moves: [ALL_MOVES.earthquake, ALL_MOVES.rockslide, ALL_MOVES.stoneedge, ALL_MOVES.bodyslam],
     catchRate: 120, rarity: 'uncommon', ability: 'Lightning Rod', hiddenAbility: 'Reckless',
-    evYield: { def: 1 }, evolvesTo: { speciesId: 112, level: 32 },
+    evYield: { def: 1 }, evolvesTo: { speciesId: 112, level: 42 },
   },
   {
     id: 120, name: 'Staryu', region: 'kanto', generation: 1, types: ['Water'],
@@ -1103,7 +1103,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(148), shinySprite: shinyArt(148),
     moves: [ALL_MOVES.dragonclaw, ALL_MOVES.surf, ALL_MOVES.thunderbolt, ALL_MOVES.icebeam],
     catchRate: 45, rarity: 'extremely_rare', ability: 'Shed Skin', hiddenAbility: 'Marvel Scale',
-    evYield: { atk: 2 }, evolvesTo: { speciesId: 149, level: 48 },
+    evYield: { atk: 2 }, evolvesTo: { speciesId: 149, level: 55 },
   },
   {
     id: 151, name: 'Mew', region: 'kanto', generation: 1, types: ['Psychic'],
@@ -1167,7 +1167,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(247), shinySprite: shinyArt(247),
     moves: [ALL_MOVES.rockslide, ALL_MOVES.earthquake, ALL_MOVES.crunch, ALL_MOVES.stoneedge],
     catchRate: 45, rarity: 'extremely_rare', ability: 'Shed Skin', hiddenAbility: 'Shed Skin',
-    evYield: { atk: 2 }, evolvesTo: { speciesId: 248, level: 48 },
+    evYield: { atk: 2 }, evolvesTo: { speciesId: 248, level: 55 },
   },
   {
     id: 250, name: 'Ho-Oh', region: 'johto', generation: 2, types: ['Fire', 'Flying'],
@@ -1311,7 +1311,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(634), shinySprite: shinyArt(634),
     moves: [ALL_MOVES.crunch, ALL_MOVES.dragonclaw, ALL_MOVES.darkpulse, ALL_MOVES.bodyslam],
     catchRate: 45, rarity: 'extremely_rare', ability: 'Hustle', hiddenAbility: 'Hustle',
-    evYield: { atk: 2 }, evolvesTo: { speciesId: 635, level: 54 },
+    evYield: { atk: 2 }, evolvesTo: { speciesId: 635, level: 64 },
   },
   {
     id: 644, name: 'Zekrom', region: 'unova', generation: 5, types: ['Dragon', 'Electric'],
@@ -1626,7 +1626,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(77), shinySprite: shinyArt(77),
     moves: [ALL_MOVES.flamewheel, ALL_MOVES.flareblitz, ALL_MOVES.quickattack, ALL_MOVES.wildcharge],
     catchRate: 190, rarity: 'common', ability: 'Flash Fire', hiddenAbility: 'Flame Body',
-    evYield: { spe: 1 }, evolvesTo: { speciesId: 78, level: 32 },
+    evYield: { spe: 1 }, evolvesTo: { speciesId: 78, level: 40 },
   },
   {
     id: 78, name: 'Rapidash', region: 'kanto', generation: 1, types: ['Fire'],
@@ -1677,7 +1677,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(100), shinySprite: shinyArt(100),
     moves: [ALL_MOVES.thundershock, ALL_MOVES.spark, ALL_MOVES.thunderbolt, ALL_MOVES.voltswitch],
     catchRate: 190, rarity: 'common', ability: 'Static', hiddenAbility: 'Aftermath',
-    evYield: { spe: 1 }, evolvesTo: { speciesId: 101, level: 24 },
+    evYield: { spe: 1 }, evolvesTo: { speciesId: 101, level: 30 },
   },
   {
     id: 101, name: 'Electrode', region: 'kanto', generation: 1, types: ['Electric'],
@@ -1713,7 +1713,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(109), shinySprite: shinyArt(109),
     moves: [ALL_MOVES.sludgebomb, ALL_MOVES.willowisp, ALL_MOVES.flamethrower, ALL_MOVES.darkpulse],
     catchRate: 190, rarity: 'common', ability: 'Levitate', hiddenAbility: 'Levitate',
-    evYield: { def: 1 }, evolvesTo: { speciesId: 110, level: 28 },
+    evYield: { def: 1 }, evolvesTo: { speciesId: 110, level: 35 },
   },
   {
     id: 110, name: 'Weezing', region: 'kanto', generation: 1, types: ['Poison'],
@@ -1736,7 +1736,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(116), shinySprite: shinyArt(116),
     moves: [ALL_MOVES.watergun, ALL_MOVES.bubblebeam, ALL_MOVES.dragonbreath, ALL_MOVES.icebeam],
     catchRate: 225, rarity: 'common', ability: 'Swift Swim', hiddenAbility: 'Sniper',
-    evYield: { spa: 1 }, evolvesTo: { speciesId: 117, level: 26 },
+    evYield: { spa: 1 }, evolvesTo: { speciesId: 117, level: 32 },
   },
   {
     id: 118, name: 'Goldeen', region: 'kanto', generation: 1, types: ['Water'],
@@ -1744,7 +1744,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(118), shinySprite: shinyArt(118),
     moves: [ALL_MOVES.watergun, ALL_MOVES.waterfall, ALL_MOVES.quickattack, ALL_MOVES.icebeam],
     catchRate: 225, rarity: 'common', ability: 'Swift Swim', hiddenAbility: 'Lightning Rod',
-    evYield: { atk: 1 }, evolvesTo: { speciesId: 119, level: 26 },
+    evYield: { atk: 1 }, evolvesTo: { speciesId: 119, level: 33 },
   },
   {
     id: 119, name: 'Seaking', region: 'kanto', generation: 1, types: ['Water'],
@@ -1892,7 +1892,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(355), shinySprite: shinyArt(355),
     moves: [ALL_MOVES.shadowball, ALL_MOVES.shadowsneak, ALL_MOVES.willowisp, ALL_MOVES.icebeam],
     catchRate: 190, rarity: 'common', ability: 'Levitate', hiddenAbility: 'Levitate',
-    evYield: { spd: 1 }, evolvesTo: { speciesId: 477, level: 36 },
+    evYield: { spd: 1 }, evolvesTo: { speciesId: 356, level: 37 },
   },
   {
     id: 359, name: 'Absol', region: 'hoenn', generation: 3, types: ['Dark'],

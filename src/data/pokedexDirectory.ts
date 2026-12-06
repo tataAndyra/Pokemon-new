@@ -1,6 +1,7 @@
 import type { ElementType, PokemonRarity, StatBlock } from '../types/game.ts';
 import { BASE_STATS_OVERRIDE } from './baseStatsOverride.ts';
 import { ABILITY_OVERRIDE } from './abilitiesOverride.ts';
+import { LEVEL_EVOS } from './levelEvos.ts';
 
 // Complete Official Gen 1-7 National Pokédex Names (#1 to #809)
 export const DEX_NAMES_1_TO_809: string[] = [
@@ -502,6 +503,6 @@ export function getDirectorySpeciesMeta(id: number): {
     catchRate,
     ability,
     hiddenAbility,
-    evolvesTo: EVO_OVERRIDES[id],
+    evolvesTo: EVO_OVERRIDES[id] || LEVEL_EVOS[id],
   };
 }
