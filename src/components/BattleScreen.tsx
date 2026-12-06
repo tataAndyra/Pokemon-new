@@ -716,6 +716,29 @@ export const BattleScreen: React.FC<Props> = ({
     return PVE_MEGA_ABILITY_BY_SPECIES[mon.speciesId] || mon.ability || '';
   };
 
+  /**
+   * Número de acertos canônico (Gen 7) para golpes multi-hit.
+   * Skill Link = sempre o máximo; Battle Bond + Water Shuriken = 3; faixa 2-5 = 37.5%/37.5%/12.5%/12.5%.
+   */
+  const rollMultiHitCount = (move: Move, attacker: PokemonInstance, attackerMega = false): number => {
+    const mh = move.multiHit;
+    if (!mh) return 1;
+    if (move.id === 'watershuriken' && (attacker as { battleBondActive?: boolean }).battleBondActive) return 3;
+    const ability = getEffectiveAbility(attacker, attackerMega);
+    if (/skill link/i.test(ability)) return mh.max;
+    const min = Math.max(1, Math.floor(mh.min));
+    const max = Math.max(min, Math.floor(mh.max));
+    if (min === max) return min;
+    if (min === 2 && max === 5) {
+      const r = Math.random();
+      if (r < 0.375) return 2;
+      if (r < 0.75) return 3;
+      if (r < 0.875) return 4;
+      return 5;
+    }
+    return min + Math.floor(Math.random() * (max - min + 1));
+  };
+
   const getEffectiveStats = (mon: PokemonInstance, megaActive: boolean) => {
     let base = mon.stats;
     if (megaActive) {
@@ -1302,8 +1325,17 @@ export const BattleScreen: React.FC<Props> = ({
       setEnemyCharging(null);
     }
 
+    // Canônico: em batalha 1x1 quem ataca é o Pokémon ATIVO (em campo), nunca um da bancada.
+    // Só em multi (horda/dupla, todos em campo) sorteia entre os vivos em campo.
+    const isMultiOnFieldBattle = battle.mode === 'horde' || Boolean(battle.isDouble);
+    const activeEnemy = enemiesRef.current[enemyIdxRef.current];
     const attackingEnemy =
-      chargedMon || livingEnemies[Math.floor(Math.random() * livingEnemies.length)];
+      chargedMon ||
+      (isMultiOnFieldBattle
+        ? livingEnemies[Math.floor(Math.random() * livingEnemies.length)]
+        : activeEnemy && activeEnemy.stats.hp > 0
+        ? activeEnemy
+        : livingEnemies[0]);
     const atkIndex = enemiesRef.current.findIndex((item) => item.uid === attackingEnemy.uid);
     const isResolvingChargeTurn = Boolean(chargedMon);
 
@@ -1813,8 +1845,10 @@ export const BattleScreen: React.FC<Props> = ({
     });
     schedule(() => setPveVfx(null), 920);
 
+    // Golpe multi-hit canônico (ex.: Water Shuriken 2-5 acertos): soma os acertos e quebra Sturdy/Focus Sash.
+    const multiHitCount = rollMultiHitCount(bestMove, workingEnemy, false);
     // Resist berry reduction is already computed by calculateShowdownDamage; consume berry here
-    let damage = rawDamage;
+    let damage = multiHitCount > 1 ? Math.max(1, rawDamage * multiHitCount) : rawDamage;
     let heldConsumedNote = '';
     let nextHeldItem = p.heldItem;
     if (consumedResistBerry && damage > 0) {
@@ -1827,7 +1861,7 @@ export const BattleScreen: React.FC<Props> = ({
     let focusSashNote = '';
     const hasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
     const hasSash = /focus sash/i.test(nextHeldItem || '');
-    if (damage >= p.stats.hp && p.stats.hp === p.stats.maxHp && (hasSturdy || hasSash)) {
+    if (multiHitCount <= 1 && damage >= p.stats.hp && p.stats.hp === p.stats.maxHp && (hasSturdy || hasSash)) {
       damage = Math.max(0, p.stats.hp - 1);
       if (hasSash && !hasSturdy) nextHeldItem = undefined;
       focusSashNote = `🛡️ ${p.name} resistiu por 1 HP graças a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
@@ -1950,7 +1984,7 @@ export const BattleScreen: React.FC<Props> = ({
       }
 
       const effNote = eff >= 2 ? ' Super efetivo!' : eff > 0 && eff < 1 ? ' Pouco efetivo.' : eff === 0 ? ' Sem efeito!' : '';
-      pushLog(`${attackingEnemy.name} usou ${bestMove.name}! ${actualDamage} de dano.${crit ? ' Crítico!' : ''}${effNote}`);
+      pushLog(`${attackingEnemy.name} usou ${bestMove.name}! ${actualDamage} de dano.${crit ? ' Crítico!' : ''}${effNote}${multiHitCount > 1 ? ` Acertou ${multiHitCount} vezes!` : ''}`);
       if (focusSashNote) pushLog(focusSashNote);
       if (heldConsumedNote) {
         sound.playHeal();
@@ -2789,13 +2823,15 @@ export const BattleScreen: React.FC<Props> = ({
       }
     }
 
+    // Golpe multi-hit canônico (ex.: Water Shuriken 2-5 acertos): soma os acertos e quebra Sturdy/Focus Sash.
+    const multiHitCount = rollMultiHitCount(move, p, isMegaRef.current);
     // Focus Sash / Sturdy check on enemy target
-    let damage = rawDmg;
+    let damage = multiHitCount > 1 ? Math.max(1, rawDmg * multiHitCount) : rawDmg;
     let enemySashConsumed = false;
     let enemySashNote = '';
     const eHasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
     const eHasSash = /focus sash/i.test(e.heldItem || '');
-    if (damage >= e.stats.hp && e.stats.hp === e.stats.maxHp && (eHasSturdy || eHasSash)) {
+    if (multiHitCount <= 1 && damage >= e.stats.hp && e.stats.hp === e.stats.maxHp && (eHasSturdy || eHasSash)) {
       damage = Math.max(0, e.stats.hp - 1);
       if (eHasSash && !eHasSturdy) enemySashConsumed = true;
       enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
@@ -2932,7 +2968,7 @@ export const BattleScreen: React.FC<Props> = ({
         }
 
         const effNote = eff >= 2 ? ' Super efetivo!' : eff > 0 && eff < 1 ? ' Pouco efetivo.' : eff === 0 ? ' Sem efeito!' : '';
-        pushLog(`${p.name} usou ${move.name}! ${actualDamage} de dano.${crit ? ' Crítico!' : ''}${effNote}`);
+        pushLog(`${p.name} usou ${move.name}! ${actualDamage} de dano.${crit ? ' Crítico!' : ''}${effNote}${multiHitCount > 1 ? ` Acertou ${multiHitCount} vezes!` : ''}`);
         if (consumedResistBerry) pushLog(`🍒 ${e.name} comeu ${consumedResistBerry} e reduziu o dano!`);
         if (enemySashNote) pushLog(enemySashNote);
 

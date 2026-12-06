@@ -138,6 +138,8 @@ export interface Move {
   highCrit?: boolean;
   makesContact?: boolean;
   priority?: number;
+  /** Golpe multi-hit (ex.: Water Shuriken 2-5 acertos). Distribuição canônica Gen 7. */
+  multiHit?: { min: number; max: number };
 }
 
 export interface StatBlock {

@@ -1515,18 +1515,7 @@ export default function App() {
         });
         return;
       }
-      if (npc.isDouble) {
-        const healthyCount = partyRef.current.filter((p) => p.stats.hp > 0).length;
-        if (healthyCount < 2) {
-          sound.playHit();
-          setDialogue({
-            speaker: npc.name,
-            lines: ['Esta é uma Batalha em Dupla (2v2)! Você precisa ter pelo menos 2 Pokémon ativos e saudáveis na equipe para nos enfrentar!'],
-            index: 0,
-          });
-          return;
-        }
-      }
+      // Batalhas canônicas: nunca 4v1 — treinadores são sempre 1x1 sequencial (nunca isDouble com 4+ em campo).
       setDialogue({
         speaker: npc.name,
         lines: npc.dialogue,
@@ -1561,8 +1550,6 @@ export default function App() {
                 ? `Ginásio · ${npc.name}`
                 : npc.role === 'rival'
                 ? `Rival · ${npc.name}`
-                : npc.isDouble
-                ? `Batalha em Dupla · ${npc.name}`
                 : `Desafiante ${npc.name}`,
             enemies: teamInstances,
             currentEnemyIndex: 0,
@@ -1570,7 +1557,7 @@ export default function App() {
             badgeReward: npc.badgeId,
             rewardMoney: npc.rewardMoney || 1000,
             rewardGems: npc.rewardGems || 0,
-            isDouble: npc.isDouble,
+            // Nunca doubles quebrados (1 jogador ativo vs N inimigos). Treinador = 1x1 sequencial.
           });
         },
       });

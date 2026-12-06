@@ -388,7 +388,7 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
     } else if (moveIdKey === 'acrobatics') {
       movePower = attacker.heldItem ? 55 : 110;
     } else if (moveIdKey === 'watershuriken' && attacker.battleBondActive) {
-      movePower = 75;
+      movePower = 20;
     } else if ((moveIdKey === 'solarbeam' || moveIdKey === 'solarblade') && (weather === 'rain' || weather === 'sand')) {
       movePower = pokeRound(movePower * 0.5);
     } else if (
