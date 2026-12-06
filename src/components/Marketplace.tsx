@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MarketplaceListing, PokemonInstance, Item } from '../types/game';
-import { BADGES, POKEMON_SPECIES } from '../data/pokemonData';
+import { BADGES } from '../data/pokemonData';
 import { RARITY_STYLE } from '../utils/rarity';
 import { sound } from '../utils/audio';
 import { ItemIcon } from './ItemIcon';
@@ -43,33 +43,6 @@ interface Props {
   onCancelListing: (listing: MarketplaceListing) => Promise<boolean>;
   addNotification: (msg: string) => void;
   onClose: () => void;
-}
-
-/**
- * Piso de preço para anunciar Pokémon no P2P (canônico/economia sadia).
- * NUNCA permite shiny à venda por precinho de nada. Considera raridade, nível, IVs, EVs, habilidade oculta e shiny.
- */
-const POKEMON_RARITY_BASE_PRICE: Record<string, number> = {
-  common: 500,
-  uncommon: 1500,
-  rare: 5000,
-  very_rare: 12000,
-  extremely_rare: 25000,
-  ultra_rare: 60000,
-  legendary: 120000,
-};
-
-function getPokemonMinListingPrice(p: PokemonInstance): number {
-  const sp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
-  const base = POKEMON_RARITY_BASE_PRICE[sp?.rarity || 'common'] ?? 500;
-  let price = base + Math.max(0, (p.level || 1) - 1) * 100;
-  const ivTotal = Object.values(p.ivs || {}).reduce((a, b) => a + (typeof b === 'number' ? b : 0), 0);
-  price += ivTotal * 15;
-  const evTotal = Object.values(p.evs || {}).reduce((a, b) => a + (typeof b === 'number' ? b : 0), 0);
-  price += evTotal * 5;
-  if (p.isHiddenAbility) price = Math.floor(price * 1.5);
-  if (p.shiny) price = Math.max(25000, Math.floor(price * 5)); // shiny nunca barato
-  return Math.max(p.shiny ? 25000 : 500, Math.floor(price));
 }
 
 function getNpcSellPrice(item: Item): number {
@@ -245,13 +218,10 @@ export const Marketplace: React.FC<Props> = ({
           addNotification('Selecione um Pokémon do seu PC Box para anunciar.');
           return;
         }
-        // Piso de preço econômico (nunca shiny por precinho de nada); respeita a moeda escolhida.
-        const minDollars = getPokemonMinListingPrice(selectedSellPokemon);
-        const minPrice = sellCurrency === 'gems' ? Math.max(1, Math.floor(minDollars / 100)) : minDollars;
         const ok = await onPublishListing({
           type: 'pokemon',
           pokemon: selectedSellPokemon,
-          price: Math.max(minPrice, Math.floor(sellPrice)),
+          price: Math.max(100, Math.floor(sellPrice)),
           currency: sellCurrency,
         });
         if (ok) setTab('p2p');
@@ -913,25 +883,11 @@ export const Marketplace: React.FC<Props> = ({
                           </label>
                           <input
                             type="number"
-                            min={
-                              sellMode === 'pokemon' && selectedSellPokemon
-                                ? (sellCurrency === 'gems'
-                                    ? Math.max(1, Math.floor(getPokemonMinListingPrice(selectedSellPokemon) / 100))
-                                    : getPokemonMinListingPrice(selectedSellPokemon))
-                                : sellCurrency === 'gems' ? 1 : 50
-                            }
+                            min={sellCurrency === 'gems' ? 1 : 50}
                             value={sellPrice}
                             onChange={(e) => setSellPrice(Number(e.target.value))}
                             className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs font-mono text-white"
                           />
-                          {sellMode === 'pokemon' && selectedSellPokemon && (
-                            <p className="text-[10px] text-amber-300 mt-1">
-                              Preço mínimo: {sellCurrency === 'gems'
-                                ? `${Math.max(1, Math.floor(getPokemonMinListingPrice(selectedSellPokemon) / 100))} Gemas`
-                                : `$${getPokemonMinListingPrice(selectedSellPokemon).toLocaleString()}`}
-                              {selectedSellPokemon.shiny ? ' · shiny nunca sai barato' : ''}
-                            </p>
-                          )}
                         </div>
                         <div>
                           <label className="block text-xs text-slate-400 mb-1">Moeda</label>
