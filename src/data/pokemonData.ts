@@ -2236,7 +2236,7 @@ export const POKEMON_SPECIES: PokemonSpecies[] = [];
 for (let id = 1; id <= 809; id++) {
   if (existingSpeciesMap.has(id)) {
     const base = existingSpeciesMap.get(id)!;
-    const learnset = CUSTOM_LEARNSETS[id] || getCanonLearnset(id) || generateFallbackLearnset(base);
+    const learnset = getCanonLearnset(id) || CUSTOM_LEARNSETS[id] || generateFallbackLearnset(base);
     POKEMON_SPECIES.push({ ...base, learnset });
   } else {
     const region: RegionId =
@@ -2284,7 +2284,7 @@ for (let id = 1; id <= 809; id++) {
       evYield: getCanonEvYield(id) ?? {},
       ...(meta.evolvesTo ? { evolvesTo: meta.evolvesTo } : {}),
     };
-    sp.learnset = CUSTOM_LEARNSETS[id] || getCanonLearnset(id) || generateFallbackLearnset(sp);
+    sp.learnset = getCanonLearnset(id) || CUSTOM_LEARNSETS[id] || generateFallbackLearnset(sp);
     POKEMON_SPECIES.push(sp);
   }
 }
