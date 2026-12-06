@@ -2187,14 +2187,16 @@ export const OverworldCanvas: React.FC<Props> = ({
           }
         }
 
-        // 5. Indoor Boulíders (Rock / Ground Gyms) + paredes de caverna
-        const isCaveZone = z.isInterior && !z.id.includes('gym') && !z.id.includes('silph') && !z.id.includes('tower') && /(cave|caverna|mt_moon|tunnel|chargestone|rock_tunnel)/i.test(z.id);
+        // 5. Indoor: pedra 'rock' é PAREDE sólida em todo interior não-ginásio (caverna/torre/prédio/casa).
+        // Só ginásios de pedra/terra/fogo usam boulders decorativos. Antes torre/caverna renderizavam
+        // a borda inteira como bolhas de pedra soltas num salão vazio.
+        const isSolidWallZone = !gymTheme;
         for (let y = 0; y < z.height; y++) {
           for (let x = 0; x < z.width; x++) {
             if (getSafeTile(z, x, y) !== 'rock') continue;
             const px = x * TILE_SIZE;
             const py = y * TILE_SIZE;
-            if (isCaveZone) {
+            if (isSolidWallZone) {
               // Parede sólida de caverna (não boulder): bloco escuro + aresta clara.
               g.fillStyle = z.palette.treeDark || '#292524';
               g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
@@ -3662,6 +3664,37 @@ export const OverworldCanvas: React.FC<Props> = ({
               }
             }
           }
+        }
+      }
+
+      // Marcadores visíveis de escada/saída em interiores (portais internos ficam em tile comum):
+      // sem isso, pisar num tile comum teleportava o jogador sem nenhum aviso visual.
+      if (z.isInterior) {
+        for (const portalObj of z.portals || []) {
+          const px = portalObj.x * TILE_SIZE;
+          const py = portalObj.y * TILE_SIZE;
+          if (portalObj.x < startCol || portalObj.x > endCol || portalObj.y < startRow || portalObj.y > endRow) continue;
+          if (getSafeTile(z, portalObj.x, portalObj.y) === 'portal') continue;
+          const isUp = /subir/i.test(portalObj.label || '');
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.beginPath();
+          ctx.roundRect(px + 5, py + 7, TILE_SIZE - 10, TILE_SIZE - 13, 4);
+          ctx.fill();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(px + 12, py + 30);
+          ctx.lineTo(px + 22, py + 30);
+          ctx.lineTo(px + 22, py + 24);
+          ctx.lineTo(px + 32, py + 24);
+          ctx.stroke();
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(isUp ? '▲' : '▼', px + 22, py + 20);
         }
       }
 

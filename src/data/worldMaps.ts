@@ -3007,7 +3007,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..,,,,.....========.....;;;;..#',
       '#..======..====..====..======..#',
       'P==============..==============P',
-      'P========+===================..P',
+      'P========+============P======..P',
       '#..======..~~~~__~~~~..======..#',
       '#..*.......~~~~__~~~~.......*..#',
       '#..ff..........==..........ff..#',
@@ -6503,7 +6503,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 6, y: 9, targetZoneId: 'johto_goldenrod', targetX: 22, targetY: 12, label: 'Sair → Ecruteak' },
       { x: 10, y: 1, targetZoneId: 'johto_tin_tower_2f', targetX: 1, targetY: 1, label: 'Subir → 2F' },
     ],
-    npcs: [], wildPool: [{ speciesId: 92, minLv: 20, maxLv: 24, weight: 50, terrain: 'grass' }, { speciesId: 93, minLv: 22, maxLv: 26, weight: 30, terrain: 'grass' }],
+    npcs: [{ id: 'tin_sage_1f', name: 'Sábio da Torre de Lata', role: 'trainer', x: 6, y: 5, dir: 'down', jacketColor: '#44403c', hairColor: '#d6d3d1', hairStyle: 'long', jacketStyle: 'kimono', dialogue: ['Esta torre guarda as feras lendárias de Johto. Suba com respeito e coragem!'], team: [{ speciesId: 92, level: 24 }, { speciesId: 93, level: 25 }], rewardMoney: 2300 }], wildPool: [{ speciesId: 92, minLv: 20, maxLv: 24, weight: 50, terrain: 'grass' }, { speciesId: 93, minLv: 22, maxLv: 26, weight: 30, terrain: 'grass' }],
     isInterior: true, parentZoneId: 'johto_goldenrod',
   } as WorldMapZone,
   johto_tin_tower_2f: {
@@ -6559,7 +6559,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 7, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
       { x: 11, y: 1, targetZoneId: 'kanto_silph_co_2f', targetX: 2, targetY: 1, label: 'Subir → 2F' },
     ],
-    npcs: [], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
+    npcs: [{ id: 'silph_receptionist', name: 'Recepcionista Silph', role: 'guide', x: 8, y: 6, dir: 'down', jacketColor: '#334155', hairColor: '#f59e0b', hairStyle: 'long', dialogue: ['Bem-vindo à Silph Co.! O elevador ao norte leva aos andares superiores.'] }], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
   } as WorldMapZone,
   kanto_silph_co_2f: {
     id: 'kanto_silph_co_2f', name: 'Silph Co. 2F', subtitle: 'Sede Silph Co. · Andar 2',
