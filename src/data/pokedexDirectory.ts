@@ -1,5 +1,6 @@
 import type { ElementType, PokemonRarity, StatBlock } from '../types/game.ts';
 import { BASE_STATS_OVERRIDE } from './baseStatsOverride.ts';
+import { ABILITY_OVERRIDE } from './abilitiesOverride.ts';
 
 // Complete Official Gen 1-7 National Pokédex Names (#1 to #809)
 export const DEX_NAMES_1_TO_809: string[] = [
@@ -491,7 +492,7 @@ export function getDirectorySpeciesMeta(id: number): {
     : 'common';
 
   const catchRate = isLeg ? 3 : isStarterBase ? 45 : rarity === 'very_rare' ? 45 : rarity === 'rare' ? 75 : 140;
-  const [ability, hiddenAbility] = ABILITY_BY_TYPE[t1] || ['Keen Eye', 'Infiltrator'];
+  const [ability, hiddenAbility] = ABILITY_OVERRIDE[id] || ABILITY_BY_TYPE[t1] || ['Keen Eye', 'Infiltrator'];
 
   return {
     name,
