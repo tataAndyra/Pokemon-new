@@ -2998,7 +2998,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     tiles: parseTiles([
       '###################XPPX#########',
       '#..ff......===========......ff.#',
-      '#..........===========.........#',
+      '#..........===========......P..#',
       '#..======..===========.======..#',
       '#..======..===========.======..#',
       '#..======......==============..#',
@@ -3036,6 +3036,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 20, y: 0, targetZoneId: 'johto_blackthorn', targetX: 15, targetY: 18, label: 'Norte → Blackthorn & Caminho de Gelo', requiredBadges: 9 },
       { x: 21, y: 0, targetZoneId: 'johto_blackthorn', targetX: 16, targetY: 18, label: 'Norte → Blackthorn & Caminho de Gelo', requiredBadges: 9 },
       { x: 22, y: 11, targetZoneId: 'johto_tin_tower_1f', targetX: 6, targetY: 8, label: 'Torre Fantasma · Tin Tower 1F' },
+      { x: 28, y: 2, targetZoneId: 'johto_burned_tower', targetX: 5, targetY: 8, label: 'Entrar → Torre Queimada' },
     ],
     npcs: [
       { id: 'johto_guide', name: 'Veterano de Johto', role: 'guide', x: 6, y: 7, dir: 'down', jacketColor: '#7c3aed', hairColor: '#cbd5e1', dialogue: ['Explore o Porto Olivine a oeste e o Lago da Fúria a leste antes de encarar o Ginásio Ecruteak ao norte!'] },
@@ -6691,6 +6692,59 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     isInterior: true,
     parentZoneId: 'kanto_cerulean',
+  } as WorldMapZone,
+
+  // Torre Queimada (Johto · Ecruteak) — interior queimado com vigas caídas.
+  johto_burned_tower: {
+    id: 'johto_burned_tower',
+    name: 'Torre Queimada',
+    subtitle: 'Johto (Gen 2) · Torre queimada de Ecruteak',
+    region: 'johto',
+    width: 12,
+    height: 11,
+    requiredBadges: 8,
+    palette: { ...KANTO_CAVE_PALETTE, grass: '#57534e', grassAlt: '#44403c' },
+    tiles: parseTiles([
+      '############',
+      '#....##....#',
+      '#..........#',
+      '#..^^..^^..#',
+      '#..........#',
+      '#....##....#',
+      '#..........#',
+      '#..^^..^^..#',
+      '#..........#',
+      '#..........#',
+      '############',
+    ]),
+    buildings: [],
+    signs: [{ x: 4, y: 8, title: 'Torre Queimada', text: 'A Torre Queimada de Ecruteak. Dizem que três feras lendárias fugiram daqui quando ela pegou fogo... Cuidado com os espíritos!' }],
+    portals: [
+      { x: 5, y: 9, targetZoneId: 'johto_goldenrod', targetX: 28, targetY: 3, label: 'Sair → Ecruteak' },
+      { x: 6, y: 9, targetZoneId: 'johto_goldenrod', targetX: 28, targetY: 3, label: 'Sair → Ecruteak' },
+    ],
+    npcs: [
+      {
+        id: 'burned_sage',
+        name: 'Sábio da Torre Queimada',
+        role: 'trainer',
+        x: 6, y: 4, dir: 'down',
+        jacketColor: '#44403c', hairColor: '#d6d3d1', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: ['As cinzas desta torre guardam a memória das feras. Meus fantasmas velam o lugar.'],
+        team: [{ speciesId: 93, level: 25 }, { speciesId: 37, level: 24 }],
+        rewardMoney: 2600,
+      },
+    ],
+    wildPool: [
+      { speciesId: 92, minLv: 20, maxLv: 24, weight: 34, terrain: 'grass' },
+      { speciesId: 93, minLv: 23, maxLv: 27, weight: 18, terrain: 'grass' },
+      { speciesId: 109, minLv: 22, maxLv: 26, weight: 16, terrain: 'grass' },
+      { speciesId: 110, minLv: 24, maxLv: 28, weight: 8, terrain: 'grass' },
+      { speciesId: 19, minLv: 20, maxLv: 24, weight: 14, terrain: 'grass' },
+      { speciesId: 37, minLv: 22, maxLv: 26, weight: 10, terrain: 'grass' },
+    ],
+    isInterior: true,
+    parentZoneId: 'johto_goldenrod',
   } as WorldMapZone,
 };
 
