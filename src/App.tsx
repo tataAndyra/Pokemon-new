@@ -134,6 +134,27 @@ export default function App() {
 
   const [currentZoneId, setCurrentZoneId] = useState('kanto_pallet');
   const [activeInteriorZone, setActiveInteriorZone] = useState<WorldMapZone | null>(null);
+  // Checkpoint canônico: último Centro Pokémon usado. Derrota e Escape Rope voltam para cá.
+  // Persiste em localStorage (NÃO toca no Firebase). 
+  const [lastPokeCenter, setLastPokeCenter] = useState<{ zoneId: string; x: number; y: number }>(() => {
+    try {
+      const raw = window.localStorage.getItem('pkm_last_pokecenter_v1');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p.zoneId === 'string' && typeof p.x === 'number' && typeof p.y === 'number') {
+          return { zoneId: p.zoneId, x: p.x, y: p.y };
+        }
+      }
+    } catch { /* ignore */ }
+    return { zoneId: 'kanto_pallet', x: 5, y: 10 };
+  });
+  const lastPokeCenterRef = useRef(lastPokeCenter);
+  lastPokeCenterRef.current = lastPokeCenter;
+  const rememberPokeCenter = (cp: { zoneId: string; x: number; y: number }) => {
+    lastPokeCenterRef.current = cp;
+    setLastPokeCenter(cp);
+    try { window.localStorage.setItem('pkm_last_pokecenter_v1', JSON.stringify(cp)); } catch { /* ignore */ }
+  };
   const [playerPos, setPlayerPos] = useState({ x: 15, y: 11 });
   const [mountMode, setMountMode] = useState<'walk' | 'bike' | 'surf'>('walk');
   const [pendingToolUse, setPendingToolUse] = useState<'rod' | 'pickaxe' | null>(null);
@@ -1429,6 +1450,16 @@ export default function App() {
     }
     if (npc.role === 'nurse' || npc.healsParty) {
       healAllParty();
+      // Curar no Centro Pokémon = registra checkpoint (último PC usado).
+      if (activeInteriorZone && activeInteriorZone.parentZoneId && activeInteriorZone.returnPos) {
+        rememberPokeCenter({
+          zoneId: activeInteriorZone.parentZoneId,
+          x: activeInteriorZone.returnPos.x,
+          y: activeInteriorZone.returnPos.y,
+        });
+      } else {
+        rememberPokeCenter({ zoneId: currentZoneId, x: playerPos.x, y: playerPos.y });
+      }
       setDialogue({ speaker: npc.name, lines: npc.dialogue, index: 0 });
       return;
     }
@@ -1737,6 +1768,15 @@ export default function App() {
     }
     const outdoorZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
     const interior = createBuildingInterior(outdoorZone, b);
+    // Centro Pokémon = checkpoint canônico: guarda o ponto de retorno ao sair (último PC usado).
+    if (b.kind === 'pokecenter') {
+      const rp = interior.zone.returnPos;
+      rememberPokeCenter({
+        zoneId: outdoorZone.id,
+        x: rp ? rp.x : interior.spawnX,
+        y: rp ? rp.y : interior.spawnY,
+      });
+    }
     setActiveInteriorZone(interior.zone);
     setPlayerPos({ x: interior.spawnX, y: interior.spawnY });
     if (mountMode === 'bike') setMountMode('walk');
@@ -2086,14 +2126,19 @@ export default function App() {
     healAllParty();
     setActiveInteriorZone(null);
     setMountMode('walk');
-    setCurrentZoneId('kanto_pallet');
-    setPlayerPos({ x: 5, y: 10 });
+    // Checkpoint canônico: volta para o ÚLTIMO Centro Pokémon usado (não fixo em Pallet).
+    const cp = lastPokeCenterRef.current;
+    const zoneId = cp?.zoneId || 'kanto_pallet';
+    const px = typeof cp?.x === 'number' ? cp.x : 5;
+    const py = typeof cp?.y === 'number' ? cp.y : 10;
+    setCurrentZoneId(zoneId);
+    setPlayerPos({ x: px, y: py });
     if (activeBattle?.mode === 'pvp') {
       setPvpElo((e) => Math.max(800, e - 18));
       setPvpLosses((l) => l + 1);
     }
     setActiveBattle(null);
-    addNotification('🏥 Você retornou ao Centro Pokémon de Pallet Town e sua equipe foi curada.');
+    addNotification(`🏥 Você retornou ao último Centro Pokémon (${WORLD_ZONES[zoneId]?.name || zoneId}) e sua equipe foi curada.`);
   };
 
   if (!gameStarted) {
@@ -2187,6 +2232,16 @@ export default function App() {
           onEnterBuilding={handleEnterBuilding}
           onStepHealPad={() => {
             healAllParty();
+            // Módulo de cura no Centro Pokémon = checkpoint canônico (último PC usado).
+            if (activeInteriorZone && activeInteriorZone.parentZoneId && activeInteriorZone.returnPos) {
+              rememberPokeCenter({
+                zoneId: activeInteriorZone.parentZoneId,
+                x: activeInteriorZone.returnPos.x,
+                y: activeInteriorZone.returnPos.y,
+              });
+            } else {
+              rememberPokeCenter({ zoneId: currentZoneId, x: playerPos.x, y: playerPos.y });
+            }
             addNotification('🏥 Equipe 100% restaurada no Centro Pokémon!');
           }}
           onMineOre={handleMineOre}
@@ -2333,6 +2388,20 @@ export default function App() {
             } else if (toolId.includes('pickaxe')) {
               setActiveModal(null);
               setPendingToolUse('pickaxe');
+            } else if (toolId === 'escaperope') {
+              // Escape Rope canônico: volta instantaneamente ao ÚLTIMO Centro Pokémon usado.
+              const cp = lastPokeCenterRef.current;
+              const zoneId = cp?.zoneId || 'kanto_pallet';
+              const px = typeof cp?.x === 'number' ? cp.x : 5;
+              const py = typeof cp?.y === 'number' ? cp.y : 10;
+              setActiveModal(null);
+              setActiveBattle(null);
+              setActiveInteriorZone(null);
+              setCurrentZoneId(zoneId);
+              setPlayerPos({ x: px, y: py });
+              consumeItem('escaperope', 1);
+              sound.playStep();
+              addNotification(`🪢 Escape Rope! Você voltou ao último Centro Pokémon (${WORLD_ZONES[zoneId]?.name || zoneId}).`);
             }
           }}
           addNotification={addNotification}
