@@ -102,8 +102,8 @@ export const Marketplace: React.FC<Props> = ({
 
   const selectedSellItem =
     sellableItems.find((i) => i.id === selectedItemId) || sellableItems[0] || null;
-  // Shiny NÃO é vendável no mercado P2P (nunca dump shiny; valor preservado).
-  const sellablePcBox = useMemo(() => pcBox.filter((p) => !p.shiny), [pcBox]);
+  // Shiny É vendável no mercado P2P. O que NÃO se vende são NPCs. Preço livre (não forçado).
+  const sellablePcBox = pcBox;
   const selectedSellPokemon =
     sellablePcBox.find((p) => p.uid === selectedUid) || sellablePcBox[0] || null;
 
@@ -220,11 +220,7 @@ export const Marketplace: React.FC<Props> = ({
           addNotification('Selecione um Pokémon do seu PC Box para anunciar.');
           return;
         }
-        // Shiny NÃO é vendável no mercado (nunca dump shiny por precinho; valor preservado).
-        if (selectedSellPokemon.shiny) {
-          addNotification('Pokémon Shiny não pode ser anunciado no mercado.');
-          return;
-        }
+        // Shiny é vendável; o que não se vende são NPCs. Preço livre.
         const ok = await onPublishListing({
           type: 'pokemon',
           pokemon: selectedSellPokemon,

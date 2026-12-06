@@ -2477,7 +2477,8 @@ export default function App() {
 
       {activeModal === 'market' && (
         <Marketplace
-          listings={(firebaseUser ? [...cloudListings, ...listings] : listings).filter((l) => l.type !== 'pokemon' || !l.pokemon?.shiny)}
+          // Mercado só tem o que players anunciam (sem NPC/seeds); shiny é vendável; NPCs não se vendem. Preço livre.
+          listings={firebaseUser ? [...cloudListings, ...listings] : listings}
           currentUserUid={firebaseUser?.uid || null}
           trainerName={customization.name || 'Red'}
           isOnline={Boolean(firebaseUser)}
