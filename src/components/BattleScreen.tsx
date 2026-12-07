@@ -3385,7 +3385,7 @@ export const BattleScreen: React.FC<Props> = ({
   const playerStatusUi = getStatusUi(player.status);
   const canFleeBattle = (battle.mode === 'wild' || battle.mode === 'horde') && !isChargingTurn2;
 
-  const bagBallItems = (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'boss')
+  const bagBallItems = (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'boss') && !battle.noCatch
     ? inventory.filter((i) => i.category === 'ball' && i.count > 0)
     : [];
   const bagPotionItems = inventory.filter((i) => i.category === 'potion' && i.count > 0);

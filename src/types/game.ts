@@ -539,4 +539,6 @@ export interface BattleContext {
   pvpOpponentName?: string;
   pvpEloDelta?: number;
   isDouble?: boolean;
+  /** Boss especial: não pode ser capturado (ex.: Mewtwo do altar). */
+  noCatch?: boolean;
 }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PokemonInstance, Item, StatBlock, Move } from '../types/game';
 import { POKEMON_SPECIES, VITAMIN_EV_STAT } from '../data/pokemonData';
-import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS } from '../data/typeChart';
+import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS, createPokemonInstance } from '../data/typeChart';
 import { getAbilityDescription } from '../data/abilities';
 import { getRelearnableMovesForPokemon } from '../data/pveServices';
 import { levelUpWithCandy, evolvePokemonInstance, resolvePendingEvolution, applyFriendshipEvolution } from '../utils/progression';
@@ -371,6 +371,24 @@ export const TeamPC: React.FC<Props> = ({
   };
 
   const applyItem = (itemId: string) => {
+    // Ovo Lendário: choca em Mew ou Mewtwo Nv.5 (não precisa de Pokémon selecionado).
+    if (itemId === 'legendaryegg') {
+      const eggItem = inventory.find((i) => i.id === 'legendaryegg');
+      if (!eggItem || eggItem.count <= 0) return;
+      sound.playShiny();
+      onConsumeItem(itemId);
+      const speciesId = Math.random() < 0.5 ? 151 : 150;
+      const eggSpecies = POKEMON_SPECIES.find((s) => s.id === speciesId);
+      if (!eggSpecies) return;
+      const hatch = createPokemonInstance(eggSpecies, 5, { ot: 'Ovo Lendário' });
+      if (party.length < 6) onSetParty([...party, hatch]);
+      else onSetPcBox([...pcBox, hatch]);
+      onRegisterCaughtSpecies?.([speciesId]);
+      addNotification(
+        `🥚 O ovo chocou! ✨ ${eggSpecies.name} Nv.5 nasceu${party.length < 6 ? ' e entrou na equipe' : ' e foi para o PC Box'}!`
+      );
+      return;
+    }
     if (!selected) return;
     const item = inventory.find((i) => i.id === itemId);
     if (!item || item.count <= 0) return;
@@ -461,7 +479,7 @@ export const TeamPC: React.FC<Props> = ({
   };
 
   const usefulItems = inventory.filter(
-    (i) => ['abilitypatch', 'bottlecap', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
+    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
   );
   const ownedBerries = inventory.filter((i) => i.category === 'berry' && i.count > 0);
   const heldOptions = inventory.filter((i) => {
