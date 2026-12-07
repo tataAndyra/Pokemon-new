@@ -1496,16 +1496,51 @@ export function drawBuilding(
     ctx.fillRect(bx + bw / 2 - 11, wallY + 16, 10, wallH - 22);
 
     // Rounded Crimson Dome Roof with metallic sheen
-    ctx.fillStyle = '#dc2626';
+    const pcRoofGrad = ctx.createLinearGradient(0, by + 4, 0, by + roofH);
+    pcRoofGrad.addColorStop(0, '#f87171');
+    pcRoofGrad.addColorStop(0.45, '#dc2626');
+    pcRoofGrad.addColorStop(1, '#991b1b');
+    ctx.fillStyle = pcRoofGrad;
     ctx.beginPath();
     ctx.roundRect(bx, by + 4, bw, roofH, [24, 24, 8, 8]);
     ctx.fill();
+    // Fileiras de telha acompanhando a cúpula
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bx, by + 4, bw, roofH, [24, 24, 8, 8]);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(69, 10, 10, 0.30)';
+    ctx.lineWidth = 1.4;
+    for (let rr = 1; rr < 5; rr++) {
+      const yy = by + 4 + (roofH * rr) / 5;
+      ctx.beginPath();
+      ctx.moveTo(bx, yy);
+      ctx.lineTo(bx + bw, yy);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(69, 10, 10, 0.16)';
+    for (let k = 1; k < 10; k++) {
+      const xx = bx + (bw * k) / 10;
+      ctx.beginPath();
+      ctx.moveTo(xx, by + 4);
+      ctx.lineTo(xx, by + 4 + roofH);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.strokeStyle = '#7f1d1d';
     ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(bx, by + 4, bw, roofH, [24, 24, 8, 8]);
     ctx.stroke();
-
-    ctx.fillStyle = '#fecaca';
-    ctx.fillRect(bx + 16, by + 12, bw - 32, 6);
+    // Brilho da cúpula + sombra do beiral
+    ctx.fillStyle = 'rgba(254, 202, 202, 0.55)';
+    ctx.beginPath();
+    ctx.roundRect(bx + 14, by + 10, bw * 0.34, 7, 4);
+    ctx.fill();
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(bx, by + roofH + 1, bw, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(bx + 4, by + roofH + 5, bw - 8, 7);
 
     // Centered Glowing Poké Ball Crest
     const pcx = bx + bw / 2;
@@ -1551,13 +1586,50 @@ export function drawBuilding(
     ctx.strokeRect(bx + bw / 2 - 14, wallY + 14, 28, wallH - 16);
 
     // Electric Blue Roof
-    ctx.fillStyle = '#2563eb';
+    const mRoofGrad = ctx.createLinearGradient(0, by + 6, 0, by + roofH);
+    mRoofGrad.addColorStop(0, '#60a5fa');
+    mRoofGrad.addColorStop(0.5, '#2563eb');
+    mRoofGrad.addColorStop(1, '#1e40af');
+    ctx.fillStyle = mRoofGrad;
     ctx.beginPath();
     ctx.roundRect(bx, by + 6, bw, roofH - 2, [16, 16, 6, 6]);
     ctx.fill();
+    // Fileiras de telha + emendas
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bx, by + 6, bw, roofH - 2, [16, 16, 6, 6]);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(13, 30, 74, 0.32)';
+    ctx.lineWidth = 1.4;
+    for (let rr = 1; rr < 5; rr++) {
+      const yy = by + 6 + ((roofH - 2) * rr) / 5;
+      ctx.beginPath();
+      ctx.moveTo(bx, yy);
+      ctx.lineTo(bx + bw, yy);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(13, 30, 74, 0.16)';
+    for (let k = 1; k < 11; k++) {
+      const xx = bx + (bw * k) / 11;
+      ctx.beginPath();
+      ctx.moveTo(xx, by + 6);
+      ctx.lineTo(xx, by + 6 + roofH - 2);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.strokeStyle = '#1e3a8a';
     ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(bx, by + 6, bw, roofH - 2, [16, 16, 6, 6]);
     ctx.stroke();
+    ctx.fillStyle = 'rgba(219, 234, 254, 0.5)';
+    ctx.beginPath();
+    ctx.roundRect(bx + 12, by + 11, bw * 0.30, 6, 3);
+    ctx.fill();
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(bx, by + roofH + 1, bw, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(bx + 4, by + roofH + 5, bw - 8, 7);
 
     // Awning stripes
     ctx.fillStyle = '#f8fafc';
@@ -2613,17 +2685,80 @@ export function drawBuilding(
       ctx.fillRect(bx + bw - 32, by + 2, 14, 24);
       ctx.strokeRect(bx + bw - 32, by + 2, 14, 24);
 
-      ctx.fillStyle = '#e11d48';
+      // Telhado 3D em duas águas: plano frontal em perspectiva, cumeeira, telhas e beiral.
+      const eaveL = bx - 2;
+      const eaveR = bx + bw + 2;
+      const eaveY = wallY;
+      const ridgeY = by + 8;
+      const ridgeL = bx + bw * 0.24;
+      const ridgeR = bx + bw * 0.76;
+
+      const roofGrad = ctx.createLinearGradient(0, ridgeY, 0, eaveY);
+      roofGrad.addColorStop(0, '#fb7185');
+      roofGrad.addColorStop(0.45, '#e11d48');
+      roofGrad.addColorStop(1, '#9f1239');
+      ctx.fillStyle = roofGrad;
       ctx.beginPath();
-      ctx.moveTo(bx - 2, wallY);
-      ctx.lineTo(bx + 16, by + 6);
-      ctx.lineTo(bx + bw - 16, by + 6);
-      ctx.lineTo(bx + bw + 2, wallY);
+      ctx.moveTo(eaveL, eaveY);
+      ctx.lineTo(eaveR, eaveY);
+      ctx.lineTo(ridgeR, ridgeY);
+      ctx.lineTo(ridgeL, ridgeY);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = '#451a03';
       ctx.lineWidth = 2.5;
       ctx.stroke();
+
+      // Fileiras de telha convergentes (perspectiva) + emendas escalonadas
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(eaveL, eaveY);
+      ctx.lineTo(eaveR, eaveY);
+      ctx.lineTo(ridgeR, ridgeY);
+      ctx.lineTo(ridgeL, ridgeY);
+      ctx.closePath();
+      ctx.clip();
+      for (let rr = 1; rr < 6; rr++) {
+        const tt = rr / 6;
+        const yy = eaveY - (eaveY - ridgeY) * tt;
+        const xl = eaveL + (ridgeL - eaveL) * tt;
+        const xr = eaveR + (ridgeR - eaveR) * tt;
+        ctx.strokeStyle = 'rgba(69, 26, 3, 0.30)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(xl, yy);
+        ctx.lineTo(xr, yy);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(69, 26, 3, 0.16)';
+        ctx.lineWidth = 1;
+        const segs = 8;
+        for (let k = 0; k < segs; k++) {
+          const off = (rr % 2) * 0.5;
+          const sx = xl + ((xr - xl) * (k + off)) / segs;
+          if (sx < xl + 1 || sx > xr - 1) continue;
+          ctx.beginPath();
+          ctx.moveTo(sx, yy);
+          ctx.lineTo(sx, yy + (eaveY - ridgeY) / 6);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Cumeeira arredondada
+      ctx.fillStyle = '#7f1d1d';
+      ctx.beginPath();
+      ctx.roundRect(ridgeL - 2, ridgeY - 3, ridgeR - ridgeL + 4, 6, 3);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.30)';
+      ctx.beginPath();
+      ctx.roundRect(ridgeL, ridgeY - 2, ridgeR - ridgeL, 2, 1);
+      ctx.fill();
+
+      // Beiral com espessura (fascia) + sombra projetada na parede
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(eaveL, eaveY, eaveR - eaveL, 4);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(bx + 4, eaveY + 4, bw - 8, 5);
     }
   } else {
     // Luxurious Ocean Liner / Ferry Ship (S.S. Anne, S.S. Aqua, S.S. Tidal, Royal Unova)
