@@ -240,6 +240,11 @@ export default function App() {
   const setLegendaryBossWins = (cfg: LegendaryBossConfig, n: number) => {
     try { window.localStorage.setItem(cfg.winsStorageKey, String(Math.max(0, n))); } catch { /* ignore */ }
   };
+  // Escada de cash selvagem por nível: Lv.1 = $120 ... Lv.100 = $380 (abate ou captura).
+  const wildCashForLevel = (level: number): number => {
+    const lv = Math.min(100, Math.max(1, level));
+    return Math.round(120 + (lv - 1) * (260 / 99));
+  };
   const [playerPos, setPlayerPos] = useState({ x: 15, y: 11 });
   const [mountMode, setMountMode] = useState<'walk' | 'bike' | 'surf'>('walk');
   const [pendingToolUse, setPendingToolUse] = useState<'rod' | 'pickaxe' | null>(null);
@@ -1462,7 +1467,7 @@ export default function App() {
         : `Selvagem · ${chosenSp.name} (${rarityLabel})`,
       enemies,
       currentEnemyIndex: 0,
-      rewardMoney: isSoloLegendary ? 2400 : count > 1 ? 1050 : 380,
+      rewardMoney: enemies.reduce((sum, e) => sum + wildCashForLevel(e.level), 0) * (isSoloLegendary ? 3 : 1),
     });
   };
 
@@ -2150,6 +2155,13 @@ export default function App() {
       }
     }
 
+    // Captura paga a escada por nível (Lv.100 = $380), igual ao abate.
+    const catchCash = Math.round(
+      [enemy, ...defeatedOthers].reduce((s, e) => s + wildCashForLevel(e.level), 0) * (hasItem('greedcharm') ? 1.25 : 1)
+    );
+    setPokedollars((p) => p + catchCash);
+    addNotification(`💰 Captura recompensada: +$${catchCash.toLocaleString()}`);
+
     if (result.nextParty.length >= 6) {
       setPcBox((b) => [...b, caught]);
       addNotification(`💻 ${caught.name} foi enviado para o seu PC Box!${skillExpTag}`);
@@ -2528,7 +2540,7 @@ export default function App() {
                 title: `${rod.name} · ${sp.name} (${rarityLabel})`,
                 enemies: [finalMon],
                 currentEnemyIndex: 0,
-                rewardMoney: 650 + rod.tier * 350,
+                rewardMoney: wildCashForLevel(finalMon.level),
               });
               return;
             }
