@@ -1961,6 +1961,33 @@ export function drawBuilding(
     const wallGrad = ctx.createLinearGradient(bx, facadeTop, bx, facadeTop + facadeH);
     wallGrad.addColorStop(0, pal.wall);
     wallGrad.addColorStop(1, pal.wallDark);
+    // Paredes laterais em perspectiva (volume 3D)
+    const sideCol = shade(pal.wallDark, -44);
+    for (const sideSign of [-1, 1] as const) {
+      const frontX = sideSign < 0 ? bx + 6 : bx + bw - 6;
+      const backX = frontX + sideSign * 22;
+      ctx.fillStyle = sideCol;
+      ctx.beginPath();
+      ctx.moveTo(frontX, facadeTop);
+      ctx.lineTo(backX, facadeTop + 14);
+      ctx.lineTo(backX, by + bh - 13);
+      ctx.lineTo(frontX, facadeTop + facadeH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Fiadas em perspectiva nas laterais
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 1.1;
+      for (let li = 1; li <= 3; li++) {
+        const fy = facadeTop + (facadeH * li) / 4;
+        ctx.beginPath();
+        ctx.moveTo(backX, fy + 22);
+        ctx.lineTo(frontX, fy);
+        ctx.stroke();
+      }
+    }
     ctx.fillStyle = wallGrad;
     ctx.beginPath();
     ctx.roundRect(bx + 6, facadeTop, bw - 12, facadeH, [6, 6, 4, 4]);
@@ -1968,6 +1995,27 @@ export function drawBuilding(
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2.4;
     ctx.stroke();
+
+    // Sombra do beiral no topo + luz lateral (volume da fachada)
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bx + 6, facadeTop, bw - 12, facadeH, [6, 6, 4, 4]);
+    ctx.clip();
+    const topShadow = ctx.createLinearGradient(0, facadeTop, 0, facadeTop + 18);
+    topShadow.addColorStop(0, 'rgba(0,0,0,0.30)');
+    topShadow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = topShadow;
+    ctx.fillRect(bx + 6, facadeTop, bw - 12, 18);
+    const botShade = ctx.createLinearGradient(0, facadeTop + facadeH - 16, 0, facadeTop + facadeH);
+    botShade.addColorStop(0, 'rgba(0,0,0,0)');
+    botShade.addColorStop(1, 'rgba(0,0,0,0.22)');
+    ctx.fillStyle = botShade;
+    ctx.fillRect(bx + 6, facadeTop + facadeH - 16, bw - 12, 16);
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fillRect(bx + 6, facadeTop, 10, facadeH);
+    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    ctx.fillRect(bx + bw - 16, facadeTop, 10, facadeH);
+    ctx.restore();
 
     // Theme-specific wall texture & architectural side wings
     if (theme === 'rock') {
@@ -2188,6 +2236,11 @@ export function drawBuilding(
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2;
       ctx.strokeRect(pxPos, facadeTop, pW, facadeH);
+      // Sombra lateral + brilho no pilar (volume cilíndrico)
+      ctx.fillStyle = 'rgba(0,0,0,0.24)';
+      ctx.fillRect(pxPos + pW * 0.62, facadeTop + 2, pW * 0.38, facadeH - 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(pxPos + 1, facadeTop + 2, 2, facadeH - 4);
       ctx.fillStyle = pal.trim;
       ctx.fillRect(pxPos - 2, facadeTop, pW + 4, 6);
       ctx.fillRect(pxPos - 2, facadeTop + facadeH - 6, pW + 4, 6);
@@ -2358,6 +2411,29 @@ export function drawBuilding(
         ctx.stroke();
       }
       ctx.restore();
+      // Profundidade do frontão: faces laterais sombreadas + brilho no topo
+      ctx.fillStyle = 'rgba(0,0,0,0.20)';
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, wallY + 2);
+      ctx.lineTo(bx + 22, by + 14);
+      ctx.lineTo(bx + 46, by + 14);
+      ctx.lineTo(bx + 18, wallY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(bx + bw + 6, wallY + 2);
+      ctx.lineTo(bx + bw - 22, by + 14);
+      ctx.lineTo(bx + bw - 46, by + 14);
+      ctx.lineTo(bx + bw - 18, wallY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(bx + 22, by + 14);
+      ctx.lineTo(cx, by + 2);
+      ctx.lineTo(bx + bw - 22, by + 14);
+      ctx.stroke();
       // Golden / Colored Roof Ridge Trim
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 2.4;
@@ -2494,6 +2570,13 @@ export function drawBuilding(
       ctx.fill();
     }
     ctx.restore();
+
+    // Brilho biselado no medalhão do emblema
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, crestY, crestR - 1.5, Math.PI * 1.15, Math.PI * 1.65);
+    ctx.stroke();
 
     // ===== Extras temáticos por tipo: silhueta + fachada de cada ginásio =====
     if (theme === 'rock') {
