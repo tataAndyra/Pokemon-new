@@ -2691,7 +2691,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         }
 
         // 6.5 Decorações de rota/cidade (determinísticas por tile): cachoeiras, cercas, arbustos, postes, bancos, placas
-        {
+        if (!z.isInterior) {
           const zoneHash = z.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
           const buildingTiles = new Set<string>();
           for (const b of z.buildings || []) {
