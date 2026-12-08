@@ -2176,6 +2176,26 @@ export default function App() {
       addNotification(`🏢 Entrou em Silph Co.`);
       return;
     }
+    // Dept. Store de Celadon: 4 andares como zonas próprias.
+    if (b.id === 'cel_mart' && WORLD_ZONES['kanto_dept_1f']) {
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setCurrentZoneId('kanto_dept_1f');
+      setPlayerPos({ x: 8, y: 9 });
+      if (mountMode === 'bike') setMountMode('walk');
+      addNotification(`🏬 Entrou na Dept. Store Celadon`);
+      return;
+    }
+    // Farol de Olivine: 4 andares até a Amphy e a Líder Jasmine no topo.
+    if (b.id === 'oli_house' && WORLD_ZONES['johto_lighthouse_1f']) {
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setCurrentZoneId('johto_lighthouse_1f');
+      setPlayerPos({ x: 6, y: 9 });
+      if (mountMode === 'bike') setMountMode('walk');
+      addNotification(`🗼 Subiu no Farol Brilhante de Olivine`);
+      return;
+    }
     // Mansão Pokémon (Cinnabar): 1F/2F/B1F exploráveis como zonas próprias.
     if (b.id === 'cin_mansion' && WORLD_ZONES['kanto_cinnabar_mansion_1f']) {
       sound.playStep();
@@ -2239,6 +2259,18 @@ export default function App() {
     requiredBadges = 0,
     requiresItemId?: string
   ) => {
+    // Retorno do Esconderijo Rocket para o interior dinâmico do Cassino de Celadon.
+    if (targetZoneId === 'int:kanto_celadon:cel_casino') {
+      const outdoor = WORLD_ZONES.kanto_celadon;
+      const bld = outdoor.buildings.find((b) => b.id === 'cel_casino');
+      if (bld) {
+        const interior = createBuildingInterior(outdoor, bld);
+        sound.playStep();
+        setActiveInteriorZone(interior.zone);
+        setPlayerPos({ x: tx, y: ty });
+        return;
+      }
+    }
     if (activeInteriorZone && targetZoneId === activeInteriorZone.parentZoneId) {
       const parentZone = WORLD_ZONES[activeInteriorZone.parentZoneId] || WORLD_ZONES.kanto_pallet;
       sound.playStep();

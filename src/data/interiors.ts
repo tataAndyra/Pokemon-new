@@ -848,7 +848,8 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         { speciesId: 130, level: 33, moves: ['waterfall', 'icefang', 'earthquake', 'crunch'] },
         { speciesId: 6, level: 34, moves: ['flamethrower', 'airslash', 'dragonclaw', 'earthquake'] },
         { speciesId: 149, level: 35, moves: ['outrage', 'dragonclaw', 'earthquake', 'firefang'] },
-        { speciesId: 249, level: 36, moves: ['hurricane', 'psychic', 'hydropump', 'calmmind'] },
+        { speciesId: 142, level: 35, moves: ['stoneedge', 'crunch', 'earthquake', 'roost'] },
+        { speciesId: 149, level: 37, moves: ['outrage', 'dragonclaw', 'earthquake', 'icebeam'] },
       ],
       rewardMoney: 10000, rewardGems: 70,
     },
@@ -1504,27 +1505,6 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         'Trabalho manualmente com Apricorns da Floresta Ilex para criar Pokébolas lendárias como Heavy e Moon Ball!',
         'Descanse aqui na oficina antes de seguir para o altar do guardião Celebi na clareira!',
       ],
-    },
-  ],
-  'johto_olivine:oli_house': [
-    {
-      id: 'oli_house_jasmine', name: 'Líder Jasmine', role: 'gym_leader', x: 7, y: 3, dir: 'down', badgeId: 'mineral',
-      jacketColor: '#f8fafc', hairColor: '#b45309', hairStyle: 'long',
-      dialogue: [
-        'O brilho de Amphy no topo do Farol de Olivine guia navios vindos de Kanto e Hoenn até o nosso porto!',
-        'Meu Steelix guarda o Farol. Vença-o e conquiste a Insígnia Mineral!',
-      ],
-      team: [
-        { speciesId: 81, level: 25, moves: ['thundershock', 'supersonic', 'thunderwave', 'spark'] },
-        { speciesId: 81, level: 25, moves: ['thundershock', 'supersonic', 'thunderwave', 'spark'] },
-        { speciesId: 208, level: 27, moves: ['rockthrow', 'irontail', 'irondefense', 'screech'] },
-      ],
-      rewardMoney: 4800, rewardGems: 42,
-    },
-    {
-      id: 'oli_house_tutor', name: 'Faroleiro Tutor', role: 'move_tutor', x: 9, y: 3, dir: 'down',
-      jacketColor: '#0284c7', hairColor: '#1e293b', jacketStyle: 'coat',
-      dialogue: ['A luz do farol inspira técnicas precisas como Flash Cannon, Thunderbolt e Signal Beam!'],
     },
   ],
   'johto_mahogany:mah_house': [
@@ -2200,6 +2180,9 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
         portals: [
           { x: 8, y: 11, targetZoneId: outdoorZone.id, targetX: returnPos.x, targetY: returnPos.y, label: `Sair → ${outdoorZone.name}` },
           { x: 9, y: 11, targetZoneId: outdoorZone.id, targetX: returnPos.x, targetY: returnPos.y, label: `Sair → ${outdoorZone.name}` },
+          ...(b.id === 'cel_casino'
+            ? [{ x: 16, y: 2, targetZoneId: 'kanto_rocket_hideout', targetX: 2, targetY: 6, requiredBadges: 3, label: 'Descer atrás do pôster → ???' }]
+            : []),
         ],
         wildPool: [],
         requiredBadges: 0,

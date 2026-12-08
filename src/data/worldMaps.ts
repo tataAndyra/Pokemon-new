@@ -3680,7 +3680,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '###################XPPX#########',
       '#^*^IIII..~~~~~~~~~~==..IIII^*^#',
       '#^^*II;;..~~==========..;;II^^*#',
-      '#^^.II....~~==========....II.^^#',
+      '#^^.II....~~==========..P.II.^^#',
       '#...IIII..~~==========..IIII...#',
       '#.........~~~S____====.........#',
       '#..======......==......======..#',
@@ -3713,6 +3713,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'johto_silver', targetX: 16, targetY: 18, label: 'Norte → Monte Silver (Elite 4 Johto)', requiredBadges: 9 },
       { x: 31, y: 10, targetZoneId: 'hoenn_route101', targetX: 1, targetY: 10, label: 'Leste → Rota 104 (Hoenn)', requiredBadges: 9 },
       { x: 31, y: 11, targetZoneId: 'hoenn_route101', targetX: 1, targetY: 11, label: 'Leste → Rota 104 (Hoenn)', requiredBadges: 9 },
+      { x: 24, y: 3, targetZoneId: 'johto_dragons_den', targetX: 9, targetY: 11, label: 'Entrar → Toca do Dragão' },
     ],
     npcs: [
       {
@@ -8039,6 +8040,197 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     wildPool: [],
     isInterior: true, parentZoneId: 'johto_mahogany',
   } as WorldMapZone,
+
+  // Dept. Store de Celadon — 4 andares exploráveis (1F bolas/corretor, 2F batalha, 3F cura, 4F raros/TMs).
+  kanto_dept_1f: {
+    id: 'kanto_dept_1f', name: 'Dept. Store · 1F', subtitle: 'Celadon · Andar das Pokébolas & Corretor P2P',
+    region: 'kanto', width: 18, height: 12, requiredBadges: 0,
+    palette: { grass: '#f5d7a1', grassAlt: '#eec98e', tallGrass: '#c9a45c', darkGrass: '#a87f3d', path: '#e8d5ae', pathBorder: '#a87f3d', water: '#0284c7', tree: '#8a6d3b', treeDark: '#6b5322', ambient: 'sunlight' },
+    tiles: parseTiles(['##################', '#..^^..^^....^^..#', '#................#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#................#', '#................#', '#.......PP.......#', '##################']),
+    buildings: [],
+    signs: [{ x: 8, y: 4, title: 'Dept. Store · 1F', text: '1F: Pokébolas & Corretor P2P. 2F: itens de batalha. 3F: cura e recuperação. 4F: raridades e TMs. Escada ao nordeste sobe; escada de volta ao noroeste.' }],
+    portals: [
+      { x: 8, y: 10, targetZoneId: 'kanto_celadon', targetX: 26, targetY: 12, label: 'Sair → Celadon City' },
+      { x: 9, y: 10, targetZoneId: 'kanto_celadon', targetX: 26, targetY: 12, label: 'Sair → Celadon City' },
+      { x: 16, y: 1, targetZoneId: 'kanto_dept_2f', targetX: 2, targetY: 1, label: 'Subir → 2F' },
+    ],
+    npcs: [
+      { id: 'dept_clerk', name: 'Atendente Dept. Store', role: 'mart', x: 3, y: 2, dir: 'down', jacketColor: '#2563eb', hairColor: '#0f172a', dialogue: ['Bem-vindo à Dept. Store de Celadon! Pokébolas de todos os tipos no 1º andar!'] },
+      { id: 'dept_broker', name: 'Corretora P2P', role: 'market', x: 14, y: 2, dir: 'down', jacketColor: '#10b981', hairColor: '#1e293b', dialogue: ['Negocie Pokémon raros e itens no Marketplace Global aqui mesmo, no balcão do piso térreo!'] },
+    ],
+    wildPool: [], isInterior: true, parentZoneId: 'kanto_celadon',
+  } as WorldMapZone,
+  kanto_dept_2f: {
+    id: 'kanto_dept_2f', name: 'Dept. Store · 2F', subtitle: 'Celadon · Andar dos itens de batalha',
+    region: 'kanto', width: 18, height: 12, requiredBadges: 0,
+    palette: { grass: '#dbe4ee', grassAlt: '#cbd5e1', tallGrass: '#94a3b8', darkGrass: '#64748b', path: '#e2e8f0', pathBorder: '#64748b', water: '#0284c7', tree: '#475569', treeDark: '#334155', ambient: 'sunlight' },
+    tiles: parseTiles(['##################', '#..^^..^^....^^..#', '#................#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#................#', '#................#', '#................#', '##################']),
+    buildings: [],
+    signs: [{ x: 8, y: 4, title: 'Dept. Store · 2F', text: 'Itens de batalha: revives, anuladores e equipamentos competitivos nas prateleiras.' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'kanto_dept_1f', targetX: 16, targetY: 1, label: 'Descer → 1F' },
+      { x: 16, y: 1, targetZoneId: 'kanto_dept_3f', targetX: 2, targetY: 1, label: 'Subir → 3F' },
+    ],
+    npcs: [
+      { id: 'dept_battle_expert', name: 'Especialista em Batalhas', role: 'guide', x: 8, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Revive completo, pedras de evolução e equipamentos raros: tudo no 2º andar. Suba mais pra cura no 3º!'] },
+    ],
+    wildPool: [], isInterior: true, parentZoneId: 'kanto_celadon',
+  } as WorldMapZone,
+  kanto_dept_3f: {
+    id: 'kanto_dept_3f', name: 'Dept. Store · 3F', subtitle: 'Celadon · Andar da cura e recuperação',
+    region: 'kanto', width: 18, height: 12, requiredBadges: 0,
+    palette: { grass: '#fee2e2', grassAlt: '#fecaca', tallGrass: '#f87171', darkGrass: '#dc2626', path: '#fee2e2', pathBorder: '#b91c1c', water: '#0284c7', tree: '#991b1b', treeDark: '#7f1d1d', ambient: 'sunlight' },
+    tiles: parseTiles(['##################', '#..^^..^^....^^..#', '#................#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#................#', '#................#', '#................#', '##################']),
+    buildings: [],
+    signs: [{ x: 8, y: 4, title: 'Dept. Store · 3F', text: 'Poções, antídotos e elixires em promoção permanente. Equipe saudável, treinador campeão!' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'kanto_dept_2f', targetX: 16, targetY: 1, label: 'Descer → 2F' },
+      { x: 16, y: 1, targetZoneId: 'kanto_dept_4f', targetX: 2, targetY: 1, label: 'Subir → 4F' },
+    ],
+    npcs: [
+      { id: 'dept_nurse_clerk', name: 'Enfermeira Sara', role: 'guide', x: 8, y: 7, dir: 'down', jacketColor: '#f472b6', hairColor: '#fb7185', dialogue: ['Trabalho aqui e no Centro Pokémon ao lado! Poções e Full Restore com desconto de funcionário.'] },
+    ],
+    wildPool: [], isInterior: true, parentZoneId: 'kanto_celadon',
+  } as WorldMapZone,
+  kanto_dept_4f: {
+    id: 'kanto_dept_4f', name: 'Dept. Store · 4F', subtitle: 'Celadon · Último andar: raridades e TMs',
+    region: 'kanto', width: 18, height: 12, requiredBadges: 0,
+    palette: { grass: '#e0e7ff', grassAlt: '#c7d2fe', tallGrass: '#818cf8', darkGrass: '#6366f1', path: '#e0e7ff', pathBorder: '#4f46e5', water: '#0284c7', tree: '#4338ca', treeDark: '#312e81', ambient: 'sunlight' },
+    tiles: parseTiles(['##################', '#..^^..^^....^^..#', '#................#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#................#', '#................#', '#................#', '##################']),
+    buildings: [],
+    signs: [{ x: 8, y: 4, title: 'Dept. Store · 4F (último andar)', text: 'Pedras evolutivas, itens raros e TMs em promoção. A vista de Celadon da janela é de graça.' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'kanto_dept_3f', targetX: 16, targetY: 1, label: 'Descer → 3F' },
+    ],
+    npcs: [
+      { id: 'dept_collector', name: 'Colecionador Otávio', role: 'guide', x: 8, y: 7, dir: 'down', jacketColor: '#7c3aed', hairColor: '#e7e5e4', dialogue: ['Coleciono TMs desde a primeira loja! O último andar guarda os itens mais raros de Celadon.'] },
+    ],
+    wildPool: [], isInterior: true, parentZoneId: 'kanto_celadon',
+  } as WorldMapZone,
+
+  // Esconderijo Rocket sob o Cassino de Celadon — entrada pelo pôster na sala das slots.
+  kanto_rocket_hideout: {
+    id: 'kanto_rocket_hideout', name: 'Esconderijo Rocket', subtitle: 'Celadon · Base subterrânea da Equipe Rocket (exige 3 insígnias)',
+    region: 'kanto', width: 20, height: 14, requiredBadges: 3,
+    palette: { grass: '#9c968c', grassAlt: '#8a857c', tallGrass: '#6e6a63', darkGrass: '#57534e', path: '#7d7972', pathBorder: '#44403c', water: '#0284c7', tree: '#44403c', treeDark: '#292524', ambient: 'sunlight' },
+    tiles: parseTiles(['####################', '#......#....#......#', '#.~~..#....#..^^...#', '#......#....#......#', '#..##..####..##....#', '#..................#', '#..^^....==....^^..#', '#........==........#', '#..^^....==....^^..#', '#........==........#', '#..##....==....##..#', '#..................#', '#.......PP.........#', '####################']),
+    buildings: [],
+    signs: [{ x: 7, y: 11, title: 'Esconderijo Rocket', text: 'Matriz subterrânea sob o Game Corner. Os Rockets escondem aqui a Silph Scope — e o chefe Giovanni comanda tudo da sala leste.' }],
+    portals: [
+      { x: 8, y: 12, targetZoneId: 'int:kanto_celadon:cel_casino', targetX: 16, targetY: 3, label: 'Subir → Cassino (Game Corner)' },
+      { x: 9, y: 12, targetZoneId: 'int:kanto_celadon:cel_casino', targetX: 16, targetY: 3, label: 'Subir → Cassino (Game Corner)' },
+    ],
+    npcs: [
+      { id: 'hideout_giovanni', name: 'Giovanni (disfarçado)', role: 'trainer', x: 16, y: 3, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['Você encontrou minha base... A Silph Scope está comigo e não sairá daqui!'], team: [{ speciesId: 53, level: 32 }, { speciesId: 115, level: 32 }, { speciesId: 112, level: 33 }], rewardMoney: 8000 },
+      { id: 'hideout_scientist', name: 'Cientista Rocket', role: 'trainer', x: 10, y: 3, dir: 'down', sightRange: 4, jacketColor: '#f8fafc', pantsColor: '#0f172a', hairColor: '#94a3b8', jacketStyle: 'coat', dialogue: ['A Silph Scope revela fantasmas verdadeiros! O chefe a guarda na sala leste.'], team: [{ speciesId: 109, level: 27 }, { speciesId: 89, level: 28 }], rewardMoney: 3400 },
+      { id: 'hideout_rocket_1', name: 'Rocket da Base', role: 'trainer', x: 5, y: 8, dir: 'right', sightRange: 4, jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['Ninguém desce aqui sem permissão do chefe!'], team: [{ speciesId: 42, level: 26 }, { speciesId: 110, level: 27 }], rewardMoney: 3000 },
+      { id: 'hideout_rocket_2', name: 'Rocket Vigia', role: 'trainer', x: 17, y: 8, dir: 'left', sightRange: 4, jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['O sinal da base está seguro sob o cassino.'], team: [{ speciesId: 88, level: 26 }, { speciesId: 24, level: 27 }], rewardMoney: 3000 },
+    ],
+    wildPool: [],
+    isInterior: true, parentZoneId: 'kanto_celadon',
+  } as WorldMapZone,
+
+  // Toca do Dragão (Blackthorn) — santuário dos Dratini/Dragonair.
+  johto_dragons_den: {
+    id: 'johto_dragons_den', name: 'Toca do Dragão', subtitle: 'Blackthorn · Santuário aquático dos dragões',
+    region: 'johto', width: 20, height: 14, requiredBadges: 0,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['####################', '#..................#', '#..^^....##....^^..#', '#........##........#', '#..^^....##....^^..#', '#..................#', '#..................#', '#..~~~~......~~~~..#', '#..~~~~......~~~~..#', '#......~~......^^..#', '#..^^..~~......^^..#', '#..................#', '#........PP........#', '####################']),
+    buildings: [],
+    signs: [{ x: 8, y: 5, title: 'Toca do Dragão', text: 'Santuário ancestral dos mestres de Blackthorn. Dratini e Dragonair nadam nas águas calmas — e a Anciã guarda as lendas dos dragões.' }],
+    portals: [
+      { x: 9, y: 12, targetZoneId: 'johto_blackthorn', targetX: 24, targetY: 4, label: 'Sair → Blackthorn City' },
+      { x: 10, y: 12, targetZoneId: 'johto_blackthorn', targetX: 24, targetY: 4, label: 'Sair → Blackthorn City' },
+    ],
+    npcs: [
+      { id: 'den_elder', name: 'Anciã do Covil', role: 'guide', x: 10, y: 5, dir: 'up', jacketColor: '#2563eb', hairColor: '#e7e5e4', hairStyle: 'long', dialogue: ['Os dragões jovens deste lago nascem pequenos e crescem virando tempestades. A Líder Clair funda seu valor aqui dentro.'] },
+      { id: 'den_tamer', name: 'Domador de Dragões', role: 'trainer', x: 5, y: 8, dir: 'right', sightRange: 4, jacketColor: '#1d4ed8', hairColor: '#0f172a', dialogue: ['Meu Dragonair já quase vira Dragonite!'], team: [{ speciesId: 147, level: 26 }, { speciesId: 148, level: 27 }], rewardMoney: 3400 },
+    ],
+    wildPool: [
+      { speciesId: 147, minLv: 24, maxLv: 28, weight: 30, terrain: 'grass' },
+      { speciesId: 148, minLv: 27, maxLv: 30, weight: 6, terrain: 'grass' },
+      { speciesId: 129, minLv: 22, maxLv: 26, weight: 30, terrain: 'water' },
+      { speciesId: 130, minLv: 26, maxLv: 30, weight: 6, terrain: 'water' },
+    ],
+    isInterior: true, parentZoneId: 'johto_blackthorn',
+  } as WorldMapZone,
+
+  // Farol Brilhante de Olivine — 1F/2F/3F e topo com Amphy + Líder Jasmine.
+  johto_lighthouse_1f: {
+    id: 'johto_lighthouse_1f', name: 'Farol de Olivine · 1F', subtitle: 'Olivine · Térreo do Farol Brilhante',
+    region: 'johto', width: 14, height: 12, requiredBadges: 0,
+    palette: { grass: '#fef3c7', grassAlt: '#fde68a', tallGrass: '#a16207', darkGrass: '#713f12', path: '#f5deb3', pathBorder: '#b45309', water: '#0284c7', tree: '#b45309', treeDark: '#78350f', ambient: 'sunlight' },
+    tiles: parseTiles(['##############', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '##############']),
+    buildings: [],
+    signs: [{ x: 5, y: 9, title: 'Farol Brilhante · 1F', text: 'O farol mais alto de Johto. A luz da Amphy no topo guia os navios até o porto de Olivine. Suba com cuidado — a Líder Jasmine espera no topo.' }],
+    portals: [
+      { x: 6, y: 10, targetZoneId: 'johto_olivine', targetX: 25, targetY: 5, label: 'Sair → Olivine' },
+      { x: 7, y: 10, targetZoneId: 'johto_olivine', targetX: 25, targetY: 5, label: 'Sair → Olivine' },
+      { x: 11, y: 1, targetZoneId: 'johto_lighthouse_2f', targetX: 2, targetY: 1, label: 'Subir → 2F' },
+    ],
+    npcs: [{ id: 'lh_keeper', name: 'Faroleiro Tomás', role: 'guide', x: 6, y: 5, dir: 'down', jacketColor: '#0284c7', hairColor: '#78350f', dialogue: ['A Amphy está doente no topo... a Jasmine não sai de perto dela. Tentamos de tudo!'] }],
+    wildPool: [], isInterior: true, parentZoneId: 'johto_olivine',
+  } as WorldMapZone,
+  johto_lighthouse_2f: {
+    id: 'johto_lighthouse_2f', name: 'Farol de Olivine · 2F', subtitle: 'Olivine · Segundo andar do farol',
+    region: 'johto', width: 14, height: 12, requiredBadges: 0,
+    palette: { grass: '#fef3c7', grassAlt: '#fde68a', tallGrass: '#a16207', darkGrass: '#713f12', path: '#f5deb3', pathBorder: '#b45309', water: '#0284c7', tree: '#b45309', treeDark: '#78350f', ambient: 'sunlight' },
+    tiles: parseTiles(['##############', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '##############']),
+    buildings: [],
+    signs: [],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'johto_lighthouse_1f', targetX: 11, targetY: 1, label: 'Descer → 1F' },
+      { x: 11, y: 1, targetZoneId: 'johto_lighthouse_3f', targetX: 2, targetY: 1, label: 'Subir → 3F' },
+    ],
+    npcs: [{ id: 'lh_farmer', name: 'Fazendeira de Mareep', role: 'trainer', x: 6, y: 5, dir: 'down', sightRange: 4, jacketColor: '#eab308', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['Meus Mareep adoram a vista daqui do alto!'], team: [{ speciesId: 179, level: 24 }, { speciesId: 180, level: 25 }], rewardMoney: 2400 }],
+    wildPool: [], isInterior: true, parentZoneId: 'johto_olivine',
+  } as WorldMapZone,
+  johto_lighthouse_3f: {
+    id: 'johto_lighthouse_3f', name: 'Farol de Olivine · 3F', subtitle: 'Olivine · Terceiro andar do farol',
+    region: 'johto', width: 14, height: 12, requiredBadges: 0,
+    palette: { grass: '#fef3c7', grassAlt: '#fde68a', tallGrass: '#a16207', darkGrass: '#713f12', path: '#f5deb3', pathBorder: '#b45309', water: '#0284c7', tree: '#b45309', treeDark: '#78350f', ambient: 'sunlight' },
+    tiles: parseTiles(['##############', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '##############']),
+    buildings: [],
+    signs: [],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'johto_lighthouse_2f', targetX: 11, targetY: 1, label: 'Descer → 2F' },
+      { x: 11, y: 1, targetZoneId: 'johto_lighthouse_top', targetX: 2, targetY: 1, label: 'Subir → Topo' },
+    ],
+    npcs: [{ id: 'lh_sailor', name: 'Marinheiro Sadio', role: 'trainer', x: 6, y: 5, dir: 'down', sightRange: 4, jacketColor: '#334155', hairColor: '#1e293b', hatStyle: 'visor', hatColor: '#334155', dialogue: ['A vista do topo vale a escalada inteira!'], team: [{ speciesId: 66, level: 25 }, { speciesId: 56, level: 24 }], rewardMoney: 2600 }],
+    wildPool: [], isInterior: true, parentZoneId: 'johto_olivine',
+  } as WorldMapZone,
+  johto_lighthouse_top: {
+    id: 'johto_lighthouse_top', name: 'Farol de Olivine · Topo', subtitle: 'Olivine · Lanterna da Amphy e Líder Jasmine',
+    region: 'johto', width: 14, height: 12, requiredBadges: 0,
+    palette: { grass: '#fef3c7', grassAlt: '#fde68a', tallGrass: '#a16207', darkGrass: '#713f12', path: '#f5deb3', pathBorder: '#b45309', water: '#0284c7', tree: '#b45309', treeDark: '#78350f', ambient: 'sunlight' },
+    tiles: parseTiles(['##############', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '#............#', '##############']),
+    buildings: [],
+    signs: [{ x: 5, y: 6, title: 'Topo do Farol', text: 'A lanterna da Amphy brilha sobre o porto de Olivine. A Líder Jasmine vigia a luz e o mar — vença-a para ganhar a Insígnia Mineral!' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'johto_lighthouse_3f', targetX: 11, targetY: 1, label: 'Descer → 3F' },
+      { x: 6, y: 10, targetZoneId: 'johto_olivine', targetX: 25, targetY: 5, label: 'Sair → Olivine' },
+      { x: 7, y: 10, targetZoneId: 'johto_olivine', targetX: 25, targetY: 5, label: 'Sair → Olivine' },
+    ],
+    npcs: [
+      {
+        id: 'lh_jasmine', name: 'Líder Jasmine', role: 'gym_leader', x: 8, y: 3, dir: 'down', badgeId: 'mineral',
+        jacketColor: '#f8fafc', hairColor: '#b45309', hairStyle: 'long',
+        dialogue: [
+          'O brilho de Amphy no topo do Farol de Olivine guia navios vindos de Kanto e Hoenn até o nosso porto!',
+          'Meu Steelix guarda o Farol. Vença-o e conquiste a Insígnia Mineral!',
+        ],
+        team: [
+          { speciesId: 81, level: 25, moves: ['thundershock', 'supersonic', 'thunderwave', 'spark'] },
+          { speciesId: 81, level: 25, moves: ['thundershock', 'supersonic', 'thunderwave', 'spark'] },
+          { speciesId: 208, level: 27, moves: ['rockthrow', 'irontail', 'irondefense', 'screech'] },
+        ],
+        rewardMoney: 4800, rewardGems: 42,
+      },
+      { id: 'lh_amphy', name: 'Amphy, a Lanterna', role: 'guide', healsParty: true, x: 6, y: 5, dir: 'down', jacketColor: '#f59e0b', hairColor: '#facc15', dialogue: ['A ovelha elétrica do farol lambe sua mão e um calorzinho revive sua equipe! (A luz dela está mais fraca ultimamente...)'] },
+      { id: 'lh_tutor', name: 'Faroleiro Tutor', role: 'move_tutor', x: 11, y: 3, dir: 'down', jacketColor: '#0284c7', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['A luz do farol inspira técnicas precisas como Flash Cannon, Thunderbolt e Signal Beam!'] },
+    ],
+    wildPool: [], isInterior: true, parentZoneId: 'johto_olivine',
+  } as WorldMapZone,
 };
 
 const INDOOR_ONLY_ROLES = new Set([
@@ -8080,6 +8272,8 @@ const CAVE_ZONE_IDS = new Set<string>([
   'johto_whirl_b2f',
   'johto_mt_mortar',
   'johto_rocket_hq',
+  'kanto_rocket_hideout',
+  'johto_dragons_den',
   'johto_burned_tower',
 ]);
 for (const id of CAVE_ZONE_IDS) {
