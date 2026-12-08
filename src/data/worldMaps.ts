@@ -29,6 +29,23 @@ function parseTiles(rows: string[]): TileType[][] {
   );
 }
 
+const INT_CHAR_MAP: Record<string, TileType> = {
+  '#': 'interior_wall',
+  '.': 'interior_floor',
+  '=': 'path',
+  'C': 'counter',
+  'T': 'table',
+  'R': 'rug_exit',
+  '+': 'heal_pad',
+};
+
+/** Tiles de interior com largura exata da zona (lojas, andares dedicados). */
+function parseInteriorTiles(rows: string[], w: number): TileType[][] {
+  return rows.map((row) =>
+    row.padEnd(w, '#').slice(0, w).split('').map((ch) => INT_CHAR_MAP[ch] || 'interior_floor')
+  );
+}
+
 const PALETTES: Record<RegionId, WorldMapZone['palette']> = {
   kanto: {
     grass: '#5cc866', grassAlt: '#47b457', tallGrass: '#1f8c43', darkGrass: '#11633d',
@@ -8029,17 +8046,17 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     id: 'kanto_dept_1f', name: 'Dept. Store · 1F', subtitle: 'Celadon · Andar das Pokébolas & Corretor P2P',
     region: 'kanto', width: 18, height: 12, requiredBadges: 0,
     palette: { grass: '#f5d7a1', grassAlt: '#eec98e', tallGrass: '#c9a45c', darkGrass: '#a87f3d', path: '#e8d5ae', pathBorder: '#a87f3d', water: '#0284c7', tree: '#8a6d3b', treeDark: '#6b5322', ambient: 'sunlight' },
-    tiles: parseTiles(['##################', '#..^^..^^....^^..#', '#................#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#................#', '#................#', '#.......PP.......#', '##################']),
+    tiles: parseInteriorTiles(['##################', '##################', '#..TT........TT..#', '#..TT...CCCC...TT..#', '#.......====.....#', '#..TT....==....TT..#', '#........==......#', '#..TT....==....TT..#', '#........==......#', '#..TT....==....TT..#', '#........==......#', '########RR########'], 18),
     buildings: [],
     signs: [{ x: 8, y: 4, title: 'Dept. Store · 1F', text: '1F: Pokébolas & Corretor P2P. 2F: itens de batalha. 3F: cura e recuperação. 4F: raridades e TMs. Escada ao nordeste sobe; escada de volta ao noroeste.' }],
     portals: [
-      { x: 8, y: 10, targetZoneId: 'kanto_celadon', targetX: 26, targetY: 12, label: 'Sair → Celadon City' },
-      { x: 9, y: 10, targetZoneId: 'kanto_celadon', targetX: 26, targetY: 12, label: 'Sair → Celadon City' },
-      { x: 16, y: 1, targetZoneId: 'kanto_dept_2f', targetX: 2, targetY: 1, label: 'Subir → 2F' },
+      { x: 8, y: 11, targetZoneId: 'kanto_celadon', targetX: 26, targetY: 12, label: 'Sair → Celadon City' },
+      { x: 9, y: 11, targetZoneId: 'kanto_celadon', targetX: 26, targetY: 12, label: 'Sair → Celadon City' },
+      { x: 16, y: 2, targetZoneId: 'kanto_dept_2f', targetX: 2, targetY: 2, label: 'Subir → 2F' },
     ],
     npcs: [
-      { id: 'dept_clerk', name: 'Atendente Dept. Store', role: 'mart', x: 3, y: 2, dir: 'down', jacketColor: '#2563eb', hairColor: '#0f172a', dialogue: ['Bem-vindo à Dept. Store de Celadon! Pokébolas de todos os tipos no 1º andar!'] },
-      { id: 'dept_broker', name: 'Corretora P2P', role: 'market', x: 14, y: 2, dir: 'down', jacketColor: '#10b981', hairColor: '#1e293b', dialogue: ['Negocie Pokémon raros e itens no Marketplace Global aqui mesmo, no balcão do piso térreo!'] },
+      { id: 'dept_clerk', name: 'Atendente Dept. Store', role: 'mart', x: 9, y: 2, dir: 'down', jacketColor: '#2563eb', hairColor: '#0f172a', dialogue: ['Bem-vindo à Dept. Store de Celadon! Pokébolas de todos os tipos no 1º andar!'] },
+      { id: 'dept_broker', name: 'Corretora P2P', role: 'market', x: 8, y: 2, dir: 'down', jacketColor: '#10b981', hairColor: '#1e293b', dialogue: ['Negocie Pokémon raros e itens no Marketplace Global aqui mesmo, no balcão do piso térreo!'] },
     ],
     wildPool: [], isInterior: true, parentZoneId: 'kanto_celadon',
   } as WorldMapZone,
@@ -8047,12 +8064,12 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     id: 'kanto_dept_2f', name: 'Dept. Store · 2F', subtitle: 'Celadon · Andar dos itens de batalha',
     region: 'kanto', width: 18, height: 12, requiredBadges: 0,
     palette: { grass: '#dbe4ee', grassAlt: '#cbd5e1', tallGrass: '#94a3b8', darkGrass: '#64748b', path: '#e2e8f0', pathBorder: '#64748b', water: '#0284c7', tree: '#475569', treeDark: '#334155', ambient: 'sunlight' },
-    tiles: parseTiles(['##################', '#..^^..^^....^^..#', '#................#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#................#', '#................#', '#................#', '##################']),
+    tiles: parseInteriorTiles(['##################', '##################', '#..TT........TT..#', '#..TT...CCCC...TT..#', '#.......====.....#', '#..TT....==....TT..#', '#........==......#', '#..TT....==....TT..#', '#........==......#', '#..TT....==....TT..#', '#........==......#', '##################'], 18),
     buildings: [],
     signs: [{ x: 8, y: 4, title: 'Dept. Store · 2F', text: 'Itens de batalha: revives, anuladores e equipamentos competitivos nas prateleiras.' }],
     portals: [
-      { x: 2, y: 1, targetZoneId: 'kanto_dept_1f', targetX: 16, targetY: 1, label: 'Descer → 1F' },
-      { x: 16, y: 1, targetZoneId: 'kanto_dept_3f', targetX: 2, targetY: 1, label: 'Subir → 3F' },
+      { x: 2, y: 2, targetZoneId: 'kanto_dept_1f', targetX: 16, targetY: 2, label: 'Descer → 1F' },
+      { x: 16, y: 2, targetZoneId: 'kanto_dept_3f', targetX: 2, targetY: 2, label: 'Subir → 3F' },
     ],
     npcs: [
       { id: 'dept_battle_expert', name: 'Especialista em Batalhas', role: 'guide', x: 8, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Revive completo, pedras de evolução e equipamentos raros: tudo no 2º andar. Suba mais pra cura no 3º!'] },
@@ -8063,12 +8080,12 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     id: 'kanto_dept_3f', name: 'Dept. Store · 3F', subtitle: 'Celadon · Andar da cura e recuperação',
     region: 'kanto', width: 18, height: 12, requiredBadges: 0,
     palette: { grass: '#fee2e2', grassAlt: '#fecaca', tallGrass: '#f87171', darkGrass: '#dc2626', path: '#fee2e2', pathBorder: '#b91c1c', water: '#0284c7', tree: '#991b1b', treeDark: '#7f1d1d', ambient: 'sunlight' },
-    tiles: parseTiles(['##################', '#..^^..^^....^^..#', '#................#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#................#', '#................#', '#................#', '##################']),
+    tiles: parseInteriorTiles(['##################', '##################', '#..TT........TT..#', '#..TT...CCCC...TT..#', '#.......====.....#', '#..TT....==....TT..#', '#........==......#', '#..TT....==....TT..#', '#........==......#', '#..TT....==....TT..#', '#........==......#', '##################'], 18),
     buildings: [],
     signs: [{ x: 8, y: 4, title: 'Dept. Store · 3F', text: 'Poções, antídotos e elixires em promoção permanente. Equipe saudável, treinador campeão!' }],
     portals: [
-      { x: 2, y: 1, targetZoneId: 'kanto_dept_2f', targetX: 16, targetY: 1, label: 'Descer → 2F' },
-      { x: 16, y: 1, targetZoneId: 'kanto_dept_4f', targetX: 2, targetY: 1, label: 'Subir → 4F' },
+      { x: 2, y: 2, targetZoneId: 'kanto_dept_2f', targetX: 16, targetY: 2, label: 'Descer → 2F' },
+      { x: 16, y: 2, targetZoneId: 'kanto_dept_4f', targetX: 2, targetY: 2, label: 'Subir → 4F' },
     ],
     npcs: [
       { id: 'dept_nurse_clerk', name: 'Enfermeira Sara', role: 'guide', x: 8, y: 7, dir: 'down', jacketColor: '#f472b6', hairColor: '#fb7185', dialogue: ['Trabalho aqui e no Centro Pokémon ao lado! Poções e Full Restore com desconto de funcionário.'] },
@@ -8079,11 +8096,11 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     id: 'kanto_dept_4f', name: 'Dept. Store · 4F', subtitle: 'Celadon · Último andar: raridades e TMs',
     region: 'kanto', width: 18, height: 12, requiredBadges: 0,
     palette: { grass: '#e0e7ff', grassAlt: '#c7d2fe', tallGrass: '#818cf8', darkGrass: '#6366f1', path: '#e0e7ff', pathBorder: '#4f46e5', water: '#0284c7', tree: '#4338ca', treeDark: '#312e81', ambient: 'sunlight' },
-    tiles: parseTiles(['##################', '#..^^..^^....^^..#', '#................#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#........==......#', '#..^^....==....^^..#', '#................#', '#................#', '#................#', '##################']),
+    tiles: parseInteriorTiles(['##################', '##################', '#..TT........TT..#', '#..TT...CCCC...TT..#', '#.......====.....#', '#..TT....==....TT..#', '#........==......#', '#..TT....==....TT..#', '#........==......#', '#..TT....==....TT..#', '#........==......#', '##################'], 18),
     buildings: [],
     signs: [{ x: 8, y: 4, title: 'Dept. Store · 4F (último andar)', text: 'Pedras evolutivas, itens raros e TMs em promoção. A vista de Celadon da janela é de graça.' }],
     portals: [
-      { x: 2, y: 1, targetZoneId: 'kanto_dept_3f', targetX: 16, targetY: 1, label: 'Descer → 3F' },
+      { x: 2, y: 2, targetZoneId: 'kanto_dept_3f', targetX: 16, targetY: 2, label: 'Descer → 3F' },
     ],
     npcs: [
       { id: 'dept_collector', name: 'Colecionador Otávio', role: 'guide', x: 8, y: 7, dir: 'down', jacketColor: '#7c3aed', hairColor: '#e7e5e4', dialogue: ['Coleciono TMs desde a primeira loja! O último andar guarda os itens mais raros de Celadon.'] },
