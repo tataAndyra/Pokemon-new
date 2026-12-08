@@ -781,8 +781,8 @@ await runFormAndSpriteTests();
   rKoko.engine.handleMessage(rKoko.c1, JSON.stringify({ type: 'battle:action', roomId: rKoko.roomId, action: { type: 'switch', index: 1 } }));
   rKoko.engine.handleMessage(rKoko.c2, JSON.stringify({ type: 'battle:action', roomId: rKoko.roomId, action: { type: 'move', moveIndex: 0 } }));
   const stKoko = rKoko.ws1.lastRoomState()!;
-  assert.equal(stKoko.p1.team[1].stages?.def, 1, 'Hawlucha consuming Electric Seed under Electric Terrain must gain +1 Def');
-  assert.equal(stKoko.p1.team[1].heldItem, undefined, 'Electric Seed must be consumed on activation');
+  assert.equal(stKoko.p1.team[1].stages?.def, 1, 'Hawlucha activating Electric Seed under Electric Terrain must gain +1 Def');
+  assert.equal(stKoko.p1.team[1].heldItem, 'Electric Seed', 'PvP never consumes held items: Electric Seed must stay equipped');
   rKoko.engine.dispose();
 
   // Validate Sand/Rain/Sun leads set expected weather
