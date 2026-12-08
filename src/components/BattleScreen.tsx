@@ -451,7 +451,7 @@ export const BattleScreen: React.FC<Props> = ({
   const battleSpeedRef = useRef(settings.battleSpeed);
   battleSpeedRef.current = settings.battleSpeed;
 
-  const firstAlive = Math.max(0, party.findIndex((p) => p.stats.hp > 0));
+  const firstAlive = Math.max(0, party.findIndex((p) => p.stats.hp > 0 && !p.isEgg));
   const [activeIdx, setActiveIdx] = useState(firstAlive);
   // Quem entrou em campo nesta batalha — EVs só vão para os participantes.
   const participatedRef = useRef<Set<string>>(new Set<string>());
@@ -1029,7 +1029,7 @@ export const BattleScreen: React.FC<Props> = ({
   const handlePlayerFaintTransition = (updatedParty: PokemonInstance[], faintedName: string) => {
     setPlayerCharging(null);
     setPlayerFainting(true);
-    const nextAlive = updatedParty.findIndex((pk) => pk.stats.hp > 0);
+    const nextAlive = updatedParty.findIndex((pk) => pk.stats.hp > 0 && !pk.isEgg);
     if (nextAlive === -1) {
       pushLog('Toda a sua equipe desmaiou! Retornando ao Centro Pokémon...');
       schedule(() => {
@@ -3378,7 +3378,7 @@ export const BattleScreen: React.FC<Props> = ({
 
   const isChargingTurn2 = Boolean(playerChargingState && playerChargingState.uid === player.uid && player.stats.hp > 0);
   const allMovesOutOfPp = player.moves.length === 0 || player.moves.every((m) => m.pp <= 0);
-  const alivePartyCount = party.filter((p) => p.stats.hp > 0).length;
+  const alivePartyCount = party.filter((p) => p.stats.hp > 0 && !p.isEgg).length;
   const playerHpPct = Math.round((player.stats.hp / Math.max(1, player.stats.maxHp)) * 100);
   const isMultiOnField = battle.mode === 'horde' || Boolean(battle.isDouble);
   const enemySpeciesMeta = POKEMON_SPECIES.find((s) => s.id === enemy.speciesId);
@@ -3400,7 +3400,7 @@ export const BattleScreen: React.FC<Props> = ({
 
   const handleSwitchToIndex = (idx: number) => {
     const pk = party[idx];
-    if (!pk || pk.stats.hp <= 0 || idx === activeIdx) return;
+    if (!pk || pk.isEgg || pk.stats.hp <= 0 || idx === activeIdx) return;
     sound.playClick();
     setPveVfx(null);
     setPlayerCharging(null);
@@ -3432,7 +3432,7 @@ export const BattleScreen: React.FC<Props> = ({
 
   useEffect(() => {
     if (showSwitch) {
-      const firstValid = party.findIndex((p, idx) => p.stats.hp > 0 && idx !== activeIdx);
+      const firstValid = party.findIndex((p, idx) => p.stats.hp > 0 && !p.isEgg && idx !== activeIdx);
       setSwitchCursor(firstValid >= 0 ? firstValid : 0);
     }
   }, [showSwitch, activeIdx, party]);
@@ -3539,7 +3539,7 @@ export const BattleScreen: React.FC<Props> = ({
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           const target = party[switchCursor];
-          if (target && target.stats.hp > 0 && switchCursor !== activeIdx) {
+          if (target && !target.isEgg && target.stats.hp > 0 && switchCursor !== activeIdx) {
             handleSwitchToIndex(switchCursor);
           }
           return;
@@ -4943,7 +4943,7 @@ export const BattleScreen: React.FC<Props> = ({
                 return (
                   <button
                     key={pk.uid}
-                    disabled={pk.stats.hp <= 0 || idx === activeIdx}
+                    disabled={pk.isEgg || pk.stats.hp <= 0 || idx === activeIdx}
                     onClick={() => handleSwitchToIndex(idx)}
                     className={`p-3 rounded-xl flex items-center gap-3 text-left cursor-pointer border transition disabled:opacity-40 ${
                       isCursor
@@ -4954,7 +4954,7 @@ export const BattleScreen: React.FC<Props> = ({
                     <img src={pk.sprite} alt={pk.name} referrerPolicy="no-referrer" className="w-12 h-12 object-contain shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-white truncate">
-                        {pk.name} (Nv.{pk.level}) {idx === activeIdx ? '· Em campo' : ''}
+                        {pk.isEgg ? `🥚 ${pk.name} (chocando…)` : `${pk.name} (Nv.${pk.level})`} {idx === activeIdx ? '· Em campo' : ''}
                       </div>
                       <div className="text-[11px] font-mono text-emerald-400 tabular-nums">
                         {pk.stats.hp}/{pk.stats.maxHp} HP

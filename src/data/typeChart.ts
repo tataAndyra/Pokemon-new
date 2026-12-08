@@ -247,3 +247,21 @@ export function createPokemonInstance(
     friendship: 70, // base canônico
   };
 }
+
+/** Ovo que choca ao andar com ele na equipe (sistema de passos, como no original). */
+export function createEggInstance(
+  species: PokemonSpecies,
+  stepsTotal: number,
+  displayName: string
+): PokemonInstance {
+  const base = createPokemonInstance(species, 1, { ot: 'Ovo' });
+  return {
+    ...base,
+    name: displayName,
+    moves: [],
+    isEgg: true,
+    eggHatchSpeciesId: species.id,
+    eggStepsTotal: stepsTotal,
+    eggStepsRemaining: stepsTotal,
+  };
+}

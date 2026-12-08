@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PokemonInstance, Item, StatBlock, Move } from '../types/game';
 import { POKEMON_SPECIES, VITAMIN_EV_STAT } from '../data/pokemonData';
-import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS, createPokemonInstance } from '../data/typeChart';
+import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS, createPokemonInstance, createEggInstance } from '../data/typeChart';
 import { getAbilityDescription } from '../data/abilities';
 import { getRelearnableMovesForPokemon } from '../data/pveServices';
 import { levelUpWithCandy, evolvePokemonInstance, resolvePendingEvolution, applyFriendshipEvolution } from '../utils/progression';
@@ -37,6 +37,7 @@ interface Props {
   pcBox: PokemonInstance[];
   inventory: Item[];
   pokedollars?: number;
+  totalSteps?: number;
   onSpendPokedollars?: (amount: number) => void;
   onSetParty: (newParty: PokemonInstance[]) => void;
   onSetPcBox: (newBox: PokemonInstance[]) => void;
@@ -63,6 +64,7 @@ export const TeamPC: React.FC<Props> = ({
   pcBox,
   inventory,
   pokedollars = 0,
+  totalSteps = 0,
   onSpendPokedollars,
   onSetParty,
   onSetPcBox,
@@ -90,6 +92,11 @@ export const TeamPC: React.FC<Props> = ({
     pcBox.find((p) => p.uid === selectedUid) ||
     party[0] ||
     pcBox[0];
+
+  // Flame Body/Magma Armor na equipe: ovos chocam 2x mais rápido (como no original).
+  const flameBodyActive = party.some(
+    (p) => !p.isEgg && p.stats.hp > 0 && (p.ability === 'Flame Body' || p.ability === 'Magma Armor')
+  );
 
   useEffect(() => {
     setSwapMoveSlotIdx(null);
@@ -372,20 +379,23 @@ export const TeamPC: React.FC<Props> = ({
 
   const applyItem = (itemId: string) => {
     // Ovo Lendário: choca em Mew ou Mewtwo Nv.5 (não precisa de Pokémon selecionado).
-    if (itemId === 'legendaryegg') {
-      const eggItem = inventory.find((i) => i.id === 'legendaryegg');
+    if (itemId === 'legendaryegg' || itemId === 'legendaryegg_articuno') {
+      const eggItem = inventory.find((i) => i.id === itemId);
       if (!eggItem || eggItem.count <= 0) return;
       sound.playShiny();
       onConsumeItem(itemId);
-      const speciesId = Math.random() < 0.5 ? 151 : 150;
+      const speciesId = itemId === 'legendaryegg_articuno' ? 144 : Math.random() < 0.5 ? 151 : 150;
       const eggSpecies = POKEMON_SPECIES.find((s) => s.id === speciesId);
       if (!eggSpecies) return;
-      const hatch = createPokemonInstance(eggSpecies, 5, { ot: 'Ovo Lendário' });
-      if (party.length < 6) onSetParty([...party, hatch]);
-      else onSetPcBox([...pcBox, hatch]);
-      onRegisterCaughtSpecies?.([speciesId]);
+      const egg = createEggInstance(
+        eggSpecies,
+        2560,
+        itemId === 'legendaryegg_articuno' ? 'Ovo do Articuno' : 'Ovo Lendário'
+      );
+      if (party.length < 6) onSetParty([...party, egg]);
+      else onSetPcBox([...pcBox, egg]);
       addNotification(
-        `🥚 O ovo chocou! ✨ ${eggSpecies.name} Nv.5 nasceu${party.length < 6 ? ' e entrou na equipe' : ' e foi para o PC Box'}!`
+        `🥚 Ovo colocado ${party.length < 6 ? 'na equipe' : 'no PC Box'}! Ande com ele na equipe até chocar${flameBodyActive ? ' (Flame Body ativo: 2x mais rápido!)' : ' — um Flame Body na equipe acelera 2x'}!`
       );
       return;
     }
@@ -479,7 +489,7 @@ export const TeamPC: React.FC<Props> = ({
   };
 
   const usefulItems = inventory.filter(
-    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
+    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'legendaryegg_articuno', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
   );
   const ownedBerries = inventory.filter((i) => i.category === 'berry' && i.count > 0);
   const heldOptions = inventory.filter((i) => {
@@ -556,6 +566,9 @@ export const TeamPC: React.FC<Props> = ({
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-xs font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg">
               ${pokedollars.toLocaleString()}
+            </span>
+            <span className="text-xs font-mono font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg" title="Passos dados (a pé ou de bicicleta) — ovos chocam andando">
+              👣 {totalSteps.toLocaleString()}
             </span>
             <button onClick={onClose} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
               <X className="w-4 h-4" />
@@ -747,12 +760,18 @@ export const TeamPC: React.FC<Props> = ({
                 {/* Pinned Identity & Info Header */}
                 <div className="flex items-start gap-3.5 border-b border-slate-800 pb-4">
                   <div className="relative bg-slate-900/90 border border-slate-800 rounded-xl p-2 shrink-0">
-                    <img
-                      src={selected.sprite}
-                      alt={selected.name}
-                      referrerPolicy="no-referrer"
-                      className="w-20 h-20 object-contain"
-                    />
+                    {selected.isEgg ? (
+                      <div className="w-20 h-20 flex items-center justify-center text-5xl" role="img" aria-label="Ovo">
+                        🥚
+                      </div>
+                    ) : (
+                      <img
+                        src={selected.sprite}
+                        alt={selected.name}
+                        referrerPolicy="no-referrer"
+                        className="w-20 h-20 object-contain"
+                      />
+                    )}
                     <span className="block text-center text-[10px] font-mono text-slate-500 mt-0.5">
                       #{String(selected.speciesId).padStart(3, '0')}
                     </span>
@@ -798,6 +817,26 @@ export const TeamPC: React.FC<Props> = ({
                     <div className="text-xs text-amber-300 font-semibold mt-1.5">
                       Nv.{selected.level} · HP {selected.stats.hp}/{selected.stats.maxHp} · {natureInfo?.label || selected.nature}
                     </div>
+
+                    {selected.isEgg && (
+                      <div className="mt-2 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-2">
+                        <div className="text-[11px] font-bold text-amber-200">
+                          🥚 Ovo — ande com ele na equipe para chocar!
+                        </div>
+                        <div className="mt-1.5 h-2 bg-slate-900 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-amber-400 to-yellow-300 rounded-full"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, ((selected.eggStepsTotal ?? 2560) - (selected.eggStepsRemaining ?? 2560)) / Math.max(1, selected.eggStepsTotal ?? 2560) * 100))}%`,
+                            }}
+                          />
+                        </div>
+                        <div className="text-[10px] font-mono text-amber-100/80 mt-1">
+                          {(selected.eggStepsRemaining ?? 0).toLocaleString()} passos restantes
+                          {flameBodyActive ? ' · 🔥 Flame Body ativo (choca 2x mais rápido)' : ' · leve um Flame Body/Magma Armor na equipe p/ acelerar 2x'}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="text-xs text-slate-300 mt-0.5">
                       Habilidade:{' '}

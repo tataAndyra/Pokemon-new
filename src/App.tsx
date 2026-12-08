@@ -41,7 +41,7 @@ import { WORLD_ZONES } from './data/worldMaps';
 import { createBuildingInterior } from './data/interiors';
 import { ALL_MOVES } from './data/moves';
 import type { Move } from './types/game';
-import { createPokemonInstance } from './data/typeChart';
+import { createPokemonInstance, createEggInstance } from './data/typeChart';
 import { createFactoryTeam } from './data/factoryTeams';
 import {
   REGION_STORY_CHAPTERS,
@@ -161,6 +161,13 @@ export default function App() {
   };
   const setMewtwoBossWins = (n: number) => {
     try { window.localStorage.setItem('pkm_mewtwo_boss_wins_v1', String(Math.max(0, n))); } catch { /* ignore */ }
+  };
+  // Boss Articuno (mesmo sistema dos lendários): contador de vitórias próprio.
+  const getArticunoBossWins = (): number => {
+    try { return Math.max(0, parseInt(window.localStorage.getItem('pkm_articuno_boss_wins_v1') || '0', 10) || 0); } catch { return 0; }
+  };
+  const setArticunoBossWins = (n: number) => {
+    try { window.localStorage.setItem('pkm_articuno_boss_wins_v1', String(Math.max(0, n))); } catch { /* ignore */ }
   };
   const [playerPos, setPlayerPos] = useState({ x: 15, y: 11 });
   const [mountMode, setMountMode] = useState<'walk' | 'bike' | 'surf'>('walk');
@@ -306,6 +313,42 @@ export default function App() {
   const partyRef = useRef<PokemonInstance[]>(party);
   partyRef.current = party;
   const [pcBox, setPcBox] = useState<PokemonInstance[]>([]);
+  // Contagem de passos (como no original): cada tile andado conta 1, a pé ou de bicicleta.
+  const [totalSteps, setTotalSteps] = useState(0);
+  const LEGENDARY_EGG_STEPS = 2560;
+  const addEggInstance = (speciesId: number, stepsTotal: number, displayName: string) => {
+    const sp = POKEMON_SPECIES.find((s) => s.id === speciesId);
+    if (!sp) return;
+    const egg = createEggInstance(sp, stepsTotal, displayName);
+    if (partyRef.current.length < 6) setParty([...partyRef.current, egg]);
+    else setPcBox((b) => [...b, egg]);
+  };
+  const handleStepTaken = () => {
+    setTotalSteps((s) => s + 1);
+    const currentParty = partyRef.current;
+    if (!currentParty.some((p) => p.isEgg)) return;
+    const flameBodyActive = currentParty.some(
+      (p) => !p.isEgg && p.stats.hp > 0 && (p.ability === 'Flame Body' || p.ability === 'Magma Armor')
+    );
+    const inc = flameBodyActive ? 2 : 1;
+    const hatched: PokemonInstance[] = [];
+    const nextParty = currentParty.map((p) => {
+      if (!p.isEgg) return p;
+      const remaining = Math.max(0, (p.eggStepsRemaining ?? 0) - inc);
+      if (remaining > 0) return { ...p, eggStepsRemaining: remaining };
+      const sp = POKEMON_SPECIES.find((s) => s.id === (p.eggHatchSpeciesId ?? p.speciesId));
+      if (!sp) return p;
+      const baby = createPokemonInstance(sp, 5, { ot: 'Ovo' });
+      hatched.push(baby);
+      return baby;
+    });
+    setParty(nextParty);
+    for (const baby of hatched) {
+      sound.playShiny();
+      setCaughtSpeciesIds((prev) => (prev.includes(baby.speciesId) ? prev : [...prev, baby.speciesId]));
+      addNotification(`🥚 O ovo chocou! ✨ ${baby.name} Nv.5 nasceu e entrou para a equipe!`);
+    }
+  };
   const [inventory, setInventory] = useState<Item[]>(INITIAL_ITEMS);
   const [events, setEvents] = useState<SeasonalEvent[]>(SEASONAL_EVENTS_DATA);
 
@@ -1230,12 +1273,12 @@ export default function App() {
       handleEmptyPartyWarning();
       return;
     }
-    if (!partyRef.current.some((pk) => pk.stats.hp > 0)) {
+    if (!partyRef.current.some((pk) => pk.stats.hp > 0 && !pk.isEgg)) {
       healAllParty();
       addNotification('🏥 Sua equipe estava sem energia e foi restaurada automaticamente!');
       return;
     }
-    const leadMon = partyRef.current[0];
+    const leadMon = partyRef.current.find((pk) => !pk.isEgg && pk.stats.hp > 0) || partyRef.current[0];
     const fieldFx = getOverworldFieldEffects(leadMon);
 
     const shinyActive = hasItem('shinycharm');
@@ -1518,6 +1561,56 @@ export default function App() {
             enemies: [bossMon],
             currentEnemyIndex: 0,
             npcId: 'mewtwo_boss',
+            rewardMoney: 25000,
+            rewardGems: 250,
+            noCatch: true,
+          });
+        },
+      });
+      return;
+    }
+
+    // BOSS Articuno (Ilhas Seafoam · B4F): MESMOS requisitos do Mewtwo — todas as insígnias + Pokémon Nv.100.
+    if (npc.id === 'articuno_boss') {
+      const hasAllBadges = badges.length >= BADGES.length;
+      const hasMaxLevel = partyRef.current.some((p) => !p.isEgg && p.level >= 100);
+      if (!hasAllBadges || !hasMaxLevel) {
+        sound.playHit();
+        setDialogue({
+          speaker: npc.name,
+          lines: [
+            !hasAllBadges
+              ? `O gelo do altar resiste... Você tem ${badges.length}/${BADGES.length} insígnias. Só com TODAS as insígnias o selo se abre.`
+              : 'O selo exige mais poder... Tenha ao menos um Pokémon no Nv.100 para desafiar Articuno.',
+            'Volte quando estiver digno. O lendário não conhece piedade.',
+          ],
+          index: 0,
+        });
+        return;
+      }
+      const wins = getArticunoBossWins();
+      sound.playClick();
+      setDialogue({
+        speaker: npc.name,
+        lines: [
+          `Articuno desperta em meio à nevasca! (Nv.100 · vitórias registradas: ${wins})`,
+          wins >= 30
+            ? 'O altar está saturado de energia glacial... há chance de nascer um OVO DO ARTICUNO nesta batalha!'
+            : `Após 30 vitórias o altar pode gerar um Ovo do Articuno. Faltam ${Math.max(0, 30 - wins)}.`,
+        ],
+        index: 0,
+        onComplete: () => {
+          sound.playEncounter();
+          const sp = POKEMON_SPECIES.find((s) => s.id === 144) || POKEMON_SPECIES[0];
+          const bossMon = createPokemonInstance(sp, 100, { perfectIvs: true, ot: 'Articuno' });
+          bossMon.stats.maxHp = Math.floor(bossMon.stats.maxHp * 1.5);
+          bossMon.stats.hp = bossMon.stats.maxHp;
+          setActiveBattle({
+            mode: 'boss',
+            title: '❄️ Articuno · Boss Lendário (Nv.100)',
+            enemies: [bossMon],
+            currentEnemyIndex: 0,
+            npcId: 'articuno_boss',
             rewardMoney: 25000,
             rewardGems: 250,
             noCatch: true,
@@ -2044,15 +2137,27 @@ export default function App() {
       }
     }
 
-    // Boss Mewtwo: registra vitória e, após 30 vitórias, chance de dropar o Ovo Lendário.
+    // Boss Mewtwo: registra vitória e, após 30 vitórias, chance de dropar o Ovo Lendário (choca andando).
     if (battle.npcId === 'mewtwo_boss') {
       const wins = getMewtwoBossWins() + 1;
       setMewtwoBossWins(wins);
       victoryNotifications.push(`☠️ Mewtwo derrotado! Vitória nº ${wins} registrada no altar.`);
       if (wins >= 30 && Math.random() < 0.10) {
-        grantItem('legendaryegg', 1);
+        addEggInstance(Math.random() < 0.5 ? 151 : 150, LEGENDARY_EGG_STEPS, 'Ovo Lendário');
         mergeDrop('legendaryegg', 'Ovo Lendário', 1);
-        victoryNotifications.push('🥚 OVO LENDÁRIO! O altar liberou um ovo místico (Mew ou Mewtwo)!');
+        victoryNotifications.push('🥚 OVO LENDÁRIO! O altar liberou um ovo místico — ande com ele na equipe até chocar (Mew ou Mewtwo)!');
+      }
+    }
+
+    // Boss Articuno: mesmo sistema — após 30 vitórias, chance de dropar o Ovo do Articuno (choca andando).
+    if (battle.npcId === 'articuno_boss') {
+      const wins = getArticunoBossWins() + 1;
+      setArticunoBossWins(wins);
+      victoryNotifications.push(`❄️ Articuno derrotado! Vitória nº ${wins} registrada no altar glacial.`);
+      if (wins >= 30 && Math.random() < 0.10) {
+        addEggInstance(144, LEGENDARY_EGG_STEPS, 'Ovo do Articuno');
+        mergeDrop('legendaryegg_articuno', 'Ovo do Articuno', 1);
+        victoryNotifications.push('🥚 OVO DO ARTICUNO! O altar liberou um ovo glacial — ande com ele na equipe até chocar!');
       }
     }
 
@@ -2255,7 +2360,7 @@ export default function App() {
           setPlayerPos={setPlayerPos}
           customization={customization}
           party={party}
-          leadPokemon={party[0]}
+          leadPokemon={party.find((p) => !p.isEgg) || party[0]}
           badges={badges}
           defeatedNpcs={defeatedNpcs}
           mountMode={mountMode}
@@ -2276,6 +2381,7 @@ export default function App() {
             sound.enabled = next;
             setSoundEnabled(next);
           }}
+          onStepTaken={handleStepTaken}
           onStepGrass={spawnWildBattle}
           onInteractNpc={handleInteractNpc}
           onReadSign={(sign: MapSign) => {
@@ -2398,6 +2504,7 @@ export default function App() {
           party={party}
           pcBox={pcBox}
           inventory={inventory}
+          totalSteps={totalSteps}
           pokedollars={pokedollars}
           onSpendPokedollars={(amt) => setPokedollars((p) => Math.max(0, p - amt))}
           onSetParty={setParty}

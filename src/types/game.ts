@@ -217,6 +217,13 @@ export interface PokemonInstance {
   ot: string;
   /** Amizade/felicidade (Gen 7, 0-255). Usada p/ evoluções por friendship. */
   friendship?: number;
+  /** Ovo: choca andando com ele na equipe (passos). Não batalha. */
+  isEgg?: boolean;
+  /** Espécie que nascerá do ovo. */
+  eggHatchSpeciesId?: number;
+  /** Passos restantes até chocar (Flame Body/Magma Armor = progresso 2x). */
+  eggStepsRemaining?: number;
+  eggStepsTotal?: number;
 }
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';

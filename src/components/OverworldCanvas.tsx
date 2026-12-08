@@ -72,6 +72,7 @@ interface Props {
   onReadSign: (sign: MapSign) => void;
   onEnterBuilding: (b: MapBuilding) => void;
   onStepHealPad: () => void;
+  onStepTaken?: () => void;
   onMineOre: (x: number, y: number) => void;
   onPickBerry: (x: number, y: number) => void;
   onFishWater: () => void;
@@ -157,6 +158,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   onReadSign,
   onEnterBuilding,
   onStepHealPad,
+  onStepTaken,
   onMineOre,
   onPickBerry,
   onFishWater,
@@ -495,6 +497,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     onReadSign,
     onEnterBuilding,
     onStepHealPad,
+    onStepTaken,
     onMineOre,
     onPickBerry,
     onFishWater,
@@ -541,6 +544,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     onReadSign,
     onEnterBuilding,
     onStepHealPad,
+    onStepTaken,
     onMineOre,
     onPickBerry,
     onFishWater,
@@ -1607,6 +1611,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           s.renderX = s.gridX;
           s.renderY = s.gridY;
           cb.setPlayerPos({ x: s.gridX, y: s.gridY });
+          cb.onStepTaken?.();
 
           const landedTile = getSafeTile(cb.zone, s.gridX, s.gridY);
           if (landedTile !== 'water' && landedTile !== 'deep_water' && s.mountMode === 'surf') {
