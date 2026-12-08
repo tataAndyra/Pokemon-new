@@ -4028,101 +4028,172 @@ export const OverworldCanvas: React.FC<Props> = ({
           const TS = TILE_SIZE;
           const sideStairs = (isUp || isDown) && (portalObj.x >= z.width - 2 || portalObj.x <= 1);
           if (sideStairs) {
-            // Escada de perfil encostada na parede lateral (sobe em degraus pro canto)
+            // Escada de perfil: silhueta recortada em degraus encostada na parede lateral.
             const eastSide = portalObj.x >= z.width - 2;
+            const X = (v: number) => (eastSide ? px + v : px + TS - v);
+            const Y = (v: number) => py + v;
             ctx.fillStyle = 'rgba(15,23,42,0.35)';
             ctx.beginPath();
             ctx.ellipse(px + TS / 2, py + TS - 4, 16, 4, 0, 0, Math.PI * 2);
             ctx.fill();
-            for (let i = 0; i < 5; i++) {
-              const t = i / 4;
-              const sx = eastSide ? px + 4 + t * (TS - 16) : px + TS - 16 - t * (TS - 16);
-              const sy = py + TS - 9 - i * 7;
-              ctx.fillStyle = '#5d4023';
-              ctx.fillRect(sx, sy, 12, 7);
-              ctx.fillStyle = '#c49a5e';
-              ctx.fillRect(sx, sy, 12, 3);
-              ctx.fillStyle = 'rgba(255,238,200,0.5)';
-              ctx.fillRect(sx, sy, 12, 1.2);
-            }
-            ctx.strokeStyle = '#4a3421';
-            ctx.lineWidth = 3;
+            // corpo da escada (polígono em degraus)
+            const prof: [number, number][] = [
+              [3, 41], [10, 41], [10, 34], [17, 34], [17, 27], [24, 27],
+              [24, 20], [31, 20], [31, 13], [38, 13], [38, 6], [41, 6], [41, 41],
+            ];
+            ctx.fillStyle = '#7a5a34';
             ctx.beginPath();
-            if (eastSide) { ctx.moveTo(px + 6, py + TS - 6); ctx.lineTo(px + TS - 6, py + 9); }
-            else { ctx.moveTo(px + TS - 6, py + TS - 6); ctx.lineTo(px + 6, py + 9); }
+            prof.forEach(([vx, vy], i) => {
+              if (i === 0) ctx.moveTo(X(vx), Y(vy));
+              else ctx.lineTo(X(vx), Y(vy));
+            });
+            ctx.closePath();
+            ctx.fill();
+            // pisos claros em cada degrau + sombra nos espelhos
+            ctx.strokeStyle = '#d3a86a';
+            ctx.lineWidth = 2.4;
+            for (let i = 1; i < prof.length - 1; i += 2) {
+              const [axv, ayv] = prof[i];
+              const [bxv, byv] = prof[i + 1];
+              if (ayv === byv) {
+                ctx.beginPath();
+                ctx.moveTo(X(axv), Y(ayv));
+                ctx.lineTo(X(bxv), Y(byv));
+                ctx.stroke();
+              }
+            }
+            ctx.fillStyle = 'rgba(40,26,12,0.45)';
+            for (let i = 2; i < prof.length - 1; i += 2) {
+              const [axv, ayv] = prof[i];
+              const [bxv, byv] = prof[i + 1];
+              if (axv === bxv) ctx.fillRect(Math.min(X(axv), X(bxv)) - 1.2, Math.min(Y(ayv), Y(byv)), 2.4, Math.abs(Y(byv) - Y(ayv)));
+            }
+            // corrimão diagonal + balaústres
+            ctx.strokeStyle = '#4a3421';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(X(6), Y(34));
+            ctx.lineTo(X(38), Y(7));
             ctx.stroke();
+            ctx.lineWidth = 1.8;
+            for (const bxv of [14, 24, 34]) {
+              const treadY = bxv <= 17 ? 34 : bxv <= 27 ? 27 : 20;
+              ctx.beginPath();
+              ctx.moveTo(X(bxv), Y(treadY));
+              ctx.lineTo(X(bxv - 1), Y(treadY - 7));
+              ctx.stroke();
+            }
+            // abertura escura no topo, junto à parede
             ctx.fillStyle = '#17110b';
-            ctx.fillRect(eastSide ? px + TS - 7 : px + 1, py + 3, 6, 15);
+            ctx.fillRect(eastSide ? px + TS - 6 : px + 1, py + 3, 5, 14);
+            // setinha de direção no degrau baixo
             ctx.fillStyle = '#fde047';
             ctx.beginPath();
-            const ax2 = px + TS / 2;
-            const ay2 = py + TS - 15;
+            const ax2 = X(13);
+            const ay2 = isUp ? py + TS - 16 : py + 9;
             ctx.moveTo(ax2, isUp ? ay2 : ay2 + 7);
             ctx.lineTo(ax2 - 5, isUp ? ay2 + 7 : ay2);
             ctx.lineTo(ax2 + 5, isUp ? ay2 + 7 : ay2);
             ctx.closePath();
             ctx.fill();
           } else if (isUp || isDown) {
-            // Escada desenhada de verdade: degraus com espelho, stringers laterais e patamar.
+            // Escada de frente: vão com paredes convergindo, degraus recuando e corrimãos dos dois lados.
             ctx.fillStyle = 'rgba(15,23,42,0.35)';
             ctx.beginPath();
-            ctx.ellipse(px + TS / 2, py + TS - 4, 17, 4.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(px + TS / 2, py + TS - 3, 17, 4, 0, 0, Math.PI * 2);
             ctx.fill();
-            // Degraus em perspectiva recuando pro fundo: espelho escuro + piso claro inclinado.
-            ctx.fillStyle = isUp ? '#241708' : '#17110b';
-            ctx.fillRect(px + 9, py + 2, TS - 18, isUp ? 9 : TS - 4);
-            for (let i = 0; i < 5; i++) {
-              const t = i / 4; // 0 = degrau perto do observador; 1 = longe (fundo)
-              const baseY = isUp ? py + TS - 6 - i * 7 : py + 6 + i * 7;
-              const x0 = px + (isUp ? 6 + t * 5 : 11 - t * 5);
-              const w = TS - 12 - (isUp ? t * 8 : (1 - t) * 8);
-              // espelho (face frontal escura)
-              ctx.fillStyle = '#5d4023';
-              ctx.fillRect(x0, baseY - 6, w, 6);
-              // piso inclinado (paralelogramo = profundidade)
-              ctx.fillStyle = '#c49a5e';
+            if (isUp) {
+              // paredes laterais do vão (trapézios convergindo pro fundo)
+              ctx.fillStyle = '#8a6a44';
               ctx.beginPath();
-              ctx.moveTo(x0, baseY - 6);
-              ctx.lineTo(x0 + 4, baseY - 10);
-              ctx.lineTo(x0 + w + 4, baseY - 10);
-              ctx.lineTo(x0 + w, baseY - 6);
-              ctx.closePath();
+              ctx.moveTo(px + 3, py + TS); ctx.lineTo(px + 11, py + 7); ctx.lineTo(px + 17, py + 7); ctx.lineTo(px + 14, py + TS); ctx.closePath(); ctx.fill();
+              ctx.fillStyle = '#77592f';
+              ctx.beginPath();
+              ctx.moveTo(px + TS - 3, py + TS); ctx.lineTo(px + TS - 11, py + 7); ctx.lineTo(px + TS - 17, py + 7); ctx.lineTo(px + TS - 14, py + TS); ctx.closePath(); ctx.fill();
+              // abertura/patamar escuro no topo
+              ctx.fillStyle = '#17110b';
+              ctx.fillRect(px + 17, py + 2, TS - 34, 8);
+              // degraus recuando e estreitando
+              const riserCols = ['#6e4f2b', '#75552e', '#7d5b31', '#856234', '#8d693c'];
+              for (let i = 0; i < 5; i++) {
+                const t = i / 4;
+                const w = TS - 14 - t * 9;
+                const x0 = px + (TS - w) / 2 + t * 2;
+                const yRiser = py + TS - 7 - i * 7;
+                ctx.fillStyle = riserCols[i];
+                ctx.fillRect(x0, yRiser, w, 7);
+                ctx.fillStyle = '#d3a86a';
+                ctx.beginPath();
+                ctx.moveTo(x0, yRiser);
+                ctx.lineTo(x0 + 3, yRiser - 3);
+                ctx.lineTo(x0 + w + 3, yRiser - 3);
+                ctx.lineTo(x0 + w, yRiser);
+                ctx.closePath(); ctx.fill();
+                ctx.fillStyle = 'rgba(255,240,210,0.6)';
+                ctx.fillRect(x0 + 3, yRiser - 3, w, 1.3);
+                ctx.fillStyle = 'rgba(40,26,12,0.5)';
+                ctx.fillRect(x0, yRiser + 5, w, 1.6);
+              }
+              // corrimãos convergindo + balaústres
+              ctx.strokeStyle = '#4a3421';
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(px + 7, py + TS - 6); ctx.lineTo(px + 14, py + 10);
+              ctx.moveTo(px + TS - 7, py + TS - 6); ctx.lineTo(px + TS - 14, py + 10);
+              ctx.stroke();
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(px + 9, py + TS - 16); ctx.lineTo(px + 9, py + TS - 7);
+              ctx.moveTo(px + TS - 9, py + TS - 16); ctx.lineTo(px + TS - 9, py + TS - 7);
+              ctx.stroke();
+              // setinha subindo no degrau de baixo
+              ctx.fillStyle = '#fde047';
+              ctx.beginPath();
+              const axf = px + TS / 2;
+              const ayf = py + TS - 12;
+              ctx.moveTo(axf, ayf); ctx.lineTo(axf - 5, ayf + 7); ctx.lineTo(axf + 5, ayf + 7); ctx.closePath(); ctx.fill();
+            } else {
+              // DESCER: paredes convergindo, degraus alargando pra baixo e boca escura no piso
+              ctx.fillStyle = '#8a6a44';
+              ctx.beginPath();
+              ctx.moveTo(px + 11, py + 2); ctx.lineTo(px + 17, py + 9); ctx.lineTo(px + 14, py + TS); ctx.lineTo(px + 3, py + TS); ctx.closePath(); ctx.fill();
+              ctx.fillStyle = '#77592f';
+              ctx.beginPath();
+              ctx.moveTo(px + TS - 11, py + 2); ctx.lineTo(px + TS - 17, py + 9); ctx.lineTo(px + TS - 14, py + TS); ctx.lineTo(px + TS - 3, py + TS); ctx.closePath(); ctx.fill();
+              const riserColsD = ['#8d693c', '#856234', '#7d5b31', '#75552e', '#6e4f2b'];
+              for (let i = 0; i < 5; i++) {
+                const t = i / 4;
+                const w = TS - 23 + t * 9;
+                const x0 = px + (TS - w) / 2 - t * 2;
+                const yRiser = py + 10 + i * 7;
+                ctx.fillStyle = riserColsD[i];
+                ctx.fillRect(x0, yRiser, w, 7);
+                ctx.fillStyle = '#d3a86a';
+                ctx.beginPath();
+                ctx.moveTo(x0, yRiser);
+                ctx.lineTo(x0 + 3, yRiser - 3);
+                ctx.lineTo(x0 + w + 3, yRiser - 3);
+                ctx.lineTo(x0 + w, yRiser);
+                ctx.closePath(); ctx.fill();
+                ctx.fillStyle = 'rgba(255,240,210,0.6)';
+                ctx.fillRect(x0 + 3, yRiser - 3, w, 1.3);
+              }
+              ctx.fillStyle = '#17110b';
+              ctx.beginPath();
+              ctx.roundRect(px + 13, py + TS - 11, TS - 26, 9, 2);
               ctx.fill();
-              ctx.fillStyle = 'rgba(255,238,200,0.55)';
-              ctx.fillRect(x0 + 4, baseY - 10, w, 1.4);
+              ctx.strokeStyle = '#4a3421';
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(px + 14, py + 6); ctx.lineTo(px + 7, py + TS - 6);
+              ctx.moveTo(px + TS - 14, py + 6); ctx.lineTo(px + TS - 7, py + TS - 6);
+              ctx.stroke();
+              ctx.fillStyle = '#fde047';
+              ctx.beginPath();
+              const axd = px + TS / 2;
+              const ayd = py + TS - 16;
+              ctx.moveTo(axd, ayd + 7); ctx.lineTo(axd - 5, ayd); ctx.lineTo(axd + 5, ayd); ctx.closePath(); ctx.fill();
             }
-            // laterais da escada (stringers em polígono)
-            ctx.fillStyle = '#4a3421';
-            ctx.beginPath();
-            if (isUp) {
-              ctx.moveTo(px + 4, py + TS - 2); ctx.lineTo(px + 9, py + 6); ctx.lineTo(px + 14, py + 6); ctx.lineTo(px + 9, py + TS - 2);
-            } else {
-              ctx.moveTo(px + 4, py + 2); ctx.lineTo(px + 9, py + TS - 6); ctx.lineTo(px + 14, py + TS - 6); ctx.lineTo(px + 9, py + 2);
-            }
-            ctx.closePath(); ctx.fill();
-            ctx.beginPath();
-            if (isUp) {
-              ctx.moveTo(px + TS - 4, py + TS - 2); ctx.lineTo(px + TS - 9, py + 6); ctx.lineTo(px + TS - 14, py + 6); ctx.lineTo(px + TS - 9, py + TS - 2);
-            } else {
-              ctx.moveTo(px + TS - 4, py + 2); ctx.lineTo(px + TS - 9, py + TS - 6); ctx.lineTo(px + TS - 14, py + TS - 6); ctx.lineTo(px + TS - 9, py + 2);
-            }
-            ctx.closePath(); ctx.fill();
-            // corrimão diagonal
-            ctx.strokeStyle = '#3f2d1c';
-            ctx.lineWidth = 2.4;
-            ctx.beginPath();
-            if (isUp) { ctx.moveTo(px + 8, py + TS - 8); ctx.lineTo(px + 12, py + 9); }
-            else { ctx.moveTo(px + 8, py + 8); ctx.lineTo(px + 12, py + TS - 9); }
-            ctx.stroke();
-            // setinha no degrau de entrada
-            ctx.fillStyle = '#fde047';
-            ctx.beginPath();
-            const ay = isUp ? py + TS - 17 : py + TS - 11;
-            const ax = px + TS / 2;
-            ctx.moveTo(ax, isUp ? ay : ay + 7);
-            ctx.lineTo(ax - 5, isUp ? ay + 7 : ay);
-            ctx.lineTo(ax + 5, isUp ? ay + 7 : ay);
-            ctx.closePath(); ctx.fill();
           } else {
             // Saída: porta embutida na parede sul do tile (batentes + verga + vão escuro) + capacho na soleira
             ctx.fillStyle = 'rgba(15,23,42,0.35)';
@@ -4183,22 +4254,18 @@ export const OverworldCanvas: React.FC<Props> = ({
         }
       }
 
-      // Draw welcoming entrance mats in front of outdoor buildings
+      // Um único capacho de boas-vindas por prédio, centralizado na porta
       for (const b of z.buildings) {
-        const doorMinX = b.x + Math.floor((b.w - 1) / 2);
-        const doorMaxX = b.x + Math.floor(b.w / 2);
         const dy = (b.y + b.h) * TILE_SIZE;
-        for (let dx = doorMinX; dx <= doorMaxX; dx++) {
-          const matX = dx * TILE_SIZE;
-          ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
-          ctx.beginPath();
-          ctx.roundRect(matX + 8, dy + 2, TILE_SIZE - 16, 12, 4);
-          ctx.fill();
-          ctx.fillStyle = '#fde047';
-          ctx.font = 'bold 9px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('▲', matX + 22, dy + 11);
-        }
+        const matCx = (b.x + b.w / 2) * TILE_SIZE;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+        ctx.beginPath();
+        ctx.roundRect(matCx - 14, dy + 2, 28, 12, 4);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲', matCx, dy + 11);
       }
 
       // 2. Collect Y-Sorted Drawables (Trees, Signs, Buildings, NPCs, Follower, Player)

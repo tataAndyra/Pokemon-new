@@ -2736,7 +2736,7 @@ export function drawBuilding(
       ctx.fillRect(pxPos - 2, facadeTop + facadeH - 6, pW + 4, 6);
     }
 
-    // 4. Grand Double Entrance Portal
+    // 4. Entrance Portal — porta única (painel + maçaneta)
     const doorX = cx - doorW / 2;
     const doorY = facadeTop + 10;
     const doorH = facadeH - 10;
@@ -2747,15 +2747,12 @@ export function drawBuilding(
     ctx.strokeStyle = pal.trim;
     ctx.lineWidth = 2.4;
     ctx.stroke();
-    // Door inner panels & brass handles
     ctx.strokeStyle = pal.glow;
     ctx.lineWidth = 1.4;
-    ctx.strokeRect(doorX + 4, doorY + 7, doorW / 2 - 6, doorH - 12);
-    ctx.strokeRect(cx + 2, doorY + 7, doorW / 2 - 6, doorH - 12);
+    ctx.strokeRect(doorX + 5, doorY + 7, doorW - 10, doorH - 12);
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
-    ctx.arc(cx - 4, doorY + doorH * 0.56, 2.1, 0, Math.PI * 2);
-    ctx.arc(cx + 4, doorY + doorH * 0.56, 2.1, 0, Math.PI * 2);
+    ctx.arc(doorX + doorW - 7, doorY + doorH * 0.56, 2.1, 0, Math.PI * 2);
     ctx.fill();
 
     // Estandartes do ginásio ladeando a porta
@@ -3755,7 +3752,7 @@ export function drawBuilding(
       ctx.strokeRect(sxOff - 2, winY - 2, 38, 34);
     }
 
-    // Portas duplas com moldura dourada + tapete vermelho + cordão de veludo
+    // Porta única com moldura dourada + tapete vermelho + cordão de veludo
     const casinoDoorX = bx + bw / 2 - 20;
     const casinoDoorY = by + bh - 36;
     ctx.fillStyle = '#facc15';
@@ -3766,12 +3763,13 @@ export function drawBuilding(
     ctx.beginPath();
     ctx.roundRect(casinoDoorX, casinoDoorY, 40, 33, [8, 8, 1, 1]);
     ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.fillRect(casinoDoorX + 19, casinoDoorY + 3, 2, 28);
+    // Painel dourado único + maçaneta
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(casinoDoorX + 5, casinoDoorY + 6, 30, 21);
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
-    ctx.arc(casinoDoorX + 15, casinoDoorY + 17, 2.2, 0, Math.PI * 2);
-    ctx.arc(casinoDoorX + 25, casinoDoorY + 17, 2.2, 0, Math.PI * 2);
+    ctx.arc(casinoDoorX + 29, casinoDoorY + 17, 2.2, 0, Math.PI * 2);
     ctx.fill();
     // Tapete vermelho estendido + degrau
     ctx.fillStyle = '#b91c1c';
@@ -3848,12 +3846,21 @@ export function drawBuilding(
       ctx.fillStyle = 'rgba(255,255,255,0.5)';
     }
 
-    // Automatic sliding glass lab entrance
+    // Automatic sliding glass lab entrance — porta única de vidro
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(cx - 14, wallY + 11, 28, wallH - 15);
+    ctx.fillRect(cx - 15, wallY + 11, 30, wallH - 15);
     ctx.fillStyle = '#7dd3fc';
-    ctx.fillRect(cx - 11, wallY + 13, 10, wallH - 19);
-    ctx.fillRect(cx + 1, wallY + 13, 10, wallH - 19);
+    ctx.fillRect(cx - 12, wallY + 13, 24, wallH - 19);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, wallY + wallH - 9);
+    ctx.lineTo(cx - 2, wallY + 15);
+    ctx.lineTo(cx + 2, wallY + 15);
+    ctx.lineTo(cx - 4, wallY + wallH - 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cx + 7, wallY + 18, 2, wallH - 27);
 
     // Flat metallic pitched lab roof + solar array + spinning wind/radar vane
     const labRoofGrad = ctx.createLinearGradient(bx, by, bx, wallY);
@@ -4002,7 +4009,7 @@ export function drawBuilding(
       ctx.lineTo(wx + 13, wallY + 34);
       ctx.stroke();
     }
-    // Portas duplas arqueadas de madeira/vidro
+    // Porta arqueada única de madeira/vidro
     ctx.fillStyle = '#7c2d12';
     ctx.beginPath();
     ctx.moveTo(scx - 16, by + bh - 4);
@@ -4014,13 +4021,17 @@ export function drawBuilding(
     ctx.strokeStyle = '#431407';
     ctx.lineWidth = 2;
     ctx.stroke();
+    // Janela única arqueada + maçaneta
     ctx.fillStyle = '#bae6fd';
-    ctx.fillRect(scx - 12, wallY + 24, 9, 16);
-    ctx.fillRect(scx + 3, wallY + 24, 9, 16);
+    ctx.beginPath();
+    ctx.roundRect(scx - 7, wallY + 24, 14, 17, [7, 7, 2, 2]);
+    ctx.fill();
+    ctx.strokeStyle = '#431407';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
-    ctx.arc(scx - 3, by + bh - 22, 2, 0, Math.PI * 2);
-    ctx.arc(scx + 3, by + bh - 22, 2, 0, Math.PI * 2);
+    ctx.arc(scx + 9, by + bh - 22, 2.2, 0, Math.PI * 2);
     ctx.fill();
     // Plataforma + trilhos + trem parado (lado direito da fachada)
     ctx.fillStyle = '#78716c';
