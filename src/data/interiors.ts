@@ -1955,7 +1955,7 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
         tiles,
         buildings: [],
         signs: [
-          { x: 14, y: 2, title: 'Catálogo da Loja', text: 'Ofertas do dia: Great Balls, Ultra Balls, Poções, Pedras Evolutivas e Marketplace Global P2P com jogadores!' },
+          { x: 16, y: 2, title: 'Catálogo da Loja', text: 'Ofertas do dia: Great Balls, Ultra Balls, Poções, Pedras Evolutivas e Marketplace Global P2P com jogadores!' },
         ],
         npcs: [
           {

@@ -354,15 +354,6 @@ export const OverworldCanvas: React.FC<Props> = ({
       if (h1 > 0.915) return 'rockpile';
       return null;
     }
-    if (t === 'path') {
-      const portalNorth = (z.portals || []).some((p) => p.x === x && p.y === y - 1);
-      // Par de portais vizinhos = UMA placa só (a do primeiro tile do par)
-      const portalNorthWest = (z.portals || []).some((p) => p.x === x - 1 && p.y === y - 1);
-      // Placa nunca fecha a única passagem: exige caminho alternativo ao lado
-      const altPassage = z.tiles[y]?.[x - 1] === 'path' || z.tiles[y]?.[x + 1] === 'path';
-      if (portalNorth && !portalNorthWest && altPassage && h1 > 0.35) return 'signpost';
-      return null;
-    }
     return null;
   };
   const isDecorSolidTile = (z: WorldMapZone, x: number, y: number) => getDecorSolidKind(z, x, y) !== null;
@@ -2788,30 +2779,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                   g.fill();
                 }
               } else if (t === 'path') {
-                if (
-                  portalTiles.has(x + ',' + (y - 1)) &&
-                  !portalTiles.has(x - 1 + ',' + (y - 1)) &&
-                  (z.tiles[y]?.[x - 1] === 'path' || z.tiles[y]?.[x + 1] === 'path') &&
-                  h1 > 0.35
-                ) {
-                  // Placa de sinalização logo ao sul de um portal
-                  g.fillStyle = '#78350f';
-                  g.fillRect(px + 20, py + 14, 4, 22);
-                  g.fillStyle = '#b45309';
-                  g.beginPath();
-                  g.roundRect(px + 8, py + 6, 27, 11, 2);
-                  g.fill();
-                  g.strokeStyle = '#451a03';
-                  g.lineWidth = 1.2;
-                  g.stroke();
-                  g.strokeStyle = '#f8fafc';
-                  g.lineWidth = 1.6;
-                  g.beginPath();
-                  g.moveTo(px + 13, py + 11.5);
-                  g.lineTo(px + 25, py + 11.5);
-                  g.stroke();
-                }
-                // (banco/poste saíram do meio do caminho: agora só na grama ao lado, ver ramo 'grass')
+                // Sem placa decorativa no meio do caminho (só placas de dados reais, com texto).
               }
             }
           }
@@ -4158,7 +4126,34 @@ export const OverworldCanvas: React.FC<Props> = ({
       for (const sign of z.signs) {
         drawables.push({
           sortY: (sign.y + 0.9) * TILE_SIZE,
-          draw: () => drawSignpost(ctx, sign),
+          draw: () => {
+            if (!z.isInterior) {
+              drawSignpost(ctx, sign);
+              return;
+            }
+            // Interior: plaquinha plana no chão/parede — nada de poste de rua em cima de prateleira.
+            const px = sign.x * TILE_SIZE;
+            const py = sign.y * TILE_SIZE;
+            ctx.fillStyle = 'rgba(15,23,42,0.28)';
+            ctx.beginPath();
+            ctx.ellipse(px + 22, py + 34, 14, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.roundRect(px + 8, py + 10, 28, 18, 3);
+            ctx.fill();
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(px + 12, py + 16);
+            ctx.lineTo(px + 32, py + 16);
+            ctx.moveTo(px + 12, py + 21.5);
+            ctx.lineTo(px + 28, py + 21.5);
+            ctx.stroke();
+          },
         });
       }
 
