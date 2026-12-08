@@ -2495,6 +2495,261 @@ export function drawBuilding(
     }
     ctx.restore();
 
+    // ===== Extras temáticos por tipo: silhueta + fachada de cada ginásio =====
+    if (theme === 'rock') {
+      // Picos de pedra no topo + rachaduras na fachada
+      ctx.fillStyle = '#78716c';
+      for (const [pxOff, ph] of [[0.18, 15], [0.5, 21], [0.82, 14]] as const) {
+        const peakX = bx + bw * pxOff;
+        ctx.beginPath();
+        ctx.moveTo(peakX - 13, by + 17);
+        ctx.lineTo(peakX, by + 17 - ph);
+        ctx.lineTo(peakX + 13, by + 17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(69,26,3,0.5)';
+      ctx.lineWidth = 1.4;
+      for (const crackX of [bx + 30, bx + bw - 44]) {
+        ctx.beginPath();
+        ctx.moveTo(crackX, facadeTop + 8);
+        ctx.lineTo(crackX + 5, facadeTop + 18);
+        ctx.lineTo(crackX - 3, facadeTop + 27);
+        ctx.lineTo(crackX + 4, facadeTop + 38);
+        ctx.stroke();
+      }
+    } else if (theme === 'water') {
+      // Espuma de ondas na base + spray animado
+      ctx.fillStyle = pal.glow;
+      for (let wx = bx + 12; wx < bx + bw - 14; wx += 18) {
+        ctx.beginPath();
+        ctx.arc(wx, by + bh - 13, 7, Math.PI, 0);
+        ctx.fill();
+      }
+      const sprayPhase = (timeSec * 0.9) % 1;
+      ctx.fillStyle = `rgba(224,242,254,${0.75 * (1 - sprayPhase)})`;
+      for (const sxOff of [bx + 37, bx + bw - 37]) {
+        ctx.beginPath();
+        ctx.arc(sxOff + Math.sin(timeSec * 5 + sxOff) * 3, facadeTop + 6 - sprayPhase * 14, 3 + sprayPhase * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 'electric') {
+      // Zigzag de raios sob o beiral
+      ctx.strokeStyle = pal.trim;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      let zx = bx + 14;
+      ctx.moveTo(zx, facadeTop + 6);
+      while (zx < bx + bw - 24) {
+        zx += 10;
+        ctx.lineTo(zx, facadeTop + 6);
+        zx += 6;
+        ctx.lineTo(zx, facadeTop + 13);
+        zx += 10;
+        ctx.lineTo(zx, facadeTop + 6);
+      }
+      ctx.stroke();
+    } else if (theme === 'grass') {
+      // Bem-te-vi de folhas e flores sob o beiral
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bx + 16, facadeTop + 18);
+      ctx.quadraticCurveTo(cx, facadeTop + 38, bx + bw - 16, facadeTop + 18);
+      ctx.stroke();
+      const vineCols = ['#22c55e', '#4ade80', '#16a34a'];
+      for (let li = 0; li < 9; li++) {
+        const lt = li / 8;
+        const lx2 = bx + 18 + (bw - 36) * lt;
+        const sag = Math.sin(lt * Math.PI) * 15;
+        const ly2 = facadeTop + 19 + sag;
+        ctx.fillStyle = vineCols[li % 3];
+        ctx.beginPath();
+        ctx.ellipse(lx2, ly2, 6, 3.4, lt * 1.2 - 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        if (li % 3 === 1) {
+          ctx.fillStyle = ['#f472b6', '#facc15', '#fb7185'][li % 3];
+          ctx.beginPath();
+          ctx.arc(lx2, ly2 + 5, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Folha-finial no topo da cúpula
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.ellipse(cx, by + 4, 10, 5, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else if (theme === 'poison') {
+      // Bolhas tóxicas subindo nos cantos
+      for (let bi = 0; bi < 6; bi++) {
+        const phase = (timeSec * 0.32 + bi / 6) % 1;
+        const bxOff = bi % 2 === 0 ? bx + 20 + (bi % 3) * 5 : bx + bw - 26 - (bi % 3) * 5;
+        const byOff = facadeTop + facadeH - 4 - phase * (facadeH * 0.75);
+        ctx.fillStyle = `rgba(192,132,252,${(1 - phase) * 0.75})`;
+        ctx.beginPath();
+        ctx.arc(bxOff, byOff, 2.5 + phase * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 'psychic') {
+      // Anéis hipnóticos girando sobre a porta
+      for (let ri = 0; ri < 3; ri++) {
+        const rr2 = 10 + ri * 8;
+        ctx.strokeStyle = `rgba(232,121,249,${0.75 - ri * 0.2})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, facadeTop + 16, rr2, rr2 * 0.42, Math.sin(timeSec * 2.2 + ri) * 0.35, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (theme === 'fire') {
+      // Chamas tremulantes nos cantos do telhado + brasas subindo
+      for (const fxOff of [bx + 10, bx + bw - 22]) {
+        const flick = Math.sin(timeSec * 11 + fxOff) * 4;
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(fxOff, wallY + 2);
+        ctx.quadraticCurveTo(fxOff + 6 + flick, wallY - 12, fxOff + 6, wallY - 24 - flick);
+        ctx.quadraticCurveTo(fxOff + 13, wallY - 10, fxOff + 12, wallY + 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.moveTo(fxOff + 4, wallY + 1);
+        ctx.quadraticCurveTo(fxOff + 6, wallY - 8, fxOff + 7, wallY - 14 - flick * 0.6);
+        ctx.quadraticCurveTo(fxOff + 9, wallY - 6, fxOff + 8, wallY + 1);
+        ctx.closePath();
+        ctx.fill();
+      }
+      for (let ei = 0; ei < 5; ei++) {
+        const phase = (timeSec * 0.45 + ei / 5) % 1;
+        ctx.fillStyle = `rgba(251,146,60,${(1 - phase) * 0.9})`;
+        ctx.beginPath();
+        ctx.arc(bx + 26 + ei * ((bw - 52) / 4) + Math.sin(timeSec * 3 + ei * 2) * 3, by + bh - 8 - phase * facadeH * 0.7, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 'ground') {
+      // Rachaduras de terra seca + montes de areia na base
+      ctx.strokeStyle = 'rgba(214,180,120,0.8)';
+      ctx.lineWidth = 1.6;
+      for (const crackX of [bx + 28, bx + bw - 40, bx + 60]) {
+        ctx.beginPath();
+        ctx.moveTo(crackX, facadeTop + 6);
+        ctx.lineTo(crackX + 7, facadeTop + 16);
+        ctx.lineTo(crackX + 1, facadeTop + 25);
+        ctx.lineTo(crackX + 8, facadeTop + 34);
+        ctx.stroke();
+      }
+      ctx.fillStyle = pal.wallDark;
+      ctx.beginPath();
+      ctx.ellipse(bx + 24, by + bh - 8, 20, 7, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(bx + bw - 24, by + bh - 8, 20, 7, 0, Math.PI, 0);
+      ctx.fill();
+    } else if (theme === 'ghost') {
+      // Espíritos-fumaça flutuando + velas tremulantes na porta
+      for (let gi = 0; gi < 4; gi++) {
+        const gx = bx + 30 + gi * ((bw - 60) / 3) + Math.sin(timeSec * 1.3 + gi * 1.7) * 6;
+        const gy = facadeTop + 16 + Math.sin(timeSec * 1.8 + gi * 2.1) * 7;
+        ctx.fillStyle = 'rgba(196,181,253,0.4)';
+        ctx.beginPath();
+        ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(237,233,254,0.55)';
+        ctx.beginPath();
+        ctx.arc(gx - 2, gy - 2, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const candleX of [doorX - 12, cx + doorW / 2 + 5]) {
+        ctx.fillStyle = '#e7e5e4';
+        ctx.fillRect(candleX, facadeTop + 24, 4, 12);
+        const flick2 = Math.sin(timeSec * 13 + candleX) * 1.6;
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.ellipse(candleX + 2, facadeTop + 20, 2.2, 4 + flick2 * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 'dragon') {
+      // Presas/chifres no topo + escamas na base
+      ctx.fillStyle = pal.trim;
+      for (const hornX of [bx + 8, bx + bw - 20]) {
+        ctx.beginPath();
+        ctx.moveTo(hornX, wallY + 4);
+        ctx.quadraticCurveTo(hornX + 4, wallY - 18, hornX + 12, wallY - 24);
+        ctx.quadraticCurveTo(hornX + 6, wallY - 10, hornX + 12, wallY + 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.fillStyle = pal.wallDark;
+      for (let sxOff = bx + 14; sxOff < bx + bw - 16; sxOff += 16) {
+        ctx.beginPath();
+        ctx.arc(sxOff, by + bh - 10, 8, Math.PI, 0);
+        ctx.fill();
+      }
+    } else if (theme === 'tournament') {
+      // Bandeirolas de festa atravessando a fachada
+      const sway = Math.sin(timeSec * 3) * 2;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(bx + 12, facadeTop + 3);
+      ctx.quadraticCurveTo(cx, facadeTop + 17 + sway, bx + bw - 12, facadeTop + 3);
+      ctx.stroke();
+      const buntCols = ['#ef4444', '#facc15', '#38bdf8', '#f8fafc'];
+      for (let bi = 0; bi < 9; bi++) {
+        const bt = bi / 8;
+        const sagY = Math.sin(bt * Math.PI) * 13 + sway * Math.sin(bt * Math.PI);
+        const bx2 = bx + 16 + (bw - 32) * bt;
+        const by2 = facadeTop + 5 + sagY;
+        ctx.fillStyle = buntCols[bi % buntCols.length];
+        ctx.beginPath();
+        ctx.moveTo(bx2 - 6, by2);
+        ctx.lineTo(bx2 + 6, by2);
+        ctx.lineTo(bx2, by2 + 11);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (theme === 'league') {
+      // Coroa dourada no ápice + estrelas brilhando
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, by + 14);
+      ctx.lineTo(cx - 14, by + 2);
+      ctx.lineTo(cx - 7, by + 9);
+      ctx.lineTo(cx, by);
+      ctx.lineTo(cx + 7, by + 9);
+      ctx.lineTo(cx + 14, by + 2);
+      ctx.lineTo(cx + 14, by + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      const sparkA = 0.5 + 0.5 * Math.sin(timeSec * 5);
+      ctx.fillStyle = `rgba(253,224,71,${sparkA})`;
+      for (const [sxOff, syOff] of [[bx + 26, by + 22], [bx + bw - 26, by + 22], [cx - 40, by + 8], [cx + 40, by + 8]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(sxOff, syOff - 6);
+        ctx.lineTo(sxOff + 2, syOff - 2);
+        ctx.lineTo(sxOff + 6, syOff);
+        ctx.lineTo(sxOff + 2, syOff + 2);
+        ctx.lineTo(sxOff, syOff + 6);
+        ctx.lineTo(sxOff - 2, syOff + 2);
+        ctx.lineTo(sxOff - 6, syOff);
+        ctx.lineTo(sxOff - 2, syOff - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
     // Compact architectural nameplate beneath roof trim
     const plaqueW = Math.min(bw - 44, isLeague ? 98 : 88);
     ctx.fillStyle = '#090d16';
