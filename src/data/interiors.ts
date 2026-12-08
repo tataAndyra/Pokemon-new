@@ -757,6 +757,25 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 1700, rewardGems: 7,
     },
   ],
+  'johto_goldenrod:joh_radio': [
+    {
+      id: 'radio_dj_marina', name: 'DJ Marina', role: 'guide', x: 7, y: 3, dir: 'down',
+      jacketColor: '#ec4899', hairColor: '#312e81', hatStyle: 'beret', hatColor: '#ec4899',
+      dialogue: ['Bem-vindo à Torre de Rádio de Goldenrod! Transmitimos as 24h as melhores batidas de Johto e as previsões do tempo da Rota 34!'],
+    },
+    {
+      id: 'radio_fan', name: 'Fã de Rádio Beto', role: 'guide', x: 4, y: 6, dir: 'right',
+      jacketColor: '#0284c7', hairColor: '#78350f',
+      dialogue: ['O sinal desta torre alcança até o Lago da Fúria... estranho ultimamente, com aqueles Gyarados furiosos.'],
+    },
+  ],
+  'johto_national_park:park_office': [
+    {
+      id: 'park_organizer', name: 'Organizadora Kelly', role: 'guide', x: 7, y: 3, dir: 'down',
+      jacketColor: '#65a30d', hairColor: '#92400e', hairStyle: 'ponytail',
+      dialogue: ['O Concurso de Captura de Insetos acontece em dias especiais no Parque! Pegue a rede na recepção quando o evento estiver rolando.'],
+    },
+  ],
   'johto_cianwood:cia_gym': [
     {
       id: 'cia_chuck', name: 'Líder Chuck', role: 'gym_leader', x: 8, y: 2, dir: 'down', badgeId: 'storm',

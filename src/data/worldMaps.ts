@@ -3290,10 +3290,10 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..==========================..#',
       '#..,,,,....====..====....;;;;..#',
       '#..,,,,....====..====....;;;;..#',
-      '#..ff..*...====..====...*..ff..#',
+      '#..ff..*...====..====P..*..ff..#',
       '#..........====..====..........#',
       '#.P~~~~~~__====..====__~~~~~~..#',
-      '#..~~~~~~......==......~~~~~~..#',
+      '#.P~~~~~~......==......~~~~~~..#',
       '#..............==..............#',
       '###############PP###############',
     ]),
@@ -3312,6 +3312,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 15, y: 0, targetZoneId: 'johto_ilex', targetX: 15, targetY: 18, label: 'Norte → Azalea & Floresta Ilex' },
       { x: 16, y: 0, targetZoneId: 'johto_ilex', targetX: 16, targetY: 18, label: 'Norte → Azalea & Floresta Ilex' },
       { x: 2, y: 16, targetZoneId: 'johto_dark_cave', targetX: 2, targetY: 6, label: 'Entrar → Dark Cave (Rota 31)' },
+      { x: 21, y: 14, targetZoneId: 'johto_ruins_of_alph', targetX: 7, targetY: 8, label: 'Entrar → Ruínas de Alph' },
+      { x: 2, y: 17, targetZoneId: 'johto_national_park', targetX: 11, targetY: 1, label: 'Norte → Parque Nacional (Rota 36)' },
     ],
     npcs: [
       {
@@ -3445,7 +3447,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: PALETTES.johto,
     tiles: parseTiles([
       '###################XPPX#########',
-      '#..ff......===========......ff.#',
+      '#..fP......===========......ff.#',
       '#..........===========......P..#',
       '#..======..===========.======..#',
       '#..======..===========.======..#',
@@ -3471,6 +3473,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'joh_center', kind: 'pokecenter', x: 3, y: 9, w: 4, h: 3, label: 'Centro Pokémon' },
       { id: 'joh_mart', kind: 'pokemart', x: 24, y: 9, w: 4, h: 3, label: 'Centro Comercial Goldenrod' },
       { id: 'joh_gym_whitney', kind: 'gym', x: 23, y: 1, w: 5, h: 3, label: 'Ginásio Goldenrod (Whitney)', accentColor: '#ec4899' },
+      { id: 'joh_radio', kind: 'house', x: 4, y: 14, w: 4, h: 3, label: 'Torre de Rádio' },
     ],
     signs: [
       { x: 12, y: 6, title: 'Goldenrod Plaza', text: 'Oeste: Porto Olivine. Leste: Mahogany & Lago da Fúria. Norte: Blackthorn & Monte Silver (9 Insígnias).' },
@@ -3482,8 +3485,9 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 11, targetZoneId: 'johto_olivine', targetX: 30, targetY: 11, label: 'Oeste → Porto Olivine & Farol' },
       { x: 31, y: 10, targetZoneId: 'johto_mahogany', targetX: 1, targetY: 10, label: 'Leste → Mahogany & Lago da Fúria' },
       { x: 31, y: 11, targetZoneId: 'johto_mahogany', targetX: 1, targetY: 11, label: 'Leste → Mahogany & Lago da Fúria' },
-      { x: 20, y: 0, targetZoneId: 'johto_mahogany', targetX: 15, targetY: 17, label: 'Norte → Rota 42 / Mahogany' },
-      { x: 21, y: 0, targetZoneId: 'johto_mahogany', targetX: 16, targetY: 17, label: 'Norte → Rota 42 / Mahogany' },
+      { x: 20, y: 0, targetZoneId: 'johto_mt_mortar', targetX: 9, targetY: 11, label: 'Norte → Rota 42 / Mt. Mortar' },
+      { x: 21, y: 0, targetZoneId: 'johto_mt_mortar', targetX: 10, targetY: 11, label: 'Norte → Rota 42 / Mt. Mortar' },
+      { x: 4, y: 1, targetZoneId: 'johto_national_park', targetX: 11, targetY: 14, label: 'Entrar → Parque Nacional' },
       { x: 22, y: 11, targetZoneId: 'johto_tin_tower_1f', targetX: 6, targetY: 8, label: 'Torre Fantasma · Tin Tower 1F' },
       { x: 28, y: 2, targetZoneId: 'johto_burned_tower', targetX: 5, targetY: 8, label: 'Entrar → Torre Queimada' },
     ],
@@ -3610,7 +3614,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..*...........^^...........*..#',
       '#.....ff.......^^.......ff.....#',
       '#..B....*..............*....B..#',
-      '#...^^....................^^...#',
+      '#...^^.......PP.......^^...#',
       '################################',
       '################################',
     ]),
@@ -3618,6 +3622,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'mah_center', kind: 'pokecenter', x: 3, y: 10, w: 4, h: 3, label: 'Centro Mahogany' },
       { id: 'mah_house', kind: 'house', x: 24, y: 3, w: 4, h: 3, label: 'Cabana do Lago da Fúria' },
       { id: 'mah_gym', kind: 'gym', x: 25, y: 7, w: 5, h: 3, label: 'Ginásio Mahogany (Pryce)', accentColor: '#7dd3fc' },
+      { id: 'mah_shop', kind: 'pokemart', x: 18, y: 11, w: 4, h: 3, label: 'Loja de Souvenirs Mahogany' },
     ],
     signs: [
       { x: 11, y: 10, title: 'Lago da Fúria', text: 'Ilha central cercada por águas agitadas onde Gyarados furiosos surgem! Norte: Caminho de Gelo → Blackthorn (9 Insígnias).' },
@@ -3627,6 +3632,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 11, targetZoneId: 'johto_goldenrod', targetX: 30, targetY: 11, label: 'Oeste → Goldenrod City' },
       { x: 20, y: 0, targetZoneId: 'johto_ice_path', targetX: 7, targetY: 24, label: 'Norte → Caminho de Gelo', requiredBadges: 14 },
       { x: 21, y: 0, targetZoneId: 'johto_ice_path', targetX: 8, targetY: 24, label: 'Norte → Caminho de Gelo', requiredBadges: 14 },
+      { x: 15, y: 17, targetZoneId: 'johto_mt_mortar', targetX: 9, targetY: 2, label: 'Entrar → Mt. Mortar (Rota 42)' },
+      { x: 16, y: 17, targetZoneId: 'johto_mt_mortar', targetX: 10, targetY: 2, label: 'Entrar → Mt. Mortar (Rota 42)' },
     ],
     npcs: [
       {
@@ -7913,6 +7920,125 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 98, minLv: 23, maxLv: 27, weight: 15, terrain: 'water' },
     ],
   } as WorldMapZone,
+
+  // Mt. Mortar (Rota 42) — caverna entre Goldenrod/Ecruteak e Mahogany, como no cânone.
+  johto_mt_mortar: {
+    id: 'johto_mt_mortar', name: 'Mt. Mortar', subtitle: 'Johto · Caverna da Rota 42 entre Ecruteak e Mahogany',
+    region: 'johto', width: 20, height: 14, requiredBadges: 0,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['####################', '#........PP........#', '#..................#', '#..^^....~~....^^..#', '#........~~........#', '#..^^....~~....^^..#', '#........~~........#', '#..................#', '#..^^......^^......#', '#..................#', '#..^^....^^....^^..#', '#..................#', '#..................#', '####################']),
+    buildings: [],
+    signs: [{ x: 8, y: 10, title: 'Mt. Mortar', text: 'A caverna serpenteia sob a Rota 42: sai para Mahogany ao norte ou volta para Ecruteak/Goldenrod ao sul. O lago central reflete as lanternas dos montanhistas.' }],
+    portals: [
+      { x: 9, y: 1, targetZoneId: 'johto_mahogany', targetX: 14, targetY: 17, label: 'Sair → Mahogany (Rota 42)' },
+      { x: 10, y: 1, targetZoneId: 'johto_mahogany', targetX: 17, targetY: 17, label: 'Sair → Mahogany (Rota 42)' },
+    ],
+    npcs: [
+      { id: 'mortar_hiker', name: 'Montanhista Bruce', role: 'trainer', x: 5, y: 3, dir: 'down', jacketColor: '#b45309', hairColor: '#292524', dialogue: ['O Mt. Mortar atravessa a montanha inteira! Meus Geodude conhecem cada pedra.'], team: [{ speciesId: 74, level: 22 }, { speciesId: 75, level: 23 }], rewardMoney: 2800 },
+      { id: 'mortar_guide', name: 'Guia da Cachoeira', role: 'guide', x: 15, y: 9, dir: 'left', jacketColor: '#0ea5e9', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['Ao norte a caverna sai em Mahogany — cuidado com o lago gelado do Lago da Fúria logo ali fora.'] },
+    ],
+    wildPool: [
+      { speciesId: 19, minLv: 20, maxLv: 24, weight: 22, terrain: 'grass' },
+      { speciesId: 20, minLv: 22, maxLv: 26, weight: 12, terrain: 'grass' },
+      { speciesId: 41, minLv: 20, maxLv: 25, weight: 24, terrain: 'grass' },
+      { speciesId: 42, minLv: 22, maxLv: 26, weight: 12, terrain: 'grass' },
+      { speciesId: 183, minLv: 21, maxLv: 25, weight: 25, terrain: 'water' },
+      { speciesId: 194, minLv: 20, maxLv: 24, weight: 15, terrain: 'water' },
+    ],
+    isInterior: true, parentZoneId: 'johto_mahogany',
+  } as WorldMapZone,
+
+  // Ruínas de Alph (Violet) — câmara dos Unown.
+  johto_ruins_of_alph: {
+    id: 'johto_ruins_of_alph', name: 'Ruínas de Alph', subtitle: 'Johto · Câmara ancient dos Unown, a oeste de Violet',
+    region: 'johto', width: 16, height: 12, requiredBadges: 0,
+    palette: { grass: '#d8cdb4', grassAlt: '#c8bda2', tallGrass: '#a89a7c', darkGrass: '#8a7c62', path: '#bfb096', pathBorder: '#8a7c62', water: '#0284c7', tree: '#6b5b45', treeDark: '#4a3f30', ambient: 'sunlight' },
+    tiles: parseTiles(['################', '#..............#', '#..^^....^^....#', '#......~~......#', '#..^^..~~..^^..#', '#......~~......#', '#..............#', '#..^^......^^..#', '#..............#', '#......PP......#', '#..............#', '################']),
+    buildings: [],
+    signs: [{ x: 6, y: 8, title: 'Ruínas de Alph', text: 'Símbolos antigos cobrem estas paredes — letras vivas que os arqueólogos chamam de Unown. Dizem que completam desenhos quando observados.' }],
+    portals: [
+      { x: 7, y: 9, targetZoneId: 'johto_violet', targetX: 21, targetY: 15, label: 'Sair → Violet City' },
+      { x: 8, y: 9, targetZoneId: 'johto_violet', targetX: 21, targetY: 15, label: 'Sair → Violet City' },
+    ],
+    npcs: [
+      { id: 'alph_archaeologist', name: 'Arqueólogo Hugo', role: 'guide', x: 8, y: 4, dir: 'down', jacketColor: '#b45309', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#f59e0b', dialogue: ['Os Unown apareceram depois que mexi nas pedras marcadas! Eles escrevem nas paredes quando ninguém olha...'] },
+      { id: 'alph_explorer', name: 'Explorador Fred', role: 'trainer', x: 4, y: 7, dir: 'right', sightRange: 4, jacketColor: '#65a30d', hairColor: '#78350f', hatStyle: 'visor', hatColor: '#65a30d', dialogue: ['As paredes se mexem aqui dentro. Meus Pokémon de terra veem tudo!'], team: [{ speciesId: 27, level: 18 }, { speciesId: 74, level: 19 }], rewardMoney: 2000 },
+    ],
+    wildPool: [
+      { speciesId: 201, minLv: 16, maxLv: 21, weight: 100, terrain: 'grass' },
+    ],
+    isInterior: true, parentZoneId: 'johto_violet',
+  } as WorldMapZone,
+
+  // Parque Nacional (entre Goldenrod e Violet/Ecruteak pela Rota 36).
+  johto_national_park: {
+    id: 'johto_national_park', name: 'Parque Nacional', subtitle: 'Johto · Bosque do Concurso de Insetos entre Goldenrod e a Rota 36',
+    region: 'johto', width: 24, height: 16, requiredBadges: 8,
+    palette: PALETTES.johto,
+    tiles: parseTiles([
+      'TTTTTTTTTTTPPTTTTTTTTTTT',
+      'T..........==..........T',
+      'T..ff......==......ff..T',
+      'T..ff..~~~~..==..~~~~..T',
+      'T......~~~~......==....T',
+      'T..ff......==..........T',
+      'T..........======......T',
+      'T..~~~~............^^..T',
+      'T..~~~~..========......T',
+      'T..~~~~..========..ff..T',
+      'T..........======......T',
+      'T..ff......==......ff..T',
+      'T..........==..........T',
+      'T..ff......==......ff..T',
+      'T..........==..........T',
+      'TTTTTTTTTTTPPTTTTTTTTTTT',
+    ]),
+    buildings: [
+      { id: 'park_office', kind: 'house', x: 3, y: 3, w: 4, h: 3, label: 'Escritório do Parque' },
+    ],
+    signs: [{ x: 13, y: 5, title: 'Parque Nacional', text: 'Sul: Goldenrod City. Norte: Rota 36 para Violet — cuidado com o Sudowoodo que bloqueia a estrada! O Concurso de Insetos premia os melhores Bug Catchers.' }],
+    portals: [
+      { x: 11, y: 15, targetZoneId: 'johto_goldenrod', targetX: 5, targetY: 1, label: 'Sul → Goldenrod City' },
+      { x: 12, y: 15, targetZoneId: 'johto_goldenrod', targetX: 5, targetY: 1, label: 'Sul → Goldenrod City' },
+      { x: 11, y: 0, targetZoneId: 'johto_violet', targetX: 2, targetY: 17, label: 'Norte → Rota 36 / Violet City' },
+      { x: 12, y: 0, targetZoneId: 'johto_violet', targetX: 2, targetY: 17, label: 'Norte → Rota 36 / Violet City' },
+    ],
+    npcs: [
+      { id: 'park_warden', name: 'Guarda do Parque', role: 'guide', x: 12, y: 8, dir: 'left', jacketColor: '#16a34a', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#16a34a', dialogue: ['O Sudowoodo da Rota 36 voltou a bloquear a estrada... Dizem que só uma SquirtBottle resolve isso.'] },
+      { id: 'park_bugcatcher_1', name: 'Caçador de Insetos Benny', role: 'trainer', x: 6, y: 9, dir: 'right', sightRange: 4, jacketColor: '#65a30d', hairColor: '#451a03', dialogue: ['Treino pro Concurso de Insetos todo dia neste parque!'], team: [{ speciesId: 165, level: 21 }, { speciesId: 167, level: 22 }], rewardMoney: 2200 },
+      { id: 'park_bugcatcher_2', name: 'Caçadora Alice', role: 'trainer', x: 17, y: 11, dir: 'left', sightRange: 4, jacketColor: '#84cc16', hairColor: '#b45309', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['Meu Sunkern dourado vale ouro no concurso!'], team: [{ speciesId: 191, level: 22 }, { speciesId: 193, level: 23 }], rewardMoney: 2400 },
+    ],
+    wildPool: [
+      { speciesId: 191, minLv: 20, maxLv: 24, weight: 22, terrain: 'grass' },
+      { speciesId: 193, minLv: 20, maxLv: 25, weight: 12, terrain: 'grass' },
+      { speciesId: 167, minLv: 20, maxLv: 24, weight: 18, terrain: 'grass' },
+      { speciesId: 165, minLv: 20, maxLv: 24, weight: 18, terrain: 'grass' },
+      { speciesId: 48, minLv: 21, maxLv: 25, weight: 12, terrain: 'grass' },
+      { speciesId: 54, minLv: 20, maxLv: 24, weight: 30, terrain: 'water' },
+    ],
+  } as WorldMapZone,
+
+  // QG Rocket de Mahogany — porão escondido na Loja de Souvenirs.
+  johto_rocket_hq: {
+    id: 'johto_rocket_hq', name: 'QG Rocket · Mahogany', subtitle: 'Johto · Base subterrânea da Equipe Rocket sob a loja',
+    region: 'johto', width: 20, height: 14, requiredBadges: 0,
+    palette: { grass: '#9c968c', grassAlt: '#8a857c', tallGrass: '#6e6a63', darkGrass: '#57534e', path: '#7d7972', pathBorder: '#44403c', water: '#0284c7', tree: '#44403c', treeDark: '#292524', ambient: 'sunlight' },
+    tiles: parseTiles(['####################', '#....#......#......#', '#.~~.#..^^..#..^^..#', '#....#......#......#', '#.##.###....###.##.#', '#..................#', '#..^^....==....^^..#', '#........==........#', '#..^^....==....^^..#', '#........==........#', '#..................#', '#..^^..........^^..#', '#.......PP.........#', '####################']),
+    buildings: [],
+    signs: [{ x: 7, y: 11, title: 'QG Rocket', text: 'Uma base subterrânea completa sob a loja de souvenirs, alimentada pelo sinal de rádio do Lago da Fúria. A Executiva Protona coordena os Gyarados enfurecidos.' }],
+    portals: [
+      { x: 8, y: 12, targetZoneId: 'johto_mahogany', targetX: 20, targetY: 14, label: 'Subir → Loja de Souvenirs' },
+      { x: 9, y: 12, targetZoneId: 'johto_mahogany', targetX: 20, targetY: 14, label: 'Subir → Loja de Souvenirs' },
+    ],
+    npcs: [
+      { id: 'hq_exec_protona', name: 'Executiva Protona', role: 'trainer', x: 9, y: 5, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['Intruso! Este porão é o coração da operação do Lago da Fúria. Nem pense em desligar o transmissor!'], team: [{ speciesId: 20, level: 27 }, { speciesId: 109, level: 27 }, { speciesId: 110, level: 28 }], rewardMoney: 5200 },
+      { id: 'hq_rocket_1', name: 'Rocket Sabotador', role: 'trainer', x: 4, y: 8, dir: 'right', sightRange: 4, jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['O transmissor transforma Gyarados pacíficos em máquinas de fúria!'], team: [{ speciesId: 42, level: 25 }, { speciesId: 109, level: 26 }], rewardMoney: 2800 },
+      { id: 'hq_rocket_2', name: 'Rocket Cientista', role: 'trainer', x: 15, y: 8, dir: 'left', sightRange: 4, jacketColor: '#1e293b', pantsColor: '#0f172a', hairColor: '#94a3b8', jacketStyle: 'coat', dialogue: ['Os sinais de rádio estão calibrados no limite!'], team: [{ speciesId: 81, level: 26 }, { speciesId: 88, level: 25 }], rewardMoney: 2800 },
+      { id: 'hq_shopkeeper', name: 'Dono da Loja', role: 'guide', x: 17, y: 2, dir: 'left', jacketColor: '#78350f', hairColor: '#e7e5e4', dialogue: ['Os Rockets me forçaram a esconder a base sob a minha loja... Lance já está investigando o sinal! Tire-me daqui!'] },
+    ],
+    wildPool: [],
+    isInterior: true, parentZoneId: 'johto_mahogany',
+  } as WorldMapZone,
 };
 
 const INDOOR_ONLY_ROLES = new Set([
@@ -7952,6 +8078,8 @@ const CAVE_ZONE_IDS = new Set<string>([
   'johto_whirl_1f',
   'johto_whirl_b1f',
   'johto_whirl_b2f',
+  'johto_mt_mortar',
+  'johto_rocket_hq',
   'johto_burned_tower',
 ]);
 for (const id of CAVE_ZONE_IDS) {

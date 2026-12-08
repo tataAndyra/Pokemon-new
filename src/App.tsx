@@ -2186,6 +2186,16 @@ export default function App() {
       addNotification(`🏚️ Entrou na Mansão Pokémon`);
       return;
     }
+    // Loja de Souvenirs de Mahogany: a fachada esconde o QG Rocket no porão.
+    if (b.id === 'mah_shop' && WORLD_ZONES['johto_rocket_hq']) {
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setCurrentZoneId('johto_rocket_hq');
+      setPlayerPos({ x: 8, y: 11 });
+      if (mountMode === 'bike') setMountMode('walk');
+      addNotification(`🕵️ A "loja" esconde escadas atrás do balcão — QG Rocket!`);
+      return;
+    }
     // Usina Elétrica (Rota 10): interior dedicado com o altar do Zapdos dentro.
     if (b.id === 'r10_power_plant' && WORLD_ZONES['kanto_power_plant']) {
       sound.playStep();
