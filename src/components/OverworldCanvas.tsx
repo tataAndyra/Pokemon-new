@@ -4086,10 +4086,11 @@ export const OverworldCanvas: React.FC<Props> = ({
         });
 
         followerFrame = {
-          screenGroundX: fx + 22 - Math.round(s.camX),
-          screenGroundY: groundY - Math.round(s.camY) - walkHop - hoverOffset,
-          drawW,
-          drawH,
+          // O follower é um <img> HTML: posição e tamanho precisam do mesmo WORLD_ZOOM do canvas
+          screenGroundX: (fx + 22 - Math.round(s.camX)) * WORLD_ZOOM,
+          screenGroundY: (groundY - Math.round(s.camY) - walkHop - hoverOffset) * WORLD_ZOOM,
+          drawW: drawW * WORLD_ZOOM,
+          drawH: drawH * WORLD_ZOOM,
           centerXFrac: metrics.centerXFrac,
           bottomFrac: metrics.bottomFrac,
           flipX,
