@@ -1464,29 +1464,64 @@ export function drawBuilding(
   const wallH = bh - roofH;
 
   if (b.kind === 'pokecenter') {
-    // Pearl-white stone base
-    ctx.fillStyle = '#f8fafc';
+    // Pearl-white stone base com gradiente + juntas de painel
+    const pcWallGrad = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);
+    pcWallGrad.addColorStop(0, '#ffffff');
+    pcWallGrad.addColorStop(0.65, '#f1f5f9');
+    pcWallGrad.addColorStop(1, '#dbe4ee');
+    ctx.fillStyle = pcWallGrad;
     ctx.beginPath();
     ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 8);
     ctx.fill();
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 2.2;
     ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 8);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(100,116,139,0.20)';
+    ctx.lineWidth = 1.1;
+    for (let sx = bx + 24; sx < bx + bw - 12; sx += 30) {
+      ctx.beginPath();
+      ctx.moveTo(sx, wallY - 4);
+      ctx.lineTo(sx, by + bh - 8);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Bottom red trim stripe
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(bx + 6, by + bh - 10, bw - 12, 6);
 
-    // Glowing cyan-lit windows
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(bx + 16, wallY + 10, 22, 18);
-    ctx.fillRect(bx + bw - 38, wallY + 10, 22, 18);
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(bx + 16, wallY + 10, 22, 18);
-    ctx.strokeRect(bx + bw - 38, wallY + 10, 22, 18);
+    // Glowing cyan-lit windows com moldura + brilho diagonal
+    for (const wx of [bx + 16, bx + bw - 38]) {
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.roundRect(wx - 2, wallY + 8, 26, 22, 3);
+      ctx.fill();
+      const winGrad = ctx.createLinearGradient(wx, wallY + 10, wx + 22, wallY + 28);
+      winGrad.addColorStop(0, '#7dd3fc');
+      winGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = winGrad;
+      ctx.fillRect(wx, wallY + 10, 22, 18);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.beginPath();
+      ctx.moveTo(wx + 3, wallY + 28);
+      ctx.lineTo(wx + 9, wallY + 10);
+      ctx.lineTo(wx + 13, wallY + 10);
+      ctx.lineTo(wx + 7, wallY + 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(wx + 10, wallY + 10, 2, 18);
+    }
 
-    // Sliding glass doors
+    // Sliding glass doors com moldura escura
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw / 2 - 19, wallY + 9, 38, wallH - 11, 6);
+    ctx.fill();
     ctx.fillStyle = '#0284c7';
     ctx.beginPath();
     ctx.roundRect(bx + bw / 2 - 16, wallY + 12, 32, wallH - 14, 5);
@@ -1566,8 +1601,12 @@ export function drawBuilding(
     ctx.fill();
     ctx.stroke();
   } else if (b.kind === 'pokemart') {
-    // Light blue-gray walls
-    ctx.fillStyle = '#e0f2fe';
+    // Light blue-gray walls com gradiente
+    const martWallGrad = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);
+    martWallGrad.addColorStop(0, '#f0f9ff');
+    martWallGrad.addColorStop(0.65, '#e0f2fe');
+    martWallGrad.addColorStop(1, '#bcd9f2');
+    ctx.fillStyle = martWallGrad;
     ctx.beginPath();
     ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 8);
     ctx.fill();
@@ -1575,12 +1614,34 @@ export function drawBuilding(
     ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    // Storefront glass display
-    ctx.fillStyle = '#bae6fd';
+    // Storefront glass display com montantes + brilho
+    const storeGrad = ctx.createLinearGradient(0, wallY + 12, 0, wallY + 32);
+    storeGrad.addColorStop(0, '#d9f2ff');
+    storeGrad.addColorStop(1, '#8ecdf5');
+    ctx.fillStyle = storeGrad;
     ctx.fillRect(bx + 14, wallY + 12, bw - 28, 20);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(bx + 20, wallY + 32);
+    ctx.lineTo(bx + 30, wallY + 12);
+    ctx.lineTo(bx + 38, wallY + 12);
+    ctx.lineTo(bx + 28, wallY + 32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#0369a1';
+    ctx.lineWidth = 2;
     ctx.strokeRect(bx + 14, wallY + 12, bw - 28, 20);
+    ctx.lineWidth = 1.4;
+    for (let mx = bx + 14 + (bw - 28) / 3; mx < bx + bw - 20; mx += (bw - 28) / 3) {
+      ctx.beginPath();
+      ctx.moveTo(mx, wallY + 12);
+      ctx.lineTo(mx, wallY + 32);
+      ctx.stroke();
+    }
 
-    // Store door
+    // Store door com moldura
+    ctx.fillStyle = '#075985';
+    ctx.fillRect(bx + bw / 2 - 17, wallY + 11, 34, wallH - 13);
     ctx.fillStyle = '#0284c7';
     ctx.fillRect(bx + bw / 2 - 14, wallY + 14, 28, wallH - 16);
     ctx.strokeRect(bx + bw / 2 - 14, wallY + 14, 28, wallH - 16);
@@ -2337,45 +2398,115 @@ export function drawBuilding(
       wallY - 1
     );
   } else if (b.kind === 'casino') {
-    // Neon purple & gold Game Corner
-    ctx.fillStyle = '#3b0764';
+    // Neon purple & gold Game Corner — fachada com letreiro, janelas de slots e porta arco
+    const casinoGrad = ctx.createLinearGradient(0, by + 4, 0, by + bh);
+    casinoGrad.addColorStop(0, '#581c87');
+    casinoGrad.addColorStop(0.55, '#3b0764');
+    casinoGrad.addColorStop(1, '#2a0650');
+    ctx.fillStyle = casinoGrad;
     ctx.beginPath();
     ctx.roundRect(bx + 4, by + 4, bw - 8, bh - 6, 12);
     ctx.fill();
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 3;
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(250,204,21,0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(bx + 10, by + 10, bw - 20, bh - 18, 9);
+    ctx.stroke();
 
     // Flashing marquee light bulbs
     for (let i = 0; i < 8; i++) {
       const lit = (Math.floor(timeSec * 5) + i) % 2 === 0;
-      ctx.fillStyle = lit ? '#fde047' : '#c084fc';
+      ctx.fillStyle = lit ? '#fde047' : '#a855f7';
       ctx.beginPath();
-      ctx.arc(bx + 16 + i * ((bw - 32) / 7), by + 16, 4, 0, Math.PI * 2);
+      ctx.arc(bx + 16 + i * ((bw - 32) / 7), by + 16, 4.5, 0, Math.PI * 2);
       ctx.fill();
+      if (lit) {
+        ctx.fillStyle = 'rgba(253,224,71,0.35)';
+        ctx.beginPath();
+        ctx.arc(bx + 16 + i * ((bw - 32) / 7), by + 16, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
+    // Placa do letreiro
+    ctx.fillStyle = '#1e0a3c';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw / 2 - 62, by + 26, 124, 22, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
     ctx.fillStyle = '#facc15';
     ctx.font = 'bold 13px Outfit, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('GAME CORNER', bx + bw / 2, by + 44);
+    ctx.fillText('GAME CORNER', bx + bw / 2, by + 41);
 
-    // Velvet entrance
+    // Janelas de caça-níqueis brilhantes
+    for (const sxOff of [bx + 14, bx + bw - 48]) {
+      ctx.fillStyle = '#12042b';
+      ctx.beginPath();
+      ctx.roundRect(sxOff - 2, by + bh * 0.48, 38, 30, 5);
+      ctx.fill();
+      const slotGlow = 0.8 + 0.2 * Math.sin(timeSec * 6 + sxOff);
+      ctx.fillStyle = `rgba(253, 224, 71, ${slotGlow})`;
+      ctx.fillRect(sxOff + 1, by + bh * 0.48 + 3, 32, 24);
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath();
+      ctx.arc(sxOff + 10, by + bh * 0.48 + 11, 3.4, 0, Math.PI * 2);
+      ctx.arc(sxOff + 24, by + bh * 0.48 + 11, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7c2d12';
+      ctx.fillRect(sxOff + 18, by + bh * 0.48 + 18, 12, 4);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(sxOff - 2, by + bh * 0.48, 38, 30);
+    }
+
+    // Velvet entrance com arco dourado
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw / 2 - 19, by + bh - 34, 38, 32, [16, 16, 3, 3]);
+    ctx.fill();
     ctx.fillStyle = '#be123c';
-    ctx.fillRect(bx + bw / 2 - 16, by + bh - 32, 32, 30);
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx + bw / 2 - 16, by + bh - 32, 32, 30);
+    ctx.beginPath();
+    ctx.roundRect(bx + bw / 2 - 15, by + bh - 32, 30, 30, [13, 13, 2, 2]);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(bx + bw / 2 - 1, by + bh - 26, 2, 24);
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(bx + bw / 2 + 8, by + bh - 12, 2.2, 0, Math.PI * 2);
+    ctx.fill();
   } else if (b.kind === 'lab') {
     // High-tech Regional Research Laboratory (Elm, Birch, Rowan, Juniper, Sycamore, Kukui, Oak)
     const cx = bx + bw / 2;
-    ctx.fillStyle = '#f1f5f9';
+    const labWallGrad = ctx.createLinearGradient(0, wallY - 6, 0, by + bh);
+    labWallGrad.addColorStop(0, '#ffffff');
+    labWallGrad.addColorStop(0.65, '#eef2f7');
+    labWallGrad.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = labWallGrad;
     ctx.beginPath();
     ctx.roundRect(bx + 4, wallY - 6, bw - 8, wallH + 4, 7);
     ctx.fill();
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2.2;
     ctx.stroke();
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(bx + 4, wallY - 6, bw - 8, wallH + 4, 7);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(100,116,139,0.18)';
+    ctx.lineWidth = 1.1;
+    for (let sx = bx + 26; sx < bx + bw - 14; sx += 34) {
+      ctx.beginPath();
+      ctx.moveTo(sx, wallY - 6);
+      ctx.lineTo(sx, by + bh - 4);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Lab emerald/teal accent plinth
     ctx.fillStyle = '#0f766e';
@@ -2389,6 +2520,21 @@ export function drawBuilding(
     ctx.lineWidth = 1.6;
     ctx.strokeRect(bx + 14, wallY + 8, Math.max(18, bw * 0.2), 18);
     ctx.strokeRect(bx + bw - Math.max(32, bw * 0.2 + 14), wallY + 8, Math.max(18, bw * 0.2), 18);
+    // Brilho diagonal nos vidros do laboratório
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    for (const wx of [bx + 14, bx + bw - Math.max(32, bw * 0.2 + 14)]) {
+      const wWid = Math.max(18, bw * 0.2);
+      ctx.beginPath();
+      ctx.moveTo(wx + 2, wallY + 26);
+      ctx.lineTo(wx + 8, wallY + 8);
+      ctx.lineTo(wx + 12, wallY + 8);
+      ctx.lineTo(wx + 6, wallY + 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(wx + wWid / 2 - 1, wallY + 8, 2, 18);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    }
 
     // Automatic sliding glass lab entrance
     ctx.fillStyle = '#0f172a';
@@ -2579,7 +2725,15 @@ export function drawBuilding(
     } else if (lbl.includes('mansão') || lbl.includes('boneca')) {
       // Gothic Haunted Mansion / Mystic Dollhouse
       const isDoll = lbl.includes('boneca');
-      ctx.fillStyle = isDoll ? '#fbcfe8' : '#312e81';
+      const mansionGrad = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);
+      if (isDoll) {
+        mansionGrad.addColorStop(0, '#fbcfe8');
+        mansionGrad.addColorStop(1, '#f472b6');
+      } else {
+        mansionGrad.addColorStop(0, '#3730a3');
+        mansionGrad.addColorStop(1, '#1e1b4b');
+      }
+      ctx.fillStyle = mansionGrad;
       ctx.beginPath();
       ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 6);
       ctx.fill();
@@ -2626,7 +2780,10 @@ export function drawBuilding(
         : lbl.includes('estúdio')
         ? '#7c3aed'
         : '#d97706';
-      ctx.fillStyle = '#f8fafc';
+      const civicGrad = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);
+      civicGrad.addColorStop(0, '#ffffff');
+      civicGrad.addColorStop(1, '#dbe4ee');
+      ctx.fillStyle = civicGrad;
       ctx.beginPath();
       ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 6);
       ctx.fill();
@@ -2662,8 +2819,12 @@ export function drawBuilding(
       ctx.fill();
       ctx.stroke();
     } else {
-      // Cozy Residential House / Cottage / Cabin
-      ctx.fillStyle = '#fef3c7';
+      // Cozy Residential House / Cottage / Cabin — redesenho completo da fachada
+      const houseWallGrad = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);
+      houseWallGrad.addColorStop(0, '#fffbeb');
+      houseWallGrad.addColorStop(0.6, '#fef3c7');
+      houseWallGrad.addColorStop(1, '#fde3b8');
+      ctx.fillStyle = houseWallGrad;
       ctx.beginPath();
       ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 8);
       ctx.fill();
@@ -2671,19 +2832,166 @@ export function drawBuilding(
       ctx.lineWidth = 2.2;
       ctx.stroke();
 
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(bx + 16, wallY + 12, 22, 18);
-      ctx.fillRect(bx + bw - 38, wallY + 12, 22, 18);
-      ctx.strokeRect(bx + 16, wallY + 12, 22, 18);
-      ctx.strokeRect(bx + bw - 38, wallY + 12, 22, 18);
+      // Ripas horizontais da parede + fundação de pedra
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 8);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(146, 90, 32, 0.16)';
+      ctx.lineWidth = 1.2;
+      for (let sy = wallY + 4; sy < by + bh - 10; sy += 9) {
+        ctx.beginPath();
+        ctx.moveTo(bx + 4, sy);
+        ctx.lineTo(bx + bw - 4, sy);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillRect(bx + 2, by + bh - 11, bw - 4, 11);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(bx + 2, by + bh - 11, bw - 4, 2);
+      ctx.strokeStyle = 'rgba(68,64,60,0.55)';
+      ctx.lineWidth = 1.2;
+      for (let sx = bx + 18; sx < bx + bw - 10; sx += 26) {
+        ctx.beginPath();
+        ctx.moveTo(sx, by + bh - 9);
+        ctx.lineTo(sx, by + bh - 1);
+        ctx.stroke();
+      }
+      ctx.restore();
 
+      // Cantoneiras claras nos cantos
+      ctx.fillStyle = '#fff7e6';
+      ctx.fillRect(bx + 4, wallY - 2, 5, wallH - 8);
+      ctx.fillRect(bx + bw - 9, wallY - 2, 5, wallH - 8);
+      ctx.strokeStyle = 'rgba(120,72,20,0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 4, wallY - 2, 5, wallH - 8);
+      ctx.strokeRect(bx + bw - 9, wallY - 2, 5, wallH - 8);
+
+      const drawHouseWindow = (wx: number, wy: number) => {
+        const ww = 22;
+        const wh = 20;
+        // Venezianas laterais
+        ctx.fillStyle = '#0f766e';
+        for (const shx of [wx - 8, wx + ww + 2]) {
+          ctx.fillRect(shx, wy - 1, 6, wh + 2);
+          ctx.strokeStyle = '#134e4a';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(shx, wy - 1, 6, wh + 2);
+          ctx.beginPath();
+          ctx.moveTo(shx, wy + 5);
+          ctx.lineTo(shx + 6, wy + 5);
+          ctx.moveTo(shx, wy + wh - 4);
+          ctx.lineTo(shx + 6, wy + wh - 4);
+          ctx.stroke();
+        }
+        // Moldura de madeira
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.roundRect(wx - 2, wy - 2, ww + 4, wh + 4, 2);
+        ctx.fill();
+        // Vidro com gradiente + brilho diagonal
+        const glassGrad = ctx.createLinearGradient(wx, wy, wx + ww, wy + wh);
+        glassGrad.addColorStop(0, '#bae6fd');
+        glassGrad.addColorStop(0.55, '#7dd3fc');
+        glassGrad.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = glassGrad;
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath();
+        ctx.moveTo(wx + 3, wy + wh);
+        ctx.lineTo(wx + 10, wy);
+        ctx.lineTo(wx + 15, wy);
+        ctx.lineTo(wx + 8, wy + wh);
+        ctx.closePath();
+        ctx.fill();
+        // Caixilho em cruz
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(wx + ww / 2 - 1, wy, 2, wh);
+        ctx.fillRect(wx, wy + wh / 2 - 1, ww, 2);
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(wx - 2, wy - 2, ww + 4, wh + 4);
+        // Peitoril + floreira com flores
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(wx - 4, wy + wh + 2, ww + 8, 3);
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillRect(wx - 3, wy + wh + 5, ww + 6, 5);
+        ctx.fillStyle = '#16a34a';
+        for (let fi = 0; fi < 4; fi++) {
+          ctx.beginPath();
+          ctx.arc(wx + 2 + fi * ((ww - 2) / 3), wy + wh + 5, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const flowerCols = ['#ef4444', '#f59e0b', '#ec4899'];
+        for (let fi = 0; fi < 3; fi++) {
+          ctx.fillStyle = flowerCols[fi];
+          ctx.beginPath();
+          ctx.arc(wx + 4 + fi * ((ww - 6) / 2), wy + wh + 3, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      };
+      drawHouseWindow(bx + 16, wallY + 12);
+      drawHouseWindow(bx + bw - 38, wallY + 12);
+
+      // Porta de tábuas: moldura, janelinha, dobradiças, maçaneta, degrau, lanterna
+      const doorX = bx + bw / 2 - 13;
+      const doorY = wallY + 14;
+      const doorW = 26;
+      const doorH = wallH - 16;
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(doorX - 3, doorY - 3, doorW + 6, doorH + 3);
+      const doorGrad = ctx.createLinearGradient(0, doorY, 0, doorY + doorH);
+      doorGrad.addColorStop(0, '#92400e');
+      doorGrad.addColorStop(1, '#6b3410');
+      ctx.fillStyle = doorGrad;
+      ctx.fillRect(doorX, doorY, doorW, doorH);
+      ctx.strokeStyle = 'rgba(69,26,3,0.55)';
+      ctx.lineWidth = 1.2;
+      for (let px = doorX + 6; px < doorX + doorW; px += 6) {
+        ctx.beginPath();
+        ctx.moveTo(px, doorY + 2);
+        ctx.lineTo(px, doorY + doorH - 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.roundRect(doorX + 6, doorY + 5, doorW - 12, 12, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(bx + bw / 2 - 13, wallY + 14, 26, wallH - 16);
-      ctx.strokeRect(bx + bw / 2 - 13, wallY + 14, 26, wallH - 16);
-
-      ctx.fillStyle = '#991b1b';
-      ctx.fillRect(bx + bw - 32, by + 2, 14, 24);
-      ctx.strokeRect(bx + bw - 32, by + 2, 14, 24);
+      ctx.fillRect(doorX + doorW / 2 - 1, doorY + 5, 2, 12);
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(doorX + 1, doorY + 10, 5, 3);
+      ctx.fillRect(doorX + 1, doorY + doorH - 14, 5, 3);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(doorX + doorW - 5, doorY + doorH / 2 + 3, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // Degrau de pedra + capacho vermelho
+      ctx.fillStyle = '#a8a29e';
+      ctx.fillRect(doorX - 7, by + bh - 4, doorW + 14, 4);
+      ctx.strokeStyle = '#57534e';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(doorX - 7, by + bh - 4, doorW + 14, 4);
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(doorX - 2, by + bh - 4, doorW + 4, 3);
+      // Lanterna da varanda com brilho pulsante
+      const lampGlow = 0.75 + 0.25 * Math.sin(timeSec * 4);
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(doorX + doorW + 4, doorY + 2, 3, 6);
+      ctx.fillStyle = `rgba(253, 224, 71, ${lampGlow})`;
+      ctx.beginPath();
+      ctx.arc(doorX + doorW + 8, doorY + 10, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
 
       // Telhado 3D em duas águas: plano frontal em perspectiva, cumeeira, telhas e beiral.
       const eaveL = bx - 2;
@@ -2759,6 +3067,56 @@ export function drawBuilding(
       ctx.fillRect(eaveL, eaveY, eaveR - eaveL, 4);
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
       ctx.fillRect(bx + 4, eaveY + 4, bw - 8, 5);
+
+      // Chaminé de tijolos plantada no telhado + fumaça animada
+      const chimX = bx + bw - 34;
+      const chimY = by - 4;
+      const chimW = 15;
+      const chimH = 44;
+      const brickGrad = ctx.createLinearGradient(0, chimY, 0, chimY + chimH);
+      brickGrad.addColorStop(0, '#c2410c');
+      brickGrad.addColorStop(1, '#9a3412');
+      ctx.fillStyle = brickGrad;
+      ctx.beginPath();
+      ctx.roundRect(chimX, chimY, chimW, chimH, 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(69,26,3,0.55)';
+      ctx.lineWidth = 1.1;
+      for (let ry = chimY + 5; ry < chimY + chimH; ry += 5) {
+        ctx.beginPath();
+        ctx.moveTo(chimX + 1, ry);
+        ctx.lineTo(chimX + chimW - 1, ry);
+        ctx.stroke();
+      }
+      for (let rowI = 0; rowI < Math.floor(chimH / 5); rowI++) {
+        const off = rowI % 2 === 0 ? 4 : 8;
+        for (let tx = chimX + off; tx < chimX + chimW - 2; tx += 8) {
+          ctx.beginPath();
+          ctx.moveTo(tx, chimY + 5 + rowI * 5);
+          ctx.lineTo(tx, chimY + 10 + rowI * 5);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = '#78716c';
+      ctx.fillRect(chimX - 2, chimY - 3, chimW + 4, 5);
+      ctx.strokeStyle = '#44403c';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(chimX - 2, chimY - 3, chimW + 4, 5);
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(chimX + 3, chimY - 2, chimW - 6, 3);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(chimX, chimY, chimW, chimH);
+      for (let pi = 0; pi < 3; pi++) {
+        const phase = (timeSec * 0.28 + pi / 3) % 1;
+        const smokeX = chimX + chimW / 2 + Math.sin(timeSec * 1.7 + pi * 2) * 2 + phase * 9;
+        const smokeY = chimY - 4 - phase * 24;
+        const smokeR = 3 + phase * 5.5;
+        ctx.fillStyle = `rgba(255,255,255,${(1 - phase) * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(smokeX, smokeY, smokeR, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   } else {
     // Luxurious Ocean Liner / Ferry Ship (S.S. Anne, S.S. Aqua, S.S. Tidal, Royal Unova)
