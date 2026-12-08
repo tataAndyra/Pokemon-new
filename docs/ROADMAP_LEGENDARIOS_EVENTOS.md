@@ -32,12 +32,15 @@ Todos os lendários de história usam o mesmo sistema (`LEGENDARY_BOSS_CONFIGS` 
 | Shaymin (492) | Floresta Eterna (Sinnoh) | `shaymin_boss` | `pkm_shaymin_boss_wins_v1` |
 | Regigigas (486) | Templo Nevado, Snowpoint (Sinnoh) | `regigigas_boss` | `pkm_regigigas_boss_wins_v1` |
 | Dialga (483) | Liga de Sinnoh (Sinnoh) | `dialga_boss` | `pkm_dialga_boss_wins_v1` |
+| Virizion (640) | Floresta Pinwheel (Unova) | `virizion_boss` | `pkm_virizion_boss_wins_v1` |
+| Thundurus (642) | Caverna Chargestone (Unova) | `thundurus_boss` | `pkm_thundurus_boss_wins_v1` |
+| Zekrom (644) | Torre Dragonspiral (Unova) | `zekrom_boss` | `pkm_zekrom_boss_wins_v1` |
+| Reshiram (643) | Palácio de Unova (Unova) | `reshiram_boss` | `pkm_reshiram_boss_wins_v1` |
 
 ### Pendentes — remover do selvagem e virar boss no local da história
 Auditoria de `wildPool` (2026-12) ainda encontra lendários selvagens:
 
 - **Hoenn**: Regis (377/378/379) ainda não têm pool — criar altares nas câmaras (dead-end caves) quando as zonas forem construídas.
-- **Unova**: Virizion (640, Pinwheel), Thundurus (645, Chargestone), Zekrom (644, Dragonspiral), Reshiram (643, Liga).
 - **Kalos**: Xerneas (716, Santalune/Lab), Yveltal (717, Laverre), Zygarde (718, Snowbelle).
 - **Alola**: Tapu Koko (785, Melemele), Tapu Lele (786, Akala), Tapu Bulu (787, Ulaula), Tapu Fini (788, Poni), Kartana (798) + Magearna (801) (Aether Paradise), Lunala (792, Poni), Solgaleo (791, Mt. Lanakila).
 

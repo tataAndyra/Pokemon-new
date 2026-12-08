@@ -399,6 +399,10 @@ export const TeamPC: React.FC<Props> = ({
         legendaryegg_shaymin: 492,
         legendaryegg_regigigas: 486,
         legendaryegg_dialga: 483,
+        legendaryegg_virizion: 640,
+        legendaryegg_thundurus: 642,
+        legendaryegg_zekrom: 644,
+        legendaryegg_reshiram: 643,
       };
       const speciesId = eggSpeciesByItem[itemId] ?? (Math.random() < 0.5 ? 151 : 150);
       const eggSpecies = POKEMON_SPECIES.find((s) => s.id === speciesId);
@@ -501,7 +505,7 @@ export const TeamPC: React.FC<Props> = ({
   };
 
   const usefulItems = inventory.filter(
-    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'legendaryegg_articuno', 'legendaryegg_zapdos', 'legendaryegg_moltres', 'legendaryegg_celebi', 'legendaryegg_suicune', 'legendaryegg_raikou', 'legendaryegg_lugia', 'legendaryegg_hooh', 'legendaryegg_groudon', 'legendaryegg_kyogre', 'legendaryegg_rayquaza', 'legendaryegg_shaymin', 'legendaryegg_regigigas', 'legendaryegg_dialga', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
+    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'legendaryegg_articuno', 'legendaryegg_zapdos', 'legendaryegg_moltres', 'legendaryegg_celebi', 'legendaryegg_suicune', 'legendaryegg_raikou', 'legendaryegg_lugia', 'legendaryegg_hooh', 'legendaryegg_groudon', 'legendaryegg_kyogre', 'legendaryegg_rayquaza', 'legendaryegg_shaymin', 'legendaryegg_regigigas', 'legendaryegg_dialga', 'legendaryegg_virizion', 'legendaryegg_thundurus', 'legendaryegg_zekrom', 'legendaryegg_reshiram', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
   );
   const ownedBerries = inventory.filter((i) => i.category === 'berry' && i.count > 0);
   const heldOptions = inventory.filter((i) => {

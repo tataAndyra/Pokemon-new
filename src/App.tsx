@@ -248,6 +248,26 @@ export default function App() {
       title: '⏳ Dialga · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_dialga_boss_wins_v1',
       eggSpeciesIds: [483], eggDisplayName: 'Ovo do Dialga', eggItemId: 'legendaryegg_dialga',
     },
+    virizion_boss: {
+      npcId: 'virizion_boss', speciesId: 640, displayName: 'Virizion', icon: '🍃',
+      title: '🍃 Virizion · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_virizion_boss_wins_v1',
+      eggSpeciesIds: [640], eggDisplayName: 'Ovo do Virizion', eggItemId: 'legendaryegg_virizion',
+    },
+    thundurus_boss: {
+      npcId: 'thundurus_boss', speciesId: 642, displayName: 'Thundurus', icon: '🌩️',
+      title: '🌩️ Thundurus · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_thundurus_boss_wins_v1',
+      eggSpeciesIds: [642], eggDisplayName: 'Ovo do Thundurus', eggItemId: 'legendaryegg_thundurus',
+    },
+    zekrom_boss: {
+      npcId: 'zekrom_boss', speciesId: 644, displayName: 'Zekrom', icon: '⚫',
+      title: '⚫ Zekrom · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_zekrom_boss_wins_v1',
+      eggSpeciesIds: [644], eggDisplayName: 'Ovo do Zekrom', eggItemId: 'legendaryegg_zekrom',
+    },
+    reshiram_boss: {
+      npcId: 'reshiram_boss', speciesId: 643, displayName: 'Reshiram', icon: '⚪',
+      title: '⚪ Reshiram · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_reshiram_boss_wins_v1',
+      eggSpeciesIds: [643], eggDisplayName: 'Ovo do Reshiram', eggItemId: 'legendaryegg_reshiram',
+    },
   };
   const getLegendaryBossWins = (cfg: LegendaryBossConfig): number => {
     try { return Math.max(0, parseInt(window.localStorage.getItem(cfg.winsStorageKey) || '0', 10) || 0); } catch { return 0; }
