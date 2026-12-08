@@ -4026,7 +4026,43 @@ export const OverworldCanvas: React.FC<Props> = ({
           const isUp = /subir/i.test(lbl);
           const isDown = /descer/i.test(lbl);
           const TS = TILE_SIZE;
-          if (isUp || isDown) {
+          const sideStairs = (isUp || isDown) && (portalObj.x >= z.width - 2 || portalObj.x <= 1);
+          if (sideStairs) {
+            // Escada de perfil encostada na parede lateral (sobe em degraus pro canto)
+            const eastSide = portalObj.x >= z.width - 2;
+            ctx.fillStyle = 'rgba(15,23,42,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(px + TS / 2, py + TS - 4, 16, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            for (let i = 0; i < 5; i++) {
+              const t = i / 4;
+              const sx = eastSide ? px + 4 + t * (TS - 16) : px + TS - 16 - t * (TS - 16);
+              const sy = py + TS - 9 - i * 7;
+              ctx.fillStyle = '#5d4023';
+              ctx.fillRect(sx, sy, 12, 7);
+              ctx.fillStyle = '#c49a5e';
+              ctx.fillRect(sx, sy, 12, 3);
+              ctx.fillStyle = 'rgba(255,238,200,0.5)';
+              ctx.fillRect(sx, sy, 12, 1.2);
+            }
+            ctx.strokeStyle = '#4a3421';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            if (eastSide) { ctx.moveTo(px + 6, py + TS - 6); ctx.lineTo(px + TS - 6, py + 9); }
+            else { ctx.moveTo(px + TS - 6, py + TS - 6); ctx.lineTo(px + 6, py + 9); }
+            ctx.stroke();
+            ctx.fillStyle = '#17110b';
+            ctx.fillRect(eastSide ? px + TS - 7 : px + 1, py + 3, 6, 15);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            const ax2 = px + TS / 2;
+            const ay2 = py + TS - 15;
+            ctx.moveTo(ax2, isUp ? ay2 : ay2 + 7);
+            ctx.lineTo(ax2 - 5, isUp ? ay2 + 7 : ay2);
+            ctx.lineTo(ax2 + 5, isUp ? ay2 + 7 : ay2);
+            ctx.closePath();
+            ctx.fill();
+          } else if (isUp || isDown) {
             // Escada desenhada de verdade: degraus com espelho, stringers laterais e patamar.
             ctx.fillStyle = 'rgba(15,23,42,0.35)';
             ctx.beginPath();

@@ -65,6 +65,7 @@ import {
 import { TitleScreen } from './components/TitleScreen';
 import { OverworldCanvas } from './components/OverworldCanvas';
 import { BattleScreen, BattleVictorySummary, BattleSnapshot } from './components/BattleScreen';
+import { MapEditor, applyMapOverrides } from './components/MapEditor';
 
 // Snapshot de batalha (PvE): sobrevive a refresh/queda — volta pra batalha onde parou.
 const BATTLE_SNAP_KEY = 'pkm_battle_snapshot_v1';
@@ -147,6 +148,12 @@ import { preloadAllBattleBackgrounds } from './utils/battleBackgrounds';
 
 export default function App() {
   const [gameStarted, setGameStarted] = useState(false);
+  // Edições de mapa do Editor DEV (localStorage) aplicadas uma vez no boot.
+  const mapOverridesBootRef = useRef(false);
+  if (!mapOverridesBootRef.current) {
+    mapOverridesBootRef.current = true;
+    applyMapOverrides();
+  }
   const [customization, setCustomization] = useState<TrainerCustomization>({
     name: 'Red',
     skinColor: '#f5d0a9',
@@ -958,6 +965,7 @@ export default function App() {
   // ===== DEV MODE (acesso total p/ teste): insígnias, teleporte, recursos =====
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [devTargetZone, setDevTargetZone] = useState('');
+  const [showMapEditor, setShowMapEditor] = useState(false);
   // DEV só aparece pro dono (e-mail da conta Firebase) e em localhost de teste.
   const DEV_OWNER_EMAILS = ['frostreficul@gmail.com'];
   const isDevOwner = Boolean(
@@ -3747,7 +3755,9 @@ export default function App() {
             <button type="button" onClick={devEquipPrimalOrbs} className="rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🔴🔵 Equipar Orbs Primais</button>
             <button type="button" onClick={devGrantHerbOrbs} className="rounded-lg bg-lime-600 hover:bg-lime-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🌿 Power Herb + Orbes Primais</button>
             <button type="button" onClick={devGrantAllItems} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer col-span-2">🎁 TODOS os Itens do Jogo</button>
+            <button type="button" onClick={() => setShowMapEditor(true)} className="rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🗺️ Editor de Mapa (pintar tiles)</button>
           </div>
+          {showMapEditor && <MapEditor zone={currentZone} onClose={() => setShowMapEditor(false)} />}
           <label className="block text-[11px] font-bold text-slate-300 mb-1">🌀 Teleporte para qualquer mapa:</label>
           <select
             value={devTargetZone}
