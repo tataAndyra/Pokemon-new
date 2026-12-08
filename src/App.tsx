@@ -233,6 +233,21 @@ export default function App() {
       title: '🐉 Rayquaza · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_rayquaza_boss_wins_v1',
       eggSpeciesIds: [384], eggDisplayName: 'Ovo do Rayquaza', eggItemId: 'legendaryegg_rayquaza',
     },
+    shaymin_boss: {
+      npcId: 'shaymin_boss', speciesId: 492, displayName: 'Shaymin', icon: '🌸',
+      title: '🌸 Shaymin · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_shaymin_boss_wins_v1',
+      eggSpeciesIds: [492], eggDisplayName: 'Ovo do Shaymin', eggItemId: 'legendaryegg_shaymin',
+    },
+    regigigas_boss: {
+      npcId: 'regigigas_boss', speciesId: 486, displayName: 'Regigigas', icon: '🏔️',
+      title: '🏔️ Regigigas · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_regigigas_boss_wins_v1',
+      eggSpeciesIds: [486], eggDisplayName: 'Ovo do Regigigas', eggItemId: 'legendaryegg_regigigas',
+    },
+    dialga_boss: {
+      npcId: 'dialga_boss', speciesId: 483, displayName: 'Dialga', icon: '⏳',
+      title: '⏳ Dialga · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_dialga_boss_wins_v1',
+      eggSpeciesIds: [483], eggDisplayName: 'Ovo do Dialga', eggItemId: 'legendaryegg_dialga',
+    },
   };
   const getLegendaryBossWins = (cfg: LegendaryBossConfig): number => {
     try { return Math.max(0, parseInt(window.localStorage.getItem(cfg.winsStorageKey) || '0', 10) || 0); } catch { return 0; }
