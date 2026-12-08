@@ -193,6 +193,31 @@ export default function App() {
       title: '🔥 Moltres · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_moltres_boss_wins_v1',
       eggSpeciesIds: [146], eggDisplayName: 'Ovo do Moltres', eggItemId: 'legendaryegg_moltres',
     },
+    celebi_boss: {
+      npcId: 'celebi_boss', speciesId: 251, displayName: 'Celebi', icon: '🌿',
+      title: '🌿 Celebi · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_celebi_boss_wins_v1',
+      eggSpeciesIds: [251], eggDisplayName: 'Ovo do Celebi', eggItemId: 'legendaryegg_celebi',
+    },
+    suicune_boss: {
+      npcId: 'suicune_boss', speciesId: 245, displayName: 'Suicune', icon: '💧',
+      title: '💧 Suicune · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_suicune_boss_wins_v1',
+      eggSpeciesIds: [245], eggDisplayName: 'Ovo do Suicune', eggItemId: 'legendaryegg_suicune',
+    },
+    raikou_boss: {
+      npcId: 'raikou_boss', speciesId: 243, displayName: 'Raikou', icon: '🌩️',
+      title: '🌩️ Raikou · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_raikou_boss_wins_v1',
+      eggSpeciesIds: [243], eggDisplayName: 'Ovo do Raikou', eggItemId: 'legendaryegg_raikou',
+    },
+    lugia_boss: {
+      npcId: 'lugia_boss', speciesId: 249, displayName: 'Lugia', icon: '🌊',
+      title: '🌊 Lugia · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_lugia_boss_wins_v1',
+      eggSpeciesIds: [249], eggDisplayName: 'Ovo do Lugia', eggItemId: 'legendaryegg_lugia',
+    },
+    hooh_boss: {
+      npcId: 'hooh_boss', speciesId: 250, displayName: 'Ho-Oh', icon: '🌈',
+      title: '🌈 Ho-Oh · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_hooh_boss_wins_v1',
+      eggSpeciesIds: [250], eggDisplayName: 'Ovo do Ho-Oh', eggItemId: 'legendaryegg_hooh',
+    },
   };
   const getLegendaryBossWins = (cfg: LegendaryBossConfig): number => {
     try { return Math.max(0, parseInt(window.localStorage.getItem(cfg.winsStorageKey) || '0', 10) || 0); } catch { return 0; }

@@ -21,11 +21,15 @@ Todos os lendários de história usam o mesmo sistema (`LEGENDARY_BOSS_CONFIGS` 
 | Articuno (144) | Ilhas Seafoam · B4F | `articuno_boss` | `pkm_articuno_boss_wins_v1` |
 | Zapdos (145) | Usina Elétrica (Túnel da Rocha) | `zapdos_boss` | `pkm_zapdos_boss_wins_v1` |
 | Moltres (146) | Estrada da Vitória (caminho da Liga) | `moltres_boss` | `pkm_moltres_boss_wins_v1` |
+| Celebi (251) | Floresta Ilex (clareira) | `celebi_boss` | `pkm_celebi_boss_wins_v1` |
+| Suicune (245) | Tin Tower · 3F | `suicune_boss` | `pkm_suicune_boss_wins_v1` |
+| Raikou (243) | Torre Queimada | `raikou_boss` | `pkm_raikou_boss_wins_v1` |
+| Lugia (249) | Monte Silver (altar das marés) | `lugia_boss` | `pkm_lugia_boss_wins_v1` |
+| Ho-Oh (250) | Tin Tower · Topo | `hooh_boss` | `pkm_hooh_boss_wins_v1` |
 
 ### Pendentes — remover do selvagem e virar boss no local da história
 Auditoria de `wildPool` (2026-12) ainda encontra lendários selvagens:
 
-- **Johto**: Celebi (251, Floresta Ilex), Suicune (245, Mahogany), Raikou (243, Blackthorn), Lugia (249) + Ho-Oh (250) (Mt. Silver / Whirl Islands).
 - **Hoenn**: Groudon (383, Mt. Chimney), Kyogre (382, Sootopolis), Rayquaza (384, Ever Grande / Sky Pillar). Regis (377/378/379) ainda não têm pool — criar altares nas câmaras.
 - **Sinnoh**: Shaymin (492, Eterna Forest), Regigigas (486, Snowpoint), Dialga (483, Spear Pillar/Liga).
 - **Unova**: Virizion (640, Pinwheel), Thundurus (645, Chargestone), Zekrom (644, Dragonspiral), Reshiram (643, Liga).

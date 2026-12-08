@@ -388,6 +388,11 @@ export const TeamPC: React.FC<Props> = ({
         legendaryegg_articuno: 144,
         legendaryegg_zapdos: 145,
         legendaryegg_moltres: 146,
+        legendaryegg_celebi: 251,
+        legendaryegg_suicune: 245,
+        legendaryegg_raikou: 243,
+        legendaryegg_lugia: 249,
+        legendaryegg_hooh: 250,
       };
       const speciesId = eggSpeciesByItem[itemId] ?? (Math.random() < 0.5 ? 151 : 150);
       const eggSpecies = POKEMON_SPECIES.find((s) => s.id === speciesId);
@@ -490,7 +495,7 @@ export const TeamPC: React.FC<Props> = ({
   };
 
   const usefulItems = inventory.filter(
-    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'legendaryegg_articuno', 'legendaryegg_zapdos', 'legendaryegg_moltres', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
+    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'legendaryegg_articuno', 'legendaryegg_zapdos', 'legendaryegg_moltres', 'legendaryegg_celebi', 'legendaryegg_suicune', 'legendaryegg_raikou', 'legendaryegg_lugia', 'legendaryegg_hooh', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
   );
   const ownedBerries = inventory.filter((i) => i.category === 'berry' && i.count > 0);
   const heldOptions = inventory.filter((i) => {
