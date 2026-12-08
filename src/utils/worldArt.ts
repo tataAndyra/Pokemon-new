@@ -1979,49 +1979,7 @@ export function drawBuilding(
     ctx.fillRect(bx - 8, centerBaseY - 19, 5, 2.6);
     ctx.strokeRect(bx - 43, centerBaseY - 19, 5, 2.6);
     ctx.strokeRect(bx - 8, centerBaseY - 19, 5, 2.6);
-    // Quadro de avisos nivelado à esquerda do banco (telhadinho + papéis)
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(bx - 68, centerBaseY - 32, 3.4, 30);
-    ctx.fillRect(bx - 50, centerBaseY - 32, 3.4, 30);
-    ctx.fillStyle = '#065f46';
-    ctx.fillRect(bx - 66, centerBaseY - 31, 22, 17);
-    ctx.strokeStyle = '#44403c';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(bx - 66, centerBaseY - 31, 22, 17);
-    // Telhadinho do quadro
-    ctx.fillStyle = '#92400e';
-    ctx.beginPath();
-    ctx.moveTo(bx - 71, centerBaseY - 31);
-    ctx.lineTo(bx - 58, centerBaseY - 38);
-    ctx.lineTo(bx - 45, centerBaseY - 31);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Papéis pregados (levemente rotacionados) com tachinhas e linhas de texto
-    const paperSpots: [number, number, number][] = [[-62, -27, -0.07], [-53, -25, 0.05], [-57, -19, 0.03]];
-    for (const [offX, offY, rot] of paperSpots) {
-      ctx.save();
-      ctx.translate(bx + offX, centerBaseY + offY);
-      ctx.rotate(rot);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(-3, -2.5, 6, 7);
-      ctx.strokeStyle = 'rgba(100,116,139,0.7)';
-      ctx.lineWidth = 0.7;
-      ctx.strokeRect(-3, -2.5, 6, 7);
-      ctx.beginPath();
-      ctx.moveTo(-2, -0.5);
-      ctx.lineTo(2, -0.5);
-      ctx.moveTo(-2, 1.2);
-      ctx.lineTo(1.4, 1.2);
-      ctx.moveTo(-2, 2.9);
-      ctx.lineTo(2, 2.9);
-      ctx.stroke();
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.arc(0, -2.2, 0.9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
+    // (Quadro de avisos removido: detalhe poluía a cena — banco sozinho já marca o ponto)
     // Lixeiras ao lado da porta
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();

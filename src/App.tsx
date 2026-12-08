@@ -2598,7 +2598,7 @@ export default function App() {
     <div className="relative h-screen w-screen overflow-hidden bg-slate-950 select-none">
       {/* Global Toast Notification */}
       {toast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-950/95 border border-amber-400/80 text-amber-200 px-5 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2 pointer-events-none">
+        <div className="fixed top-24 left-3 z-50 max-w-xs bg-slate-950/60 backdrop-blur-sm border border-amber-400/35 text-amber-100/90 px-3 py-1.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 pointer-events-none shadow-lg">
           <span>🔔</span>
           <span>{toast}</span>
         </div>

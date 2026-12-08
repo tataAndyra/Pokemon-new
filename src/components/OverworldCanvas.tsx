@@ -1777,6 +1777,19 @@ export const OverworldCanvas: React.FC<Props> = ({
         }
       }
 
+      // Parado: o companion encosta exatamente um tile atrás da direção que o jogador encara
+      if (!s.moving) {
+        const behindX = s.gridX + (s.dir === 'left' ? 1 : s.dir === 'right' ? -1 : 0);
+        const behindY = s.gridY + (s.dir === 'up' ? 1 : s.dir === 'down' ? -1 : 0);
+        if (isFollowerTileSafe(cb.zone, behindX, behindY)) {
+          const ease = Math.min(1, dt * 10);
+          s.followerX += (behindX - s.followerX) * ease;
+          s.followerY += (behindY - s.followerY) * ease;
+          if (Math.abs(behindX - s.followerX) < 0.02) s.followerX = behindX;
+          if (Math.abs(behindY - s.followerY) < 0.02) s.followerY = behindY;
+        }
+      }
+
       if (!s.moving && s.stepCooldown <= 0) {
         let dx = 0;
         let dy = 0;
@@ -2570,49 +2583,8 @@ export const OverworldCanvas: React.FC<Props> = ({
                 const eastPath = z.tiles[y]?.[x + 1] === 'path';
                 const westPath = z.tiles[y]?.[x - 1] === 'path';
                 const adjPath = eastPath || westPath;
-                if (adjPath && h2 > 0.974) {
-                  // Banco de jardim na grama ao lado do caminho (nunca no meio da rota)
-                  g.fillStyle = 'rgba(0,0,0,0.18)';
-                  g.beginPath();
-                  g.ellipse(px + 22, py + 39, 18, 4, 0, 0, Math.PI * 2);
-                  g.fill();
-                  g.fillStyle = '#44403c';
-                  g.fillRect(px + 8, py + 28, 3.4, 10);
-                  g.fillRect(px + 33, py + 28, 3.4, 10);
-                  g.fillRect(px + 6, py + 37, 8, 2.4);
-                  g.fillRect(px + 31, py + 37, 8, 2.4);
-                  g.fillStyle = '#b45309';
-                  g.fillRect(px + 5, py + 24, 34, 3.2);
-                  g.fillRect(px + 5, py + 28.6, 34, 3.2);
-                  g.fillStyle = '#d97706';
-                  g.fillRect(px + 5, py + 24, 34, 1.2);
-                  g.fillStyle = '#57534e';
-                  g.fillRect(px + 6, py + 11, 3, 13);
-                  g.fillRect(px + 35, py + 11, 3, 13);
-                  g.fillStyle = '#b45309';
-                  g.fillRect(px + 5, py + 11, 34, 3.2);
-                  g.fillRect(px + 5, py + 16.6, 34, 3.2);
-                  g.fillStyle = '#d97706';
-                  g.fillRect(px + 5, py + 11, 34, 1.2);
-                  g.fillStyle = '#92400e';
-                  g.fillRect(px + 4, py + 19, 5, 2.6);
-                  g.fillRect(px + 35, py + 19, 5, 2.6);
-                } else if (adjPath && h2 > 0.954) {
-                  // Poste de luz na grama ao lado do caminho
-                  g.fillStyle = 'rgba(253,224,71,0.16)';
-                  g.beginPath();
-                  g.arc(px + 22, py + 12, 11, 0, Math.PI * 2);
-                  g.fill();
-                  g.fillStyle = '#374151';
-                  g.fillRect(px + 19, py + 36, 6, 4);
-                  g.fillRect(px + 20.6, py + 13, 2.8, 24);
-                  g.fillStyle = '#111827';
-                  g.beginPath();
-                  g.roundRect(px + 16, py + 4, 12, 10, 2);
-                  g.fill();
-                  g.fillStyle = '#fde047';
-                  g.fillRect(px + 18.5, py + 6.5, 7, 5);
-                } else if (adjPath && h1 > 0.93) {
+                // Sem banco/poste aleatório: detalhe discreto (cerca, arbusto, toco, cogumelo, pedra)
+                if (adjPath && h1 > 0.93) {
                   // Cerca de madeira ao longo do caminho
                   g.fillStyle = '#78350f';
                   g.fillRect(px + 3, py + 24, 4, 14);
