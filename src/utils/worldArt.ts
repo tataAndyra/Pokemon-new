@@ -1753,16 +1753,16 @@ export function drawBuilding(
     ctx.beginPath();
     ctx.moveTo(bx - 4, by + bh - 2);
     ctx.lineTo(bx + bw + 4, by + bh - 2);
-    ctx.lineTo(bx + bw + 10, by + bh + 4);
-    ctx.lineTo(bx + 2, by + bh + 4);
+    ctx.lineTo(bx + bw + 8, by + bh + 2);
+    ctx.lineTo(bx + 0, by + bh + 2);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#8a847c';
     ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.fillStyle = '#b8b2aa';
-    ctx.fillRect(bx + 2, by + bh + 4, bw + 8, 5);
-    ctx.strokeRect(bx + 2, by + bh + 4, bw + 8, 5);
+    ctx.fillRect(bx + 0, by + bh + 2, bw + 8, 4);
+    ctx.strokeRect(bx + 0, by + bh + 2, bw + 8, 4);
   }
 
   const roofH = Math.floor(bh * 0.48);
