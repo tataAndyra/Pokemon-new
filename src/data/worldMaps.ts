@@ -1709,22 +1709,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         jacketColor: '#16a34a', hairColor: '#cbd5e1', hairStyle: 'bob', jacketStyle: 'kimono',
         dialogue: ['Experimente as máquinas 777 do Cassino Rocket e visite o Dept. Store para itens raros!'],
       },
-      {
-        id: 'cel_train_station',
-        name: 'Estação Central Celadon',
-        role: 'travel_train',
-        x: 22, y: 7, dir: 'left',
-        jacketColor: '#b45309', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#f59e0b',
-        dialogue: ['Pegue o Trem expresso de Celadon para Saffron, Cerulean e outras regiões!'],
-      },
-      {
-        id: 'cel_nature_expert',
-        name: 'Mestre Mints Celadon',
-        role: 'nature_expert',
-        x: 8, y: 12, dir: 'up',
-        jacketColor: '#059669', hairColor: '#78350f',
-        dialogue: ['Escolha a Natureza perfeita para seu Pokémon usando Mints especiais!'],
-      },
     ],
     wildPool: [
       { speciesId: 43, minLv: 18, maxLv: 22, weight: 30, terrain: 'grass' },
@@ -4912,11 +4896,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         id: 'vei_train_conductor', name: 'Expresso Veilstone', role: 'travel_train', x: 14, y: 6, dir: 'down',
         jacketColor: '#b45309', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#f59e0b',
         dialogue: ['Ferrovia Trans-Sinnoh conectando Veilstone a Snowpoint, Mauville e Nimbasa!'],
-      },
-      {
-        id: 'vei_nature_expert', name: 'Mestre Mints Veilstone', role: 'nature_expert', x: 8, y: 7, dir: 'down',
-        jacketColor: '#059669', hairColor: '#78350f',
-        dialogue: ['Ajuste a Natureza da sua equipe para vencer a Liga de Sinnoh!'],
       },
       {
         id: 'vei_blackbelt', name: 'Faixa-Preta Daisuke', role: 'trainer', x: 6, y: 9, dir: 'down', sightRange: 3,

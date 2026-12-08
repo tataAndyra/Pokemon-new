@@ -261,11 +261,6 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       dialogue: ['Ensino Stealth Rock, U-turn, Knock Off, Earthquake e dezenas de golpes competitivos!'],
     },
     {
-      id: 'kanto_dojo_nature', name: 'Monge Natureza', role: 'nature_expert', x: 4, y: 6, dir: 'right',
-      jacketColor: '#059669', hairColor: '#cbd5e1',
-      dialogue: ['Posso harmonizar a Natureza do seu Pokémon usando Mints especiais!'],
-    },
-    {
       id: 'kanto_dojo_disciple', name: 'Faixa-Preta Kenji', role: 'guide', x: 11, y: 6, dir: 'left',
       jacketColor: '#dc2626', hairColor: '#1c1917',
       dialogue: ['Treine sua equipe até o Nível 22+ para enfrentar o Ginásio de Saffron sem dificuldades!'],
@@ -1246,11 +1241,6 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       dialogue: ['Ensino golpes competitivos pagando com Cash, Pontos PvP ou Gemas!'],
     },
     {
-      id: 'uno_house_nature', name: 'Especialista Mints', role: 'nature_expert', x: 4, y: 6, dir: 'right',
-      jacketColor: '#059669', hairColor: '#78350f',
-      dialogue: ['Ajuste a Natureza de qualquer Pokémon na hora por $4.500 ou 25 Gemas!'],
-    },
-    {
       id: 'uno_house_ranger', name: 'Ranger Hilda', role: 'guide', x: 12, y: 6, dir: 'left',
       jacketColor: '#f43f5e', hairColor: '#78350f', hairStyle: 'ponytail', hatStyle: 'classic', hatColor: '#f43f5e',
       dialogue: ['As hordas do Deserto Resort e a Torre Dragão rendem ótima experiência para alcançar o Nível 50+!'],
@@ -1365,11 +1355,6 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       jacketColor: '#ec4899', hairColor: '#fef08a', hatStyle: 'beret', jacketStyle: 'vest',
       dialogue: ['Nossa pesquisa de Egg Moves prepara sua equipe para a Liga Suprema de Alola!'],
     },
-    {
-      id: 'aet_house_nature', name: 'Botânica Mints Alola', role: 'nature_expert', x: 4, y: 6, dir: 'right',
-      jacketColor: '#10b981', hairColor: '#78350f',
-      dialogue: ['Cultivamos Mints tropicais de Alola para ajustar a Natureza de qualquer Pokémon!'],
-    },
   ],
   'johto_violet:vio_house': [
     {
@@ -1394,11 +1379,6 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         'Trabalho manualmente com Apricorns da Floresta Ilex para criar Pokébolas lendárias como Heavy e Moon Ball!',
         'Descanse aqui na oficina antes de seguir para o altar do guardião Celebi na clareira!',
       ],
-    },
-    {
-      id: 'ile_house_nature', name: 'Ervanária Ilex', role: 'nature_expert', x: 9, y: 3, dir: 'down',
-      jacketColor: '#16a34a', hairColor: '#451a03', hairStyle: 'long',
-      dialogue: ['Ervas aromáticas da floresta moldam a Natureza dos seus Pokémon para batalhas difíceis!'],
     },
   ],
   'johto_olivine:oli_house': [
@@ -1555,11 +1535,6 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         'Descanse sua equipe aqui no estúdio antes de partir para a Torre Mastery ou Lumiose!',
       ],
     },
-    {
-      id: 'san_house_nature', name: 'Jornalista Alexa', role: 'nature_expert', x: 9, y: 3, dir: 'down',
-      jacketColor: '#ca8a04', hairColor: '#eab308', hairStyle: 'long',
-      dialogue: ['Documentando treinadores talentosos! Tenho Mints especiais de Kalos para ajustar sua equipe!'],
-    },
   ],
   'kalos_laverre:lav_house': [
     {
@@ -1609,11 +1584,6 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       id: 'bro_house_daycare', name: 'Cuidadora do Rancho', role: 'daycare', x: 9, y: 3, dir: 'down',
       jacketColor: '#d97706', hairColor: '#78350f', hatStyle: 'straw_hat',
       dialogue: ['Nosso rancho também cuida de cruzamentos e Ovos Pokémon com todo carinho de Alola!'],
-    },
-    {
-      id: 'bro_house_nature', name: 'Vaqueiro Mints', role: 'nature_expert', x: 4, y: 6, dir: 'right',
-      jacketColor: '#b45309', hairColor: '#0f172a',
-      dialogue: ['Ajuste a Natureza dos seus parceiros para brilhar nas provas de Akala!'],
     },
   ],
   'alola_konikoni:kon_house': [
