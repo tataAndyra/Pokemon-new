@@ -413,6 +413,27 @@ export interface BattleVictorySummary {
   droppedItems?: { itemId: string; itemName: string; qty: number }[];
 }
 
+/** Snapshot serializável da batalha (refresh/queda de energia volta de onde parou). */
+export interface BattleSnapshot {
+  v: 1;
+  savedAt: number;
+  owner: string;
+  battle: BattleContext;
+  activeIdx: number;
+  enemyIdx: number;
+  enemies: PokemonInstance[];
+  playerStages: { atk: number; def: number; spa: number; spd: number; spe: number };
+  enemyStages: { atk: number; def: number; spa: number; spd: number; spe: number };
+  isMega: boolean;
+  zUsed: boolean;
+  playerCharging: { uid: string; move: Move; moveIndex: number; baseMoveId?: string; semiInvulnerable: TwoTurnSemiInvulnerable | null } | null;
+  enemyCharging: { uid: string; move: Move; moveIndex: number; baseMoveId?: string; semiInvulnerable: TwoTurnSemiInvulnerable | null } | null;
+  weather: { kind: BattleWeatherKind; turns: number };
+  terrain: { kind: BattleTerrainKind; turns: number };
+  participated: string[];
+  logs: string[];
+}
+
 interface Props {
   battle: BattleContext;
   party: PokemonInstance[];
@@ -431,6 +452,8 @@ interface Props {
   onCloseVictory?: () => void;
   onBattleDefeat: () => void;
   onFlee: () => void;
+  restoreState?: BattleSnapshot | null;
+  onBattleSnapshot?: (snap: BattleSnapshot) => void;
 }
 
 export const BattleScreen: React.FC<Props> = ({
@@ -446,15 +469,20 @@ export const BattleScreen: React.FC<Props> = ({
   onCloseVictory,
   onBattleDefeat,
   onFlee,
+  restoreState,
+  onBattleSnapshot,
 }) => {
   const settings = useGameSettings();
   const battleSpeedRef = useRef(settings.battleSpeed);
   battleSpeedRef.current = settings.battleSpeed;
 
   const firstAlive = Math.max(0, party.findIndex((p) => p.stats.hp > 0 && !p.isEgg));
-  const [activeIdx, setActiveIdx] = useState(firstAlive);
+  const [activeIdx, setActiveIdx] = useState(() => {
+    const r = restoreState?.activeIdx;
+    return r !== undefined && party[r] && party[r].stats.hp > 0 && !party[r].isEgg ? r : firstAlive;
+  });
   // Quem entrou em campo nesta batalha — EVs só vão para os participantes.
-  const participatedRef = useRef<Set<string>>(new Set<string>());
+  const participatedRef = useRef<Set<string>>(new Set<string>(restoreState?.participated || []));
   useEffect(() => {
     const pk = party[activeIdx];
     if (pk) participatedRef.current.add(pk.uid);
@@ -466,10 +494,13 @@ export const BattleScreen: React.FC<Props> = ({
       moves: e.moves.map((m) => ({ ...m })),
     }))
   );
-  const [enemyIdx, setEnemyIdx] = useState(0);
+  const [enemyIdx, setEnemyIdx] = useState(() => {
+    const r = restoreState?.enemyIdx;
+    return r !== undefined && r >= 0 && r < battle.enemies.length ? r : 0;
+  });
 
   const [commandView, setCommandView] = useState<'root' | 'fight'>(() =>
-    battle.mode === 'pvp' ? 'fight' : 'root'
+    battle.mode === 'pvp' || restoreState?.playerCharging ? 'fight' : 'root'
   );
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [victorySummary, setVictorySummary] = useState<BattleVictorySummary | null>(null);
@@ -501,11 +532,11 @@ export const BattleScreen: React.FC<Props> = ({
   const [bagCursor, setBagCursor] = useState(0);
   const [switchCursor, setSwitchCursor] = useState(0);
 
-  const [playerStages, setPlayerStages] = useState({ atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
-  const [enemyStages, setEnemyStages] = useState({ atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
-  const [isMega, setIsMega] = useState(false);
+  const [playerStages, setPlayerStages] = useState(() => restoreState?.playerStages || { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
+  const [enemyStages, setEnemyStages] = useState(() => restoreState?.enemyStages || { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
+  const [isMega, setIsMega] = useState(() => restoreState?.isMega || false);
   const [playerMegaMorph, setPlayerMegaMorph] = useState(false);
-  const [zUsed, setZUsed] = useState(false);
+  const [zUsed, setZUsed] = useState(() => restoreState?.zUsed || false);
   const [zArmed, setZArmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [screenShake, setScreenShake] = useState(false);
@@ -601,10 +632,10 @@ export const BattleScreen: React.FC<Props> = ({
   const playerFlinchRef = useRef(false);
   const enemyFlinchRef = useRef(false);
 
-  const [pveWeather, setPveWeather] = useState<BattleWeatherKind>('none');
-  const [pveWeatherTurns, setPveWeatherTurns] = useState(0);
-  const pveWeatherRef = useRef<BattleWeatherKind>('none');
-  const pveWeatherTurnsRef = useRef(0);
+  const [pveWeather, setPveWeather] = useState<BattleWeatherKind>(() => restoreState?.weather.kind || 'none');
+  const [pveWeatherTurns, setPveWeatherTurns] = useState(() => restoreState?.weather.turns || 0);
+  const pveWeatherRef = useRef<BattleWeatherKind>(restoreState?.weather.kind || 'none');
+  const pveWeatherTurnsRef = useRef(restoreState?.weather.turns || 0);
   const setWeatherState = (w: BattleWeatherKind, turns = 0) => {
     pveWeatherRef.current = w;
     pveWeatherTurnsRef.current = w === 'none' ? 0 : turns;
@@ -612,10 +643,10 @@ export const BattleScreen: React.FC<Props> = ({
     setPveWeatherTurns(w === 'none' ? 0 : turns);
   };
 
-  const [pveTerrain, setPveTerrain] = useState<BattleTerrainKind>('none');
-  const [pveTerrainTurns, setPveTerrainTurns] = useState(0);
-  const pveTerrainRef = useRef<BattleTerrainKind>('none');
-  const pveTerrainTurnsRef = useRef(0);
+  const [pveTerrain, setPveTerrain] = useState<BattleTerrainKind>(() => restoreState?.terrain.kind || 'none');
+  const [pveTerrainTurns, setPveTerrainTurns] = useState(() => restoreState?.terrain.turns || 0);
+  const pveTerrainRef = useRef<BattleTerrainKind>(restoreState?.terrain.kind || 'none');
+  const pveTerrainTurnsRef = useRef(restoreState?.terrain.turns || 0);
   const setTerrainState = (t: BattleTerrainKind, turns = 0) => {
     pveTerrainRef.current = t;
     pveTerrainTurnsRef.current = t === 'none' ? 0 : turns;
@@ -630,16 +661,16 @@ export const BattleScreen: React.FC<Props> = ({
     baseMoveId?: string;
     semiInvulnerable: TwoTurnSemiInvulnerable | null;
   }
-  const [playerChargingState, setPlayerChargingState] = useState<PveChargingState | null>(null);
-  const playerChargingRef = useRef<PveChargingState | null>(null);
+  const [playerChargingState, setPlayerChargingState] = useState<PveChargingState | null>(() => restoreState?.playerCharging || null);
+  const playerChargingRef = useRef<PveChargingState | null>(restoreState?.playerCharging || null);
   const setPlayerCharging = (next: PveChargingState | null) => {
     playerChargingRef.current = next;
     setPlayerChargingState(next);
   };
 
-  const [enemyChargingUid, setEnemyChargingUid] = useState<string | null>(null);
-  const [enemyChargingSemi, setEnemyChargingSemi] = useState<TwoTurnSemiInvulnerable | null>(null);
-  const enemyChargingRef = useRef<PveChargingState | null>(null);
+  const [enemyChargingUid, setEnemyChargingUid] = useState<string | null>(() => restoreState?.enemyCharging?.uid || null);
+  const [enemyChargingSemi, setEnemyChargingSemi] = useState<TwoTurnSemiInvulnerable | null>(() => restoreState?.enemyCharging?.semiInvulnerable || null);
+  const enemyChargingRef = useRef<PveChargingState | null>(restoreState?.enemyCharging || null);
   const setEnemyCharging = (next: PveChargingState | null) => {
     enemyChargingRef.current = next;
     setEnemyChargingUid(next?.uid ?? null);
@@ -661,13 +692,44 @@ export const BattleScreen: React.FC<Props> = ({
   const player = party[activeIdx] || party[0];
   const enemy = enemies[enemyIdx] || enemies[0];
 
-  const [logs, setLogs] = useState<string[]>([
-    `${battle.title}: ${enemy.shiny ? '✨ SHINY ' : ''}${enemy.name} (Nv.${enemy.level}) entrou em combate!`,
-  ]);
+  const [logs, setLogs] = useState<string[]>(() =>
+    restoreState?.logs && restoreState.logs.length > 0
+      ? restoreState.logs
+      : [`${battle.title}: ${enemy.shiny ? '✨ SHINY ' : ''}${enemy.name} (Nv.${enemy.level}) entrou em combate!`]
+  );
 
   const pushLog = (msg: string) => {
     setLogs((prev) => [msg, ...prev.slice(0, 5)]);
   };
+
+  // Snapshot da batalha (PvE): salva o estado a cada mudança para sobreviver a refresh/queda de energia.
+  useEffect(() => {
+    if (battle.mode === 'pvp' || !onBattleSnapshot || victorySummary) return;
+    if (enemiesRef.current.every((e) => e.stats.hp <= 0)) return;
+    const t = window.setTimeout(() => {
+      onBattleSnapshot({
+        v: 1,
+        savedAt: Date.now(),
+        owner: customization?.name || '',
+        battle,
+        activeIdx: activeIdxRef.current,
+        enemyIdx: enemyIdxRef.current,
+        enemies: enemiesRef.current,
+        playerStages: playerStagesRef.current,
+        enemyStages: enemyStagesRef.current,
+        isMega: isMegaRef.current,
+        zUsed,
+        playerCharging: playerChargingRef.current,
+        enemyCharging: enemyChargingRef.current,
+        weather: { kind: pveWeatherRef.current, turns: pveWeatherTurnsRef.current },
+        terrain: { kind: pveTerrainRef.current, turns: pveTerrainTurnsRef.current },
+        participated: [...participatedRef.current],
+        logs,
+      });
+    }, 300);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enemies, party, activeIdx, enemyIdx, playerStages, enemyStages, isMega, zUsed, playerChargingState, enemyChargingUid, logs, pveWeather, pveTerrain, victorySummary]);
 
   const hasBracelet = (inventory.find((i) => i.id === 'megabracelet')?.count || 0) > 0;
   const playerSpecies = POKEMON_SPECIES.find((s) => s.id === player.speciesId);

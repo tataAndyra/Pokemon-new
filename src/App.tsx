@@ -64,7 +64,36 @@ import {
 } from './utils/fieldAbilities';
 import { TitleScreen } from './components/TitleScreen';
 import { OverworldCanvas } from './components/OverworldCanvas';
-import { BattleScreen, BattleVictorySummary } from './components/BattleScreen';
+import { BattleScreen, BattleVictorySummary, BattleSnapshot } from './components/BattleScreen';
+
+// Snapshot de batalha (PvE): sobrevive a refresh/queda — volta pra batalha onde parou.
+const BATTLE_SNAP_KEY = 'pkm_battle_snapshot_v1';
+function readBattleSnapshot(): BattleSnapshot | null {
+  try {
+    const raw = localStorage.getItem(BATTLE_SNAP_KEY);
+    if (!raw) return null;
+    const snap = JSON.parse(raw) as BattleSnapshot;
+    if (snap.v !== 1 || !snap.battle || snap.battle.mode === 'pvp') return null;
+    if (!Array.isArray(snap.enemies) || snap.enemies.every((e) => e.stats.hp <= 0)) return null;
+    return snap;
+  } catch {
+    return null;
+  }
+}
+function writeBattleSnapshot(snap: BattleSnapshot) {
+  try {
+    localStorage.setItem(BATTLE_SNAP_KEY, JSON.stringify(snap));
+  } catch {
+    /* quota/serialização: ignora */
+  }
+}
+function clearBattleSnapshot() {
+  try {
+    localStorage.removeItem(BATTLE_SNAP_KEY);
+  } catch {
+    /* ignora */
+  }
+}
 import { TeamPC } from './components/TeamPC';
 import { BagInventory } from './components/BagInventory';
 import { Pokedex } from './components/Pokedex';
@@ -473,6 +502,20 @@ export default function App() {
 
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const [activeBattle, setActiveBattle] = useState<BattleContext | null>(null);
+  const [pendingBattleSnap] = useState<BattleSnapshot | null>(() => readBattleSnapshot());
+  const [restoreSnap, setRestoreSnap] = useState<BattleSnapshot | null>(null);
+  // Refresh/queda no meio da batalha: restaura a batalha de onde parou (PvE).
+  useEffect(() => {
+    if (!gameStarted || !pendingBattleSnap || activeBattle || restoreSnap) return;
+    const snap = pendingBattleSnap;
+    if (snap.owner && customization.name && snap.owner !== customization.name) return;
+    if (snap.participated.length > 0 && !party.some((p) => p.uid === snap.participated[0])) return;
+    if (snap.activeIdx >= party.length) return;
+    setActiveBattle({ ...snap.battle, enemies: snap.enemies });
+    setRestoreSnap(snap);
+    addNotification('🔁 Batalha restaurada de onde você parou!');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameStarted, pendingBattleSnap, customization.name, party.length]);
   const [dialogue, setDialogue] = useState<{
     speaker: string;
     lines: string[];
@@ -2362,6 +2405,8 @@ export default function App() {
   };
 
   const handleCatchPokemon = (enemy: PokemonInstance, defeatedOthers: PokemonInstance[] = [], participantUids?: string[]) => {
+    clearBattleSnapshot();
+    setRestoreSnap(null);
     const isNewDex = !caughtSpeciesIds.includes(enemy.speciesId);
     const wasFished = activeBattle?.terrain === 'water';
     setCaughtSpeciesIds((prev) => (prev.includes(enemy.speciesId) ? prev : [...prev, enemy.speciesId]));
@@ -2626,6 +2671,8 @@ export default function App() {
   };
 
   const handleBattleDefeat = () => {
+    clearBattleSnapshot();
+    setRestoreSnap(null);
     healAllParty();
     setActiveInteriorZone(null);
     setMountMode('walk');
@@ -2695,9 +2742,19 @@ export default function App() {
           onConsumeItem={consumeItem}
           onCatchPokemon={handleCatchPokemon}
           onBattleVictory={handleBattleVictory}
-          onCloseVictory={() => setActiveBattle(null)}
+          onCloseVictory={() => {
+            clearBattleSnapshot();
+            setRestoreSnap(null);
+            setActiveBattle(null);
+          }}
           onBattleDefeat={handleBattleDefeat}
-          onFlee={() => setActiveBattle(null)}
+          onFlee={() => {
+            clearBattleSnapshot();
+            setRestoreSnap(null);
+            setActiveBattle(null);
+          }}
+          restoreState={restoreSnap}
+          onBattleSnapshot={writeBattleSnapshot}
         />
       ) : (
         <OverworldCanvas
