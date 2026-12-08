@@ -452,7 +452,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         { speciesId: 49, level: 24, moves: ['bugbuzz', 'psychic', 'gust', 'poisonsting'] },
         { speciesId: 110, level: 25, moves: ['sludgebomb', 'toxic', 'bodyslam', 'spark'] },
         { speciesId: 89, level: 26, moves: ['sludgebomb', 'poisonjab', 'crunch', 'bodyslam'] },
-        { speciesId: 169, level: 27, moves: ['airslash', 'poisonjab', 'crunch', 'uturn'] },
+        { speciesId: 24, level: 27, moves: ['crunch', 'earthquake', 'gunkshot', 'coil'] },
       ],
       rewardMoney: 5500, rewardGems: 45,
     },
@@ -469,14 +469,14 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       id: 'kanto_saf_t2', name: 'Médium Amanda', role: 'trainer', x: 6, y: 7, dir: 'right', sightRange: 5,
       jacketColor: '#9333ea', hairColor: '#312e81', hairStyle: 'bob',
       dialogue: ['Os poderes telecinéticos de Saffron dobram o próprio espaço ao redor!'],
-      team: [{ speciesId: 80, level: 23 }, { speciesId: 178, level: 24 }],
+      team: [{ speciesId: 80, level: 23 }, { speciesId: 103, level: 24 }],
       rewardMoney: 1500, rewardGems: 7,
     },
     {
       id: 'kanto_saf_t3', name: 'Oráculo Preston', role: 'trainer', x: 11, y: 4, dir: 'left', sightRange: 5,
       jacketColor: '#581c87', hairColor: '#cbd5e1', jacketStyle: 'coat',
       dialogue: ['Último portal antes da Sabrina! Minha telepatia não falha!'],
-      team: [{ speciesId: 122, level: 24 }, { speciesId: 196, level: 25 }],
+      team: [{ speciesId: 122, level: 24 }, { speciesId: 80, level: 25 }],
       rewardMoney: 1600, rewardGems: 8,
     },
     {
@@ -488,7 +488,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       ],
       team: [
         { speciesId: 122, level: 24, moves: ['psychic', 'confusion', 'energyball', 'calmmind'] },
-        { speciesId: 196, level: 25, moves: ['psychic', 'shadowball', 'quickattack', 'calmmind'] },
+        { speciesId: 49, level: 25, moves: ['bugbuzz', 'psychic', 'gust', 'poisonpowder'] },
         { speciesId: 65, level: 27, moves: ['psychic', 'shadowball', 'calmmind', 'energyball'] },
       ],
       rewardMoney: 6200, rewardGems: 48,
@@ -586,9 +586,9 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       jacketColor: '#7c3aed', hairColor: '#dc2626', hairStyle: 'long',
       dialogue: ['Ninguém supera a precisão congelante dos meus Pokémon de Gelo!'],
       team: [
-        { speciesId: 87, level: 22, moves: ['icebeam', 'surf', 'bodyslam', 'aquajet'] },
-        { speciesId: 91, level: 23, moves: ['icebeam', 'surf', 'spikes', 'hydropump'] },
-        { speciesId: 131, level: 24, moves: ['icebeam', 'surf', 'bodyslam', 'blizzard'] },
+        { speciesId: 87, level: 28, moves: ['icebeam', 'surf', 'bodyslam', 'aquajet'] },
+        { speciesId: 91, level: 29, moves: ['icebeam', 'surf', 'spikes', 'hydropump'] },
+        { speciesId: 131, level: 30, moves: ['icebeam', 'surf', 'bodyslam', 'blizzard'] },
       ],
       rewardMoney: 3600, rewardGems: 15,
     },
@@ -597,9 +597,9 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       jacketColor: '#b45309', hairColor: '#1c1917',
       dialogue: ['Hoo hah! Força bruta e disciplina inabalável nos punhos!'],
       team: [
-        { speciesId: 95, level: 23, moves: ['rockslide', 'earthquake', 'rocktomb', 'bodyslam'] },
-        { speciesId: 106, level: 24, moves: ['highjumpkick', 'machpunch', 'rockslide', 'suckerpunch'] },
-        { speciesId: 68, level: 25, moves: ['closecombat', 'stoneedge', 'knockoff', 'bulletpunch'] },
+        { speciesId: 95, level: 29, moves: ['rockslide', 'earthquake', 'rocktomb', 'bodyslam'] },
+        { speciesId: 106, level: 30, moves: ['highjumpkick', 'machpunch', 'rockslide', 'suckerpunch'] },
+        { speciesId: 68, level: 31, moves: ['closecombat', 'stoneedge', 'knockoff', 'bulletpunch'] },
       ],
       rewardMoney: 3800, rewardGems: 15,
     },
@@ -608,9 +608,9 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       jacketColor: '#581c87', hairColor: '#e2e8f0', hairStyle: 'bob',
       dialogue: ['As sombras fantasmagóricas de Kanto vão testar seu espírito de treinador!'],
       team: [
-        { speciesId: 24, level: 25, moves: ['poisonjab', 'crunch', 'earthquake', 'bodyslam'] },
-        { speciesId: 93, level: 26, moves: ['shadowball', 'sludgebomb', 'hypnosis', 'darkpulse'] },
-        { speciesId: 94, level: 27, moves: ['shadowball', 'sludgebomb', 'hypnosis', 'darkpulse'] },
+        { speciesId: 24, level: 31, moves: ['poisonjab', 'crunch', 'earthquake', 'bodyslam'] },
+        { speciesId: 93, level: 32, moves: ['shadowball', 'sludgebomb', 'hypnosis', 'darkpulse'] },
+        { speciesId: 94, level: 33, moves: ['shadowball', 'sludgebomb', 'hypnosis', 'darkpulse'] },
       ],
       rewardMoney: 4000, rewardGems: 15,
     },
@@ -619,9 +619,9 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       jacketColor: '#b91c1c', hairColor: '#ef4444',
       dialogue: ['Os dragões do Planalto Índigo não perdoam hesitação!'],
       team: [
-        { speciesId: 130, level: 26, moves: ['waterfall', 'icefang', 'earthquake', 'crunch'] },
-        { speciesId: 142, level: 27, moves: ['stoneedge', 'earthquake', 'crunch', 'roost'] },
-        { speciesId: 149, level: 29, moves: ['outrage', 'dragonclaw', 'earthquake', 'firefang'] },
+        { speciesId: 130, level: 32, moves: ['waterfall', 'icefang', 'earthquake', 'crunch'] },
+        { speciesId: 142, level: 33, moves: ['stoneedge', 'earthquake', 'crunch', 'roost'] },
+        { speciesId: 149, level: 35, moves: ['outrage', 'dragonclaw', 'earthquake', 'firefang'] },
       ],
       rewardMoney: 4500, rewardGems: 25,
     },
@@ -630,10 +630,10 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       jacketColor: '#1d4ed8', hairColor: '#92400e',
       dialogue: ['Você chegou até o topo do Planalto Índigo! Mostre se merece o título de Campeão de Kanto!'],
       team: [
-        { speciesId: 65, level: 29, moves: ['psychic', 'shadowball', 'calmmind', 'energyball'] },
-        { speciesId: 59, level: 30, moves: ['flamethrower', 'extremespeed', 'crunch', 'wildcharge'] },
-        { speciesId: 9, level: 31, moves: ['hydropump', 'icebeam', 'flashcannon', 'earthquake'] },
-        { speciesId: 6, level: 32, shiny: true, moves: ['flamethrower', 'airslash', 'dragonclaw', 'earthquake'] },
+        { speciesId: 65, level: 34, moves: ['psychic', 'shadowball', 'calmmind', 'energyball'] },
+        { speciesId: 59, level: 35, moves: ['flamethrower', 'extremespeed', 'crunch', 'wildcharge'] },
+        { speciesId: 9, level: 36, moves: ['hydropump', 'icebeam', 'flashcannon', 'earthquake'] },
+        { speciesId: 6, level: 37, shiny: true, moves: ['flamethrower', 'airslash', 'dragonclaw', 'earthquake'] },
       ],
       rewardMoney: 8500, rewardGems: 60,
     },
@@ -645,7 +645,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       id: 'johto_joh_t1', name: 'Médium Martha', role: 'trainer', x: 12, y: 10, dir: 'left', sightRange: 5,
       jacketColor: '#6d28d9', hairColor: '#1e293b', hairStyle: 'bob',
       dialogue: ['Ouço sussurros etéreos vindos dos altares de Ecruteak... Prepare-se!'],
-      team: [{ speciesId: 92, level: 20 }, { speciesId: 355, level: 21 }],
+      team: [{ speciesId: 92, level: 20 }, { speciesId: 93, level: 21 }],
       rewardMoney: 1300, rewardGems: 7,
     },
     {
@@ -659,7 +659,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       id: 'johto_joh_t3', name: 'Invocador Grace', role: 'trainer', x: 12, y: 4, dir: 'left', sightRange: 5,
       jacketColor: '#5b21b6', hairColor: '#a855f7', hatStyle: 'beret', hatColor: '#7c3aed',
       dialogue: ['Se não resistir às maldições espectrais, não alcançará o Líder Morty!'],
-      team: [{ speciesId: 354, level: 22 }, { speciesId: 356, level: 23 }],
+      team: [{ speciesId: 92, level: 22 }, { speciesId: 200, level: 23 }],
       rewardMoney: 1600, rewardGems: 8,
     },
     {
@@ -670,11 +670,91 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         'Conquiste a Insígnia da Neblina para abrir o Monte Silver e Hoenn!',
       ],
       team: [
+        { speciesId: 92, level: 21, moves: ['lick', 'hypnosis', 'nightshade', 'curse'] },
         { speciesId: 200, level: 22, moves: ['shadowball', 'confusion', 'psyshock', 'willowisp'] },
         { speciesId: 93, level: 24, moves: ['shadowball', 'lick', 'hypnosis', 'darkpulse'] },
         { speciesId: 94, level: 26, moves: ['shadowball', 'sludgebomb', 'hypnosis', 'darkpulse'] },
       ],
       rewardMoney: 5000, rewardGems: 45,
+    },
+  ],
+  'johto_violet:vio_gym': [
+    {
+      id: 'vio_falkner', name: 'Líder Falkner', role: 'gym_leader', x: 8, y: 2, dir: 'down', badgeId: 'zephyr',
+      jacketColor: '#0284c7', hairColor: '#1e293b', hatStyle: 'visor', hatColor: '#0284c7',
+      dialogue: ['Os pássaros de Violet voam mais alto que qualquer torre! Conquiste a Insígnia do Zéfiro!'],
+      team: [
+        { speciesId: 16, level: 19, moves: ['tackle', 'sandattack', 'gust', 'quickattack'] },
+        { speciesId: 17, level: 21, moves: ['gust', 'quickattack', 'whirlwind', 'sandattack'] },
+      ],
+      rewardMoney: 3200, rewardGems: 20,
+    },
+    {
+      id: 'vio_falkner_apprentice', name: 'Falcoeira Rina', role: 'trainer', x: 12, y: 10, dir: 'left', sightRange: 5,
+      jacketColor: '#0ea5e9', hairColor: '#78350f', hatStyle: 'visor', hatColor: '#0ea5e9',
+      dialogue: ['O Sr. Falkner nunca perde uma revoada!'],
+      team: [{ speciesId: 163, level: 18 }, { speciesId: 17, level: 19 }],
+      rewardMoney: 1400, rewardGems: 6,
+    },
+  ],
+  'johto_ilex:ile_gym': [
+    {
+      id: 'ile_bugsy', name: 'Líder Bugsy', role: 'gym_leader', x: 8, y: 2, dir: 'down', badgeId: 'hive',
+      jacketColor: '#65a30d', hairColor: '#7c3aed',
+      dialogue: ['Insetos são fortes e evoluem rápido! Vença meu Scyther e conquiste a Insígnia da Colmeia!'],
+      team: [
+        { speciesId: 14, level: 21, moves: ['poisonsting', 'harden'] },
+        { speciesId: 11, level: 21, moves: ['tackle', 'harden', 'bugbite'] },
+        { speciesId: 123, level: 23, moves: ['quickattack', 'wingattack', 'uturn', 'doubleteam'] },
+      ],
+      rewardMoney: 3400, rewardGems: 22,
+    },
+    {
+      id: 'ile_bug_trainee', name: 'Caçador José', role: 'trainer', x: 5, y: 7, dir: 'right', sightRange: 5,
+      jacketColor: '#84cc16', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#fde047',
+      dialogue: ['As Apricorns desta floresta atraem Pineco e Yanma famintos!'],
+      team: [{ speciesId: 205, level: 20 }, { speciesId: 193, level: 21 }],
+      rewardMoney: 1500, rewardGems: 6,
+    },
+  ],
+  'johto_goldenrod:joh_gym_whitney': [
+    {
+      id: 'joh_whitney', name: 'Líder Whitney', role: 'gym_leader', x: 8, y: 2, dir: 'down', badgeId: 'plain',
+      jacketColor: '#ec4899', hairColor: '#fb7185',
+      dialogue: ['Meu Miltank adora brincar! Vença nossa brincadeira e conquiste a Insígnia da Planície!'],
+      team: [
+        { speciesId: 35, level: 21, moves: ['pound', 'sing', 'metronome', 'encore'] },
+        { speciesId: 30, level: 23, moves: ['poisonsting', 'bite', 'doublekick', 'toxic'] },
+        { speciesId: 241, level: 24, moves: ['rollout', 'stomp', 'milkdrink', 'attract'] },
+      ],
+      rewardMoney: 3800, rewardGems: 28,
+    },
+    {
+      id: 'joh_whitney_beauty', name: 'Beleza Victoria', role: 'trainer', x: 12, y: 10, dir: 'left', sightRange: 5,
+      jacketColor: '#f472b6', hairColor: '#b45309', hairStyle: 'long',
+      dialogue: ['Beleza e fofura também vencem batalhas!'],
+      team: [{ speciesId: 35, level: 20 }, { speciesId: 39, level: 21 }],
+      rewardMoney: 1500, rewardGems: 6,
+    },
+  ],
+  'johto_mahogany:mah_gym': [
+    {
+      id: 'mah_pryce', name: 'Líder Pryce', role: 'gym_leader', x: 8, y: 2, dir: 'down', badgeId: 'glacier',
+      jacketColor: '#0284c7', hairColor: '#e2e8f0',
+      dialogue: ['As águas geladas ao norte forjam o caráter! Vença meu Piloswine e conquiste a Insígnia da Geleira!'],
+      team: [
+        { speciesId: 86, level: 26, moves: ['watergun', 'rest', 'aurorabeam', 'icywind'] },
+        { speciesId: 87, level: 27, moves: ['icebeam', 'surf', 'rest', 'aurorabeam'] },
+        { speciesId: 221, level: 28, moves: ['earthquake', 'rest', 'ancientpower', 'icefang'] },
+      ],
+      rewardMoney: 4600, rewardGems: 40,
+    },
+    {
+      id: 'mah_pryce_student2', name: 'Esquiadora Ana', role: 'trainer', x: 5, y: 7, dir: 'right', sightRange: 5,
+      jacketColor: '#38bdf8', hairColor: '#f8fafc', hatStyle: 'beret', hatColor: '#38bdf8',
+      dialogue: ['O veterano Pryce domina o gelo há cinquenta anos!'],
+      team: [{ speciesId: 88, level: 24 }, { speciesId: 86, level: 25 }],
+      rewardMoney: 1700, rewardGems: 7,
     },
   ],
   'johto_silver:sil_league': [
@@ -1294,9 +1374,16 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
   // === CASAS & SANTUÁRIOS REGIONAIS ===
   'johto_blackthorn:bla_house': [
     {
-      id: 'bla_house_clair', name: 'Mestra Clair', role: 'guide', x: 7, y: 3, dir: 'down',
+      id: 'bla_house_clair', name: 'Líder Clair', role: 'gym_leader', x: 7, y: 3, dir: 'down', badgeId: 'rising',
       jacketColor: '#2563eb', hairColor: '#0284c7', hairStyle: 'long',
-      dialogue: ['A Toca do Dragão forja mestres lendários! Nossa Anciã ao lado ensina Draco Meteor e outros golpes competitivos!'],
+      dialogue: ['A Toca do Dragão forja mestres lendários! Passe no teste dos meus dragões e conquiste a Insígnia Ascendente!'],
+      team: [
+        { speciesId: 130, level: 27, moves: ['bite', 'twister', 'aquatail', 'icefang'] },
+        { speciesId: 148, level: 27, moves: ['wrap', 'dragondance', 'irontail', 'surf'] },
+        { speciesId: 148, level: 28, moves: ['wrap', 'dragondance', 'irontail', 'icebeam'] },
+        { speciesId: 230, level: 29, moves: ['dragondance', 'icebeam', 'surf', 'dragonpulse'] },
+      ],
+      rewardMoney: 5200, rewardGems: 50,
     },
     {
       id: 'bla_house_elíder_tutor', name: 'Anciã Tutora Dracônica', role: 'move_tutor', x: 9, y: 3, dir: 'down',
@@ -1383,12 +1470,18 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
   ],
   'johto_olivine:oli_house': [
     {
-      id: 'oli_house_jasmine', name: 'Jasmine', role: 'guide', healsParty: true, x: 7, y: 3, dir: 'down',
+      id: 'oli_house_jasmine', name: 'Líder Jasmine', role: 'gym_leader', x: 7, y: 3, dir: 'down', badgeId: 'mineral',
       jacketColor: '#f8fafc', hairColor: '#b45309', hairStyle: 'long',
       dialogue: [
         'O brilho de Amphy no topo do Farol de Olivine guia navios vindos de Kanto e Hoenn até o nosso porto!',
-        'Fique à vontade para descansar seus Pokémon antes de zarpar pelo Mar de Cianwood!',
+        'Meu Steelix guarda o Farol. Vença-o e conquiste a Insígnia Mineral!',
       ],
+      team: [
+        { speciesId: 81, level: 25, moves: ['thundershock', 'supersonic', 'thunderwave', 'spark'] },
+        { speciesId: 81, level: 25, moves: ['thundershock', 'supersonic', 'thunderwave', 'spark'] },
+        { speciesId: 208, level: 27, moves: ['rockthrow', 'irontail', 'irondefense', 'screech'] },
+      ],
+      rewardMoney: 4800, rewardGems: 42,
     },
     {
       id: 'oli_house_tutor', name: 'Faroleiro Tutor', role: 'move_tutor', x: 9, y: 3, dir: 'down',

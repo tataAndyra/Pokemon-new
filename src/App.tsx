@@ -2171,6 +2171,16 @@ export default function App() {
       addNotification(`🏢 Entrou em Silph Co.`);
       return;
     }
+    // Mansão Pokémon (Cinnabar): 1F/2F/B1F exploráveis como zonas próprias.
+    if (b.id === 'cin_mansion' && WORLD_ZONES['kanto_cinnabar_mansion_1f']) {
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setCurrentZoneId('kanto_cinnabar_mansion_1f');
+      setPlayerPos({ x: 8, y: 9 });
+      if (mountMode === 'bike') setMountMode('walk');
+      addNotification(`🏚️ Entrou na Mansão Pokémon`);
+      return;
+    }
     // Torre Fantasma multi-andar: entra na 1F como zona própria (não interior genérico).
     if (b.id === 'lav_tower' && WORLD_ZONES['kanto_pokemon_tower_1f']) {
       sound.playStep();

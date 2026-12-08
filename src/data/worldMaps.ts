@@ -366,7 +366,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..,,,,##......==......##,,,,..#',
       '#..,,,,##..==========..##,,,,..#',
       '#..==========..##..==========..#',
-      '#..====....==TT==============..#',
+      '#.P====....==TT==============..#',
       '#..====.B..====##====..ff....,,#',
       '#..;;;;....====##====..,,,,,,..#',
       '#..;;;;....==========..;;,,;;..#',
@@ -385,6 +385,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'kanto_viridian', targetX: 21, targetY: 1, label: 'Sul → Viridian City' },
       { x: 15, y: 0, targetZoneId: 'kanto_pewter', targetX: 15, targetY: 18, label: 'Norte → Pewter City' },
       { x: 16, y: 0, targetZoneId: 'kanto_pewter', targetX: 16, targetY: 18, label: 'Norte → Pewter City' },
+      { x: 2, y: 11, targetZoneId: 'kanto_diglett_cave', targetX: 2, targetY: 9, label: 'Entrar → Caverna Diglett (saída oeste)' },
     ],
     npcs: [
       {
@@ -414,7 +415,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 43, minLv: 6, maxLv: 9, weight: 20, terrain: 'grass' },
       { speciesId: 16, minLv: 6, maxLv: 8, weight: 14, terrain: 'grass' },
       { speciesId: 25, minLv: 7, maxLv: 9, weight: 12, terrain: 'grass' },
-      { speciesId: 1, minLv: 7, maxLv: 9, weight: 6, terrain: 'grass' },
       { speciesId: 10, minLv: 7, maxLv: 9, weight: 35, terrain: 'horde' },
       { speciesId: 12, minLv: 8, maxLv: 10, weight: 25, terrain: 'horde' },
       { speciesId: 25, minLv: 8, maxLv: 10, weight: 24, terrain: 'horde' },
@@ -566,7 +566,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 74, minLv: 9, maxLv: 12, weight: 18, terrain: 'grass' },
       { speciesId: 37, minLv: 10, maxLv: 13, weight: 14, terrain: 'grass' },
       { speciesId: 58, minLv: 10, maxLv: 13, weight: 14, terrain: 'grass' },
-      { speciesId: 4, minLv: 10, maxLv: 12, weight: 4, terrain: 'grass' },
       { speciesId: 39, minLv: 10, maxLv: 13, weight: 35, terrain: 'horde' },
       { speciesId: 74, minLv: 10, maxLv: 13, weight: 35, terrain: 'horde' },
       { speciesId: 58, minLv: 11, maxLv: 13, weight: 30, terrain: 'horde' },
@@ -681,8 +680,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 74, minLv: 10, maxLv: 13, weight: 24, terrain: 'grass' },
       { speciesId: 35, minLv: 11, maxLv: 14, weight: 20, terrain: 'grass' },
       { speciesId: 95, minLv: 11, maxLv: 14, weight: 12, terrain: 'grass' },
-      { speciesId: 138, minLv: 12, maxLv: 15, weight: 8, terrain: 'grass' },
-      { speciesId: 140, minLv: 12, maxLv: 15, weight: 8, terrain: 'grass' },
       { speciesId: 41, minLv: 11, maxLv: 14, weight: 35, terrain: 'horde' },
       { speciesId: 35, minLv: 12, maxLv: 15, weight: 35, terrain: 'horde' },
       { speciesId: 95, minLv: 12, maxLv: 15, weight: 20, terrain: 'horde' },
@@ -1064,7 +1061,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 25, minLv: 13, maxLv: 17, weight: 14, terrain: 'grass' },
       { speciesId: 92, minLv: 14, maxLv: 17, weight: 10, terrain: 'grass' },
       { speciesId: 147, minLv: 16, maxLv: 19, weight: 30, terrain: 'horde' },
-      { speciesId: 148, minLv: 18, maxLv: 22, weight: 14, terrain: 'horde' },
       { speciesId: 64, minLv: 17, maxLv: 20, weight: 24, terrain: 'horde' },
       { speciesId: 44, minLv: 15, maxLv: 18, weight: 32, terrain: 'horde' },
       { speciesId: 129, minLv: 11, maxLv: 15, weight: 35, terrain: 'water' },
@@ -2161,6 +2157,18 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     npcs: [
       {
+        id: 'fuc_safari_warden',
+        name: 'Guardião do Safari',
+        role: 'guide',
+        x: 29, y: 9, dir: 'left',
+        jacketColor: '#92400e', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#fde047',
+        giftItemId: 'hm03',
+        giftDialogue: [
+          'O Guardião da Zona Safari entrega a você o HM03 · Surf! Com ele, seus Pokémon cruzam lagos e mares em qualquer direção!',
+        ],
+        dialogue: ['Cuide bem dos Pokémon da reserva. O HM03 · Surf abre os mares de Kanto para você!'],
+      },
+      {
         id: 'fuc_juggler',
         name: 'Domador Safari Leo',
         role: 'trainer',
@@ -2178,15 +2186,14 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 127, minLv: 23, maxLv: 27, weight: 16, terrain: 'grass' },
       { speciesId: 115, minLv: 24, maxLv: 27, weight: 14, terrain: 'grass' },
       { speciesId: 147, minLv: 23, maxLv: 27, weight: 8, terrain: 'grass' },
-      { speciesId: 143, minLv: 25, maxLv: 28, weight: 4, terrain: 'grass' },
       { speciesId: 123, minLv: 24, maxLv: 28, weight: 28, terrain: 'horde' },
       { speciesId: 127, minLv: 24, maxLv: 28, weight: 24, terrain: 'horde' },
       { speciesId: 115, minLv: 24, maxLv: 28, weight: 24, terrain: 'horde' },
       { speciesId: 147, minLv: 24, maxLv: 28, weight: 24, terrain: 'horde' },
       { speciesId: 129, minLv: 21, maxLv: 25, weight: 35, terrain: 'water' },
       { speciesId: 147, minLv: 23, maxLv: 27, weight: 30, terrain: 'water' },
-      { speciesId: 131, minLv: 24, maxLv: 27, weight: 20, terrain: 'water' },
-      { speciesId: 130, minLv: 24, maxLv: 28, weight: 15, terrain: 'water' },
+      { speciesId: 118, minLv: 24, maxLv: 27, weight: 20, terrain: 'water' },
+      { speciesId: 54, minLv: 24, maxLv: 28, weight: 15, terrain: 'water' },
     ],
   },
 
@@ -2198,6 +2205,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     width: 32,
     height: 20,
     requiredBadges: 4,
+    requiresSurf: true,
     palette: KANTO_SEA_PALETTE,
     tiles: parseTiles([
       '~~~~~~~~~~~~~~~PP~~~~~~~~~~~~~~~',
@@ -2250,7 +2258,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 131, minLv: 25, maxLv: 29, weight: 32, terrain: 'grass' },
       { speciesId: 55, minLv: 25, maxLv: 28, weight: 26, terrain: 'grass' },
       { speciesId: 121, minLv: 25, maxLv: 29, weight: 22, terrain: 'grass' },
-      { speciesId: 138, minLv: 24, maxLv: 28, weight: 14, terrain: 'grass' },
       { speciesId: 131, minLv: 26, maxLv: 30, weight: 50, terrain: 'horde' },
       { speciesId: 130, minLv: 26, maxLv: 30, weight: 50, terrain: 'horde' },
       { speciesId: 129, minLv: 22, maxLv: 26, weight: 35, terrain: 'water' },
@@ -2369,7 +2376,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         x: 8, y: 5, dir: 'down',
         jacketColor: '#b45309', hairColor: '#1e293b', hatStyle: 'beanie', hatColor: '#0284c7',
         dialogue: ['Escalo geleiras há anos. O frio daqui não é nada — o que vem depois é que assusta!'],
-        team: [{ speciesId: 67, level: 28 }, { speciesId: 215, level: 27 }],
+        team: [{ speciesId: 67, level: 28 }, { speciesId: 87, level: 27 }],
         rewardMoney: 3400,
       },
     ],
@@ -2545,7 +2552,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'cin_gym', kind: 'gym', x: 13, y: 1, w: 6, h: 4, label: 'Ginásio Cinnabar (Blaine)', accentColor: '#dc2626' },
       { id: 'cin_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Pokémon' },
-      { id: 'cin_lab', kind: 'lab', x: 24, y: 6, w: 4, h: 3, label: 'Lab. Fósseis & Mansão' },
+      { id: 'cin_lab', kind: 'lab', x: 24, y: 6, w: 4, h: 3, label: 'Lab. Fósseis' },
+      { id: 'cin_mansion', kind: 'house', x: 21, y: 2, w: 4, h: 3, label: 'Mansão Pokémon' },
     ],
     signs: [
       { x: 10, y: 9, title: 'Ilha Cinnabar', text: 'Norte: Rota 21 Marítima → Pallet Town. Leste: Ilhas Seafoam → Fuchsia City. Após vencer Blaine, retorne a Viridian para enfrentar Giovanni!' },
@@ -2661,10 +2669,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 58, minLv: 23, maxLv: 27, weight: 25, terrain: 'grass' },
       { speciesId: 18, minLv: 24, maxLv: 27, weight: 22, terrain: 'grass' },
       { speciesId: 38, minLv: 25, maxLv: 28, weight: 15, terrain: 'grass' },
-      { speciesId: 142, minLv: 26, maxLv: 30, weight: 8, terrain: 'grass' },
       { speciesId: 45, minLv: 25, maxLv: 28, weight: 45, terrain: 'horde' },
       { speciesId: 18, minLv: 25, maxLv: 28, weight: 35, terrain: 'horde' },
-      { speciesId: 142, minLv: 26, maxLv: 30, weight: 20, terrain: 'horde' },
       { speciesId: 129, minLv: 22, maxLv: 26, weight: 40, terrain: 'water' },
       { speciesId: 72, minLv: 23, maxLv: 27, weight: 20, terrain: 'water' },
       { speciesId: 130, minLv: 24, maxLv: 28, weight: 18, terrain: 'water' },
@@ -2831,7 +2837,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 147, minLv: 28, maxLv: 32, weight: 18, terrain: 'grass' },
       { speciesId: 94, minLv: 29, maxLv: 33, weight: 16, terrain: 'grass' },
       { speciesId: 94, minLv: 30, maxLv: 34, weight: 40, terrain: 'horde' },
-      { speciesId: 149, minLv: 31, maxLv: 35, weight: 35, terrain: 'horde' },
       { speciesId: 112, minLv: 30, maxLv: 34, weight: 25, terrain: 'horde' },
       { speciesId: 129, minLv: 25, maxLv: 29, weight: 40, terrain: 'water' },
       { speciesId: 131, minLv: 28, maxLv: 32, weight: 35, terrain: 'water' },
@@ -3315,6 +3320,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'vio_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Violet' },
       { id: 'vio_house', kind: 'house', x: 13, y: 5, w: 6, h: 3, label: 'Torre Sprout' },
       { id: 'vio_mart', kind: 'pokemart', x: 25, y: 3, w: 4, h: 3, label: 'PokéMart Violet' },
+      { id: 'vio_gym', kind: 'gym', x: 4, y: 14, w: 5, h: 3, label: 'Ginásio Violet (Falkner)', accentColor: '#0ea5e9' },
     ],
     signs: [
       { x: 10, y: 10, title: 'Violet City', text: 'A sagrada Torre Sprout repousa sobre o lago ao centro! Entre nela para treinar com os Sábios ou siga ao norte para a Floresta Ilex.' },
@@ -3393,6 +3399,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ]),
     buildings: [
       { id: 'ile_house', kind: 'house', x: 23, y: 3, w: 5, h: 3, label: 'Oficina do Kurt (Apricorns)' },
+      { id: 'ile_gym', kind: 'gym', x: 3, y: 8, w: 5, h: 3, label: 'Ginásio Azalea (Bugsy)', accentColor: '#84cc16' },
+      { id: 'ile_center', kind: 'pokecenter', x: 24, y: 12, w: 4, h: 3, label: 'Centro Pokémon Azalea' },
     ],
     signs: [
       { x: 14, y: 8, title: 'Santuário da Floresta Ilex', text: 'Clareira sagrada entre Violet (Sul) e Goldenrod (Norte). Lar raro de Celebi, Scyther e Heracross!' },
@@ -3404,13 +3412,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 0, targetZoneId: 'johto_goldenrod', targetX: 16, targetY: 18, label: 'Norte → Goldenrod City' },
     ],
     npcs: [
-      {
-        id: 'ile_bug_leader', name: 'Bugsy de Azalea', role: 'trainer', x: 11, y: 14, dir: 'right', sightRange: 4,
-        jacketColor: '#65a30d', hairColor: '#7c3aed',
-        dialogue: ['Insetos são fortes e evoluem rápido! Teste sua equipe na Floresta Ilex!'],
-        team: [{ speciesId: 123, level: 21 }, { speciesId: 214, level: 22 }, { speciesId: 212, level: 23 }],
-        rewardMoney: 2600, rewardGems: 8,
-      },
       {
         id: 'ile_bug_catcher', name: 'Caçador Wayne', role: 'trainer', x: 20, y: 6, dir: 'left', sightRange: 4,
         jacketColor: '#84cc16', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#fde047',
@@ -3488,6 +3489,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'joh_house', kind: 'house', x: 3, y: 3, w: 5, h: 3, label: 'Guilda de Treinadores' },
       { id: 'joh_center', kind: 'pokecenter', x: 3, y: 9, w: 4, h: 3, label: 'Centro Pokémon' },
       { id: 'joh_mart', kind: 'pokemart', x: 24, y: 9, w: 4, h: 3, label: 'Centro Comercial Goldenrod' },
+      { id: 'joh_gym_whitney', kind: 'gym', x: 23, y: 1, w: 5, h: 3, label: 'Ginásio Goldenrod (Whitney)', accentColor: '#ec4899' },
     ],
     signs: [
       { x: 12, y: 6, title: 'Goldenrod Plaza', text: 'Oeste: Porto Olivine. Leste: Mahogany & Lago da Fúria. Norte: Blackthorn & Monte Silver (9 Insígnias).' },
@@ -3499,14 +3501,14 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 11, targetZoneId: 'johto_olivine', targetX: 30, targetY: 11, label: 'Oeste → Porto Olivine & Farol' },
       { x: 31, y: 10, targetZoneId: 'johto_mahogany', targetX: 1, targetY: 10, label: 'Leste → Mahogany & Lago da Fúria' },
       { x: 31, y: 11, targetZoneId: 'johto_mahogany', targetX: 1, targetY: 11, label: 'Leste → Mahogany & Lago da Fúria' },
-      { x: 20, y: 0, targetZoneId: 'johto_blackthorn', targetX: 15, targetY: 18, label: 'Norte → Blackthorn & Caminho de Gelo', requiredBadges: 9 },
-      { x: 21, y: 0, targetZoneId: 'johto_blackthorn', targetX: 16, targetY: 18, label: 'Norte → Blackthorn & Caminho de Gelo', requiredBadges: 9 },
+      { x: 20, y: 0, targetZoneId: 'johto_mahogany', targetX: 15, targetY: 17, label: 'Norte → Rota 42 / Mahogany' },
+      { x: 21, y: 0, targetZoneId: 'johto_mahogany', targetX: 16, targetY: 17, label: 'Norte → Rota 42 / Mahogany' },
       { x: 22, y: 11, targetZoneId: 'johto_tin_tower_1f', targetX: 6, targetY: 8, label: 'Torre Fantasma · Tin Tower 1F' },
       { x: 28, y: 2, targetZoneId: 'johto_burned_tower', targetX: 5, targetY: 8, label: 'Entrar → Torre Queimada' },
     ],
     npcs: [
       { id: 'johto_guide', name: 'Veterano de Johto', role: 'guide', x: 6, y: 7, dir: 'down', jacketColor: '#7c3aed', hairColor: '#cbd5e1', dialogue: ['Explore o Porto Olivine a oeste e o Lago da Fúria a leste antes de encarar o Ginásio Ecruteak ao norte!'] },
-      { id: 'johto_whitney', name: 'Whitney de Goldenrod', role: 'trainer', x: 20, y: 8, dir: 'left', sightRange: 4, jacketColor: '#ec4899', hairColor: '#fb7185', dialogue: ['Meu Miltank e meu Granbull não dão trégua na Avenida Goldenrod!'], team: [{ speciesId: 241, level: 23 }, { speciesId: 210, level: 24 }], rewardMoney: 2800 },
+
       { id: 'johto_officer', name: 'Guarda da Torre Rádio', role: 'trainer', x: 10, y: 14, dir: 'right', sightRange: 4, jacketColor: '#1e3a8a', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#3b82f6', dialogue: ['Patrulha de segurança Goldenrod! Teste sua defesa contra Growlithe e Houndoom!'], team: [{ speciesId: 58, level: 22 }, { speciesId: 229, level: 24 }], rewardMoney: 2550 },
       { id: 'johto_magnet_train', name: 'Terminal Magnet Train', role: 'travel_train', x: 22, y: 7, dir: 'left', jacketColor: '#d97706', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#f59e0b', dialogue: ['Trem Magneto expresso de Goldenrod diretamente até Saffron (Kanto) e estações globais!'] },
       { id: 'johto_relearner', name: 'Lembrador Goldenrod', role: 'move_relearner', x: 8, y: 7, dir: 'down', jacketColor: '#0284c7', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['Relembre qualquer golpe antigo do seu Pokémon por apenas $600!'] },
@@ -3637,6 +3639,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'mah_center', kind: 'pokecenter', x: 3, y: 10, w: 4, h: 3, label: 'Centro Mahogany' },
       { id: 'mah_house', kind: 'house', x: 24, y: 3, w: 4, h: 3, label: 'Cabana do Lago da Fúria' },
+      { id: 'mah_gym', kind: 'gym', x: 25, y: 7, w: 5, h: 3, label: 'Ginásio Mahogany (Pryce)', accentColor: '#7dd3fc' },
     ],
     signs: [
       { x: 11, y: 10, title: 'Lago da Fúria', text: 'Ilha central cercada por águas agitadas onde Gyarados furiosos surgem! Norte: Caminho de Gelo → Blackthorn (9 Insígnias).' },
@@ -3644,19 +3647,12 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 0, y: 10, targetZoneId: 'johto_goldenrod', targetX: 30, targetY: 10, label: 'Oeste → Goldenrod City' },
       { x: 0, y: 11, targetZoneId: 'johto_goldenrod', targetX: 30, targetY: 11, label: 'Oeste → Goldenrod City' },
-      { x: 20, y: 0, targetZoneId: 'johto_blackthorn', targetX: 15, targetY: 18, label: 'Norte → Blackthorn & Caminho de Gelo', requiredBadges: 9 },
-      { x: 21, y: 0, targetZoneId: 'johto_blackthorn', targetX: 16, targetY: 18, label: 'Norte → Blackthorn & Caminho de Gelo', requiredBadges: 9 },
+      { x: 20, y: 0, targetZoneId: 'johto_blackthorn', targetX: 15, targetY: 18, label: 'Norte → Caminho de Gelo / Blackthorn', requiredBadges: 14 },
+      { x: 21, y: 0, targetZoneId: 'johto_blackthorn', targetX: 16, targetY: 18, label: 'Norte → Caminho de Gelo / Blackthorn', requiredBadges: 14 },
     ],
     npcs: [
       {
-        id: 'mah_pryce_student', name: 'Esquiador Pryce', role: 'trainer', x: 18, y: 12, dir: 'up', sightRange: 4,
-        jacketColor: '#0284c7', hairColor: '#cbd5e1',
-        dialogue: ['As águas geladas ao norte forjam o caráter dos Pokémon de Gelo e Dragão!'],
-        team: [{ speciesId: 221, level: 24 }, { speciesId: 215, level: 25 }],
-        rewardMoney: 2900,
-      },
-      {
-        id: 'mah_rocket_scout', name: 'Infiltrado da Cabana', role: 'trainer', x: 25, y: 7, dir: 'down', sightRange: 4,
+        id: 'mah_rocket_scout', name: 'Infiltrado da Cabana', role: 'trainer', x: 23, y: 7, dir: 'right', sightRange: 4,
         jacketColor: '#1e293b', hairColor: '#991b1b',
         dialogue: ['O sinal de rádio misterioso do Lago da Fúria atrai Pokémon selvagens em fúria!'],
         team: [{ speciesId: 42, level: 24 }, { speciesId: 229, level: 25 }],
@@ -3720,7 +3716,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '###############PP###############',
     ]),
     buildings: [
-      { id: 'bla_house', kind: 'house', x: 13, y: 2, w: 6, h: 3, label: 'Covil dos Dragões (Clair)' },
+      { id: 'bla_house', kind: 'gym', x: 13, y: 2, w: 6, h: 3, label: 'Ginásio Blackthorn (Clair)', accentColor: '#3b82f6' },
       { id: 'bla_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Blackthorn' },
       { id: 'bla_mart', kind: 'pokemart', x: 24, y: 6, w: 4, h: 3, label: 'Mercado Blackthorn' },
     ],
@@ -3728,21 +3724,14 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 10, y: 9, title: 'Blackthorn City', text: 'Norte: Monte Silver (Liga E4 de Johto). Leste: Travessia para Hoenn! Sul: Goldenrod & Lago da Fúria.' },
     ],
     portals: [
-      { x: 15, y: 19, targetZoneId: 'johto_goldenrod', targetX: 20, targetY: 1, label: 'Sul → Goldenrod City' },
-      { x: 16, y: 19, targetZoneId: 'johto_goldenrod', targetX: 21, targetY: 1, label: 'Sul → Goldenrod City' },
+      { x: 15, y: 19, targetZoneId: 'johto_mahogany', targetX: 20, targetY: 1, label: 'Sul → Caminho de Gelo / Mahogany' },
+      { x: 16, y: 19, targetZoneId: 'johto_mahogany', targetX: 21, targetY: 1, label: 'Sul → Caminho de Gelo / Mahogany' },
       { x: 20, y: 0, targetZoneId: 'johto_silver', targetX: 15, targetY: 18, label: 'Norte → Monte Silver (Elite 4 Johto)', requiredBadges: 9 },
       { x: 21, y: 0, targetZoneId: 'johto_silver', targetX: 16, targetY: 18, label: 'Norte → Monte Silver (Elite 4 Johto)', requiredBadges: 9 },
       { x: 31, y: 10, targetZoneId: 'hoenn_route101', targetX: 1, targetY: 10, label: 'Leste → Rota 104 (Hoenn)', requiredBadges: 9 },
       { x: 31, y: 11, targetZoneId: 'hoenn_route101', targetX: 1, targetY: 11, label: 'Leste → Rota 104 (Hoenn)', requiredBadges: 9 },
     ],
     npcs: [
-      {
-        id: 'bla_dragon_tamer', name: 'Domadora Clair', role: 'trainer', x: 16, y: 6, dir: 'down', sightRange: 4,
-        jacketColor: '#2563eb', hairColor: '#38bdf8',
-        dialogue: ['Somente treinadores dignos dos Dragões cruzam o Monte Silver até Hoenn!'],
-        team: [{ speciesId: 230, level: 26 }, { speciesId: 148, level: 27 }, { speciesId: 248, level: 28 }],
-        rewardMoney: 3800, rewardGems: 15,
-      },
       {
         id: 'bla_ace_ice', name: 'Ace Trainer Paul', role: 'trainer', x: 20, y: 12, dir: 'left', sightRange: 4,
         jacketColor: '#4338ca', hairColor: '#e2e8f0',
@@ -7226,7 +7215,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 2, y: 1, targetZoneId: 'kanto_silph_co_1f', targetX: 11, targetY: 1, label: 'Descer → 1F' },
       { x: 11, y: 1, targetZoneId: 'kanto_silph_co_3f', targetX: 2, targetY: 1, label: 'Subir → 3F' },
     ],
-    npcs: [{ id: 'silph_2f_rocket', name: 'Recruta Rocket · Silph', role: 'trainer', x: 7, y: 6, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['A Equipe Rocket tomou a Silph Co.! Ninguém sobe daqui!'], team: [{ speciesId: 20, level: 34 }, { speciesId: 109, level: 35 }], rewardMoney: 4200 }],
+    npcs: [{ id: 'silph_2f_rocket', name: 'Recruta Rocket · Silph', role: 'trainer', x: 7, y: 6, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['A Equipe Rocket tomou a Silph Co.! Ninguém sobe daqui!'], team: [{ speciesId: 20, level: 23 }, { speciesId: 109, level: 24 }], rewardMoney: 3000 }],
     wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
   } as WorldMapZone,
   kanto_silph_co_3f: {
@@ -7239,7 +7228,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 2, y: 1, targetZoneId: 'kanto_silph_co_2f', targetX: 11, targetY: 1, label: 'Descer → 2F' },
       { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 9, label: 'Sair → Saffron City' },
     ],
-    npcs: [{ id: 'silph_3f_executive', name: 'Executivo Rocket · Silph', role: 'trainer', x: 7, y: 6, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['O chefe está com a Master Ball... e você não vai passar deste andar!'], team: [{ speciesId: 24, level: 36 }, { speciesId: 110, level: 37 }], rewardMoney: 5200 }],
+    npcs: [{ id: 'silph_3f_executive', name: 'Executivo Rocket · Silph', role: 'trainer', x: 7, y: 6, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['O chefe está com a Master Ball... e você não vai passar deste andar!'], team: [{ speciesId: 24, level: 26 }, { speciesId: 110, level: 27 }], rewardMoney: 3600 }],
     wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
   } as WorldMapZone,
 
@@ -7263,14 +7252,15 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..........#',
       '#..^^..^^..#',
       '#..........#',
-      '#..........#',
+      '#P.........#',
       '############',
     ]),
     buildings: [],
-    signs: [{ x: 4, y: 8, title: 'Caverna Diglett', text: 'A Caverna Diglett liga a Rota 11 a Pewter City. Diglett e Dugtrio cavam sem parar — cuidado com os desabamentos!' }],
+    signs: [{ x: 4, y: 8, title: 'Caverna Diglett', text: 'A Caverna Diglett liga a Rota 11 à Rota 2 (Floresta Viridian), logo ao sul de Pewter City. Diglett e Dugtrio cavam sem parar — cuidado com os desabamentos!' }],
     portals: [
       { x: 5, y: 9, targetZoneId: 'kanto_route11', targetX: 16, targetY: 2, label: 'Sair → Rota 11' },
       { x: 6, y: 9, targetZoneId: 'kanto_route11', targetX: 16, targetY: 2, label: 'Sair → Rota 11' },
+      { x: 1, y: 9, targetZoneId: 'kanto_viridian_forest', targetX: 3, targetY: 11, label: 'Sair → Rota 2 (Floresta Viridian)' },
     ],
     npcs: [
       {
@@ -7304,6 +7294,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     width: 32,
     height: 20,
     requiredBadges: 8,
+    requiresSurf: true,
     palette: { ...KANTO_CAVE_PALETTE },
     tiles: parseTiles([
       '################################',
@@ -7342,7 +7333,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         x: 14, y: 8, dir: 'down',
         jacketColor: '#7c2d12', hairColor: '#0f172a',
         dialogue: ['Só os mais fortes descem a Caverna Cerulean. Meu Machamp não recua!'],
-        team: [{ speciesId: 68, level: 58 }, { speciesId: 212, level: 60 }],
+        team: [{ speciesId: 68, level: 58 }, { speciesId: 123, level: 60 }],
         rewardMoney: 5600,
       },
     ],
@@ -7606,6 +7597,78 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     npcs: [{ id: 'sprout_elder', name: 'Elder Li', role: 'trainer', x: 6, y: 4, dir: 'down', jacketColor: '#92400e', hairColor: '#e7e5e4', hairStyle: 'long', dialogue: ['Bem-vindo ao topo, jovem treinador. Seus Pokémon e os nossos, em equilíbrio. Mostre-me sua força!'], team: [{ speciesId: 69, level: 23 }, { speciesId: 69, level: 23 }, { speciesId: 70, level: 24 }], rewardMoney: 3000 }],
     wildPool: [], isInterior: true, parentZoneId: 'johto_violet',
+  } as WorldMapZone,
+
+  // Mansão Pokémon (Ilha Cinnabar) — explorável: 1F (salão), 2F (biblioteca) e B1F (laboratório secreto do Mewtwo).
+  kanto_cinnabar_mansion_1f: {
+    id: 'kanto_cinnabar_mansion_1f', name: 'Mansão Pokémon · 1F', subtitle: 'Ilha Cinnabar · Salão de entrada da mansão abandonada',
+    region: 'kanto', width: 18, height: 12, requiredBadges: 0,
+    palette: { grass: '#e8e0d0', grassAlt: '#d8cdb8', tallGrass: '#a89a7c', darkGrass: '#8a7c62', path: '#cbbfa5', pathBorder: '#8a7c62', water: '#0284c7', tree: '#6b5b45', treeDark: '#4a3f30', ambient: 'sunlight' },
+    tiles: parseTiles(['##################', '#......#....#...P#', '#......#....#......#', '#..^^..#....#..^^..#', '#......#....#......#', '#..................#', '#..^^....==....^^..#', '#........==........#', '#..^^....==....^^..#', '#........==........#', '#.......PP.......#', '##################']),
+    buildings: [],
+    signs: [{ x: 6, y: 9, title: 'Mansão Pokémon', text: 'A mansão abandonada dos cientistas da Ilha Cinnabar. Dizem que o B1F guarda registros do projeto Mewtwo — e coisas vivas demais para um lugar morto.' }],
+    portals: [
+      { x: 8, y: 10, targetZoneId: 'kanto_cinnabar', targetX: 23, targetY: 5, label: 'Sair → Ilha Cinnabar' },
+      { x: 9, y: 10, targetZoneId: 'kanto_cinnabar', targetX: 23, targetY: 5, label: 'Sair → Ilha Cinnabar' },
+      { x: 16, y: 1, targetZoneId: 'kanto_cinnabar_mansion_2f', targetX: 2, targetY: 1, label: 'Subir → 2F' },
+    ],
+    npcs: [
+      { id: 'cin_mansion_scientist', name: 'Cientista da Mansão', role: 'trainer', x: 5, y: 3, dir: 'down', jacketColor: '#f8fafc', hairColor: '#94a3b8', dialogue: ['Blaine trancou o Ginásio por anos e sumiu por aqui... Os Koffing selvagens adoraram a mansão vazia.'], team: [{ speciesId: 88, level: 40 }, { speciesId: 109, level: 41 }], rewardMoney: 4200 },
+      { id: 'cin_mansion_caretaker', name: 'Zelador Almeida', role: 'guide', x: 10, y: 7, dir: 'left', jacketColor: '#78350f', hairColor: '#e7e5e4', dialogue: ['Trabalho aqui há 30 anos. O laboratório secreto fica no B1F, atrás da biblioteca. Não fuce os tanques... eles podem responder.'] },
+    ],
+    wildPool: [
+      { speciesId: 19, minLv: 38, maxLv: 44, weight: 20, terrain: 'grass' },
+      { speciesId: 20, minLv: 40, maxLv: 46, weight: 10, terrain: 'grass' },
+      { speciesId: 88, minLv: 38, maxLv: 44, weight: 25, terrain: 'grass' },
+      { speciesId: 109, minLv: 40, maxLv: 46, weight: 25, terrain: 'grass' },
+      { speciesId: 89, minLv: 42, maxLv: 47, weight: 8, terrain: 'grass' },
+    ],
+    isInterior: true, parentZoneId: 'kanto_cinnabar',
+  } as WorldMapZone,
+  kanto_cinnabar_mansion_2f: {
+    id: 'kanto_cinnabar_mansion_2f', name: 'Mansão Pokémon · 2F', subtitle: 'Ilha Cinnabar · Biblioteca e arquivos do projeto',
+    region: 'kanto', width: 18, height: 12, requiredBadges: 0,
+    palette: { grass: '#e8e0d0', grassAlt: '#d8cdb8', tallGrass: '#a89a7c', darkGrass: '#8a7c62', path: '#cbbfa5', pathBorder: '#8a7c62', water: '#0284c7', tree: '#6b5b45', treeDark: '#4a3f30', ambient: 'sunlight' },
+    tiles: parseTiles(['##################', '#.P....#....#...P#', '#......#.~~.#......#', '#..^^..#.~~.#..^^..#', '#......#....#......#', '#..................#', '#..^^....==....^^..#', '#........==........#', '#..^^....==....^^..#', '#........==........#', '#..................#', '##################']),
+    buildings: [],
+    signs: [{ x: 13, y: 9, title: 'Biblioteca da Mansão', text: 'Diários de pesquisa: "O embrião Mewtwo foi cultivado a partir do pelo de Mew encontrado na selva..." O restante foi arrancado das páginas.' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'kanto_cinnabar_mansion_1f', targetX: 16, targetY: 1, label: 'Descer → 1F' },
+      { x: 16, y: 1, targetZoneId: 'kanto_cinnabar_mansion_b1f', targetX: 2, targetY: 1, label: 'Descer → Laboratório (B1F)' },
+    ],
+    npcs: [
+      { id: 'cin_mansion_researcher', name: 'Pesquisadora Lúcia', role: 'trainer', x: 10, y: 3, dir: 'down', jacketColor: '#f8fafc', hairColor: '#92400e', hairStyle: 'long', dialogue: ['Estudo os experimentos de Blaine desde a faculdade. Os Ditto deste andar são... protótipos que escaparam.'], team: [{ speciesId: 109, level: 42 }, { speciesId: 110, level: 43 }], rewardMoney: 4600 },
+      { id: 'cin_mansion_librarian', name: 'Arquivista Rui', role: 'guide', x: 4, y: 7, dir: 'down', jacketColor: '#57534e', hairColor: '#1c1917', dialogue: ['Os registros completos do projeto estão no laboratório do B1F. Blaine era o cientista-chefe, antes de virar Líder de Ginásio.'] },
+    ],
+    wildPool: [
+      { speciesId: 132, minLv: 40, maxLv: 46, weight: 6, terrain: 'grass' },
+      { speciesId: 89, minLv: 42, maxLv: 47, weight: 12, terrain: 'grass' },
+      { speciesId: 110, minLv: 43, maxLv: 48, weight: 15, terrain: 'grass' },
+      { speciesId: 88, minLv: 42, maxLv: 47, weight: 12, terrain: 'grass' },
+    ],
+    isInterior: true, parentZoneId: 'kanto_cinnabar',
+  } as WorldMapZone,
+  kanto_cinnabar_mansion_b1f: {
+    id: 'kanto_cinnabar_mansion_b1f', name: 'Mansão Pokémon · B1F', subtitle: 'Ilha Cinnabar · Laboratório secreto do projeto Mewtwo',
+    region: 'kanto', width: 18, height: 12, requiredBadges: 0,
+    palette: { grass: '#b8b2aa', grassAlt: '#a8a29e', tallGrass: '#78716c', darkGrass: '#57534e', path: '#98928a', pathBorder: '#44403c', water: '#0284c7', tree: '#44403c', treeDark: '#292524', ambient: 'sunlight' },
+    tiles: parseTiles(['##################', '#.P....#....#......#', '#......#.~~.#..^^..#', '#..^^..#.~~.#......#', '#......#....#..^^..#', '#..................#', '#..^^....==....^^..#', '#........==..~~..#', '#..^^....==....^^..#', '#........==..~~..#', '#..................#', '##################']),
+    buildings: [],
+    signs: [{ x: 6, y: 8, title: 'Laboratório Secreto', text: 'Tanques vazios e pranchetas calcinadas. Placa: "PROJETO MEWTWO — O protótipo escapou em 1º de setembro. Queimar todos os registros." Nada aqui dorme direito.' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'kanto_cinnabar_mansion_2f', targetX: 16, targetY: 1, label: 'Subir → 2F' },
+    ],
+    npcs: [
+      { id: 'cin_mansion_chief', name: 'Cientista-Chefe Brandt', role: 'trainer', x: 9, y: 5, dir: 'down', jacketColor: '#f8fafc', hairColor: '#cbd5e1', jacketStyle: 'coat', dialogue: ['Este laboratório criou um deus genético e perdeu o controle dele. Meus Muk e Weezing são os guardas que restaram!'], team: [{ speciesId: 89, level: 46 }, { speciesId: 132, level: 45 }, { speciesId: 110, level: 47 }], rewardMoney: 6500 },
+      { id: 'cin_mansion_assistant', name: 'Assistente Theo', role: 'guide', x: 14, y: 7, dir: 'left', jacketColor: '#e2e8f0', hairColor: '#78350f', dialogue: ['Os Ditto do B1F imitam qualquer forma de vida... inclusive a sua, se não tomar cuidado.'] },
+    ],
+    wildPool: [
+      { speciesId: 132, minLv: 42, maxLv: 48, weight: 12, terrain: 'grass' },
+      { speciesId: 89, minLv: 44, maxLv: 49, weight: 14, terrain: 'grass' },
+      { speciesId: 110, minLv: 44, maxLv: 49, weight: 14, terrain: 'grass' },
+      { speciesId: 88, minLv: 42, maxLv: 47, weight: 10, terrain: 'grass' },
+    ],
+    isInterior: true, parentZoneId: 'kanto_cinnabar',
   } as WorldMapZone,
 };
 
