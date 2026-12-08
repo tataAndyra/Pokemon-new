@@ -273,6 +273,15 @@ function normalizeMoveKey(raw: string): string {
   return raw.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+/** Chave canônica do held item: aceita id ('choiceband') E nome ('Choice Band'). */
+function itemKeyFn(raw: string | undefined): string {
+  return (raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+function hasItemKeyFn(raw: string | undefined, ...keys: string[]): boolean {
+  const k = itemKeyFn(raw);
+  return k.length > 0 && keys.some((x) => itemKeyFn(x) === k);
+}
+
 function resolveCanonicalMove(raw: Move): Move {
   const key = normalizeMoveKey(raw.id || raw.name || '');
   const canonical =
@@ -1844,9 +1853,9 @@ export class PvpServerEngine {
     const canMega = !ai.megaUsed && !aiMon.isMega && canPokemonMegaEvolve(aiMon.speciesId, aiMon.heldItem, aiMon.moves, aiMon.megaAvailable);
     const canZ = !ai.zUsed && isZCrystalItem(aiMon.heldItem);
     const hpRatio = aiMon.stats.hp / Math.max(1, aiMon.stats.maxHp);
-    const hasAssaultVest = /assault\s*vest/i.test(aiMon.heldItem || '');
+    const hasAssaultVest = hasItemKeyFn(aiMon.heldItem, 'assaultvest');
 
-    const isChoice = /choice\s*(band|specs|scarf)/i.test(aiMon.heldItem || '');
+    const isChoice = hasItemKeyFn(aiMon.heldItem, 'choiceband', 'choicespecs', 'choicescarf');
     const lockedIdx = isChoice && aiMon.choiceLockedMoveId
       ? aiMon.moves.findIndex((m) => m.id === aiMon.choiceLockedMoveId && m.pp > 0)
       : -1;
@@ -2002,7 +2011,7 @@ export class PvpServerEngine {
           if (active?.chargingMove) {
             return { type: 'move', moveIndex: active.chargingMove.moveIndex };
           }
-          if (active && /choice\s*(band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId) {
+          if (active && hasItemKeyFn(active.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && active.choiceLockedMoveId) {
             const lockedIdx = active.moves.findIndex((m) => m.id === active.choiceLockedMoveId && m.pp > 0);
             if (lockedIdx !== -1) return { type: 'move', moveIndex: lockedIdx };
           }
@@ -2081,11 +2090,11 @@ export class PvpServerEngine {
           const hasAnyPp = active.moves.some((m) => m.pp > 0);
           const mv = active.moves[action.moveIndex];
           if (!active.chargingMove && hasAnyPp && (!mv || mv.pp <= 0)) return;
-          if (!active.chargingMove && mv && /assault\s*vest/i.test(active.heldItem || '') && mv.category === 'status') {
+          if (!active.chargingMove && mv && hasItemKeyFn(active.heldItem, 'assaultvest') && mv.category === 'status') {
             this.sendError(s.clientId, 'Assault Vest impede o uso de golpes de Status!');
             return;
           }
-          if (!active.chargingMove && mv && /choice\s*(band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId && mv.id !== active.choiceLockedMoveId) {
+          if (!active.chargingMove && mv && hasItemKeyFn(active.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && active.choiceLockedMoveId && mv.id !== active.choiceLockedMoveId) {
             const lockedStillUsable = active.moves.some((m) => m.id === active.choiceLockedMoveId && m.pp > 0);
             if (lockedStillUsable) {
               this.sendError(s.clientId, 'Item Choice trava o uso no primeiro golpe escolhido até você trocar de Pokémon!');
@@ -2347,7 +2356,7 @@ export class PvpServerEngine {
     if (weather === 'sand' && /sand rush/i.test(pk.ability)) spe = Math.floor(spe * 2);
     if (this.getEffectiveTerrain(room) === 'electric' && /surge surfer/i.test(pk.ability)) spe = Math.floor(spe * 2);
     if (pk.unburdenActive && /unburden/i.test(pk.ability)) spe = Math.floor(spe * 2);
-    if (/choice scarf/i.test(pk.heldItem || '')) spe = Math.floor(spe * 1.5);
+    if (hasItemKeyFn(pk.heldItem, 'choicescarf')) spe = Math.floor(spe * 1.5);
     const isQuickFeet = /quick feet/i.test(pk.ability);
     if (pk.status === 'paralyze' && !isQuickFeet) spe = Math.floor(spe * 0.5);
     if (pk.status !== 'none' && isQuickFeet) spe = Math.floor(spe * 1.5);
@@ -2417,7 +2426,7 @@ export class PvpServerEngine {
     mon: BattlePokemon,
     events: PvpTurnAnimationEvent[]
   ): boolean {
-    if (mon.status === 'none' || !/lum berry/i.test(mon.heldItem || '')) return false;
+    if (mon.status === 'none' || !hasItemKeyFn(mon.heldItem, 'lumberry')) return false;
     mon.status = 'none';
     mon.sleepTurns = undefined;
     mon.heldItem = undefined;
@@ -2447,8 +2456,8 @@ export class PvpServerEngine {
     // Primal Reversion (Kyogre + Blue Orb / Groudon + Red Orb)
     if (
       !mon.primalReverted &&
-      ((mon.speciesId === 382 && /blue\s*orb/i.test(mon.heldItem || '')) ||
-        (mon.speciesId === 383 && /red\s*orb/i.test(mon.heldItem || '')))
+      ((mon.speciesId === 382 && hasItemKeyFn(mon.heldItem, 'blueorb')) ||
+        (mon.speciesId === 383 && hasItemKeyFn(mon.heldItem, 'redorb')))
     ) {
       mon.primalReverted = true;
       const isKyogre = mon.speciesId === 382;
@@ -2492,7 +2501,7 @@ export class PvpServerEngine {
     // Weather & Terrain setters
     if (/drought/i.test(mon.ability)) {
       if (room.weather.kind !== 'sun') {
-        const sunTurns = /heat rock/i.test(mon.heldItem || '') ? 8 : 5;
+        const sunTurns = hasItemKeyFn(mon.heldItem, 'heatrock') ? 8 : 5;
         room.weather = { kind: 'sun', turns: sunTurns };
         const effW = this.getEffectiveWeather(room);
         const msg = `☀️ Drought de ${mon.name} intensificou o sol!`;
@@ -2509,7 +2518,7 @@ export class PvpServerEngine {
       }
     } else if (/drizzle/i.test(mon.ability)) {
       if (room.weather.kind !== 'rain') {
-        const rainTurns = /damp rock/i.test(mon.heldItem || '') ? 8 : 5;
+        const rainTurns = hasItemKeyFn(mon.heldItem, 'damprock') ? 8 : 5;
         room.weather = { kind: 'rain', turns: rainTurns };
         const effW = this.getEffectiveWeather(room);
         const msg = `🌧️ Drizzle de ${mon.name} trouxe chuva intensa!`;
@@ -2526,7 +2535,7 @@ export class PvpServerEngine {
       }
     } else if (/sand stream/i.test(mon.ability)) {
       if (room.weather.kind !== 'sand') {
-        const sandTurns = /smooth rock/i.test(mon.heldItem || '') ? 8 : 5;
+        const sandTurns = hasItemKeyFn(mon.heldItem, 'smoothrock') ? 8 : 5;
         room.weather = { kind: 'sand', turns: sandTurns };
         const effW = this.getEffectiveWeather(room);
         const msg = `🌪️ Sand Stream de ${mon.name} ergueu uma tempestade de areia!`;
@@ -2572,7 +2581,7 @@ export class PvpServerEngine {
     (['electric', 'psychic', 'grassy', 'misty'] as const).forEach((tk) => {
       const cfg = terrainMeta[tk];
       if (cfg.regex.test(mon.ability) && room.terrain.kind !== tk) {
-        const tTurns = /terrain extender/i.test(mon.heldItem || '') ? 8 : 5;
+        const tTurns = hasItemKeyFn(mon.heldItem, 'terrainextender') ? 8 : 5;
         room.terrain = { kind: tk, turns: tTurns };
         this.addLog(room, cfg.msg, 'effective');
         events.push({
@@ -2589,12 +2598,12 @@ export class PvpServerEngine {
 
     // Terrain Seed items (Electric/Grassy Seed -> +1 Def, Psychic/Misty Seed -> +1 SpD)
     const activeTerrain = this.getEffectiveTerrain(room);
-    const heldLower = (mon.heldItem || '').trim().toLowerCase();
+    const heldLower = itemKeyFn(mon.heldItem);
     const seedMatch: Record<string, { terrain: Exclude<TerrainKind, 'none'>; stat: 'def' | 'spd'; moveType: ElementType; label: string }> = {
-      'electric seed': { terrain: 'electric', stat: 'def', moveType: 'Electric', label: 'Electric Seed' },
-      'grassy seed': { terrain: 'grassy', stat: 'def', moveType: 'Grass', label: 'Grassy Seed' },
-      'psychic seed': { terrain: 'psychic', stat: 'spd', moveType: 'Psychic', label: 'Psychic Seed' },
-      'misty seed': { terrain: 'misty', stat: 'spd', moveType: 'Fairy', label: 'Misty Seed' },
+      electricseed: { terrain: 'electric', stat: 'def', moveType: 'Electric', label: 'Electric Seed' },
+      grassyseed: { terrain: 'grassy', stat: 'def', moveType: 'Grass', label: 'Grassy Seed' },
+      psychicseed: { terrain: 'psychic', stat: 'spd', moveType: 'Psychic', label: 'Psychic Seed' },
+      mistyseed: { terrain: 'misty', stat: 'spd', moveType: 'Fairy', label: 'Misty Seed' },
     };
     const seedCfg = seedMatch[heldLower];
     if (seedCfg && activeTerrain === seedCfg.terrain) {
@@ -2775,19 +2784,19 @@ export class PvpServerEngine {
 
     // Apply entry hazards on switch-in (Stealth Rock, Spikes, Toxic Spikes, Sticky Web)
     const incomingTypes = this.getEffectiveTypes(s, incoming);
-    const hasBoots = /heavy-duty boots/i.test(incoming.heldItem || '');
+    const hasBoots = hasItemKeyFn(incoming.heldItem, 'heavydutyboots');
     const hasMagicGuard = /magic guard/i.test(incoming.ability);
     const isGrounded =
       !incomingTypes.includes('Flying') &&
       !/levitate/i.test(incoming.ability) &&
-      !/air\s*balloon/i.test(incoming.heldItem || '');
+      !hasItemKeyFn(incoming.heldItem, 'airballoon');
 
     const checkSitrusAndFaint = (faintCause: string): boolean => {
       if (
         incoming.stats.hp > 0 &&
         incoming.stats.hp <= incoming.stats.maxHp * 0.5 &&
         !incoming.sitrusUsed &&
-        /sitrus berry/i.test(incoming.heldItem || '')
+        hasItemKeyFn(incoming.heldItem, 'sitrusberry')
       ) {
         incoming.sitrusUsed = true;
         incoming.heldItem = undefined;
@@ -3236,8 +3245,8 @@ export class PvpServerEngine {
         });
       }
 
-      if (/leftovers|black\s*sludge/i.test(pk.heldItem || '') && pk.stats.hp < pk.stats.maxHp) {
-        const isBlackSludge = /black\s*sludge/i.test(pk.heldItem || '');
+      if (hasItemKeyFn(pk.heldItem, 'leftovers', 'blacksludge') && pk.stats.hp < pk.stats.maxHp) {
+        const isBlackSludge = hasItemKeyFn(pk.heldItem, 'blacksludge');
         const isPoison = this.getEffectiveTypes(s, pk).includes('Poison');
         if (isBlackSludge && !isPoison) {
           const hurt = Math.max(1, Math.floor(pk.stats.maxHp / 8));
@@ -3517,7 +3526,7 @@ export class PvpServerEngine {
         if (!chosen) return { triggeredPivot: false };
         chosen.pp = Math.max(0, chosen.pp - 1);
         move = resolveCanonicalMove(chosen);
-        if (/choice\s*(band|specs|scarf)/i.test(attacker.heldItem || '')) {
+        if (hasItemKeyFn(attacker.heldItem, 'choiceband', 'choicespecs', 'choicescarf')) {
           attacker.choiceLockedMoveId = chosen.id;
         }
         attacker.revealedMoves.add(move.name);
@@ -3531,7 +3540,7 @@ export class PvpServerEngine {
       const effWeatherNow = this.getEffectiveWeather(room);
       const sunSkip = Boolean(twoTurnCfg.sunInstant && effWeatherNow === 'sun');
       const rainSkip = Boolean(twoTurnCfg.rainInstant && effWeatherNow === 'rain');
-      const hasPowerHerb = /power\s*herb/i.test(attacker.heldItem || '');
+      const hasPowerHerb = hasItemKeyFn(attacker.heldItem, 'powerherb');
 
       const applyChargeBoost = (boost: NonNullable<typeof twoTurnCfg.chargeBoost>, prefix: string) => {
         const parts: string[] = [];
@@ -3989,8 +3998,8 @@ export class PvpServerEngine {
     if (move.effect && /^(weather_(sun|rain|sand)|(electric|psychic|grassy|misty)_terrain)$/.test(move.effect)) {
       if (move.effect.startsWith('weather_')) {
         const wKind = move.effect.replace('weather_', '') as Exclude<WeatherKind, 'none'>;
-        const rockRegex = wKind === 'sun' ? /heat rock/i : wKind === 'rain' ? /damp rock/i : /smooth rock/i;
-        const wTurns = rockRegex.test(attacker.heldItem || '') ? 8 : 5;
+        const rockKey = wKind === 'sun' ? 'heatrock' : wKind === 'rain' ? 'damprock' : 'smoothrock';
+        const wTurns = hasItemKeyFn(attacker.heldItem, rockKey) ? 8 : 5;
         room.weather = { kind: wKind, turns: wTurns };
         const effW = this.getEffectiveWeather(room);
         const wText =
@@ -4013,7 +4022,7 @@ export class PvpServerEngine {
         });
       } else {
         const tKind = move.effect.replace('_terrain', '') as Exclude<TerrainKind, 'none'>;
-        const tTurns = /terrain extender/i.test(attacker.heldItem || '') ? 8 : 5;
+        const tTurns = hasItemKeyFn(attacker.heldItem, 'terrainextender') ? 8 : 5;
         room.terrain = { kind: tKind, turns: tTurns };
         const tText =
           tKind === 'electric'
@@ -4410,7 +4419,7 @@ export class PvpServerEngine {
     // Focus Sash & Sturdy check
     const wasFullHp = defender.stats.hp === defender.stats.maxHp;
     const hasSturdy = !ignoresAbility && /sturdy/i.test(defender.ability);
-    const hasSash = /focus sash/i.test(defender.heldItem || '') && !defender.focusSashUsed;
+    const hasSash = hasItemKeyFn(defender.heldItem, 'focussash') && !defender.focusSashUsed;
     if (multiHitCount <= 1 && damage >= defender.stats.hp && wasFullHp && (hasSash || hasSturdy)) {
       damage = Math.max(0, defender.stats.hp - 1);
       if (hasSash && !hasSturdy) {
@@ -4547,7 +4556,7 @@ export class PvpServerEngine {
     }
 
     // Life Orb recoil (suppressed by Sheer Force on secondary-effect moves!)
-    if (!isZMove && !sheerForceActive && /life orb/i.test(attacker.heldItem || '') && attacker.stats.hp > 0 && !/magic guard/i.test(attacker.ability)) {
+    if (!isZMove && !sheerForceActive && hasItemKeyFn(attacker.heldItem, 'lifeorb') && attacker.stats.hp > 0 && !/magic guard/i.test(attacker.ability)) {
       const orbRecoil = Math.max(1, Math.floor(attacker.stats.maxHp / 10));
       attacker.stats.hp = Math.max(0, attacker.stats.hp - orbRecoil);
       const orbMsg = `${attacker.name} perdeu ${orbRecoil} HP pelo Life Orb!`;
@@ -4577,7 +4586,7 @@ export class PvpServerEngine {
         this.addLog(room, rsMsg, 'damage');
         events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Dragon', damage: chip, hpAfter: attacker.stats.hp, maxHp: attacker.stats.maxHp, label: rsMsg });
       }
-      if (attacker.stats.hp > 0 && /rocky helmet/i.test(defender.heldItem || '') && !/magic guard/i.test(attacker.ability)) {
+      if (attacker.stats.hp > 0 && hasItemKeyFn(defender.heldItem, 'rockyhelmet') && !/magic guard/i.test(attacker.ability)) {
         const chip = Math.max(1, Math.floor(attacker.stats.maxHp / 6));
         attacker.stats.hp = Math.max(0, attacker.stats.hp - chip);
         const rhMsg = `${attacker.name} sofreu ${chip} de dano pelo Rocky Helmet!`;
@@ -4625,7 +4634,7 @@ export class PvpServerEngine {
       defender.stats.hp > 0 &&
       defender.stats.hp <= defender.stats.maxHp * 0.5 &&
       !defender.sitrusUsed &&
-      /sitrus berry/i.test(defender.heldItem || '')
+      hasItemKeyFn(defender.heldItem, 'sitrusberry')
     ) {
       defender.sitrusUsed = true;
       defender.heldItem = undefined;
@@ -4635,6 +4644,25 @@ export class PvpServerEngine {
       const berryMsg = `🍒 ${defender.name} comeu Sitrus Berry e recuperou ${heal} HP!`;
       this.addLog(room, berryMsg, 'effective');
       events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: 'Sitrus Berry', hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: berryMsg });
+    }
+
+    // Air Balloon pop & Weakness Policy (pós-dano)
+    if (defender.heldItem && damage > 0 && hasItemKeyFn(defender.heldItem, 'airballoon')) {
+      defender.heldItem = undefined;
+      if (/unburden/i.test(defender.ability)) defender.unburdenActive = true;
+      const bMsg = `🎈 O Air Balloon de ${defender.name} estourou!`;
+      this.addLog(room, bMsg, 'effective');
+      events.push({ kind: 'status', side: defSideKey, targetSide: defSideKey, moveType: 'Normal', moveName: 'Air Balloon', label: bMsg });
+    } else if (defender.stats.hp > 0 && eff >= 2 && hasItemKeyFn(defender.heldItem, 'weaknesspolicy')) {
+      defender.heldItem = undefined;
+      if (/unburden/i.test(defender.ability)) defender.unburdenActive = true;
+      const g1 = this.adjustStage(defender, 'atk', 2);
+      const g2 = this.adjustStage(defender, 'spa', 2);
+      if (g1 > 0 || g2 > 0) {
+        const pMsg = `📜 ${defender.name} ativou a Weakness Policy! Ataque e Sp. Atk subiram (+2)!`;
+        this.addLog(room, pMsg, 'effective');
+        events.push({ kind: 'buff', side: defSideKey, targetSide: defSideKey, moveType: 'Psychic', moveName: 'Weakness Policy', stagesAfter: { ...defender.stages }, label: pMsg });
+      }
     }
 
     // Justified & Rattled hit-reaction abilities

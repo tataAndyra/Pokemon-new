@@ -438,7 +438,8 @@ export function doesMoveMakeContact(move: Move, attackerAbility?: string): boole
 }
 
 export function protectsFromContactEffects(attackerAbility?: string, attackerItem?: string): boolean {
-  return /long reach/i.test(attackerAbility || '') || /protective pads/i.test(attackerItem || '');
+  const itemKey = (attackerItem || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return /long reach/i.test(attackerAbility || '') || itemKey === 'protectivepads';
 }
 
 const Z_CRYSTAL_TYPE_MAP: Record<string, ElementType> = {

@@ -87,10 +87,11 @@ export const NATURE_LIST = Object.keys(NATURES);
 
 export function isMegaStoneItem(item?: string): boolean {
   if (!item) return false;
-  const clean = item.trim().toLowerCase();
-  if (clean === 'megastone' || clean === 'mega stone' || clean === 'red orb' || clean === 'blue orb') return true;
-  if (clean === 'eviolite' || clean === 'white herb' || clean === 'weakness policy') return false;
-  return /ite(\s+[xy])?$/.test(clean);
+  const key = item.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!key) return false;
+  if (key === 'megastone' || key === 'redorb' || key === 'blueorb') return true;
+  if (key === 'eviolite' || key === 'whiteherb' || key === 'weaknesspolicy') return false;
+  return key.endsWith('ite') || key.endsWith('itex') || key.endsWith('itey');
 }
 
 export function canPokemonMegaEvolve(
@@ -100,17 +101,18 @@ export function canPokemonMegaEvolve(
   megaAvailable?: boolean
 ): boolean {
   if (!megaAvailable) return false;
-  const cleanItem = (heldItem || '').trim().toLowerCase();
-  if (cleanItem === 'red orb' || cleanItem === 'blue orb') return false;
+  const cleanItem = (heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (cleanItem === 'redorb' || cleanItem === 'blueorb') return false;
   if (speciesId === 384 && (moves || []).some((m) => m.id === 'dragonascent')) return true;
   return isMegaStoneItem(heldItem);
 }
 
 export function isZCrystalItem(item?: string): boolean {
   if (!item) return false;
-  const clean = item.trim().toLowerCase();
-  if (clean === 'zcrystal' || clean === 'z-crystal' || clean === 'z crystal') return true;
-  return /ium\s*z$/.test(clean) || clean.endsWith(' z');
+  const key = item.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!key) return false;
+  if (key === 'zcrystal') return true;
+  return key.endsWith('iumz');
 }
 
 export interface AlternateFormMeta {

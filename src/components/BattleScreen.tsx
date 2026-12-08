@@ -17,7 +17,7 @@ import {
   TwoTurnSemiInvulnerable,
 } from '../data/moves';
 import { calculateStats, canPokemonMegaEvolve, getTypeEffectiveness, isMegaStoneItem, isZCrystalItem, TYPE_COLORS } from '../data/typeChart';
-import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage, getAtkBuffChance, getFlinchChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta } from '../utils/battleCalc';
+import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage, getAtkBuffChance, getFlinchChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, hasHeldItem, heldItemKey } from '../utils/battleCalc';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { BERRY_MAP } from '../utils/berries';
 import { sound } from '../utils/audio';
@@ -725,7 +725,7 @@ export const BattleScreen: React.FC<Props> = ({
     359: 'Magic Bounce',
     373: 'Aerilate',
     376: 'Tough Claws',
-    384: 'Air Lock',
+    384: 'Delta Stream',
     428: 'Scrappy',
     445: 'Sand Force',
     448: 'Adaptability',
@@ -734,9 +734,9 @@ export const BattleScreen: React.FC<Props> = ({
 
   const getEffectiveAbility = (mon: PokemonInstance, megaActive: boolean): string => {
     if (!megaActive) return mon.ability || '';
-    const itemLower = (mon.heldItem || '').toLowerCase();
-    if (mon.speciesId === 6 && itemLower.includes('charizardite y')) return 'Drought';
-    if (mon.speciesId === 150 && itemLower.includes('mewtwonite y')) return 'Insomnia';
+    const itemKey = heldItemKey(mon.heldItem);
+    if (mon.speciesId === 6 && itemKey === 'charizarditey') return 'Drought';
+    if (mon.speciesId === 150 && itemKey === 'mewtwonitey') return 'Insomnia';
     return PVE_MEGA_ABILITY_BY_SPECIES[mon.speciesId] || mon.ability || '';
   };
 
@@ -772,11 +772,11 @@ export const BattleScreen: React.FC<Props> = ({
         base = { ...calc, hp: mon.stats.hp, maxHp: mon.stats.maxHp };
       }
     }
-    // Canon: Macho Brace e Power Items cortam pela metade a Velocidade do portador.
-    if (isEvSpeedHalvingItem(mon.heldItem)) {
-      return { ...base, spe: Math.max(1, Math.floor(base.spe / 2)) };
-    }
-    return base;
+    // Canon: Macho Brace e Power Items cortam pela metade a Velocidade do portador; Choice Scarf ×1.5.
+    let effSpe = base.spe;
+    if (isEvSpeedHalvingItem(mon.heldItem)) effSpe = Math.max(1, Math.floor(effSpe / 2));
+    if (hasHeldItem(mon.heldItem, 'choicescarf')) effSpe = Math.floor(effSpe * 1.5);
+    return effSpe === base.spe ? base : { ...base, spe: effSpe };
   };
 
   const stageMult = (stage: number) => (stage >= 0 ? (2 + stage) / 2 : 2 / (2 - stage));
@@ -797,7 +797,7 @@ export const BattleScreen: React.FC<Props> = ({
   ): boolean => {
     const effTypes = typesOverride || mon.types;
     const ab = getEffectiveAbility(mon, megaActive);
-    if (effTypes.includes('Flying') || /levitate/i.test(ab) || /air\s*balloon/i.test(mon.heldItem || '')) {
+    if (effTypes.includes('Flying') || /levitate/i.test(ab) || hasHeldItem(mon.heldItem, 'airballoon')) {
       return false;
     }
     return true;
@@ -808,7 +808,7 @@ export const BattleScreen: React.FC<Props> = ({
     const eCur = enemiesRef.current[enemyIdxRef.current];
     const pAb = pCur ? getEffectiveAbility(pCur, isMegaRef.current) : '';
     const eAb = eCur?.ability || '';
-    if (/(air lock|cloud nine)/i.test(pAb) || /(air lock|cloud nine)/i.test(eAb)) {
+    if (/(air lock|cloud nine|delta stream)/i.test(pAb) || /(air lock|cloud nine|delta stream)/i.test(eAb)) {
       return 'none';
     }
     return pveWeatherRef.current;
@@ -822,9 +822,8 @@ export const BattleScreen: React.FC<Props> = ({
   const primalConfigFor = (mon: PokemonInstance) => {
     const cfg = PRIMAL_FORM[mon.speciesId];
     if (!cfg || mon.formId === cfg.formId) return null;
-    const held = (mon.heldItem || '').toLowerCase();
-    if (mon.speciesId === 382 && !/blue\s*orb/i.test(held)) return null;
-    if (mon.speciesId === 383 && !/red\s*orb/i.test(held)) return null;
+    if (mon.speciesId === 382 && !hasHeldItem(mon.heldItem, 'blueorb')) return null;
+    if (mon.speciesId === 383 && !hasHeldItem(mon.heldItem, 'redorb')) return null;
     return cfg;
   };
   const applyPrimalReversion = (mon: PokemonInstance): PokemonInstance => {
@@ -894,7 +893,7 @@ export const BattleScreen: React.FC<Props> = ({
     } else if (/misty surge/i.test(ab)) {
       setTerrainState('misty', 5);
       pushLog(`✨ Misty Surge de ${mon.name} criou Névoa Feérica!`);
-    } else if (/(air lock|cloud nine)/i.test(ab)) {
+    } else if (/(air lock|cloud nine|delta stream)/i.test(ab)) {
       pushLog(`🌬️ ${ab} de ${mon.name} neutralizou os efeitos climáticos!`);
     }
   };
@@ -1098,7 +1097,7 @@ export const BattleScreen: React.FC<Props> = ({
       const key = (m.id || m.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (key === 'fakeout' && enemyTurnsOnFieldRef.current > 0) continue;
       const twoTurn = getTwoTurnMoveConfig(m);
-      const hasHerb = /power\s*herb/i.test(attacker.heldItem || '');
+      const hasHerb = hasHeldItem(attacker.heldItem, 'powerherb');
       if ((key === 'solarbeam' || key === 'solarblade') && (effWeather === 'rain' || effWeather === 'sand')) {
         effectivePow *= 0.5;
       }
@@ -1377,6 +1376,128 @@ export const BattleScreen: React.FC<Props> = ({
       delay += 260;
     }
 
+    // Itens de fim de turno: Lum Berry (cura status), Leftovers (+1/16 HP) e Black Sludge (cura Veneno / fere o resto)
+    if (p && p.stats.hp > 0 && heldItemKey(p.heldItem)) {
+      const pKey = heldItemKey(p.heldItem);
+      if (pKey === 'lumberry' && p.status !== 'none') {
+        const stName = p.status;
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = partyRef.current[pIdx];
+          if (!cur || cur.stats.hp <= 0 || cur.status === 'none') return;
+          const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, status: 'none' as const, heldItem: undefined } : pk));
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          pushLog(`🍒 ${cur.name} comeu Lum Berry e curou ${stName}!`);
+        }, delay + 80);
+        delay += 420;
+      } else if (pKey === 'leftovers' && p.stats.hp < p.stats.maxHp) {
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = partyRef.current[pIdx];
+          if (!cur || cur.stats.hp <= 0 || cur.stats.hp >= cur.stats.maxHp) return;
+          const heal = Math.max(1, Math.floor(cur.stats.maxHp / 16));
+          const nextHp = Math.min(cur.stats.maxHp, cur.stats.hp + heal);
+          const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          pushLog(`🍖 ${cur.name} recuperou ${heal} HP com Leftovers!`);
+        }, delay + 80);
+        delay += 420;
+      } else if (pKey === 'blacksludge' && p.stats.hp < p.stats.maxHp && p.types.includes('Poison')) {
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = partyRef.current[pIdx];
+          if (!cur || cur.stats.hp <= 0 || cur.stats.hp >= cur.stats.maxHp) return;
+          const heal = Math.max(1, Math.floor(cur.stats.maxHp / 16));
+          const nextHp = Math.min(cur.stats.maxHp, cur.stats.hp + heal);
+          const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          pushLog(`🖤 ${cur.name} recuperou ${heal} HP com Black Sludge!`);
+        }, delay + 80);
+        delay += 420;
+      } else if (pKey === 'blacksludge' && !p.types.includes('Poison')) {
+        const chipAmt = Math.max(1, Math.floor(p.stats.maxHp / 8));
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = partyRef.current[pIdx];
+          if (!cur || cur.stats.hp <= 0) return;
+          const nextHp = Math.max(0, cur.stats.hp - chipAmt);
+          const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          sound.playHit();
+          pushLog(`🖤 ${cur.name} sofreu ${chipAmt} de dano do Black Sludge!`);
+          if (nextHp <= 0) {
+            playerDied = true;
+            handlePlayerFaintTransition(nextP, cur.name);
+          }
+        }, delay + 80);
+        delay += 420;
+      }
+    }
+    if (e && e.stats.hp > 0 && heldItemKey(e.heldItem)) {
+      const eKey = heldItemKey(e.heldItem);
+      if (eKey === 'lumberry' && e.status !== 'none') {
+        const stName = e.status;
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = enemiesRef.current[eIdx];
+          if (!cur || cur.stats.hp <= 0 || cur.status === 'none') return;
+          const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, status: 'none' as const, heldItem: undefined } : en));
+          enemiesRef.current = nextE;
+          setEnemies(nextE);
+          pushLog(`🍒 ${cur.name} comeu Lum Berry e curou ${stName}!`);
+        }, delay + 80);
+        delay += 420;
+      } else if (eKey === 'leftovers' && e.stats.hp < e.stats.maxHp) {
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = enemiesRef.current[eIdx];
+          if (!cur || cur.stats.hp <= 0 || cur.stats.hp >= cur.stats.maxHp) return;
+          const heal = Math.max(1, Math.floor(cur.stats.maxHp / 16));
+          const nextHp = Math.min(cur.stats.maxHp, cur.stats.hp + heal);
+          const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
+          enemiesRef.current = nextE;
+          setEnemies(nextE);
+          pushLog(`🍖 ${cur.name} recuperou ${heal} HP com Leftovers!`);
+        }, delay + 80);
+        delay += 420;
+      } else if (eKey === 'blacksludge' && e.stats.hp < e.stats.maxHp && e.types.includes('Poison')) {
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = enemiesRef.current[eIdx];
+          if (!cur || cur.stats.hp <= 0 || cur.stats.hp >= cur.stats.maxHp) return;
+          const heal = Math.max(1, Math.floor(cur.stats.maxHp / 16));
+          const nextHp = Math.min(cur.stats.maxHp, cur.stats.hp + heal);
+          const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
+          enemiesRef.current = nextE;
+          setEnemies(nextE);
+          pushLog(`🖤 ${cur.name} recuperou ${heal} HP com Black Sludge!`);
+        }, delay + 80);
+        delay += 420;
+      } else if (eKey === 'blacksludge' && !e.types.includes('Poison')) {
+        const chipAmt = Math.max(1, Math.floor(e.stats.maxHp / 8));
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = enemiesRef.current[eIdx];
+          if (!cur || cur.stats.hp <= 0) return;
+          const nextHp = Math.max(0, cur.stats.hp - chipAmt);
+          const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
+          enemiesRef.current = nextE;
+          setEnemies(nextE);
+          sound.playHit();
+          pushLog(`🖤 ${cur.name} sofreu ${chipAmt} de dano do Black Sludge!`);
+          if (nextHp <= 0) {
+            enemyDied = true;
+            handleEnemyFaintTransition(nextE, eIdx, cur.name);
+          }
+        }, delay + 80);
+        delay += 420;
+      }
+    }
+
     // Decrement weather and terrain turn counters
     schedule(() => {
       if (playerDied || enemyDied) return;
@@ -1533,7 +1654,7 @@ export const BattleScreen: React.FC<Props> = ({
       const weatherInstant = Boolean(
         (twoTurnCfg.sunInstant && effWeather === 'sun') || (twoTurnCfg.rainInstant && effWeather === 'rain')
       );
-      const hasPowerHerb = /power\s*herb/i.test(workingEnemy.heldItem || '');
+      const hasPowerHerb = hasHeldItem(workingEnemy.heldItem, 'powerherb');
       if (!weatherInstant && !hasPowerHerb) {
         const mIdx = workingEnemy.moves.findIndex((m) => m.id === bestMove.id);
         setEnemyCharging({
@@ -1608,7 +1729,7 @@ export const BattleScreen: React.FC<Props> = ({
 
     if (bestMove.effect === 'weather_sun' || bestMove.effect === 'weather_rain' || bestMove.effect === 'weather_sand') {
       const nextW: BattleWeatherKind = bestMove.effect === 'weather_sun' ? 'sun' : bestMove.effect === 'weather_rain' ? 'rain' : 'sand';
-      setWeatherState(nextW, 5);
+      setWeatherState(nextW, hasHeldItem(workingEnemy.heldItem, nextW === 'sun' ? 'heatrock' : nextW === 'rain' ? 'damprock' : 'smoothrock') ? 8 : 5);
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -1636,7 +1757,7 @@ export const BattleScreen: React.FC<Props> = ({
           : bestMove.effect === 'grassy_terrain'
           ? 'grassy'
           : 'misty';
-      setTerrainState(nextT, 5);
+      setTerrainState(nextT, hasHeldItem(workingEnemy.heldItem, 'terrainextender') ? 8 : 5);
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -1970,7 +2091,7 @@ export const BattleScreen: React.FC<Props> = ({
     // Focus Sash / Sturdy check on player
     let focusSashNote = '';
     const hasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
-    const hasSash = /focus\s*sash/i.test(nextHeldItem || '');
+    const hasSash = hasHeldItem(nextHeldItem, 'focussash');
     if (multiHitCount <= 1 && damage >= p.stats.hp && p.stats.hp === p.stats.maxHp && (hasSturdy || hasSash)) {
       damage = Math.max(0, p.stats.hp - 1);
       if (hasSash && !hasSturdy) nextHeldItem = undefined;
@@ -1983,12 +2104,14 @@ export const BattleScreen: React.FC<Props> = ({
       !bestMove.isZMove &&
       !sheerForceActive &&
       actualDamage > 0 &&
-      /life\s*orb/i.test(attackingEnemy.heldItem || '') &&
+      hasHeldItem(attackingEnemy.heldItem, 'lifeorb') &&
       !/magic guard/i.test(atkAbility);
     const contactProtected = protectsFromContactEffects(atkAbility, attackingEnemy.heldItem);
     const triggersContact = eff > 0 && makesContact && !contactProtected;
     const roughSkinHit = triggersContact && /rough skin|iron barbs/i.test(defAbility) && !/magic guard/i.test(atkAbility);
-    const rockyHelmetHit = triggersContact && /rocky helmet/i.test(p.heldItem || '') && !/magic guard/i.test(atkAbility);
+    const rockyHelmetHit = triggersContact && hasHeldItem(p.heldItem, 'rockyhelmet') && !/magic guard/i.test(atkAbility);
+    const balloonPopPlayer = actualDamage > 0 && bestMove.category !== 'status' && hasHeldItem(nextHeldItem, 'airballoon');
+    const policyHitPlayer = actualDamage > 0 && eff >= 2 && hasHeldItem(nextHeldItem, 'weaknesspolicy');
     const impactDelay = 350;
 
     schedule(() => {
@@ -2018,11 +2141,15 @@ export const BattleScreen: React.FC<Props> = ({
             nextStatus = 'none';
             updatedHeld = undefined;
             heldConsumedNote = `${pk.name} comeu sua ${bDef.name} e curou o status!`;
-          } else if ((updatedHeld === 'sitrusberry' || updatedHeld === 'oranberry') && nextHp <= Math.floor(pk.stats.maxHp * 0.5)) {
-            const healAmt = updatedHeld === 'sitrusberry' ? Math.max(20, Math.floor(pk.stats.maxHp * 0.25)) : 20;
+          } else if ((heldItemKey(updatedHeld) === 'sitrusberry' || heldItemKey(updatedHeld) === 'oranberry') && nextHp <= Math.floor(pk.stats.maxHp * 0.5)) {
+            const healAmt = heldItemKey(updatedHeld) === 'sitrusberry' ? Math.max(20, Math.floor(pk.stats.maxHp * 0.25)) : 20;
             nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
             updatedHeld = undefined;
             heldConsumedNote = `${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+          }
+          if (balloonPopPlayer) {
+            updatedHeld = undefined;
+            heldConsumedNote = `🎈 O Air Balloon de ${pk.name} estourou!`;
           }
         }
         return { ...pk, stats: { ...pk.stats, hp: nextHp }, status: nextStatus, heldItem: updatedHeld };
@@ -2030,6 +2157,16 @@ export const BattleScreen: React.FC<Props> = ({
 
       partyRef.current = updatedParty;
       onUpdateParty(updatedParty);
+
+      if (policyHitPlayer && updatedParty[pIdx].stats.hp > 0) {
+        const nsPol = applyStageChange(playerStagesRef.current, { atk: 2, spa: 2 });
+        playerStagesRef.current = nsPol;
+        setPlayerStages(nsPol);
+        const noPolicy = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
+        partyRef.current = noPolicy;
+        onUpdateParty(noPolicy);
+        pushLog(`📜 ${updatedParty[pIdx].name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
+      }
 
       if (bestMove.effect === 'flinch' && !sheerForceActive && !/inner focus/i.test(defAbility) && updatedParty[pIdx].stats.hp > 0 && Math.random() < getFlinchChance(bestMove.id) * graceMult) {
         playerFlinchRef.current = true;
@@ -2336,7 +2473,7 @@ export const BattleScreen: React.FC<Props> = ({
       const weatherInstant = Boolean(
         (twoTurnCfg.sunInstant && effWeather === 'sun') || (twoTurnCfg.rainInstant && effWeather === 'rain')
       );
-      const hasPowerHerb = /power\s*herb/i.test(p.heldItem || '');
+      const hasPowerHerb = hasHeldItem(p.heldItem, 'powerherb');
       if (!weatherInstant && !hasPowerHerb) {
         const mIdx = p.moves.findIndex((m) => m.id === move.id);
         setPlayerCharging({
@@ -2388,7 +2525,7 @@ export const BattleScreen: React.FC<Props> = ({
 
     if (move.effect === 'weather_sun' || move.effect === 'weather_rain' || move.effect === 'weather_sand') {
       const nextW: BattleWeatherKind = move.effect === 'weather_sun' ? 'sun' : move.effect === 'weather_rain' ? 'rain' : 'sand';
-      setWeatherState(nextW, 5);
+      setWeatherState(nextW, hasHeldItem(p.heldItem, nextW === 'sun' ? 'heatrock' : nextW === 'rain' ? 'damprock' : 'smoothrock') ? 8 : 5);
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -2422,7 +2559,7 @@ export const BattleScreen: React.FC<Props> = ({
           : move.effect === 'grassy_terrain'
           ? 'grassy'
           : 'misty';
-      setTerrainState(nextT, 5);
+      setTerrainState(nextT, hasHeldItem(p.heldItem, 'terrainextender') ? 8 : 5);
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -2946,7 +3083,7 @@ export const BattleScreen: React.FC<Props> = ({
     let enemySashConsumed = false;
     let enemySashNote = '';
     const eHasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
-    const eHasSash = /focus\s*sash/i.test(e.heldItem || '');
+    const eHasSash = hasHeldItem(e.heldItem, 'focussash');
     if (multiHitCount <= 1 && damage >= e.stats.hp && e.stats.hp === e.stats.maxHp && (eHasSturdy || eHasSash)) {
       damage = Math.max(0, e.stats.hp - 1);
       if (eHasSash && !eHasSturdy) enemySashConsumed = true;
@@ -2959,12 +3096,14 @@ export const BattleScreen: React.FC<Props> = ({
       !move.isZMove &&
       !sheerForceActive &&
       actualDamage > 0 &&
-      /life\s*orb/i.test(p.heldItem || '') &&
+      hasHeldItem(p.heldItem, 'lifeorb') &&
       !/magic guard/i.test(atkAbility);
     const contactProtected = protectsFromContactEffects(atkAbility, p.heldItem);
     const triggersContact = eff > 0 && makesContact && !contactProtected;
     const roughSkinHit = triggersContact && /rough skin|iron barbs/i.test(defAbility) && !/magic guard/i.test(atkAbility);
-    const rockyHelmetHit = triggersContact && /rocky helmet/i.test(e.heldItem || '') && !/magic guard/i.test(atkAbility);
+    const rockyHelmetHit = triggersContact && hasHeldItem(e.heldItem, 'rockyhelmet') && !/magic guard/i.test(atkAbility);
+    const balloonPopEnemy = actualDamage > 0 && move.category !== 'status' && hasHeldItem(e.heldItem, 'airballoon');
+    const policyHitEnemy = actualDamage > 0 && eff >= 2 && hasHeldItem(e.heldItem, 'weaknesspolicy');
     const isCrashImmune = move.effect === 'crash' && eff === 0;
 
     schedule(() => {
@@ -2999,7 +3138,7 @@ export const BattleScreen: React.FC<Props> = ({
 
         const nextEnemyHp = Math.max(0, e.stats.hp - actualDamage);
         let nextEnemyStatus = e.status;
-        let nextEnemyItem = (consumedResistBerry || enemySashConsumed) ? undefined : e.heldItem;
+        let nextEnemyItem = (consumedResistBerry || enemySashConsumed || balloonPopEnemy) ? undefined : e.heldItem;
         if (actualDamage > 0) {
           if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility))) {
             if (move.effect === 'burn' && nextEnemyStatus === 'none' && !isStatusImmune('burn', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'burn';
@@ -3016,6 +3155,17 @@ export const BattleScreen: React.FC<Props> = ({
         );
         enemiesRef.current = updatedEnemies;
         setEnemies(updatedEnemies);
+
+        if (balloonPopEnemy) pushLog(`🎈 O Air Balloon de ${e.name} estourou!`);
+        if (policyHitEnemy && nextEnemyHp > 0) {
+          const nsPolE = applyStageChange(enemyStagesRef.current, { atk: 2, spa: 2 });
+          enemyStagesRef.current = nsPolE;
+          setEnemyStages(nsPolE);
+          const noPolicyE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
+          enemiesRef.current = noPolicyE;
+          setEnemies(noPolicyE);
+          pushLog(`📜 ${e.name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
+        }
 
         // Apply secondary stage / drain / flinch effects
         if (actualDamage > 0) {
