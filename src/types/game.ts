@@ -32,6 +32,7 @@ export type TrainerHatStyle =
   | 'headphones'
   | 'straw_hat'
   | 'helmet'
+  | 'cat_cap'
   | 'none';
 
 export type TrainerHairStyle =
@@ -43,14 +44,21 @@ export type TrainerHairStyle =
   | 'twin_tails'
   | 'mohawk'
   | 'bob'
-  | 'braids';
+  | 'braids'
+  | 'buns'
+  | 'side_ponytail'
+  | 'wavy';
 
 export type TrainerJacketStyle =
   | 'sport'
   | 'hoodie'
   | 'coat'
   | 'vest'
-  | 'kimono';
+  | 'kimono'
+  | 'denim'
+  | 'sailor';
+
+export type TrainerHairDecor = 'none' | 'star' | 'pokeball' | 'flower' | 'bow';
 
 export type TrainerFaceAccessory =
   | 'none'
@@ -74,6 +82,7 @@ export interface TrainerCustomization {
   hatColor?: string;
   backpackColor?: string;
   eyeColor?: string;
+  hairDecor?: TrainerHairDecor;
 }
 
 export interface Move {
@@ -392,6 +401,7 @@ export interface MapNpc {
   hatStyle?: TrainerHatStyle;
   hatColor?: string;
   pantsColor?: string;
+  hairDecor?: TrainerHairDecor;
   badgeId?: string;
   requiredBadges?: number;
   team?: { speciesId: number; level: number; shiny?: boolean; moves?: string[] }[];

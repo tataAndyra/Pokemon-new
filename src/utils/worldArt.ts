@@ -6,6 +6,7 @@ import {
   NpcRole,
   TrainerCustomization,
   TrainerFaceAccessory,
+  TrainerHairDecor,
   TrainerHairStyle,
   TrainerHatStyle,
   TrainerJacketStyle,
@@ -94,6 +95,7 @@ export interface CharacterRenderStyle {
   hairStyle?: TrainerHairStyle;
   jacketStyle?: TrainerJacketStyle;
   faceAccessory?: TrainerFaceAccessory;
+  hairDecor?: TrainerHairDecor;
   hatStyle: TrainerHatStyle | 'nurse';
   hatColor?: string;
   role?: NpcRole;
@@ -122,6 +124,7 @@ export function styleFromCustomization(c: TrainerCustomization): CharacterRender
     hairStyle: c.hairStyle || 'spiky',
     jacketStyle: c.jacketStyle || 'sport',
     faceAccessory: c.faceAccessory || 'none',
+    hairDecor: c.hairDecor || 'none',
     hatStyle: c.hatStyle || 'classic',
     hatColor: c.hatColor || defaultHatColor,
     isPlayer: true,
@@ -132,7 +135,7 @@ export function styleFromNpc(
   role: NpcRole,
   jacketColor: string,
   hairColor: string,
-  npc?: Partial<Pick<MapNpc, 'hairStyle' | 'jacketStyle' | 'hatStyle' | 'hatColor' | 'pantsColor'>>
+  npc?: Partial<Pick<MapNpc, 'hairStyle' | 'jacketStyle' | 'hatStyle' | 'hatColor' | 'pantsColor' | 'hairDecor'>>
 ): CharacterRenderStyle {
   const defaultHat: TrainerHatStyle | 'nurse' =
     role === 'nurse'
@@ -173,6 +176,7 @@ export function styleFromNpc(
         ? 'vest'
         : 'sport'),
     faceAccessory: role === 'move_relearner' || role === 'fossil_reviver' ? 'glasses' : 'none',
+    hairDecor: npc?.hairDecor || 'none',
     hatStyle: npc?.hatStyle || defaultHat,
     hatColor: npc?.hatColor || (role === 'nurse' ? '#ffffff' : jacketColor),
     role,
@@ -495,16 +499,16 @@ export function drawCharacter(
   // Long/Twin/Bob/Braids hair back silhouette (properly oriented for front vs side profile!)
   const headY = py + 11 - bob + yOff;
 
-  if ((hairStyle === 'long' || hairStyle === 'bob') && dir !== 'up') {
+  if ((hairStyle === 'long' || hairStyle === 'bob' || hairStyle === 'buns' || hairStyle === 'side_ponytail' || hairStyle === 'wavy') && dir !== 'up') {
     ctx.fillStyle = style.hair;
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     if (isSide) {
       const backLeft = dir === 'left' ? cx - 3 : cx - 11.2;
-      ctx.roundRect(backLeft, headY - 2, 14.2, hairStyle === 'bob' ? 12.5 : 18.5, 5.5);
+      ctx.roundRect(backLeft, headY - 2, 14.2, hairStyle === 'bob' || hairStyle === 'buns' ? 12.5 : 18.5, 5.5);
     } else {
-      ctx.roundRect(cx - 10.5, headY - 2, 21, hairStyle === 'bob' ? 12 : 18, 6);
+      ctx.roundRect(cx - 10.5, headY - 2, 21, hairStyle === 'bob' || hairStyle === 'buns' ? 12 : 18, 6);
     }
     ctx.fill();
     ctx.stroke();
@@ -697,6 +701,28 @@ export function drawCharacter(
   ctx.fill();
   ctx.stroke();
 
+  // Saia do uniforme marinheiro (sobre a calça)
+  if (jacketStyle === 'sailor') {
+    ctx.fillStyle = shade(style.jacket, -30);
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, bodyTop + 11);
+    ctx.lineTo(cx + 9, bodyTop + 11);
+    ctx.lineTo(cx + 12.5, bodyTop + 22);
+    ctx.lineTo(cx - 12.5, bodyTop + 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, bodyTop + 20.5);
+    ctx.lineTo(cx + 12, bodyTop + 20.5);
+    ctx.stroke();
+    ctx.strokeStyle = '#0f172a';
+  }
+
   // Outfit inner details & backpack
   if (dir !== 'up') {
     ctx.fillStyle = '#f8fafc';
@@ -739,6 +765,46 @@ export function drawCharacter(
       ctx.fillStyle = shade(style.jacket, -18);
       ctx.fillRect(cx - 7.5, bodyTop + 1.5, 4, 10);
       ctx.fillRect(cx + 3.5, bodyTop + 1.5, 4, 10);
+    } else if (jacketStyle === 'denim') {
+      // Painel interno creme + botões dourados + bolsos
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(cx - 3, bodyTop + 1, 6, 11);
+      ctx.fillStyle = '#facc15';
+      for (let bi = 0; bi < 3; bi++) {
+        ctx.beginPath();
+        ctx.arc(cx, bodyTop + 3 + bi * 3.4, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = shade(style.jacket, -18);
+      ctx.fillRect(cx - 7, bodyTop + 5, 3.4, 3.4);
+      ctx.fillRect(cx + 3.6, bodyTop + 5, 3.4, 3.4);
+    } else if (jacketStyle === 'sailor') {
+      // Gola marinheiro branca + laço vermelho
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, bodyTop);
+      ctx.lineTo(cx, bodyTop + 7);
+      ctx.lineTo(cx - 1.8, bodyTop);
+      ctx.closePath();
+      ctx.moveTo(cx + 6, bodyTop);
+      ctx.lineTo(cx, bodyTop + 7);
+      ctx.lineTo(cx + 1.8, bodyTop);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(cx, bodyTop + 5);
+      ctx.lineTo(cx - 4, bodyTop + 3);
+      ctx.lineTo(cx - 4, bodyTop + 8);
+      ctx.closePath();
+      ctx.moveTo(cx, bodyTop + 5);
+      ctx.lineTo(cx + 4, bodyTop + 3);
+      ctx.lineTo(cx + 4, bodyTop + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, bodyTop + 5, 1.3, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.fillRect(cx - 2.5, bodyTop + 1, 5, 10);
     }
@@ -939,11 +1005,32 @@ export function drawCharacter(
     ctx.arc(cx, headY - 0.5, 9.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    if (hairStyle === 'long' || hairStyle === 'bob') {
+    if (hairStyle === 'long' || hairStyle === 'bob' || hairStyle === 'wavy') {
       ctx.beginPath();
       ctx.roundRect(cx - 9.2, headY + 2, 18.4, hairStyle === 'bob' ? 8 : 13, 5);
       ctx.fill();
       ctx.stroke();
+      if (hairStyle === 'wavy') {
+        for (let sx = cx - 7; sx <= cx + 7; sx += 3.6) {
+          ctx.beginPath();
+          ctx.arc(sx, headY + 15, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (hairStyle === 'buns') {
+      for (const bunSide of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(cx + bunSide * 8, headY - 5, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (hairStyle === 'side_ponytail') {
+      ctx.beginPath();
+      ctx.ellipse(cx + 10, headY + 8, 3.8, 8, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(cx + 7, headY, 5, 2.2);
     } else if (hairStyle === 'ponytail') {
       ctx.beginPath();
       ctx.ellipse(cx, headY + 7, 4.2, 8.5, 0, 0, Math.PI * 2);
@@ -1033,7 +1120,7 @@ export function drawCharacter(
       }
     };
 
-    if (hairStyle === 'short' || hairStyle === 'bob' || hairStyle === 'long' || hairStyle === 'ponytail' || hairStyle === 'twin_tails' || hairStyle === 'braids') {
+    if (hairStyle === 'short' || hairStyle === 'bob' || hairStyle === 'long' || hairStyle === 'ponytail' || hairStyle === 'twin_tails' || hairStyle === 'braids' || hairStyle === 'buns' || hairStyle === 'side_ponytail' || hairStyle === 'wavy') {
       drawSideHairShell('smooth');
     } else if (hairStyle === 'mohawk') {
       drawSideHairShell('smooth');
@@ -1073,6 +1160,31 @@ export function drawCharacter(
       ctx.stroke();
       ctx.fillStyle = '#facc15';
       ctx.fillRect(cx + backDir * 7.4 - 1.5, headY - 1.2, 3, 2);
+    }
+
+    if (hairStyle === 'buns') {
+      ctx.beginPath();
+      ctx.arc(cx + facing * 5, headY - 7.5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.moveTo(cx + facing * 5 - 2, headY - 4);
+      ctx.lineTo(cx + facing * 5 + 2, headY - 4);
+      ctx.lineTo(cx + facing * 5, headY - 1.8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = style.hair;
+    }
+
+    if (hairStyle === 'side_ponytail') {
+      ctx.beginPath();
+      ctx.ellipse(cx + backDir * 8.6, headY + 5, 3.4, 7.6, backDir * -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(cx + backDir * 6.8 - 1.5, headY - 1.5, 3, 2.2);
+      ctx.fillStyle = style.hair;
     }
 
     if (style.role === 'nurse') {
@@ -1122,6 +1234,45 @@ export function drawCharacter(
         ctx.fill();
         ctx.stroke();
       }
+    } else if (hairStyle === 'buns') {
+      // Coques duplos com lacinhos + franja lisa
+      ctx.beginPath();
+      ctx.arc(cx, headY - 1.5, 9.5, Math.PI * 0.92, Math.PI * 2.08);
+      ctx.lineTo(cx + 8.5, headY - 1);
+      ctx.quadraticCurveTo(cx, headY - 4.5, cx - 8.5, headY - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      for (const bunSide of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(cx + bunSide * 8.8, headY - 6.5, 4.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.moveTo(cx + bunSide * 8.8 - 2.2, headY - 3);
+        ctx.lineTo(cx + bunSide * 8.8 + 2.2, headY - 3);
+        ctx.lineTo(cx + bunSide * 8.8, headY - 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = style.hair;
+      }
+    } else if (hairStyle === 'side_ponytail') {
+      // Franja lisa + rabo lateral alto (estilo Maya)
+      ctx.beginPath();
+      ctx.arc(cx, headY - 1.5, 9.5, Math.PI * 0.92, Math.PI * 2.08);
+      ctx.lineTo(cx + 8.5, headY - 1);
+      ctx.quadraticCurveTo(cx, headY - 4.5, cx - 8.5, headY - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(cx + 11, headY + 7, 3.8, 8.5, 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(cx + 7.5, headY - 1.5, 5, 2.4);
+      ctx.fillStyle = style.hair;
     } else {
       ctx.beginPath();
       ctx.arc(cx, headY - 1.5, 9.5, Math.PI * 0.95, Math.PI * 2.05);
@@ -1148,29 +1299,64 @@ export function drawCharacter(
 
   if (dir !== 'up') {
 
+    // Brilho no cabelo (faixa de luz estilo fofo/clay)
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx + (isSide ? backDir * 1.2 : -1), headY - 2, isSide ? 8.2 : 7, Math.PI * 1.12, Math.PI * 1.5);
+    ctx.stroke();
+
     // Expressive Anime Eyes (with white glint + custom iris color)
     const eyeShift = dir === 'left' ? -3.2 : dir === 'right' ? 3.2 : 0;
     const drawEye = (ex: number, ey: number) => {
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.ellipse(ex, ey, 2.1, 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, ey, 2.5, 3.0, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = eyeCol;
       ctx.beginPath();
-      ctx.ellipse(ex + (dir === 'left' ? -0.4 : dir === 'right' ? 0.4 : 0), ey + 0.3, 1.4, 1.9, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex + (dir === 'left' ? -0.4 : dir === 'right' ? 0.4 : 0), ey + 0.3, 1.7, 2.3, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ex - 0.7, ey - 1.1, 1, 1);
+      ctx.beginPath();
+      ctx.arc(ex - 0.8, ey - 1.3, 1.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ex + 0.9, ey + 1.3, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      // Cílio superior
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 2.5, 3.0, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
     };
 
     if (dir === 'down') {
       drawEye(cx - 3.6, headY + 1.5);
       drawEye(cx + 3.6, headY + 1.5);
-      ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
-      ctx.fillRect(cx - 6.5, headY + 3.5, 2.5, 1.5);
-      ctx.fillRect(cx + 4, headY + 3.5, 2.5, 1.5);
+      // Bochechas redondas + sorrisinho
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(cx - 6, headY + 3.8, 2.3, 1.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 6, headY + 3.8, 2.3, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cx, headY + 3.4, 2.0, Math.PI * 0.18, Math.PI * 0.82);
+      ctx.stroke();
     } else {
       drawEye(cx + eyeShift, headY + 1.5);
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(cx + eyeShift - facing * 0.8, headY + 3.9, 1.9, 1.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cx + eyeShift + facing * 1.2, headY + 3.6, 1.5, Math.PI * 0.15, Math.PI * 0.8);
+      ctx.stroke();
     }
 
     // Face accessories (front/side views)
@@ -1238,6 +1424,75 @@ export function drawCharacter(
     ctx.roundRect(dir === 'up' ? cx - 2 : cx + 2, bodyTop + 1.5, 4.2, 7.5, 1.8);
     ctx.fill();
     ctx.stroke();
+  }
+
+  // Presilhas/decorações de cabelo (decor)
+  const hairDecor = style.hairDecor || 'none';
+  if (hairDecor !== 'none' && dir !== 'up') {
+    const decorX = isSide ? cx + facing * 6.5 : cx + 7.5;
+    const decorY = headY - 4;
+    if (hairDecor === 'star') {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(decorX, decorY - 3.4);
+      ctx.lineTo(decorX + 1.1, decorY - 1.1);
+      ctx.lineTo(decorX + 3.4, decorY);
+      ctx.lineTo(decorX + 1.1, decorY + 1.1);
+      ctx.lineTo(decorX, decorY + 3.4);
+      ctx.lineTo(decorX - 1.1, decorY + 1.1);
+      ctx.lineTo(decorX - 3.4, decorY);
+      ctx.lineTo(decorX - 1.1, decorY - 1.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    } else if (hairDecor === 'pokeball') {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(decorX, decorY, 3.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(decorX, decorY, 3.1, Math.PI, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(decorX, decorY, 3.1, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(decorX, decorY, 1.1, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (hairDecor === 'flower') {
+      ctx.fillStyle = '#f9a8d4';
+      for (let pi = 0; pi < 5; pi++) {
+        const ang = (pi / 5) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(decorX + Math.cos(ang) * 2.2, decorY + Math.sin(ang) * 2.2, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(decorX, decorY, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (hairDecor === 'bow') {
+      ctx.fillStyle = '#ec4899';
+      ctx.beginPath();
+      ctx.moveTo(decorX, decorY);
+      ctx.lineTo(decorX - 4.4, decorY - 2.6);
+      ctx.lineTo(decorX - 4.4, decorY + 2.6);
+      ctx.closePath();
+      ctx.moveTo(decorX, decorY);
+      ctx.lineTo(decorX + 4.4, decorY - 2.6);
+      ctx.lineTo(decorX + 4.4, decorY + 2.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(decorX, decorY, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // Hats & Headgear
@@ -1423,6 +1678,39 @@ export function drawCharacter(
     ctx.beginPath();
     ctx.roundRect(cx - 8, headY - 4.2, 16, 3.2, 1.4);
     ctx.fill();
+  } else if (style.hatStyle === 'cat_cap') {
+    // Boné fofo com orelhinhas de gato
+    ctx.fillStyle = capCol;
+    ctx.beginPath();
+    ctx.arc(cx, headY - 3, 9.8, Math.PI, Math.PI * 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    for (const earSide of [-1, 1]) {
+      const earX = cx + earSide * 7;
+      ctx.beginPath();
+      ctx.moveTo(earX - 3.4, headY - 9.5);
+      ctx.lineTo(earX, headY - 15);
+      ctx.lineTo(earX + 3.4, headY - 9.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f9a8d4';
+      ctx.beginPath();
+      ctx.moveTo(earX - 1.6, headY - 10.2);
+      ctx.lineTo(earX, headY - 12.8);
+      ctx.lineTo(earX + 1.6, headY - 10.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = capCol;
+    }
+    if (dir === 'down' || isSide) {
+      ctx.fillStyle = shade(capCol, -18);
+      ctx.beginPath();
+      ctx.ellipse(cx + (isSide ? facing * 8 : 0), headY - 3.5, isSide ? 5 : 8.5, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   } else if (style.hatStyle === 'nurse') {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
@@ -1458,6 +1746,24 @@ export function drawBuilding(
   ctx.beginPath();
   ctx.roundRect(bx + 6, by + 12, bw - 4, bh - 4, 14);
   ctx.fill();
+
+  // Base de diorama (mesa de modelo sob o prédio)
+  if (b.kind !== 'ship') {
+    ctx.fillStyle = '#e7e5e4';
+    ctx.beginPath();
+    ctx.moveTo(bx - 4, by + bh - 2);
+    ctx.lineTo(bx + bw + 4, by + bh - 2);
+    ctx.lineTo(bx + bw + 10, by + bh + 4);
+    ctx.lineTo(bx + 2, by + bh + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#8a847c';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#b8b2aa';
+    ctx.fillRect(bx + 2, by + bh + 4, bw + 8, 5);
+    ctx.strokeRect(bx + 2, by + bh + 4, bw + 8, 5);
+  }
 
   const roofH = Math.floor(bh * 0.48);
   const wallY = by + roofH;
@@ -1630,6 +1936,77 @@ export function drawBuilding(
     ctx.arc(pcx, pcy, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    // Props do entorno: banco, quadro de avisos, bike, lixeiras, tapete e placa de cruz
+    const centerBaseY = by + bh;
+    // Banco à esquerda
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(bx - 6, centerBaseY - 14, 34, 4);
+    ctx.fillRect(bx - 6, centerBaseY - 22, 34, 3);
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(bx - 4, centerBaseY - 10, 4, 10);
+    ctx.fillRect(bx + 24, centerBaseY - 10, 4, 10);
+    // Quadro de avisos na lateral esquerda
+    ctx.fillStyle = '#065f46';
+    ctx.fillRect(bx - 18, centerBaseY - 34, 20, 18);
+    ctx.strokeStyle = '#44403c';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(bx - 18, centerBaseY - 34, 20, 18);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(bx - 15, centerBaseY - 31, 6, 5);
+    ctx.fillRect(bx - 7, centerBaseY - 29, 6, 7);
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(bx - 15, centerBaseY - 16, 3, 14);
+    ctx.fillRect(bx + 1, centerBaseY - 16, 3, 14);
+    // Bicicleta à direita
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(bx + bw - 16, centerBaseY - 5, 5, 0, Math.PI * 2);
+    ctx.arc(bx + bw - 1, centerBaseY - 5, 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.moveTo(bx + bw - 16, centerBaseY - 5);
+    ctx.lineTo(bx + bw - 8, centerBaseY - 13);
+    ctx.lineTo(bx + bw - 1, centerBaseY - 5);
+    ctx.moveTo(bx + bw - 8, centerBaseY - 13);
+    ctx.lineTo(bx + bw - 11, centerBaseY - 5);
+    ctx.stroke();
+    // Lixeiras ao lado da porta
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw / 2 - 30, centerBaseY - 12, 9, 12, 2);
+    ctx.fill();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw / 2 - 20, centerBaseY - 12, 9, 12, 2);
+    ctx.fill();
+    ctx.strokeStyle = '#166534';
+    ctx.stroke();
+    // Tapete vermelho na entrada
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.moveTo(bx + bw / 2 - 16, centerBaseY - 1);
+    ctx.lineTo(bx + bw / 2 + 16, centerBaseY - 1);
+    ctx.lineTo(bx + bw / 2 + 21, centerBaseY + 5);
+    ctx.lineTo(bx + bw / 2 - 11, centerBaseY + 5);
+    ctx.closePath();
+    ctx.fill();
+    // Placa pendurada com cruz médica (parede direita)
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw + 2, wallY + 12, 20, 16, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#14b8a6';
+    ctx.fillRect(bx + bw + 9, wallY + 15, 6, 10);
+    ctx.fillRect(bx + bw + 6, wallY + 18, 12, 4);
   } else if (b.kind === 'pokemart') {
     // Light blue-gray walls com gradiente
     const martWallGrad = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);
@@ -1781,6 +2158,100 @@ export function drawBuilding(
     ctx.fillStyle = '#ef4444';
     ctx.beginPath();
     ctx.arc(mcx, mcy + 2, 3.5, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Props do entorno: vending machine, caixas, barril, cavalete, ar-condicionado, poste e tapete
+    const martBaseY = by + bh;
+    // Ar-condicionado no telhado
+    ctx.fillStyle = '#9ca3af';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw - 58, by + 8, 27, 13, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#4b5563';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.strokeStyle = '#374151';
+    ctx.beginPath();
+    ctx.arc(bx + bw - 44, by + 14.5, 4.4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx + bw - 48.4, by + 14.5);
+    ctx.lineTo(bx + bw - 39.6, by + 14.5);
+    ctx.moveTo(bx + bw - 44, by + 10.1);
+    ctx.lineTo(bx + bw - 44, by + 18.9);
+    ctx.stroke();
+    // Vending machine à direita
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw - 34, martBaseY - 36, 22, 34, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(bx + bw - 31, martBaseY - 32, 11, 17);
+    const vendCols = ['#ef4444', '#f59e0b', '#22c55e', '#38bdf8'];
+    for (let vi = 0; vi < 4; vi++) {
+      ctx.fillStyle = vendCols[vi];
+      ctx.fillRect(bx + bw - 29 + (vi % 2) * 6, martBaseY - 30 + Math.floor(vi / 2) * 7, 4, 5);
+    }
+    ctx.fillStyle = '#450a0a';
+    ctx.fillRect(bx + bw - 31, martBaseY - 10, 16, 6);
+    // Caixas empilhadas à esquerda
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(bx + 4, martBaseY - 14, 17, 12);
+    ctx.fillRect(bx + 7, martBaseY - 25, 14, 11);
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(bx + 4, martBaseY - 14, 17, 12);
+    ctx.strokeRect(bx + 7, martBaseY - 25, 14, 11);
+    ctx.beginPath();
+    ctx.moveTo(bx + 4, martBaseY - 8);
+    ctx.lineTo(bx + 21, martBaseY - 8);
+    ctx.stroke();
+    // Barril à direita da vending
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw - 10, martBaseY - 18, 16, 16, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx + bw - 10, martBaseY - 13);
+    ctx.lineTo(bx + bw + 6, martBaseY - 13);
+    ctx.stroke();
+    // Cavalete (placa A) na frente esquerda
+    ctx.fillStyle = '#065f46';
+    ctx.beginPath();
+    ctx.moveTo(bx - 16, martBaseY - 2);
+    ctx.lineTo(bx - 8, martBaseY - 24);
+    ctx.lineTo(bx + 2, martBaseY - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(bx - 12, martBaseY - 18, 10, 3);
+    ctx.fillRect(bx - 12, martBaseY - 13, 10, 3);
+    // Poste de luz à esquerda da porta
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(bx + 30, martBaseY - 30, 3, 28);
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.roundRect(bx + 27, martBaseY - 38, 9, 9, 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(bx + 29, martBaseY - 36, 5, 5);
+    // Tapete azul na entrada
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.moveTo(bx + bw / 2 - 16, martBaseY - 1);
+    ctx.lineTo(bx + bw / 2 + 16, martBaseY - 1);
+    ctx.lineTo(bx + bw / 2 + 21, martBaseY + 5);
+    ctx.lineTo(bx + bw / 2 - 11, martBaseY + 5);
+    ctx.closePath();
     ctx.fill();
   } else if (b.kind === 'gym' || b.kind === 'league') {
     const theme = resolveGymTheme(b);
@@ -2833,6 +3304,334 @@ export function drawBuilding(
       }
     }
 
+    // ===== Props temáticos na base (diorama) =====
+    const propBaseY = by + bh;
+    if (theme === 'fire') {
+      // Chaminé com fumaça + extintores + barris + listras de perigo
+      ctx.fillStyle = '#78716c';
+      ctx.fillRect(bx + bw - 42, by - 6, 13, 30);
+      ctx.strokeStyle = '#44403c';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(bx + bw - 42, by - 6, 13, 30);
+      ctx.fillRect(bx + bw - 44, by - 9, 17, 5);
+      for (let pi = 0; pi < 3; pi++) {
+        const phase = (timeSec * 0.3 + pi / 3) % 1;
+        ctx.fillStyle = `rgba(255,255,255,${(1 - phase) * 0.5})`;
+        ctx.beginPath();
+        ctx.arc(bx + bw - 36 + phase * 8, by - 12 - phase * 18, 3 + phase * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const extX of [bx + 14, bx + 24]) {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(extX, propBaseY - 12, 6, 11);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(extX + 2, propBaseY - 14, 2, 3);
+      }
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(bx + bw - 26, propBaseY - 16, 15, 15);
+      ctx.fillRect(bx + bw - 22, propBaseY - 26, 12, 11);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.3;
+      ctx.strokeRect(bx + bw - 26, propBaseY - 16, 15, 15);
+      ctx.strokeRect(bx + bw - 22, propBaseY - 26, 12, 11);
+      for (const hzX of [doorX - 16, cx + doorW / 2 + 6]) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(hzX, propBaseY - 8, 10, 6);
+        ctx.fillStyle = '#111827';
+        ctx.beginPath();
+        ctx.moveTo(hzX, propBaseY - 8);
+        ctx.lineTo(hzX + 5, propBaseY - 8);
+        ctx.lineTo(hzX, propBaseY - 2);
+        ctx.closePath();
+        ctx.moveTo(hzX + 10, propBaseY - 8);
+        ctx.lineTo(hzX + 5, propBaseY - 8);
+        ctx.lineTo(hzX + 10, propBaseY - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (theme === 'water') {
+      // Déxis de madeira + piscina + salva-vidas + catavento
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(bx + 10, propBaseY - 5, bw - 20, 6);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.2;
+      for (let px3 = bx + 22; px3 < bx + bw - 14; px3 += 16) {
+        ctx.beginPath();
+        ctx.moveTo(px3, propBaseY - 5);
+        ctx.lineTo(px3, propBaseY + 1);
+        ctx.stroke();
+      }
+      // Piscina à direita
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.roundRect(bx + bw - 62, propBaseY - 15, 36, 13, 3);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(bx + bw - 59, propBaseY - 12, 30, 8);
+      ctx.strokeStyle = '#0369a1';
+      ctx.strokeRect(bx + bw - 62, propBaseY - 15, 36, 13);
+      // Salva-vidas na parede
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(bx + bw - 30, facadeTop + 22, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Catavento no ápice
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx, by + 2);
+      ctx.lineTo(cx, by - 12);
+      ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, by - 12);
+      ctx.lineTo(cx + 7, by - 12);
+      ctx.lineTo(cx + 3, by - 8);
+      ctx.lineTo(cx - 3, by - 8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'grass') {
+      // Vasos, caixas e regador na base
+      for (const [potX, potCol] of [[bx + 14, '#b45309'], [bx + bw - 30, '#92400e']] as const) {
+        ctx.fillStyle = potCol;
+        ctx.beginPath();
+        ctx.roundRect(potX, propBaseY - 11, 14, 10, 2);
+        ctx.fill();
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.arc(potX + 7, propBaseY - 13, 7, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.arc(potX + 5, propBaseY - 16, 2, 0, Math.PI * 2);
+        ctx.arc(potX + 10, propBaseY - 18, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(bx + bw - 52, propBaseY - 10, 12, 9);
+      ctx.beginPath();
+      ctx.moveTo(bx + bw - 40, propBaseY - 8);
+      ctx.lineTo(bx + bw - 34, propBaseY - 4);
+      ctx.strokeStyle = '#0f766e';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    } else if (theme === 'electric') {
+      // Cerca de arame + transformador + placa de aviso
+      ctx.strokeStyle = 'rgba(148,163,184,0.85)';
+      ctx.lineWidth = 1.2;
+      for (const [fx0, fx1] of [[bx + 8, cx - doorW / 2 - 24], [cx + doorW / 2 + 24, bx + bw - 8]] as const) {
+        ctx.strokeRect(fx0, propBaseY - 16, fx1 - fx0, 14);
+        ctx.beginPath();
+        for (let dx2 = fx0; dx2 < fx1; dx2 += 9) {
+          ctx.moveTo(dx2, propBaseY - 16);
+          ctx.lineTo(dx2 + 9, propBaseY - 2);
+          ctx.moveTo(dx2 + 9, propBaseY - 16);
+          ctx.lineTo(dx2, propBaseY - 2);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(bx + bw - 44, propBaseY - 18, 18, 16);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(bx + bw - 44, propBaseY - 18, 18, 16);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(bx + bw - 33, propBaseY - 15);
+      ctx.lineTo(bx + bw - 38, propBaseY - 8);
+      ctx.lineTo(bx + bw - 34, propBaseY - 8);
+      ctx.lineTo(bx + bw - 36, propBaseY - 4);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'rock') {
+      // Pilhas de pedra + pergolado de madeira
+      for (const stackX of [bx + 16, bx + bw - 30]) {
+        ctx.strokeStyle = '#44403c';
+        ctx.lineWidth = 1.3;
+        ctx.fillStyle = '#78716c';
+        ctx.beginPath();
+        ctx.ellipse(stackX, propBaseY - 5, 10, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#8a8378';
+        ctx.beginPath();
+        ctx.ellipse(stackX + 2, propBaseY - 11, 7.5, 4.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#9c9484';
+        ctx.beginPath();
+        ctx.ellipse(stackX, propBaseY - 16, 5, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Pergolado sobre a lateral direita da entrada
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(bx + bw - 62, propBaseY - 26, 4, 24);
+      ctx.fillRect(bx + bw - 24, propBaseY - 26, 4, 24);
+      ctx.fillRect(bx + bw - 66, propBaseY - 29, 46, 4);
+      for (let sl = 0; sl < 4; sl++) ctx.fillRect(bx + bw - 64 + sl * 12, propBaseY - 31, 5, 3);
+    } else if (theme === 'ghost') {
+      // Cerca de ferro + abóboras + árvore morta
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.6;
+      for (let fx3 = bx + 10; fx3 < doorX - 6; fx3 += 7) {
+        ctx.beginPath();
+        ctx.moveTo(fx3, propBaseY - 2);
+        ctx.lineTo(fx3, propBaseY - 15);
+        ctx.stroke();
+      }
+      for (let fx3 = cx + doorW / 2 + 8; fx3 < bx + bw - 10; fx3 += 7) {
+        ctx.beginPath();
+        ctx.moveTo(fx3, propBaseY - 2);
+        ctx.lineTo(fx3, propBaseY - 15);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(bx + 10, propBaseY - 10);
+      ctx.lineTo(bx + bw - 10, propBaseY - 10);
+      ctx.stroke();
+      for (const pumpX of [doorX - 14, cx + doorW / 2 + 8]) {
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.arc(pumpX, propBaseY - 6, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7c2d12';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#166534';
+        ctx.fillRect(pumpX - 1, propBaseY - 14, 2, 4);
+      }
+      // Árvore morta à esquerda
+      ctx.strokeStyle = '#292524';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(bx + 18, propBaseY - 2);
+      ctx.quadraticCurveTo(bx + 20, propBaseY - 18, bx + 16, propBaseY - 30);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx + 18, propBaseY - 22);
+      ctx.lineTo(bx + 8, propBaseY - 32);
+      ctx.moveTo(bx + 19, propBaseY - 26);
+      ctx.lineTo(bx + 28, propBaseY - 34);
+      ctx.stroke();
+    } else if (theme === 'poison') {
+      // Barris tóxicos brilhantes na base
+      for (const barX of [bx + 16, bx + bw - 32]) {
+        ctx.fillStyle = '#166534';
+        ctx.beginPath();
+        ctx.roundRect(barX, propBaseY - 17, 15, 16, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(barX + 7.5, propBaseY - 10, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 'psychic') {
+      // Cachos de cristal na base
+      for (const clX of [bx + 14, bx + bw - 26]) {
+        ctx.fillStyle = pal.trim;
+        ctx.beginPath();
+        ctx.moveTo(clX, propBaseY - 1);
+        ctx.lineTo(clX + 5, propBaseY - 16);
+        ctx.lineTo(clX + 10, propBaseY - 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(clX + 8, propBaseY - 1);
+        ctx.lineTo(clX + 12, propBaseY - 10);
+        ctx.lineTo(clX + 16, propBaseY - 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    } else if (theme === 'dragon') {
+      // Ninho com ovo na base
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.ellipse(bx + bw - 28, propBaseY - 3, 13, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.ellipse(bx + bw - 28, propBaseY - 9, 6, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = '#5eead4';
+      ctx.beginPath();
+      ctx.arc(bx + bw - 30, propBaseY - 11, 1.8, 0, Math.PI * 2);
+      ctx.arc(bx + bw - 25, propBaseY - 7, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme === 'league') {
+      // Castelo da Liga: torretas com cone, ameias, bandeiras e braseiros
+      for (const turretX of [bx + 2, bx + bw - 20]) {
+        ctx.fillStyle = shade(pal.wall, -14);
+        ctx.fillRect(turretX, facadeTop - 20, 18, facadeH + 14);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(turretX, facadeTop - 20, 18, facadeH + 14);
+        ctx.fillStyle = pal.roof;
+        ctx.beginPath();
+        ctx.moveTo(turretX - 3, facadeTop - 18);
+        ctx.lineTo(turretX + 9, facadeTop - 36);
+        ctx.lineTo(turretX + 21, facadeTop - 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Bandeira tremulante
+        const flagWave = Math.sin(timeSec * 6 + turretX) * 2;
+        ctx.fillStyle = pal.trim;
+        ctx.beginPath();
+        ctx.moveTo(turretX + 9, facadeTop - 36);
+        ctx.lineTo(turretX + 22, facadeTop - 33 + flagWave);
+        ctx.lineTo(turretX + 9, facadeTop - 30);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Ameias ao longo do topo da fachada (exceto onde ficam o medalhão)
+      ctx.fillStyle = shade(pal.wall, -20);
+      for (let merX = bx + 26; merX < bx + bw - 30; merX += 22) {
+        if (Math.abs(merX + 8 - cx) < 34) continue;
+        ctx.fillRect(merX, facadeTop - 8, 12, 9);
+      }
+      // Braseiros com chama viva ladeando a porta
+      for (const brazX of [doorX - 20, cx + doorW / 2 + 12]) {
+        ctx.fillStyle = '#44403c';
+        ctx.beginPath();
+        ctx.moveTo(brazX, propBaseY - 2);
+        ctx.lineTo(brazX + 3, propBaseY - 14);
+        ctx.lineTo(brazX + 11, propBaseY - 14);
+        ctx.lineTo(brazX + 14, propBaseY - 2);
+        ctx.closePath();
+        ctx.fill();
+        const bFlame = Math.sin(timeSec * 10 + brazX) * 2;
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(brazX + 3, propBaseY - 13);
+        ctx.quadraticCurveTo(brazX + 7, propBaseY - 24 - bFlame, brazX + 11, propBaseY - 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.moveTo(brazX + 5.5, propBaseY - 13);
+        ctx.quadraticCurveTo(brazX + 7, propBaseY - 19 - bFlame * 0.6, brazX + 8.5, propBaseY - 13);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
     // Compact architectural nameplate beneath roof trim
     const plaqueW = Math.min(bw - 44, isLeague ? 98 : 88);
     ctx.fillStyle = '#090d16';
@@ -3053,12 +3852,25 @@ export function drawBuilding(
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // Rooftop solar panel skylight
+    // Rooftop solar panel skylight (grade de células + segundo painel)
     ctx.fillStyle = '#1e3a8a';
     ctx.fillRect(bx + 22, by + 15, bw * 0.34, 14);
     ctx.strokeStyle = '#93c5fd';
     ctx.lineWidth = 1.2;
     ctx.strokeRect(bx + 22, by + 15, bw * 0.34, 14);
+    for (let gx = bx + 22 + bw * 0.085; gx < bx + 22 + bw * 0.34; gx += bw * 0.085) {
+      ctx.beginPath();
+      ctx.moveTo(gx, by + 15);
+      ctx.lineTo(gx, by + 29);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(bx + 22, by + 22);
+    ctx.lineTo(bx + 22 + bw * 0.34, by + 22);
+    ctx.stroke();
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(bx + 22 + bw * 0.38, by + 15, Math.max(16, bw * 0.16), 14);
+    ctx.strokeRect(bx + 22 + bw * 0.38, by + 15, Math.max(16, bw * 0.16), 14);
 
     // Spinning sensor dish on right wing
     const dishX = bx + bw - 26;
@@ -3264,12 +4076,13 @@ export function drawBuilding(
       lbl.includes('dojo') ||
       lbl.includes('estúdio') ||
       lbl.includes('batalha') ||
-      lbl.includes('bazar')
+      lbl.includes('bazar') ||
+      lbl.includes('estação')
     ) {
       // Civic Guild Hall / Museum / Dojo / Battle Studio
       const accent = lbl.includes('dojo')
         ? '#dc2626'
-        : lbl.includes('estaleiro') || lbl.includes('biblioteca')
+        : lbl.includes('estaleiro') || lbl.includes('biblioteca') || lbl.includes('estação')
         ? '#0369a1'
         : lbl.includes('estúdio')
         ? '#7c3aed'
@@ -3312,6 +4125,23 @@ export function drawBuilding(
       ctx.roundRect(cx - 16, by + 11, 32, 10, 3);
       ctx.fill();
       ctx.stroke();
+
+      // Relógio da estação
+      if (lbl.includes('estação')) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(cx, by + 26, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx, by + 26);
+        ctx.lineTo(cx, by + 21);
+        ctx.moveTo(cx, by + 26);
+        ctx.lineTo(cx + 4.5, by + 28);
+        ctx.stroke();
+      }
     } else {
       // Cozy Residential House / Cottage / Cabin — redesenho completo da fachada
       const houseWallGrad = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);

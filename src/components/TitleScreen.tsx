@@ -4,6 +4,7 @@ import {
   Direction,
   TrainerCustomization,
   TrainerFaceAccessory,
+  TrainerHairDecor,
   TrainerHairStyle,
   TrainerHatStyle,
   TrainerJacketStyle,
@@ -66,6 +67,7 @@ const HAT_OPTIONS: { value: TrainerHatStyle; label: string }[] = [
   { value: 'bandana', label: 'Bandana Ninja' },
   { value: 'fedora', label: 'Chapéu Explorador' },
   { value: 'beret', label: 'Boina de Kalos' },
+  { value: 'cat_cap', label: 'Boné de Gatinho' },
   { value: 'headphones', label: 'Fones Gamer' },
   { value: 'straw_hat', label: 'Chapéu de Palha' },
   { value: 'helmet', label: 'Capacete Ciclismo' },
@@ -81,6 +83,9 @@ const HAIR_OPTIONS: { value: TrainerHairStyle; label: string }[] = [
   { value: 'twin_tails', label: 'Maria-Chiquinha' },
   { value: 'bob', label: 'Corte Chanel / Bob' },
   { value: 'braids', label: 'Tranças Duplas' },
+  { value: 'buns', label: 'Coques Duplos' },
+  { value: 'side_ponytail', label: 'Rabo Lateral Alto' },
+  { value: 'wavy', label: 'Ondulado Longo' },
   { value: 'mohawk', label: 'Moicano Radical' },
   { value: 'curly', label: 'Cacheado Volumoso' },
 ];
@@ -91,6 +96,8 @@ const JACKET_OPTIONS: { value: TrainerJacketStyle; label: string }[] = [
   { value: 'coat', label: 'Sobretudo Explorador' },
   { value: 'vest', label: 'Colete de Treinador' },
   { value: 'kimono', label: 'Kimono de Johto' },
+  { value: 'denim', label: 'Jaqueta Jeans' },
+  { value: 'sailor', label: 'Uniforme Marinheiro' },
 ];
 
 const ACCESSORY_OPTIONS: { value: TrainerFaceAccessory; label: string }[] = [
@@ -100,6 +107,14 @@ const ACCESSORY_OPTIONS: { value: TrainerFaceAccessory; label: string }[] = [
   { value: 'goggles', label: 'Óculos Aventureiro' },
   { value: 'scarf', label: 'Cachecol Herói' },
   { value: 'bandaid', label: 'Curativo no Rosto' },
+];
+
+const DECOR_OPTIONS: { value: TrainerHairDecor; label: string }[] = [
+  { value: 'none', label: 'Sem Presilha' },
+  { value: 'star', label: 'Presilha Estrela' },
+  { value: 'pokeball', label: 'Presilha Pokébola' },
+  { value: 'flower', label: 'Presilha Flor' },
+  { value: 'bow', label: 'Laço Rosa' },
 ];
 
 interface LookPreset {
@@ -260,6 +275,7 @@ export const TitleScreen: React.FC<Props> = ({
   const [hatStyle, setHatStyle] = useState<TrainerHatStyle>('classic');
   const [hatColor, setHatColor] = useState(HAT_COLORS[0]);
   const [faceAccessory, setFaceAccessory] = useState<TrainerFaceAccessory>('none');
+  const [hairDecor, setHairDecor] = useState<TrainerHairDecor>('none');
   const [backpackColor, setBackpackColor] = useState(BACKPACK_COLORS[0]);
   const [previewDirIdx, setPreviewDirIdx] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -350,6 +366,7 @@ export const TitleScreen: React.FC<Props> = ({
     setHatStyle(pick(HAT_OPTIONS).value);
     setHatColor(pick(HAT_COLORS));
     setFaceAccessory(pick(ACCESSORY_OPTIONS).value);
+    setHairDecor(pick(DECOR_OPTIONS).value);
     setBackpackColor(pick(BACKPACK_COLORS));
   };
 
@@ -368,6 +385,7 @@ export const TitleScreen: React.FC<Props> = ({
       hatStyle,
       hatColor,
       faceAccessory,
+      hairDecor,
       backpackColor,
     };
   };
@@ -776,6 +794,23 @@ export const TitleScreen: React.FC<Props> = ({
                   className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white"
                 >
                   {ACCESSORY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <span className="block text-[11px] font-semibold text-slate-400 mb-1">Presilha / Decoração</span>
+                <select
+                  value={hairDecor}
+                  onChange={(e) => {
+                    sound.playClick();
+                    setHairDecor(e.target.value as TrainerHairDecor);
+                  }}
+                  className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white"
+                >
+                  {DECOR_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
