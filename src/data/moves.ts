@@ -194,6 +194,12 @@ export const ALL_MOVES: Record<string, Move> = {
   struggle: { id: 'struggle', name: 'Struggle', type: 'Normal', category: 'physical', power: 50, accuracy: 100, pp: 1, maxPp: 1, effect: 'recoil', description: 'Ataque desesperado quando todos os golpes ficam sem PP.' },
   withdraw: { id: 'withdraw', name: 'Withdraw', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'buff_def', description: 'Recua o corpo para elevar a Defesa.' },
   frenzyplant: { id: 'frenzyplant', name: 'Frenzy Plant', type: 'Grass', category: 'physical', power: 120, accuracy: 90, pp: 5, maxPp: 5, effect: 'recoil', description: 'Planta devastadora com recuo de 50%.' },
+  // === ASSINATURAS LENDÁRIAS (Gen 7) ===
+  aeroblast: { id: 'aeroblast', name: 'Aeroblast', type: 'Flying', category: 'special', power: 100, accuracy: 95, pp: 5, maxPp: 5, highCrit: true, makesContact: false, description: 'Explosão cortante de Lugia com alto crítico.' },
+  originpulse: { id: 'originpulse', name: 'Origin Pulse', type: 'Water', category: 'special', power: 110, accuracy: 85, pp: 10, maxPp: 10, isSpread: true, makesContact: false, description: 'Pulso primordial de Kyogre que atinge todos os alvos.' },
+  precipiceblades: { id: 'precipiceblades', name: 'Precipice Blades', type: 'Ground', category: 'physical', power: 120, accuracy: 85, pp: 10, maxPp: 10, isSpread: true, makesContact: false, description: 'Lâminas de terra de Groudon que rasgam o campo inteiro.' },
+  vcreate: { id: 'vcreate', name: 'V-create', type: 'Fire', category: 'physical', power: 180, accuracy: 95, pp: 5, maxPp: 5, makesContact: true, description: 'Chama em V de Rayquaza de poder extremo (reduz as próprias defesas).' },
+  whirlwind: { id: 'whirlwind', name: 'Whirlwind', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, makesContact: false, description: 'Ciclone que expulsa o oponente e força a troca.' },
 };
 
 export type TwoTurnSemiInvulnerable = 'air' | 'ground' | 'water' | 'shadow';

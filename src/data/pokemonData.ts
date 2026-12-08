@@ -2514,6 +2514,15 @@ export const INITIAL_ITEMS: Item[] = [
   // Relíquias Especiais (💎 Gemas de Mineração / Ginásios / PvP)
   { id: 'metalcoat', name: 'Metal Coat', category: 'held', rarity: 'rare', source: 'craft', description: 'Revestimento metálico · Aumenta golpes Steel em 20% quando equipado e forja ferramentas.', price: 2400, gemPrice: 35, icon: '🛡️', count: 0 },
   { id: 'powerherb', name: 'Power Herb', category: 'held', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Item Equipável · Permite disparar golpes de 2 turnos (Solar Beam, Geomancy, Fly, Meteor Beam...) em 1 único turno (uso único por batalha).', price: 2800, icon: '🌿', count: 0 },
+  { id: 'lifeorb', name: 'Life Orb', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · +30% de poder dos golpes ao custo de HP por ataque.', price: 15000, icon: '🔮', count: 0 },
+  { id: 'leftovers', name: 'Leftovers', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · Recupera HP ao fim de cada turno.', price: 15000, icon: '🍗', count: 0 },
+  { id: 'choiceband', name: 'Choice Band', category: 'held', rarity: 'rare', source: 'reward', description: 'Item Equipável · +50% de Ataque, mas só pode usar um golpe até trocar.', price: 12000, icon: '🎀', count: 0 },
+  { id: 'choicespecs', name: 'Choice Specs', category: 'held', rarity: 'rare', source: 'reward', description: 'Item Equipável · +50% de Ataque Especial, mas só pode usar um golpe até trocar.', price: 12000, icon: '👓', count: 0 },
+  { id: 'choicescarf', name: 'Choice Scarf', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · +50% de Velocidade, mas só pode usar um golpe até trocar.', price: 18000, icon: '🧣', count: 0 },
+  { id: 'airballoon', name: 'Air Balloon', category: 'held', rarity: 'rare', source: 'reward', description: 'Item Equipável · Fica imune ao tipo Terrestre até ser atingido.', price: 8000, icon: '🎈', count: 0 },
+  { id: 'focussash', name: 'Focus Sash', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · Sobrevive a um golpe fatal com 1 HP (se estiver cheio).', price: 18000, icon: '🧤', count: 0 },
+  { id: 'assaultvest', name: 'Assault Vest', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · +50% de Defesa Especial, mas só pode usar golpes ofensivos.', price: 15000, icon: '🦺', count: 0 },
+  { id: 'expertbelt', name: 'Expert Belt', category: 'held', rarity: 'rare', source: 'reward', description: 'Item Equipável · +20% de poder em golpes super efetivos.', price: 12000, icon: '🥋', count: 0 },
   { id: 'megastone', name: 'Mega Stone', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para ativar Mega Evolução.', price: 0, gemPrice: 80, icon: '💠', count: 0 },
   { id: 'zcrystal', name: 'Z-Crystal Elemental', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para liberar Z-Moves Supremos.', price: 0, gemPrice: 95, icon: '⚡', count: 0 },
 

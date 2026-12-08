@@ -40,7 +40,7 @@ import {
 import { WORLD_ZONES } from './data/worldMaps';
 import { createBuildingInterior } from './data/interiors';
 import { ALL_MOVES } from './data/moves';
-import type { Move } from './types/game';
+import type { Move, StatBlock } from './types/game';
 import { createPokemonInstance, createEggInstance, calculateStats } from './data/typeChart';
 import { createFactoryTeam } from './data/factoryTeams';
 import {
@@ -965,6 +965,46 @@ export default function App() {
     setParty(next);
     sound.playBadge();
     addNotification('⭐ DEV: equipe inteira no Nv.100 (ovos ignorados)!');
+  };
+  // Time UBER competitivo Lv.100 shiny: nature/EVs/item por set (estilo Showdown Gen 7).
+  const devUberTeam = () => {
+    interface UberSet { speciesId: number; nature: string; evs: StatBlock; heldItem: string; moves: string[] }
+    const sets: UberSet[] = [
+      { speciesId: 150, nature: 'Timid', evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, heldItem: 'Life Orb', moves: ['psystrike', 'icebeam', 'shadowball', 'focusblast'] },
+      { speciesId: 384, nature: 'Jolly', evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, heldItem: 'Life Orb', moves: ['dragonascent', 'earthquake', 'swordsdance', 'vcreate'] },
+      { speciesId: 392, nature: 'Modest', evs: { hp: 252, atk: 0, def: 4, spa: 252, spd: 0, spe: 0 }, heldItem: 'Choice Scarf', moves: ['originpulse', 'icebeam', 'thunder', 'surf'] },
+      { speciesId: 383, nature: 'Adamant', evs: { hp: 252, atk: 252, def: 4, spa: 0, spd: 0, spe: 0 }, heldItem: 'Leftovers', moves: ['precipiceblades', 'stealthrock', 'swordsdance', 'earthquake'] },
+      { speciesId: 249, nature: 'Bold', evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, heldItem: 'Leftovers', moves: ['aeroblast', 'toxic', 'roost', 'whirlwind'] },
+      { speciesId: 716, nature: 'Modest', evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, heldItem: 'Power Herb', moves: ['geomancy', 'moonblast', 'focusblast', 'thunder'] },
+    ];
+    const team: PokemonInstance[] = [];
+    for (const s of sets) {
+      const sp = POKEMON_SPECIES.find((x) => x.id === s.speciesId);
+      if (!sp) continue;
+      const ivs: StatBlock = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+      const mon = createPokemonInstance(sp, 100, { shiny: true, perfectIvs: true, ot: customization.name });
+      const moves = s.moves
+        .map((id) => (ALL_MOVES as Record<string, Move | undefined>)[id])
+        .filter((m): m is Move => !!m)
+        .map((m) => ({ ...m, pp: m.maxPp }));
+      const stats = calculateStats(sp, 100, ivs, s.evs, s.nature);
+      team.push({
+        ...mon,
+        name: sp.name,
+        ivs,
+        evs: s.evs,
+        nature: s.nature,
+        heldItem: s.heldItem,
+        moves,
+        stats: { ...stats, hp: stats.maxHp },
+      });
+    }
+    if (team.length === 0) return;
+    setPcBox((prev) => [...prev, ...partyRef.current]);
+    setParty(team);
+    setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...team.map((t) => t.speciesId)])));
+    sound.playBadge();
+    addNotification('☠️ DEV: TIME UBER Lv.100 shiny montado (nature/EVs/item competitivos)! Time anterior foi pro PC Box.');
   };
   const devTeleport = (zoneId: string) => {
     const zone = WORLD_ZONES[zoneId];
@@ -3545,6 +3585,7 @@ export default function App() {
             <button type="button" onClick={devGrantKit} className="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">🎒 Kit Supremo</button>
             <button type="button" onClick={() => { healAllParty(); addNotification('🛠️ DEV: equipe curada!'); }} className="rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-black px-2 py-2 cursor-pointer">🏥 Curar Equipe</button>
             <button type="button" onClick={devPartyLevel100} className="rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">⭐ Equipe Nv.100</button>
+            <button type="button" onClick={devUberTeam} className="rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">☠️ Time UBER Lv.100 Shiny</button>
           </div>
           <label className="block text-[11px] font-bold text-slate-300 mb-1">🌀 Teleporte para qualquer mapa:</label>
           <select
