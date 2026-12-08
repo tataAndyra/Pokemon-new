@@ -30,6 +30,7 @@ import {
   isAirborneSpecies,
 } from '../utils/spriteBounds';
 import { getOverworldFollowerSizePx } from '../utils/pokemonScale';
+import { WORLD_ZONES } from '../data/worldMaps';
 import {
   Backpack,
   Users,
@@ -3154,14 +3155,78 @@ export const OverworldCanvas: React.FC<Props> = ({
             const locked =
               (portalObj?.requiredBadges !== undefined && cb.badges.length < portalObj.requiredBadges) ||
               (!!portalObj?.requiresItemId && !(cb.ownedItemIds || []).includes(portalObj.requiresItemId));
-            ctx.fillStyle = locked ? 'rgba(239, 68, 68, 0.38)' : 'rgba(56, 189, 248, 0.45)';
-            ctx.beginPath();
-            ctx.arc(px + 22, py + 22, 15 + Math.sin(timeSec * 4) * 2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 14px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(locked ? '🔒' : '✦', px + 22, py + 27);
+            const targetZone = portalObj ? WORLD_ZONES[portalObj.targetZoneId] : undefined;
+            const isCaveEntrance = !!targetZone?.isInterior && !z.isInterior;
+            if (isCaveEntrance) {
+              // Boca de caverna: monte de rochas com arco escuro (não é só um brilho)
+              ctx.fillStyle = '#44403c';
+              ctx.beginPath();
+              ctx.roundRect(px - 3, py - 7, TILE_SIZE + 6, TILE_SIZE + 5, [20, 20, 5, 5]);
+              ctx.fill();
+              ctx.fillStyle = '#57534e';
+              ctx.beginPath();
+              ctx.roundRect(px + 1, py - 3, TILE_SIZE - 2, TILE_SIZE - 2, [16, 16, 4, 4]);
+              ctx.fill();
+              ctx.strokeStyle = '#292524';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              // Destaques de rocha + rachaduras
+              ctx.fillStyle = '#78716c';
+              ctx.beginPath();
+              ctx.arc(px + 9, py + 6, 6, 0, Math.PI * 2);
+              ctx.arc(px + TILE_SIZE - 8, py + 9, 5, 0, Math.PI * 2);
+              ctx.arc(px + TILE_SIZE - 12, py + 3, 4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(41,37,36,0.6)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(px + 5, py + 12);
+              ctx.lineTo(px + 11, py + 20);
+              ctx.moveTo(px + TILE_SIZE - 6, py + 14);
+              ctx.lineTo(px + TILE_SIZE - 11, py + 22);
+              ctx.stroke();
+              // Abertura em arco (trevas lá dentro)
+              const archGrad = ctx.createLinearGradient(0, py + 8, 0, py + TILE_SIZE);
+              archGrad.addColorStop(0, '#1c1917');
+              archGrad.addColorStop(1, '#050403');
+              ctx.fillStyle = archGrad;
+              ctx.beginPath();
+              ctx.roundRect(px + 11, py + 10, TILE_SIZE - 22, TILE_SIZE - 8, [12, 12, 2, 2]);
+              ctx.fill();
+              ctx.strokeStyle = '#292524';
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              // Cristais minerais na boca
+              ctx.fillStyle = '#67e8f9';
+              ctx.beginPath();
+              ctx.moveTo(px + 6, py + 34);
+              ctx.lineTo(px + 10, py + 24);
+              ctx.lineTo(px + 13, py + 34);
+              ctx.closePath();
+              ctx.fill();
+              ctx.fillStyle = '#a5f3fc';
+              ctx.beginPath();
+              ctx.moveTo(px + TILE_SIZE - 12, py + 36);
+              ctx.lineTo(px + TILE_SIZE - 8, py + 28);
+              ctx.lineTo(px + TILE_SIZE - 5, py + 36);
+              ctx.closePath();
+              ctx.fill();
+              if (locked) {
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('🔒', px + 22, py + 2);
+              }
+            } else {
+              ctx.fillStyle = locked ? 'rgba(239, 68, 68, 0.38)' : 'rgba(56, 189, 248, 0.45)';
+              ctx.beginPath();
+              ctx.arc(px + 22, py + 22, 15 + Math.sin(timeSec * 4) * 2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.font = 'bold 14px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(locked ? '🔒' : '✦', px + 22, py + 27);
+            }
           } else if (tile === 'badge_gate') {
             ctx.fillStyle = '#334155';
             ctx.beginPath();
