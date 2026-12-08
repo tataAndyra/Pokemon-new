@@ -2181,6 +2181,16 @@ export default function App() {
       addNotification(`🏚️ Entrou na Mansão Pokémon`);
       return;
     }
+    // Usina Elétrica (Rota 10): interior dedicado com o altar do Zapdos dentro.
+    if (b.id === 'r10_power_plant' && WORLD_ZONES['kanto_power_plant']) {
+      sound.playStep();
+      setActiveInteriorZone(null);
+      setCurrentZoneId('kanto_power_plant');
+      setPlayerPos({ x: 8, y: 9 });
+      if (mountMode === 'bike') setMountMode('walk');
+      addNotification(`⚡ Entrou na Usina Elétrica`);
+      return;
+    }
     // Torre Fantasma multi-andar: entra na 1F como zona própria (não interior genérico).
     if (b.id === 'lav_tower' && WORLD_ZONES['kanto_pokemon_tower_1f']) {
       sound.playStep();

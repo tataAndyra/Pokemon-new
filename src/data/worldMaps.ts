@@ -1136,21 +1136,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 81, level: 19 }, { speciesId: 82, level: 21 }, { speciesId: 125, level: 22 }],
         rewardMoney: 2450,
       },
-      {
-        id: 'zapdos_boss',
-        name: 'Altar da Usina',
-        role: 'trainer',
-        x: 28, y: 7, dir: 'up',
-        jacketColor: '#a16207', hairColor: '#fef08a', hairStyle: 'long', jacketStyle: 'kimono',
-        dialogue: [
-          'Faíscas dançam no ar em volta do altar...',
-          'Zapdos Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
-          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Zapdos...',
-        ],
-        team: [{ speciesId: 145, level: 100 }],
-        rewardMoney: 25000,
-        rewardGems: 250,
-      },
+
     ],
     wildPool: [
       { speciesId: 66, minLv: 16, maxLv: 20, weight: 22, terrain: 'grass' },
@@ -3228,7 +3214,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..*.......====..====.__~~~~~..#',
       '#....~~~~~~____..====....~~~~..#',
       '#....~~~~~~____..====..,,,..*..#',
-      '#....~~~~~~......====..,,,.B...#',
+      '#....~~~~~~......====..,,,.B..P.#',
       '#..ff....*.....................#',
       '################################',
     ]),
@@ -3245,6 +3231,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 11, targetZoneId: 'kanto_indigo', targetX: 30, targetY: 11, label: 'Oeste → Kanto (Planalto Índigo)' },
       { x: 15, y: 0, targetZoneId: 'johto_violet', targetX: 15, targetY: 18, label: 'Norte → Violet City & Torre Sprout' },
       { x: 16, y: 0, targetZoneId: 'johto_violet', targetX: 16, targetY: 18, label: 'Norte → Violet City & Torre Sprout' },
+      { x: 29, y: 17, targetZoneId: 'johto_dark_cave', targetX: 19, targetY: 6, label: 'Entrar → Dark Cave (Rota 46)' },
     ],
     npcs: [
       {
@@ -3311,7 +3298,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..,,,,....====..====....;;;;..#',
       '#..ff..*...====..====...*..ff..#',
       '#..........====..====..........#',
-      '#..~~~~~~__====..====__~~~~~~..#',
+      '#.P~~~~~~__====..====__~~~~~~..#',
       '#..~~~~~~......==......~~~~~~..#',
       '#..............==..............#',
       '###############PP###############',
@@ -3330,6 +3317,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'johto_route29', targetX: 16, targetY: 1, label: 'Sul → New Bark & Rota 29' },
       { x: 15, y: 0, targetZoneId: 'johto_ilex', targetX: 15, targetY: 18, label: 'Norte → Azalea & Floresta Ilex' },
       { x: 16, y: 0, targetZoneId: 'johto_ilex', targetX: 16, targetY: 18, label: 'Norte → Azalea & Floresta Ilex' },
+      { x: 2, y: 16, targetZoneId: 'johto_dark_cave', targetX: 2, targetY: 6, label: 'Entrar → Dark Cave (Rota 31)' },
     ],
     npcs: [
       {
@@ -3410,6 +3398,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'johto_violet', targetX: 16, targetY: 1, label: 'Sul → Violet City' },
       { x: 15, y: 0, targetZoneId: 'johto_goldenrod', targetX: 15, targetY: 18, label: 'Norte → Goldenrod City' },
       { x: 16, y: 0, targetZoneId: 'johto_goldenrod', targetX: 16, targetY: 18, label: 'Norte → Goldenrod City' },
+      { x: 14, y: 10, targetZoneId: 'johto_slowpoke_well', targetX: 7, targetY: 9, label: 'Descer → Poço Slowpoke' },
     ],
     npcs: [
       {
@@ -3647,8 +3636,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 0, y: 10, targetZoneId: 'johto_goldenrod', targetX: 30, targetY: 10, label: 'Oeste → Goldenrod City' },
       { x: 0, y: 11, targetZoneId: 'johto_goldenrod', targetX: 30, targetY: 11, label: 'Oeste → Goldenrod City' },
-      { x: 20, y: 0, targetZoneId: 'johto_blackthorn', targetX: 15, targetY: 18, label: 'Norte → Caminho de Gelo / Blackthorn', requiredBadges: 14 },
-      { x: 21, y: 0, targetZoneId: 'johto_blackthorn', targetX: 16, targetY: 18, label: 'Norte → Caminho de Gelo / Blackthorn', requiredBadges: 14 },
+      { x: 20, y: 0, targetZoneId: 'johto_ice_path', targetX: 7, targetY: 24, label: 'Norte → Caminho de Gelo', requiredBadges: 14 },
+      { x: 21, y: 0, targetZoneId: 'johto_ice_path', targetX: 8, targetY: 24, label: 'Norte → Caminho de Gelo', requiredBadges: 14 },
     ],
     npcs: [
       {
@@ -3724,8 +3713,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 10, y: 9, title: 'Blackthorn City', text: 'Norte: Monte Silver (Liga E4 de Johto). Leste: Travessia para Hoenn! Sul: Goldenrod & Lago da Fúria.' },
     ],
     portals: [
-      { x: 15, y: 19, targetZoneId: 'johto_mahogany', targetX: 20, targetY: 1, label: 'Sul → Caminho de Gelo / Mahogany' },
-      { x: 16, y: 19, targetZoneId: 'johto_mahogany', targetX: 21, targetY: 1, label: 'Sul → Caminho de Gelo / Mahogany' },
+      { x: 15, y: 19, targetZoneId: 'johto_ice_path', targetX: 7, targetY: 2, label: 'Sul → Caminho de Gelo (Mahogany)' },
+      { x: 16, y: 19, targetZoneId: 'johto_ice_path', targetX: 8, targetY: 2, label: 'Sul → Caminho de Gelo (Mahogany)' },
       { x: 20, y: 0, targetZoneId: 'johto_silver', targetX: 15, targetY: 18, label: 'Norte → Monte Silver (Elite 4 Johto)', requiredBadges: 9 },
       { x: 21, y: 0, targetZoneId: 'johto_silver', targetX: 16, targetY: 18, label: 'Norte → Monte Silver (Elite 4 Johto)', requiredBadges: 9 },
       { x: 31, y: 10, targetZoneId: 'hoenn_route101', targetX: 1, targetY: 10, label: 'Leste → Rota 104 (Hoenn)', requiredBadges: 9 },
@@ -7670,6 +7659,132 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     isInterior: true, parentZoneId: 'kanto_cinnabar',
   } as WorldMapZone,
+
+  // Dark Cave (Johto) — ligação Rota 31 (Violet) ↔ Rota 46 (Cherrygrove), como no cânone.
+  johto_dark_cave: {
+    id: 'johto_dark_cave', name: 'Dark Cave', subtitle: 'Johto · Caverna escura entre a Rota 31 e a Rota 46',
+    region: 'johto', width: 22, height: 14, requiredBadges: 0,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['######################', '#....^^......^^......#', '#....................#', '#..^^....~~....^^....#', '#........~~..........#', '#..^^....~~....^^....#', 'P........~~.........P#', 'P........~~.........P#', '#........~~..........#', '#..^^....~~....^^....#', '#....................#', '#....^^......^^......#', '#....................#', '######################']),
+    buildings: [],
+    signs: [{ x: 3, y: 6, title: 'Dark Cave', text: 'A Dark Cave liga a Rota 31 (Violet) à Rota 46 (Cherrygrove). O lago central no meio do caminho só se atravessa com Surf — o desvio ao sul é mais longo.' }],
+    portals: [
+      { x: 0, y: 6, targetZoneId: 'johto_violet', targetX: 3, targetY: 16, label: 'Sair → Violet City (Rota 31)' },
+      { x: 0, y: 7, targetZoneId: 'johto_violet', targetX: 3, targetY: 16, label: 'Sair → Violet City (Rota 31)' },
+      { x: 20, y: 6, targetZoneId: 'johto_route29', targetX: 28, targetY: 17, label: 'Sair → Rota 46 / Cherrygrove' },
+      { x: 20, y: 7, targetZoneId: 'johto_route29', targetX: 28, targetY: 17, label: 'Sair → Rota 46 / Cherrygrove' },
+    ],
+    npcs: [
+      { id: 'darkcave_hiker', name: 'Montanhista Rosa', role: 'trainer', x: 10, y: 10, dir: 'up', jacketColor: '#b45309', hairColor: '#292524', dialogue: ['Esta caverna corta caminho entre Violet e Cherrygrove, mas os Geodude daqui são pedras no sapato!'], team: [{ speciesId: 74, level: 18 }, { speciesId: 74, level: 19 }], rewardMoney: 1800 },
+      { id: 'darkcave_guide', name: 'Espeleóloga Nina', role: 'guide', x: 4, y: 4, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#f59e0b', dialogue: ['Stantler aparecem nas profundezas. E cuidado com o lago: Qwilfish adora emboscar quem entra de cabeça!'] },
+    ],
+    wildPool: [
+      { speciesId: 74, minLv: 14, maxLv: 20, weight: 30, terrain: 'grass' },
+      { speciesId: 41, minLv: 14, maxLv: 19, weight: 28, terrain: 'grass' },
+      { speciesId: 42, minLv: 16, maxLv: 21, weight: 10, terrain: 'grass' },
+      { speciesId: 234, minLv: 15, maxLv: 20, weight: 8, terrain: 'grass' },
+      { speciesId: 194, minLv: 14, maxLv: 19, weight: 20, terrain: 'water' },
+      { speciesId: 211, minLv: 15, maxLv: 20, weight: 6, terrain: 'water' },
+    ],
+    isInterior: true, parentZoneId: 'johto_violet',
+  } as WorldMapZone,
+
+  // Poço Slowpoke (Azalea) — a Team Rocket cortando as caudas dos Slowpoke, como no cânone.
+  johto_slowpoke_well: {
+    id: 'johto_slowpoke_well', name: 'Poço Slowpoke', subtitle: 'Azalea · Poço antigo sob a cidade',
+    region: 'johto', width: 16, height: 12, requiredBadges: 0,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['################', '#......~~......#', '#..^^..~~..^^..#', '#......~~......#', '#..^^..~~..^^..#', '#......~~......#', '#..............#', '#..^^......^^..#', '#..............#', '#......==......#', '#......PP......#', '################']),
+    buildings: [],
+    signs: [{ x: 5, y: 9, title: 'Poço Slowpoke', text: 'O poço de Azalea esvaziou quando a Team Rocket cortou as caudas dos Slowpoke para vender. Os Slowpoke que restaram fingem dormir — mas acordam furiosos.' }],
+    portals: [
+      { x: 7, y: 10, targetZoneId: 'johto_ilex', targetX: 14, targetY: 11, label: 'Subir → Azalea' },
+      { x: 8, y: 10, targetZoneId: 'johto_ilex', targetX: 14, targetY: 11, label: 'Subir → Azalea' },
+    ],
+    npcs: [
+      { id: 'well_rocket_1', name: 'Rocket do Poço', role: 'trainer', x: 4, y: 4, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['Os Slowpoke caíram na água e as caudas também! Nosso chefe vai adorar o lucro!'], team: [{ speciesId: 41, level: 13 }, { speciesId: 79, level: 14 }], rewardMoney: 1200 },
+      { id: 'well_rocket_2', name: 'Rocket Vigia', role: 'trainer', x: 11, y: 4, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['Ninguém desce aqui sem lutar com a gente!'], team: [{ speciesId: 42, level: 15 }], rewardMoney: 1400 },
+      { id: 'well_resident', name: 'Moradora de Azalea', role: 'guide', x: 8, y: 7, dir: 'up', jacketColor: '#ec4899', hairColor: '#b45309', hairStyle: 'long', dialogue: ['Kurt, o artesão de Apricorns, está investigando os Rockets. Os Slowpoke estão assustados demais para sair do lago.'] },
+    ],
+    wildPool: [
+      { speciesId: 79, minLv: 11, maxLv: 15, weight: 30, terrain: 'grass' },
+      { speciesId: 41, minLv: 11, maxLv: 14, weight: 25, terrain: 'grass' },
+      { speciesId: 42, minLv: 13, maxLv: 16, weight: 10, terrain: 'grass' },
+      { speciesId: 194, minLv: 11, maxLv: 15, weight: 20, terrain: 'water' },
+      { speciesId: 211, minLv: 12, maxLv: 15, weight: 8, terrain: 'water' },
+    ],
+    isInterior: true, parentZoneId: 'johto_ilex',
+  } as WorldMapZone,
+
+  // Caminho de Gelo (Ice Path) — Mahogany ↔ Blackthorn, ligando as duas saídas.
+  johto_ice_path: {
+    id: 'johto_ice_path', name: 'Caminho de Gelo', subtitle: 'Johto · Passagem gelada entre Mahogany e Blackthorn',
+    region: 'johto', width: 16, height: 26, requiredBadges: 0,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['################', '#......PP......#', '#..^^....^^....#', '#..............#', '#.^^..~~~~..^^.#', '#......~~~~....#', '#..^^......^^..#', '#..............#', '#############.##', '#..............#', '#....^^....^^..#', '#..............#', '#..~~~~....^^..#', '#..~~~~........#', '#......^^......#', '#..............#', '##.#############', '#..............#', '#..^^....~~~~..#', '#.......~~~~...#', '#..^^......^^..#', '#..............#', '#....^^....^^..#', '#......PP......#', '#..............#', '################']),
+    buildings: [],
+    signs: [{ x: 8, y: 12, title: 'Caminho de Gelo', text: 'Congelado há séculos, o Caminho de Gelo liga Mahogany a Blackthorn serpenteando por baixo das montanhas. Swinub e Sneasel cortam o frio por aqui.' }],
+    portals: [
+      { x: 7, y: 1, targetZoneId: 'johto_blackthorn', targetX: 15, targetY: 18, label: 'Sair → Blackthorn City' },
+      { x: 8, y: 1, targetZoneId: 'johto_blackthorn', targetX: 16, targetY: 18, label: 'Sair → Blackthorn City' },
+      { x: 7, y: 23, targetZoneId: 'johto_mahogany', targetX: 20, targetY: 1, label: 'Sair → Mahogany (Lago da Fúria)' },
+      { x: 8, y: 23, targetZoneId: 'johto_mahogany', targetX: 21, targetY: 1, label: 'Sair → Mahogany (Lago da Fúria)' },
+    ],
+    npcs: [
+      { id: 'icepath_guide', name: 'Guia do Gelo Tomás', role: 'guide', x: 8, y: 12, dir: 'down', jacketColor: '#38bdf8', hairColor: '#e7e5e4', hatStyle: 'beanie', hatColor: '#0284c7', dialogue: ['O caminho serpenteia: desce pelo leste, sobe pelo oeste. Sem pressa, o gelo perdoa quem escorrega.'] },
+      { id: 'icepath_climber', name: 'Alpinista Greta', role: 'trainer', x: 4, y: 19, dir: 'right', jacketColor: '#b45309', hairColor: '#78350f', hatStyle: 'beanie', hatColor: '#b45309', dialogue: ['Meu Piloswine abre caminho no gelo como ninguém!'], team: [{ speciesId: 220, level: 25 }, { speciesId: 221, level: 26 }], rewardMoney: 3200 },
+    ],
+    wildPool: [
+      { speciesId: 220, minLv: 22, maxLv: 27, weight: 28, terrain: 'grass' },
+      { speciesId: 215, minLv: 23, maxLv: 28, weight: 14, terrain: 'grass' },
+      { speciesId: 41, minLv: 22, maxLv: 26, weight: 20, terrain: 'grass' },
+      { speciesId: 42, minLv: 24, maxLv: 28, weight: 10, terrain: 'grass' },
+      { speciesId: 86, minLv: 23, maxLv: 27, weight: 35, terrain: 'water' },
+      { speciesId: 87, minLv: 24, maxLv: 28, weight: 15, terrain: 'water' },
+    ],
+    isInterior: true, parentZoneId: 'johto_mahogany',
+  } as WorldMapZone,
+
+  // Usina Elétrica (Rota 10) — interior dedicado; o altar do Zapdos fica na sala norte.
+  kanto_power_plant: {
+    id: 'kanto_power_plant', name: 'Usina Elétrica', subtitle: 'Kanto · Usina da Rota 10 — lar do Zapdos',
+    region: 'kanto', width: 18, height: 12, requiredBadges: 0,
+    palette: { grass: '#d8d2c4', grassAlt: '#c8c2b2', tallGrass: '#a89a7c', darkGrass: '#8a7c62', path: '#b0a890', pathBorder: '#6b6250', water: '#0284c7', tree: '#5b5344', treeDark: '#3f3a30', ambient: 'sunlight' },
+    tiles: parseTiles(['##################', '#..^^..#....#..^^..#', '#..^^..#.~~.#..^^..#', '#......#....#......#', '#..^^^^....^^^^..#', '#..................#', '#..^^....==....^^..#', '#........==........#', '#..^^....==....^^..#', '#........==........#', '#.......PP.......#', '##################']),
+    buildings: [],
+    signs: [{ x: 8, y: 4, title: 'Usina Elétrica', text: 'A usina que abastece Kanto inteira foi saqueada pela Equipe Rocket atrás do pássaro elétrico lendário. Voltorb e Magnemite tomaram as turbinas.' }],
+    portals: [
+      { x: 8, y: 10, targetZoneId: 'kanto_rock_tunnel', targetX: 25, targetY: 6, label: 'Sair → Rota 10' },
+      { x: 9, y: 10, targetZoneId: 'kanto_rock_tunnel', targetX: 25, targetY: 6, label: 'Sair → Rota 10' },
+    ],
+    npcs: [
+      {
+        id: 'zapdos_boss',
+        name: 'Altar da Usina',
+        role: 'trainer',
+        x: 9, y: 3, dir: 'up',
+        jacketColor: '#a16207', hairColor: '#fef08a', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: [
+          'Faíscas dançam no ar em volta do altar...',
+          'Zapdos Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
+          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Zapdos...',
+        ],
+        team: [{ speciesId: 145, level: 100 }],
+        rewardMoney: 25000,
+        rewardGems: 250,
+      },
+      { id: 'plant_engineer', name: 'Engenheiro Volt', role: 'trainer', x: 6, y: 6, dir: 'right', jacketColor: '#eab308', hairColor: '#0f172a', dialogue: ['A energia da Usina está fora de controle desde que um pássaro dourado sobrevoou as turbinas!'], team: [{ speciesId: 81, level: 28 }, { speciesId: 82, level: 29 }, { speciesId: 125, level: 30 }], rewardMoney: 3400 },
+      { id: 'plant_guide', name: 'Engenheira Marta', role: 'guide', x: 12, y: 8, dir: 'left', jacketColor: '#f59e0b', hairColor: '#78350f', hairStyle: 'ponytail', dialogue: ['Cuidado com os tanques de resfriamento ao norte — Electabuzz adoram se esconder ali em dias de tempestade.'] },
+    ],
+    wildPool: [
+      { speciesId: 25, minLv: 26, maxLv: 31, weight: 18, terrain: 'grass' },
+      { speciesId: 81, minLv: 27, maxLv: 32, weight: 25, terrain: 'grass' },
+      { speciesId: 100, minLv: 26, maxLv: 31, weight: 25, terrain: 'grass' },
+      { speciesId: 101, minLv: 28, maxLv: 33, weight: 10, terrain: 'grass' },
+      { speciesId: 125, minLv: 29, maxLv: 34, weight: 6, terrain: 'grass' },
+    ],
+    isInterior: true, parentZoneId: 'kanto_rock_tunnel',
+  } as WorldMapZone,
 };
 
 const INDOOR_ONLY_ROLES = new Set([
@@ -7703,7 +7818,9 @@ const CAVE_ZONE_IDS = new Set<string>([
   'unova_chargestone',
   'kalos_terminus',
   'kalos_cave_terminus',
-  'johto_ilex_cave',
+  'johto_dark_cave',
+  'johto_slowpoke_well',
+  'johto_ice_path',
   'johto_burned_tower',
 ]);
 for (const id of CAVE_ZONE_IDS) {
