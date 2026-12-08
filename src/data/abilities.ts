@@ -88,6 +88,8 @@ export const ABILITY_DESCRIPTIONS: Record<string, string> = {
   'Snow Cloak': 'Aumenta a evasão durante nevasca.',
   'Flash Fire': 'Absorve golpes Fire e atrai Pokémon de Fogo na caça selvagem quando líder.',
   Drought: 'Invoca sol intenso automaticamente ao entrar em combate.',
+  'Desolate Land': 'Sol extremo de Groudon Primitivo: nuvens somem e golpes de Água são anulados.',
+  'Primordial Sea': 'Chuva primeva de Kyogre Primitivo: mar primordial e golpes de Fogo são anulados.',
   'Cute Charm ': 'Pode encantar atacantes ao contato físico.',
   Infiltrator: 'Ignora barreiras como Reflect, Light Screen e Substitute.',
   'Natural Cure': 'Cura automaticamente qualquer problema de status ao ser recolhido.',

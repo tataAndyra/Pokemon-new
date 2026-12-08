@@ -2523,6 +2523,8 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'focussash', name: 'Focus Sash', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · Sobrevive a um golpe fatal com 1 HP (se estiver cheio).', price: 18000, icon: '🧤', count: 0 },
   { id: 'assaultvest', name: 'Assault Vest', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · +50% de Defesa Especial, mas só pode usar golpes ofensivos.', price: 15000, icon: '🦺', count: 0 },
   { id: 'expertbelt', name: 'Expert Belt', category: 'held', rarity: 'rare', source: 'reward', description: 'Item Equipável · +20% de poder em golpes super efetivos.', price: 12000, icon: '🥋', count: 0 },
+  { id: 'redorb', name: 'Red Orb', category: 'held', rarity: 'legendary', source: 'reward', description: 'Item Equipável · Groudon com Red Orb realiza a Reversão Primitiva em batalha (Primal Groudon).', price: 0, icon: '🔴', count: 0 },
+  { id: 'blueorb', name: 'Blue Orb', category: 'held', rarity: 'legendary', source: 'reward', description: 'Item Equipável · Kyogre com Blue Orb realiza a Reversão Primitiva em batalha (Primal Kyogre).', price: 0, icon: '🔵', count: 0 },
   { id: 'megastone', name: 'Mega Stone', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para ativar Mega Evolução.', price: 0, gemPrice: 80, icon: '💠', count: 0 },
   { id: 'zcrystal', name: 'Z-Crystal Elemental', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para liberar Z-Moves Supremos.', price: 0, gemPrice: 95, icon: '⚡', count: 0 },
 

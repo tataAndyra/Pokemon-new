@@ -972,8 +972,8 @@ export default function App() {
     const sets: UberSet[] = [
       { speciesId: 150, nature: 'Timid', evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, heldItem: 'Life Orb', moves: ['psystrike', 'icebeam', 'shadowball', 'focusblast'] },
       { speciesId: 384, nature: 'Jolly', evs: { hp: 4, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 }, heldItem: 'Life Orb', moves: ['dragonascent', 'earthquake', 'swordsdance', 'vcreate'] },
-      { speciesId: 392, nature: 'Modest', evs: { hp: 252, atk: 0, def: 4, spa: 252, spd: 0, spe: 0 }, heldItem: 'Choice Scarf', moves: ['originpulse', 'icebeam', 'thunder', 'surf'] },
-      { speciesId: 383, nature: 'Adamant', evs: { hp: 252, atk: 252, def: 4, spa: 0, spd: 0, spe: 0 }, heldItem: 'Leftovers', moves: ['precipiceblades', 'stealthrock', 'swordsdance', 'earthquake'] },
+      { speciesId: 392, nature: 'Modest', evs: { hp: 252, atk: 0, def: 4, spa: 252, spd: 0, spe: 0 }, heldItem: 'Blue Orb', moves: ['originpulse', 'icebeam', 'thunder', 'surf'] },
+      { speciesId: 383, nature: 'Adamant', evs: { hp: 252, atk: 252, def: 4, spa: 0, spd: 0, spe: 0 }, heldItem: 'Red Orb', moves: ['precipiceblades', 'stealthrock', 'swordsdance', 'earthquake'] },
       { speciesId: 249, nature: 'Bold', evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 4, spe: 0 }, heldItem: 'Leftovers', moves: ['aeroblast', 'toxic', 'roost', 'whirlwind'] },
       { speciesId: 716, nature: 'Modest', evs: { hp: 4, atk: 0, def: 0, spa: 252, spd: 0, spe: 252 }, heldItem: 'Power Herb', moves: ['geomancy', 'moonblast', 'focusblast', 'thunder'] },
     ];

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { BattleContext, PokemonInstance, Move, Item, SpriteMode, StatusCondition, TrainerCustomization, ElementType } from '../types/game';
+import { BattleContext, PokemonInstance, Move, Item, SpriteMode, StatusCondition, TrainerCustomization, ElementType, StatBlock } from '../types/game';
 import {
   POKEMON_SPECIES,
   Z_MOVES,
@@ -790,10 +790,66 @@ export const BattleScreen: React.FC<Props> = ({
     return pveWeatherRef.current;
   };
 
+  // Reversão Primitiva (PvE): Kyogre+Blue Orb / Groudon+Red Orb (mesmos boosts do PvP).
+  const PRIMAL_FORM: Record<number, { formId: number; ability: string; boost: Partial<StatBlock> }> = {
+    382: { formId: 10077, ability: 'Primordial Sea', boost: { atk: 50, spa: 30, spd: 20 } },
+    383: { formId: 10078, ability: 'Desolate Land', boost: { atk: 30, def: 20, spa: 50 } },
+  };
+  const primalConfigFor = (mon: PokemonInstance) => {
+    const cfg = PRIMAL_FORM[mon.speciesId];
+    if (!cfg || mon.formId === cfg.formId) return null;
+    const held = (mon.heldItem || '').toLowerCase();
+    if (mon.speciesId === 382 && !held.includes('blue orb')) return null;
+    if (mon.speciesId === 383 && !held.includes('red orb')) return null;
+    return cfg;
+  };
+  const applyPrimalReversion = (mon: PokemonInstance): PokemonInstance => {
+    const cfg = primalConfigFor(mon);
+    if (!cfg) return mon;
+    const sp = POKEMON_SPECIES.find((s) => s.id === mon.speciesId);
+    if (!sp) return mon;
+    const boosted = calculateStats(sp, mon.level, mon.ivs, mon.evs, mon.nature, cfg.boost);
+    const lostHp = Math.max(0, mon.stats.maxHp - mon.stats.hp);
+    return {
+      ...mon,
+      formId: cfg.formId,
+      ability: cfg.ability,
+      isHiddenAbility: false,
+      types: mon.speciesId === 383 ? (['Fire', 'Ground'] as PokemonInstance['types']) : mon.types,
+      stats: { ...boosted, hp: Math.max(1, boosted.maxHp - lostHp) },
+      sprite: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${cfg.formId}.png`,
+    };
+  };
+
   const applyEntryAbility = (mon: PokemonInstance | undefined, megaActive: boolean) => {
     if (!mon || mon.stats.hp <= 0) return;
+    // Reversão Primitiva ao entrar em campo (jogador ou inimigo)
+    const primalCfg = primalConfigFor(mon);
+    if (primalCfg) {
+      const entryUid = mon.uid;
+      const transformed = applyPrimalReversion(mon);
+      const pIdx = partyRef.current.findIndex((pk) => pk.uid === entryUid);
+      if (pIdx !== -1) {
+        const nextParty = partyRef.current.map((pk, i) => (i === pIdx ? transformed : pk));
+        partyRef.current = nextParty;
+        onUpdateParty(nextParty);
+      } else {
+        const updatedE = enemiesRef.current.map((en) => (en.uid === entryUid ? transformed : en));
+        enemiesRef.current = updatedE;
+        setEnemies(updatedE);
+      }
+      sound.playShiny();
+      pushLog(`🌀 ${mon.name} realizou a Reversão Primitiva!`);
+      mon = transformed;
+    }
     const ab = getEffectiveAbility(mon, megaActive);
-    if (/drought/i.test(ab)) {
+    if (/desolate land/i.test(ab)) {
+      setWeatherState('sun', 5);
+      pushLog(`🌋 Desolate Land de ${mon.name} invocou Sol Extremo!`);
+    } else if (/primordial sea/i.test(ab)) {
+      setWeatherState('rain', 5);
+      pushLog(`🌊 Primordial Sea de ${mon.name} invocou Chuva Primeva!`);
+    } else if (/drought/i.test(ab)) {
       setWeatherState('sun', 5);
       pushLog(`☀️ Drought de ${mon.name} invocou Sol Intenso!`);
     } else if (/drizzle/i.test(ab)) {
@@ -818,6 +874,30 @@ export const BattleScreen: React.FC<Props> = ({
       pushLog(`🌬️ ${ab} de ${mon.name} neutralizou os efeitos climáticos!`);
     }
   };
+
+  // Ao sair da batalha, Primitivos revertem (stats/tipos/habilidade base).
+  useEffect(() => {
+    return () => {
+      const reverted = partyRef.current.map((pk) => {
+        const cfg = PRIMAL_FORM[pk.speciesId];
+        if (!cfg || pk.formId !== cfg.formId) return pk;
+        const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
+        if (!sp) return pk;
+        const base = calculateStats(sp, pk.level, pk.ivs, pk.evs, pk.nature);
+        return {
+          ...pk,
+          formId: undefined,
+          ability: sp.ability,
+          isHiddenAbility: false,
+          types: [...sp.types] as PokemonInstance['types'],
+          sprite: sp.sprite,
+          stats: { ...base, hp: Math.min(base.maxHp, pk.stats.hp) },
+        };
+      });
+      if (reverted.some((pk, i) => pk !== partyRef.current[i])) onUpdateParty(reverted);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const mountEntryInitRef = useRef(false);
   useEffect(() => {
@@ -1804,7 +1884,10 @@ export const BattleScreen: React.FC<Props> = ({
         resolvedMoveType === 'Electric' && /(lightning rod|motor drive)/i.test(defAbility);
       const fireImmune = resolvedMoveType === 'Fire' && /flash fire/i.test(defAbility);
       const grassBoost = resolvedMoveType === 'Grass' && /sap sipper/i.test(defAbility);
-      if (absorbHeal || elecBoost || fireImmune || grassBoost) {
+      const primalNullified =
+        (resolvedMoveType === 'Water' && /desolate land/i.test(defAbility)) ||
+        (resolvedMoveType === 'Fire' && /primordial sea/i.test(defAbility));
+      if (absorbHeal || elecBoost || fireImmune || grassBoost || primalNullified) {
         if (absorbHeal) {
           const healAmt = Math.max(1, Math.floor(p.stats.maxHp / 4));
           const nextParty = partyRef.current.map((pk, idx) =>
@@ -1821,6 +1904,8 @@ export const BattleScreen: React.FC<Props> = ({
           setPlayerStages(ns);
           sound.playShiny();
           pushLog(`${attackingEnemy.name} usou ${bestMove.name}, mas ${defAbility} de ${p.name} anulou o golpe e elevou seus atributos!`);
+        } else if (primalNullified) {
+          pushLog(`${attackingEnemy.name} usou ${bestMove.name}, mas ${defAbility} de ${p.name} anulou o golpe!`);
         } else {
           pushLog(`${attackingEnemy.name} usou ${bestMove.name}, mas Flash Fire de ${p.name} absorveu o fogo!`);
         }
@@ -2798,7 +2883,10 @@ export const BattleScreen: React.FC<Props> = ({
         resolvedMoveType === 'Electric' && /(lightning rod|motor drive)/i.test(defAbility);
       const fireImmune = resolvedMoveType === 'Fire' && /flash fire/i.test(defAbility);
       const grassBoost = resolvedMoveType === 'Grass' && /sap sipper/i.test(defAbility);
-      if (absorbHeal || elecBoost || fireImmune || grassBoost) {
+      const primalNullified =
+        (resolvedMoveType === 'Water' && /desolate land/i.test(defAbility)) ||
+        (resolvedMoveType === 'Fire' && /primordial sea/i.test(defAbility));
+      if (absorbHeal || elecBoost || fireImmune || grassBoost || primalNullified) {
         if (absorbHeal) {
           const healAmt = Math.max(1, Math.floor(e.stats.maxHp / 4));
           const updatedE = enemiesRef.current.map((en, i) =>
@@ -2815,6 +2903,8 @@ export const BattleScreen: React.FC<Props> = ({
           setEnemyStages(ns);
           sound.playShiny();
           pushLog(`${p.name} usou ${move.name}, mas ${defAbility} de ${e.name} anulou o golpe e elevou seus atributos!`);
+        } else if (primalNullified) {
+          pushLog(`${p.name} usou ${move.name}, mas ${defAbility} de ${e.name} anulou o golpe!`);
         } else {
           pushLog(`${p.name} usou ${move.name}, mas Flash Fire de ${e.name} absorveu o fogo!`);
         }
@@ -3805,6 +3895,11 @@ export const BattleScreen: React.FC<Props> = ({
               </span>
             </div>
 
+            <div className="flex items-center gap-1.5 text-[10px] font-mono mb-1 flex-wrap">
+              <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title="Habilidade">✦ {getEffectiveAbility(player, isMega) || '—'}</span>
+              <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title="Item equipado">🎒 {player.heldItem || 'sem item'}</span>
+            </div>
+
             <div className="flex items-center gap-1.5">
               {player.status === 'freeze' && (
                 <Snowflake
@@ -3928,6 +4023,9 @@ export const BattleScreen: React.FC<Props> = ({
                             Nv.{eItem.level}
                           </span>
                         </div>
+                        <div className="text-[8px] font-mono text-cyan-200/90 truncate" title={`${eItem.ability || ''} · ${eItem.heldItem || 'sem item'}`}>
+                          ✦ {eItem.ability || '—'} · 🎒 {eItem.heldItem || 'sem item'}
+                        </div>
                         <div className="flex items-center gap-1">
                           {eItem.status === 'freeze' && (
                             <Snowflake className="w-2.5 h-2.5 text-cyan-300 shrink-0" />
@@ -3975,6 +4073,11 @@ export const BattleScreen: React.FC<Props> = ({
                         <span className="text-[10px] font-mono font-bold px-1.5 py-[1px] rounded bg-rose-500/20 border border-rose-400/35 text-rose-200 tabular-nums shrink-0">
                           Nv.{eItem.level}
                         </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 text-[10px] font-mono mb-0.5 flex-wrap">
+                        <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title="Habilidade">✦ {eItem.ability || '—'}</span>
+                        <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title="Item equipado">🎒 {eItem.heldItem || 'sem item'}</span>
                       </div>
 
                       <div className="flex items-center gap-1.5">
