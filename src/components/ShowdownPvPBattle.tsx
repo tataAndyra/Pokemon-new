@@ -1272,6 +1272,14 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
   };
 
   const didWin = !isSpectator && displayRoom.winnerSide === mySideKey;
+
+  // Fim da luta: sai sozinho pro lobby (sem precisar clicar) — pedir revanche cancela a saída.
+  useEffect(() => {
+    if (displayRoom.phase !== 'finished' || isSpectator || displayRoom.rematchRequested[mySideKey]) return;
+    const t = window.setTimeout(() => onLeave(), 4000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayRoom.phase, isSpectator, mySideKey, displayRoom.rematchRequested[mySideKey]]);
   const myEloInfo = displayRoom.eloChange
     ? mySideKey === 'p1'
       ? { delta: displayRoom.eloChange.p1Delta, newElo: displayRoom.eloChange.p1NewElo }
@@ -2032,6 +2040,9 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                         Voltar ao Lobby
                       </button>
                     </div>
+                    {!isSpectator && !displayRoom.rematchRequested[mySideKey] && (
+                      <div className="text-[11px] text-slate-400 font-mono">↻ Voltando ao lobby automaticamente…</div>
+                    )}
                   </div>
                 </div>
               )}

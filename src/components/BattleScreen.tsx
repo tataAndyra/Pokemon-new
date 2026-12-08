@@ -529,6 +529,12 @@ export const BattleScreen: React.FC<Props> = ({
     },
     []
   );
+  // Rede de segurança: qualquer caminho que monte o painel de vitória agenda o fechamento sozinho.
+  useEffect(() => {
+    if (!victorySummary) return;
+    scheduleVictoryAutoClose(isQuickWildVictory ? 1200 : 1800);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [victorySummary]);
   const [bagCursor, setBagCursor] = useState(0);
   const [switchCursor, setSwitchCursor] = useState(0);
 
@@ -1241,7 +1247,7 @@ export const BattleScreen: React.FC<Props> = ({
           pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
           summary.notifications.forEach((n) => pushLog(n));
           setVictorySummary(summary);
-          scheduleVictoryAutoClose(isQuickWildVictory ? 1500 : 2600);
+          scheduleVictoryAutoClose(isQuickWildVictory ? 1200 : 1800);
           setBusy(false);
         }
       }, isQuickWildVictory ? 550 : 950);
@@ -2977,7 +2983,7 @@ export const BattleScreen: React.FC<Props> = ({
                 pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
                 summary.notifications.forEach((n) => pushLog(n));
                 setVictorySummary(summary);
-                scheduleVictoryAutoClose(isQuickWildVictory ? 1500 : 2600);
+                scheduleVictoryAutoClose(isQuickWildVictory ? 1200 : 1800);
                 setBusy(false);
               }
             }, defeatDelay);
@@ -4795,24 +4801,7 @@ export const BattleScreen: React.FC<Props> = ({
                 )}
                 <div className="text-[11px] text-emerald-300/80 font-mono">↻ Fechando automaticamente…</div>
               </div>
-              {!isQuickWildVictory && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playClick();
-                    cancelVictoryAutoClose();
-                    onCloseVictory();
-                  }}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shrink-0 cursor-pointer transition shadow-lg"
-                >
-                  <span>Continuar</span>
-                  {settings.showHotkeyHints && (
-                    <span className="px-1.5 py-0.5 rounded bg-slate-950/70 border border-white/25 text-[10px] font-mono">
-                      {formatKeyLabel(settings.battleHotkeys.back)} / ESPAÇO
-                    </span>
-                  )}
-                </button>
-              )}
+
             </div>
           ) : commandView === 'root' && battle.mode !== 'pvp' && !isChargingTurn2 ? (
             <div className="flex flex-col gap-1.5">
