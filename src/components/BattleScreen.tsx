@@ -474,6 +474,30 @@ export const BattleScreen: React.FC<Props> = ({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [victorySummary, setVictorySummary] = useState<BattleVictorySummary | null>(null);
   const isQuickWildVictory = battle.mode === 'wild' || battle.mode === 'horde';
+  // Fechamento automático da vitória: agendado UMA vez no momento da vitória (ref),
+  // então nenhum re-render/settings consegue cancelar ou adiar — batalha fecha sozinha.
+  const onCloseVictoryRef = useRef(onCloseVictory);
+  onCloseVictoryRef.current = onCloseVictory;
+  const victoryCloseTimerRef = useRef<number | null>(null);
+  const scheduleVictoryAutoClose = (delayMs: number) => {
+    if (victoryCloseTimerRef.current) window.clearTimeout(victoryCloseTimerRef.current);
+    victoryCloseTimerRef.current = window.setTimeout(() => {
+      victoryCloseTimerRef.current = null;
+      onCloseVictoryRef.current?.();
+    }, delayMs);
+  };
+  const cancelVictoryAutoClose = () => {
+    if (victoryCloseTimerRef.current) {
+      window.clearTimeout(victoryCloseTimerRef.current);
+      victoryCloseTimerRef.current = null;
+    }
+  };
+  useEffect(
+    () => () => {
+      if (victoryCloseTimerRef.current) window.clearTimeout(victoryCloseTimerRef.current);
+    },
+    []
+  );
   const [bagCursor, setBagCursor] = useState(0);
   const [switchCursor, setSwitchCursor] = useState(0);
 
@@ -1156,6 +1180,7 @@ export const BattleScreen: React.FC<Props> = ({
           pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
           summary.notifications.forEach((n) => pushLog(n));
           setVictorySummary(summary);
+          scheduleVictoryAutoClose(isQuickWildVictory ? 1500 : 2600);
           setBusy(false);
         }
       }, isQuickWildVictory ? 550 : 950);
@@ -2716,6 +2741,7 @@ export const BattleScreen: React.FC<Props> = ({
                 pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
                 summary.notifications.forEach((n) => pushLog(n));
                 setVictorySummary(summary);
+                scheduleVictoryAutoClose(isQuickWildVictory ? 1500 : 2600);
                 setBusy(false);
               }
             }, defeatDelay);
@@ -3533,22 +3559,6 @@ export const BattleScreen: React.FC<Props> = ({
     }
   }, [showBag]);
 
-  // Keep the latest onCloseVictory in a ref: App passes an inline arrow, so its
-  // identity changes every App re-render and would restart this timer forever
-  // (victory never auto-closes and the player is forced to press a key).
-  const onCloseVictoryRef = useRef(onCloseVictory);
-  onCloseVictoryRef.current = onCloseVictory;
-
-  useEffect(() => {
-    if (!victorySummary || !onCloseVictoryRef.current) return;
-    if (!isQuickWildVictory && !settings.autoConfirmVictory) return;
-    const delayMs = isQuickWildVictory ? 850 : 2400;
-    const t = window.setTimeout(() => {
-      onCloseVictoryRef.current?.();
-    }, delayMs);
-    return () => clearTimeout(t);
-  }, [victorySummary, settings.autoConfirmVictory, isQuickWildVictory]);
-
   const battleKeyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   battleKeyHandlerRef.current = (e: KeyboardEvent) => {
     if (e.repeat || optionsOpen) return;
@@ -3571,6 +3581,7 @@ export const BattleScreen: React.FC<Props> = ({
       ) {
         e.preventDefault();
         sound.playClick();
+        cancelVictoryAutoClose();
         onCloseVictory();
       }
       return;
@@ -4494,16 +4505,18 @@ export const BattleScreen: React.FC<Props> = ({
                   )}
                 </div>
                 {victorySummary.notifications.length > 0 && (
-                  <div className="text-xs text-slate-200 truncate">
+                  <div className="text-xs text-slate-200 leading-snug">
                     {victorySummary.notifications.join(' · ')}
                   </div>
                 )}
+                <div className="text-[11px] text-emerald-300/80 font-mono">↻ Fechando automaticamente…</div>
               </div>
               {!isQuickWildVictory && (
                 <button
                   type="button"
                   onClick={() => {
                     sound.playClick();
+                    cancelVictoryAutoClose();
                     onCloseVictory();
                   }}
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shrink-0 cursor-pointer transition shadow-lg"

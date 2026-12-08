@@ -230,6 +230,100 @@ export const OverworldCanvas: React.FC<Props> = ({
     y: Math.max(0, Math.min(Math.max(0, z.height - 1), Math.floor(Number.isFinite(y) ? y : 0))),
   });
 
+  // --- Passeio de NPCs de cidade (guide): máquina de estados passo-a-passo ---
+  // Para um tempo, vira, anda UM tile com as pernas sincronizadas, para de novo.
+  // Posição lógica (conversa/colisão) = posição visual, sempre a <=1 tile do ponto original.
+  type NpcWanderState = {
+    tx: number; ty: number; rx: number; ry: number; dir: Direction;
+    mode: 'idle' | 'walk'; startAt: number; until: number;
+    fromX: number; fromY: number; toX: number; toY: number; phaseSeed: number;
+  };
+  const npcWanderRef = useRef<Map<string, NpcWanderState>>(new Map());
+  const isWanderingNpc = (npc: MapNpc) => npc.role === 'guide' && !npc.healsParty && !npc.giftItemId;
+  const getNpcLogicalTile = (z: WorldMapZone, npc: MapNpc) => {
+    const st = npcWanderRef.current.get(`${z.id}:${npc.id}`);
+    return st ? { x: st.tx, y: st.ty } : { x: npc.x, y: npc.y };
+  };
+  const updateNpcWander = (z: WorldMapZone, npc: MapNpc, timeSec: number): NpcWanderState => {
+    const key = `${z.id}:${npc.id}`;
+    const seed = npc.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    let st = npcWanderRef.current.get(key);
+    if (!st) {
+      st = {
+        tx: npc.x, ty: npc.y, rx: npc.x, ry: npc.y, dir: npc.dir, mode: 'idle',
+        startAt: 0, until: timeSec + 0.6 + (seed % 40) / 10,
+        fromX: npc.x, fromY: npc.y, toX: npc.x, toY: npc.y, phaseSeed: seed,
+      };
+      npcWanderRef.current.set(key, st);
+    }
+    if (st.mode === 'walk') {
+      const p = Math.min(1, Math.max(0, (timeSec - st.startAt) / 0.5));
+      const e = p * p * (3 - 2 * p); // smoothstep: acelera no meio, pousa suave no destino
+      st.rx = st.fromX + (st.toX - st.fromX) * e;
+      st.ry = st.fromY + (st.toY - st.fromY) * e;
+      if (p >= 1) {
+        st.mode = 'idle';
+        st.rx = st.tx;
+        st.ry = st.ty;
+        const atHome = st.tx === npc.x && st.ty === npc.y;
+        st.until = timeSec + (atHome ? 1.4 + Math.random() * 2.6 : 0.9 + Math.random() * 1.6);
+      }
+      return st;
+    }
+    if (timeSec >= st.until) {
+      const sim = simRef.current;
+      const tileFree = (tx: number, ty: number) => {
+        if (tx < 0 || ty < 0 || tx >= z.width || ty >= z.height) return false;
+        if (sim.gridX === tx && sim.gridY === ty) return false;
+        const tt = getSafeTile(z, tx, ty);
+        if (SOLID_TILES.has(tt) || tt === 'water' || tt === 'deep_water') return false;
+        if ((z.buildings || []).some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h)) return false;
+        if ((z.portals || []).some((p) => p.x === tx && p.y === ty)) return false;
+        if ((z.signs || []).some((sg) => sg.x === tx && sg.y === ty)) return false;
+        if ((z.npcs || []).some((o) => {
+          if (o.id === npc.id) return false;
+          const ot = getNpcLogicalTile(z, o);
+          return ot.x === tx && ot.y === ty;
+        })) return false;
+        return true;
+      };
+      const dirs: { dx: number; dy: number; dir: Direction }[] = [
+        { dx: 1, dy: 0, dir: 'right' },
+        { dx: -1, dy: 0, dir: 'left' },
+        { dx: 0, dy: 1, dir: 'down' },
+        { dx: 0, dy: -1, dir: 'up' },
+      ];
+      const candidates = dirs
+        .map((d) => ({ x: st!.tx + d.dx, y: st!.ty + d.dy, dir: d.dir }))
+        .filter((c) => Math.abs(c.x - npc.x) + Math.abs(c.y - npc.y) <= 1 && tileFree(c.x, c.y));
+      const atHome = st.tx === npc.x && st.ty === npc.y;
+      const faceRandom = () => {
+        const all: Direction[] = ['up', 'down', 'left', 'right'];
+        st!.dir = all[Math.floor(Math.random() * 4)];
+      };
+      if (candidates.length === 0) {
+        faceRandom();
+        st.until = timeSec + 1.5 + Math.random() * 2;
+      } else if (!atHome && Math.random() < 0.35) {
+        // Fica mais um pouco no tile vizinho, olhando em volta
+        faceRandom();
+        st.until = timeSec + 1 + Math.random() * 1.5;
+      } else {
+        const c = candidates[Math.floor(Math.random() * candidates.length)];
+        st.mode = 'walk';
+        st.startAt = timeSec;
+        st.fromX = st.tx;
+        st.fromY = st.ty;
+        st.toX = c.x;
+        st.toY = c.y;
+        st.tx = c.x;
+        st.ty = c.y;
+        st.dir = c.dir;
+      }
+    }
+    return st;
+  };
+
   // Decorações sólidas do mundo aberto (mesma lógica do passe 6.5): cerca/arbusto/toco/pedra/placa bloqueiam; cogumelo é pisável.
   const getDecorSolidKind = (z: WorldMapZone, x: number, y: number): string | null => {
     if (z.isInterior) return null;
@@ -245,7 +339,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     const blocked =
       (z.buildings || []).some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) ||
       (z.portals || []).some((p) => p.x === x && p.y === y) ||
-      (z.npcs || []).some((n) => n.x === x && n.y === y) ||
+      (z.npcs || []).some((n) => { const t = getNpcLogicalTile(z, n); return t.x === x && t.y === y; }) ||
       (z.signs || []).some((sg) => sg.x === x && sg.y === y) ||
       (z.buildings || []).some(
         (b) => y === b.y + b.h && x >= b.x + Math.floor((b.w - 1) / 2) && x <= b.x + Math.floor(b.w / 2)
@@ -708,14 +802,16 @@ export const OverworldCanvas: React.FC<Props> = ({
       return;
     }
 
-    // Direct or over-the-counter NPC interaction
+    // Direct or over-the-counter NPC interaction (posição lógica = onde ele está passeando)
+    const npcAt = (x: number, y: number) =>
+      cb.zone.npcs.find((n) => { const t = getNpcLogicalTile(cb.zone, n); return t.x === x && t.y === y; });
     let npc =
-      cb.zone.npcs.find((n) => n.x === fx && n.y === fy) ||
-      cb.zone.npcs.find((n) => Math.abs(n.x - s.gridX) + Math.abs(n.y - s.gridY) === 1);
+      npcAt(fx, fy) ||
+      cb.zone.npcs.find((n) => { const t = getNpcLogicalTile(cb.zone, n); return Math.abs(t.x - s.gridX) + Math.abs(t.y - s.gridY) === 1; });
     if (!npc && fx >= 0 && fy >= 0 && fx < cb.zone.width && fy < cb.zone.height && getSafeTile(cb.zone, fx, fy) === 'counter') {
       npc =
-        cb.zone.npcs.find((n) => n.x === fx + dx && n.y === fy + dy) ||
-        cb.zone.npcs.find((n) => n.y === fy + dy && Math.abs(n.x - fx) <= 1);
+        npcAt(fx + dx, fy + dy) ||
+        cb.zone.npcs.find((n) => { const t = getNpcLogicalTile(cb.zone, n); return t.y === fy + dy && Math.abs(t.x - fx) <= 1; });
     }
     if (npc) {
       sound.playClick();
@@ -869,7 +965,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         const destIsEntity =
           cb.zone.buildings.some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h) ||
           cb.zone.signs.some((sg) => sg.x === tx && sg.y === ty) ||
-          cb.zone.npcs.some((n) => n.x === tx && n.y === ty);
+          cb.zone.npcs.some((n) => { const t = getNpcLogicalTile(cb.zone, n); return t.x === tx && t.y === ty; });
         if (destIsEntity) {
           cb.onToolFeedback?.('🧱 Não há espaço para empurrar a pedra!');
           return;
@@ -888,7 +984,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           const blockedByEntity =
             cb.zone.buildings.some((b) => fx >= b.x && fx < b.x + b.w && fy >= b.y && fy < b.y + b.h) ||
             cb.zone.signs.some((sg) => sg.x === fx && sg.y === fy) ||
-            cb.zone.npcs.some((n) => n.x === fx && n.y === fy);
+            cb.zone.npcs.some((n) => { const t = getNpcLogicalTile(cb.zone, n); return t.x === fx && t.y === fy; });
           if (!s.moving && !blockedByEntity) {
             s.heldKeys.clear();
             s.mountMode = 'surf';
@@ -1128,7 +1224,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       }
       if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
       if (z.signs.some((sg) => sg.x === x && sg.y === y)) return false;
-      if (z.npcs.some((n) => n.x === x && n.y === y)) return false;
+      if (z.npcs.some((n) => { const t = getNpcLogicalTile(z, n); return t.x === x && t.y === y; })) return false;
       if (isDecorSolidTile(z, x, y)) return false;
       return true;
     };
@@ -1154,7 +1250,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           if (SOLID_TILES.has(tile) || tile === 'water' || tile === 'deep_water') break;
           if (z.buildings.some((b) => cx >= b.x && cx < b.x + b.w && cy >= b.y && cy < b.y + b.h)) break;
           if (z.signs.some((sg) => sg.x === cx && sg.y === cy)) break;
-          if (z.npcs.some((other) => other.id !== npc.id && other.x === cx && other.y === cy)) break;
+          if (z.npcs.some((other) => { if (other.id === npc.id) return false; const ot = getNpcLogicalTile(z, other); return ot.x === cx && ot.y === cy; })) break;
         }
       }
       return null;
@@ -1189,13 +1285,15 @@ export const OverworldCanvas: React.FC<Props> = ({
         }
       }
 
+      const npcAtHint = (x: number, y: number) =>
+        cb.zone.npcs.find((n) => { const t = getNpcLogicalTile(cb.zone, n); return t.x === x && t.y === y; });
       let npc =
-        cb.zone.npcs.find((n) => n.x === fx && n.y === fy) ||
-        cb.zone.npcs.find((n) => Math.abs(n.x - s.gridX) + Math.abs(n.y - s.gridY) === 1);
+        npcAtHint(fx, fy) ||
+        cb.zone.npcs.find((n) => { const t = getNpcLogicalTile(cb.zone, n); return Math.abs(t.x - s.gridX) + Math.abs(t.y - s.gridY) === 1; });
       if (!npc && fx >= 0 && fy >= 0 && fx < cb.zone.width && fy < cb.zone.height && getSafeTile(cb.zone, fx, fy) === 'counter') {
         npc =
-          cb.zone.npcs.find((n) => n.x === fx + dx && n.y === fy + dy) ||
-          cb.zone.npcs.find((n) => n.y === fy + dy && Math.abs(n.x - fx) <= 1);
+          npcAtHint(fx + dx, fy + dy) ||
+          cb.zone.npcs.find((n) => { const t = getNpcLogicalTile(cb.zone, n); return t.y === fy + dy && Math.abs(t.x - fx) <= 1; });
       }
       const interactKeyLabel = formatKeyLabel(cb.settings.overworldHotkeys.interact);
       const fishKeyLabel = formatKeyLabel(cb.settings.overworldHotkeys.fish);
@@ -2600,7 +2698,7 @@ export const OverworldCanvas: React.FC<Props> = ({
             for (let byy = b.y; byy < b.y + b.h; byy++) for (let bxx = b.x; bxx < b.x + b.w; bxx++) buildingTiles.add(bxx + ',' + byy);
           }
           const portalTiles = new Set((z.portals || []).map((p) => p.x + ',' + p.y));
-          const npcTiles = new Set((z.npcs || []).map((n) => n.x + ',' + n.y));
+          const npcTiles = new Set((z.npcs || []).map((n) => { const t = getNpcLogicalTile(z, n); return t.x + ',' + t.y; }));
           const signTiles = new Set((z.signs || []).map((sg) => sg.x + ',' + sg.y));
           const doorTiles = new Set<string>();
           for (const b of z.buildings || []) {
@@ -4158,45 +4256,25 @@ export const OverworldCanvas: React.FC<Props> = ({
       }
 
       for (const npc of z.npcs) {
-        // NPCs de cidade (guide) passeiam ao redor; os de batalha/serviço ficam parados (só respiram/piscam)
+        // NPCs de cidade (guide) passeiam passo a passo ao redor; os de batalha/serviço ficam parados (só respiram/piscam)
         let renderX = npc.x;
         let renderY = npc.y;
         let renderDir = npc.dir;
         let npcWalkPhase = 0;
         let npcMoving = false;
-        if (npc.role === 'guide' && !npc.healsParty && !npc.giftItemId) {
-          const tileFree = (tx: number, ty: number) => {
-            if (tx < 0 || ty < 0 || tx >= z.width || ty >= z.height) return false;
-            const tt = getSafeTile(z, tx, ty);
-            if (SOLID_TILES.has(tt) || tt === 'water' || tt === 'deep_water') return false;
-            if ((z.buildings || []).some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h)) return false;
-            if ((z.portals || []).some((p) => p.x === tx && p.y === ty)) return false;
-            if ((z.signs || []).some((sg) => sg.x === tx && sg.y === ty)) return false;
-            if ((z.npcs || []).some((o) => o.id !== npc.id && o.x === tx && o.y === ty)) return false;
-            return true;
-          };
-          const seed = npc.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-          const preferX = seed % 2 === 0;
-          const canX = tileFree(npc.x - 1, npc.y) && tileFree(npc.x + 1, npc.y);
-          const canY = tileFree(npc.x, npc.y - 1) && tileFree(npc.x, npc.y + 1);
-          const axisX = preferX ? canX : !canY;
-          if (canX || canY) {
-            const speed = (0.16 + (seed % 5) * 0.025) * Math.PI * 2;
-            const ph = timeSec * speed + seed;
-            const off = Math.sin(ph) * 0.45;
-            const vel = Math.cos(ph);
-            if (Math.abs(vel) > 0.3) {
-              if (axisX && canX) {
-                npcMoving = true;
-                npcWalkPhase = timeSec * 7 + seed;
-                renderX = npc.x + off;
-                renderDir = vel > 0 ? 'right' : 'left';
-              } else if (canY) {
-                npcMoving = true;
-                npcWalkPhase = timeSec * 7 + seed;
-                renderY = npc.y + off;
-                renderDir = vel > 0 ? 'down' : 'up';
-              }
+        if (isWanderingNpc(npc)) {
+          // Com diálogo aberto o passeio congela (ninguém anda pra longe no meio da conversa)
+          const wst = cb.dialogue
+            ? npcWanderRef.current.get(`${z.id}:${npc.id}`)
+            : updateNpcWander(z, npc, timeSec);
+          if (wst) {
+            renderX = wst.rx;
+            renderY = wst.ry;
+            renderDir = wst.dir;
+            if (wst.mode === 'walk') {
+              npcMoving = true;
+              const p = Math.min(1, Math.max(0, (timeSec - wst.startAt) / 0.5));
+              npcWalkPhase = p * Math.PI * 4 + wst.phaseSeed;
             }
           }
         }
