@@ -1000,11 +1000,33 @@ export default function App() {
       });
     }
     if (team.length === 0) return;
+    grantItem('redorb', 1);
+    grantItem('blueorb', 1);
     setPcBox((prev) => [...prev, ...partyRef.current]);
     setParty(team);
     setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...team.map((t) => t.speciesId)])));
     sound.playBadge();
     addNotification('☠️ DEV: TIME UBER Lv.100 shiny montado (nature/EVs/item competitivos)! Time anterior foi pro PC Box.');
+  };
+  // Equipa Red Orb/Blue Orb no Groudon/Kyogre da party e do PC (troca o item atual, ex.: Leftovers).
+  const devEquipPrimalOrbs = () => {
+    grantItem('redorb', 1);
+    grantItem('blueorb', 1);
+    let changed = 0;
+    const swap = (list: PokemonInstance[]) =>
+      list.map((p) => {
+        if (p.speciesId === 383 && p.heldItem !== 'Red Orb') { changed++; return { ...p, heldItem: 'Red Orb' }; }
+        if (p.speciesId === 382 && p.heldItem !== 'Blue Orb') { changed++; return { ...p, heldItem: 'Blue Orb' }; }
+        return p;
+      });
+    setParty((prev) => swap(prev));
+    setPcBox((prev) => swap(prev));
+    sound.playShiny();
+    addNotification(
+      changed > 0
+        ? `🔴🔵 DEV: Orbs Primais equipados em ${changed} mon(s) (Red Orb no Groudon, Blue Orb no Kyogre)!`
+        : '🔴🔵 DEV: Red Orb e Blue Orb entregues na mochila (nenhum Groudon/Kyogre na party/PC).'
+    );
   };
   const devTeleport = (zoneId: string) => {
     const zone = WORLD_ZONES[zoneId];
@@ -3586,6 +3608,7 @@ export default function App() {
             <button type="button" onClick={() => { healAllParty(); addNotification('🛠️ DEV: equipe curada!'); }} className="rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-black px-2 py-2 cursor-pointer">🏥 Curar Equipe</button>
             <button type="button" onClick={devPartyLevel100} className="rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">⭐ Equipe Nv.100</button>
             <button type="button" onClick={devUberTeam} className="rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">☠️ Time UBER Lv.100 Shiny</button>
+            <button type="button" onClick={devEquipPrimalOrbs} className="rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🔴🔵 Equipar Orbs Primais</button>
           </div>
           <label className="block text-[11px] font-bold text-slate-300 mb-1">🌀 Teleporte para qualquer mapa:</label>
           <select
