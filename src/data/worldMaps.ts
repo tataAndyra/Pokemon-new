@@ -667,6 +667,14 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         rewardMoney: 1600,
         rewardGems: 6,
       },
+      {
+        id: 'mtmoon_pickaxe_vendor',
+        name: 'Picareteiro Rubens',
+        role: 'guide',
+        x: 3, y: 10, dir: 'right',
+        jacketColor: '#78716c', hairColor: '#292524', hatStyle: 'beanie', hatColor: '#f59e0b',
+        dialogue: ['Cristais de Pedra da Lua tem de sobra nestas galerias! Minha Crystal Pickaxe sai por $3.000 — negócio na hora, sem fiado!'],
+      },
     ],
     wildPool: [
       { speciesId: 41, minLv: 10, maxLv: 13, weight: 28, terrain: 'grass' },
@@ -1478,6 +1486,14 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         x: 22, y: 10, dir: 'down',
         jacketColor: '#ca8a04', hairColor: '#451a03',
         dialogue: ['Compro minérios extraídos com sua Picareta ou troco por Gemas!'],
+      },
+      {
+        id: 'verm_fisherman',
+        name: 'Pescador Ancião',
+        role: 'guide',
+        x: 6, y: 9, dir: 'down',
+        jacketColor: '#b45309', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#fde68a',
+        dialogue: ['Ora, um treinador! Pegue minha velha vara — pesquei muitos Magikarp com ela.'],
       },
     ],
     wildPool: [
@@ -4186,6 +4202,21 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         jacketColor: '#d97706', hairColor: '#cbd5e1', hatStyle: 'straw_hat', jacketStyle: 'coat',
         dialogue: ['Restaure Root Fossil, Claw Fossil e fósseis pré-históricos de todas as regiões!'],
       },
+      {
+        id: 'groudon_boss',
+        name: 'Altar da Cratera',
+        role: 'trainer',
+        x: 20, y: 3, dir: 'down',
+        jacketColor: '#b91c1c', hairColor: '#fdba74', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: [
+          'A lava borbulha em volta do altar da cratera...',
+          'Groudon Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
+          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Groudon...',
+        ],
+        team: [{ speciesId: 383, level: 100 }],
+        rewardMoney: 25000,
+        rewardGems: 250,
+      },
     ],
     wildPool: [
       { speciesId: 322, minLv: 25, maxLv: 29, weight: 30, terrain: 'grass' },
@@ -4195,7 +4226,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 323, minLv: 27, maxLv: 31, weight: 12, terrain: 'grass' },
       { speciesId: 323, minLv: 27, maxLv: 31, weight: 50, terrain: 'horde' },
       { speciesId: 306, minLv: 28, maxLv: 32, weight: 47, terrain: 'horde' },
-      { speciesId: 383, minLv: 40, maxLv: 44, weight: 3, terrain: 'horde' },
       { speciesId: 324, minLv: 26, maxLv: 30, weight: 100, terrain: 'water' },
     ],
   },
@@ -4427,6 +4457,21 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 373, level: 30 }, { speciesId: 376, level: 31 }],
         rewardMoney: 3650,
       },
+      {
+        id: 'kyogre_boss',
+        name: 'Altar das Marés Profundas',
+        role: 'trainer',
+        x: 17, y: 10, dir: 'down',
+        jacketColor: '#155e75', hairColor: '#a5f3fc', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: [
+          'As águas da cratera fervem em sinal antigo...',
+          'Kyogre Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
+          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Kyogre...',
+        ],
+        team: [{ speciesId: 382, level: 100 }],
+        rewardMoney: 25000,
+        rewardGems: 250,
+      },
     ],
     wildPool: [
       { speciesId: 280, minLv: 27, maxLv: 30, weight: 28, terrain: 'grass' },
@@ -4435,7 +4480,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 334, minLv: 28, maxLv: 31, weight: 20, terrain: 'grass' },
       { speciesId: 282, minLv: 29, maxLv: 33, weight: 52, terrain: 'horde' },
       { speciesId: 375, minLv: 29, maxLv: 33, weight: 45, terrain: 'horde' },
-      { speciesId: 382, minLv: 40, maxLv: 44, weight: 3, terrain: 'horde' },
       { speciesId: 129, minLv: 24, maxLv: 28, weight: 30, terrain: 'water' },
       { speciesId: 278, minLv: 25, maxLv: 29, weight: 25, terrain: 'water' },
       { speciesId: 350, minLv: 27, maxLv: 31, weight: 25, terrain: 'water' },
@@ -4501,6 +4545,21 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 282, level: 34 }, { speciesId: 475, level: 36 }],
         rewardMoney: 4400,
       },
+      {
+        id: 'rayquaza_boss',
+        name: 'Altar dos Céus',
+        role: 'trainer',
+        x: 11, y: 5, dir: 'right',
+        jacketColor: '#065f46', hairColor: '#a7f3d0', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: [
+          'Um vento serpenteante desce dos céus de Ever Grande...',
+          'Rayquaza Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
+          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Rayquaza...',
+        ],
+        team: [{ speciesId: 384, level: 100 }],
+        rewardMoney: 25000,
+        rewardGems: 250,
+      },
     ],
     wildPool: [
       { speciesId: 282, minLv: 32, maxLv: 36, weight: 35, terrain: 'grass' },
@@ -4508,7 +4567,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 254, minLv: 33, maxLv: 37, weight: 30, terrain: 'grass' },
       { speciesId: 376, minLv: 35, maxLv: 39, weight: 55, terrain: 'horde' },
       { speciesId: 282, minLv: 34, maxLv: 38, weight: 42, terrain: 'horde' },
-      { speciesId: 384, minLv: 42, maxLv: 46, weight: 3, terrain: 'horde' },
       { speciesId: 129, minLv: 28, maxLv: 32, weight: 35, terrain: 'water' },
       { speciesId: 350, minLv: 33, maxLv: 37, weight: 40, terrain: 'water' },
       { speciesId: 130, minLv: 32, maxLv: 36, weight: 25, terrain: 'water' },
@@ -7499,6 +7557,13 @@ for (const id of CAVE_ZONE_IDS) {
 for (const zone of Object.values(WORLD_ZONES)) {
   if (zone.isInterior) continue;
   if (/(^|_)(cave|caverna|rock_tunnel|tunnel_da_rocha)($|_)/i.test(zone.id)) zone.isInterior = true;
+}
+
+// Mineração SÓ em cavernas (e na cratera do Mt. Chimney): fora de interiores, veios viram grama.
+const ORE_ALLOWED_OUTDOOR = new Set(['hoenn_chimney']);
+for (const zone of Object.values(WORLD_ZONES)) {
+  if (zone.isInterior || ORE_ALLOWED_OUTDOOR.has(zone.id)) continue;
+  zone.tiles = zone.tiles.map((row) => row.map((t) => (t === 'ore' ? 'grass' : t)));
 }
 
 export const ZONE_ORDER = [

@@ -26,11 +26,14 @@ Todos os lendários de história usam o mesmo sistema (`LEGENDARY_BOSS_CONFIGS` 
 | Raikou (243) | Torre Queimada | `raikou_boss` | `pkm_raikou_boss_wins_v1` |
 | Lugia (249) | Monte Silver (altar das marés) | `lugia_boss` | `pkm_lugia_boss_wins_v1` |
 | Ho-Oh (250) | Tin Tower · Topo | `hooh_boss` | `pkm_hooh_boss_wins_v1` |
+| Groudon (383) | Cratera Mt. Chimney (Hoenn) | `groudon_boss` | `pkm_groudon_boss_wins_v1` |
+| Kyogre (382) | Cratera de Sootopolis (Hoenn) | `kyogre_boss` | `pkm_kyogre_boss_wins_v1` |
+| Rayquaza (384) | Ever Grande (Hoenn) | `rayquaza_boss` | `pkm_rayquaza_boss_wins_v1` |
 
 ### Pendentes — remover do selvagem e virar boss no local da história
 Auditoria de `wildPool` (2026-12) ainda encontra lendários selvagens:
 
-- **Hoenn**: Groudon (383, Mt. Chimney), Kyogre (382, Sootopolis), Rayquaza (384, Ever Grande / Sky Pillar). Regis (377/378/379) ainda não têm pool — criar altares nas câmaras.
+- **Hoenn**: Regis (377/378/379) ainda não têm pool — criar altares nas câmaras (dead-end caves) quando as zonas forem construídas.
 - **Sinnoh**: Shaymin (492, Eterna Forest), Regigigas (486, Snowpoint), Dialga (483, Spear Pillar/Liga).
 - **Unova**: Virizion (640, Pinwheel), Thundurus (645, Chargestone), Zekrom (644, Dragonspiral), Reshiram (643, Liga).
 - **Kalos**: Xerneas (716, Santalune/Lab), Yveltal (717, Laverre), Zygarde (718, Snowbelle).

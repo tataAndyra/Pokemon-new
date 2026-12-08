@@ -218,6 +218,21 @@ export default function App() {
       title: '🌈 Ho-Oh · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_hooh_boss_wins_v1',
       eggSpeciesIds: [250], eggDisplayName: 'Ovo do Ho-Oh', eggItemId: 'legendaryegg_hooh',
     },
+    groudon_boss: {
+      npcId: 'groudon_boss', speciesId: 383, displayName: 'Groudon', icon: '🌋',
+      title: '🌋 Groudon · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_groudon_boss_wins_v1',
+      eggSpeciesIds: [383], eggDisplayName: 'Ovo do Groudon', eggItemId: 'legendaryegg_groudon',
+    },
+    kyogre_boss: {
+      npcId: 'kyogre_boss', speciesId: 382, displayName: 'Kyogre', icon: '🌊',
+      title: '🌊 Kyogre · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_kyogre_boss_wins_v1',
+      eggSpeciesIds: [382], eggDisplayName: 'Ovo do Kyogre', eggItemId: 'legendaryegg_kyogre',
+    },
+    rayquaza_boss: {
+      npcId: 'rayquaza_boss', speciesId: 384, displayName: 'Rayquaza', icon: '🐉',
+      title: '🐉 Rayquaza · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_rayquaza_boss_wins_v1',
+      eggSpeciesIds: [384], eggDisplayName: 'Ovo do Rayquaza', eggItemId: 'legendaryegg_rayquaza',
+    },
   };
   const getLegendaryBossWins = (cfg: LegendaryBossConfig): number => {
     try { return Math.max(0, parseInt(window.localStorage.getItem(cfg.winsStorageKey) || '0', 10) || 0); } catch { return 0; }
@@ -1628,6 +1643,63 @@ export default function App() {
       return;
     }
 
+
+    // Pescador de Vermilion: entrega a Old Rod UMA vez na história (como no original).
+    if (npc.id === 'verm_fisherman') {
+      if (!hasItem('oldrod')) {
+        grantItem('oldrod', 1);
+        sound.playShiny();
+        setDialogue({
+          speaker: npc.name,
+          lines: [
+            'Ora, um treinador! Pegue minha velha vara — pesquei muitos Magikarp com ela.',
+            '🎣 Você recebeu a Old Rod! Vá até a beira da água (tile azul) e pressione [F] para pescar. Pescar sobe seu Nível de Pesca!',
+          ],
+          index: 0,
+        });
+      } else {
+        setDialogue({
+          speaker: npc.name,
+          lines: ['A vara está com você, hein? Ache águas tranquilas e pressione [F]. Boa pescaria!'],
+          index: 0,
+        });
+      }
+      return;
+    }
+
+    // Picareteiro do Mt. Moon: vende a primeira picareta ($3.000). Tiers superiores por forja.
+    if (npc.id === 'mtmoon_pickaxe_vendor') {
+      const PICKAXE_PRICE = 3000;
+      if (hasItem('pickaxe') || hasItem('steelpickaxe') || hasItem('platinumpickaxe') || hasItem('masterpickaxe')) {
+        setDialogue({
+          speaker: npc.name,
+          lines: ['Já tem picareta, hein? Vá minerar nas CAVERNAS — nas rotas abertas não tem cristal que aguente o sol!'],
+          index: 0,
+        });
+      } else if (pokedollars >= PICKAXE_PRICE) {
+        setPokedollars((p) => p - PICKAXE_PRICE);
+        grantItem('pickaxe', 1);
+        sound.playShiny();
+        setDialogue({
+          speaker: npc.name,
+          lines: [
+            `Negócio fechado! -$${PICKAXE_PRICE.toLocaleString()}`,
+            '⛏️ Você recebeu a Crystal Pickaxe! Nas cavernas, pressione [E] diante dos cristais (*) para minerar e subir seu Nível de Mineração!',
+          ],
+          index: 0,
+        });
+      } else {
+        setDialogue({
+          speaker: npc.name,
+          lines: [
+            `Minha Crystal Pickaxe custa $${PICKAXE_PRICE.toLocaleString()}... você tem $${pokedollars.toLocaleString()}.`,
+            'Venče batalhas nas galerias e volte com o bolso cheio!',
+          ],
+          index: 0,
+        });
+      }
+      return;
+    }
 
     const alreadyDefeated = defeatedNpcs.includes(npc.id);
     const isLeagueChallenge = npc.role === 'elite_four' || npc.role === 'champion';
