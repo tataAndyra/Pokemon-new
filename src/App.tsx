@@ -41,7 +41,7 @@ import { WORLD_ZONES } from './data/worldMaps';
 import { createBuildingInterior } from './data/interiors';
 import { ALL_MOVES } from './data/moves';
 import type { Move } from './types/game';
-import { createPokemonInstance, createEggInstance } from './data/typeChart';
+import { createPokemonInstance, createEggInstance, calculateStats } from './data/typeChart';
 import { createFactoryTeam } from './data/factoryTeams';
 import {
   REGION_STORY_CHAPTERS,
@@ -905,6 +905,98 @@ export default function App() {
         moves: p.moves.map((m) => ({ ...m, pp: m.maxPp })),
       }))
     );
+  };
+
+  // ===== DEV MODE (acesso total p/ teste): insígnias, teleporte, recursos =====
+  const [showDevPanel, setShowDevPanel] = useState(false);
+  const [devTargetZone, setDevTargetZone] = useState('');
+  const devGrantAllBadges = () => {
+    setBadges(BADGES.map((b) => b.id));
+    ['bicycle', 'surfboard', 'hm01', 'hm02', 'hm03', 'hm04', 'hm05', 'hm06', 'hm07', 'hm08'].forEach((id) => {
+      if (!hasItem(id)) grantItem(id, 1);
+    });
+    sound.playBadge();
+    addNotification(`🛠️ DEV: todas as ${BADGES.length} insígnias + Bicycle/Surf Board/HMs liberados!`);
+  };
+  const devGrantRiches = () => {
+    setPokedollars((p) => p + 100000);
+    setGems((g) => g + 5000);
+    addNotification('🛠️ DEV: +$100.000 e +5.000 gemas!');
+  };
+  const devGrantKit = () => {
+    grantItem('masterball', 10);
+    grantItem('ultraball', 20);
+    grantItem('fullrestore', 10);
+    grantItem('rarecandy', 20);
+    grantItem('escaperope', 10);
+    sound.playShiny();
+    addNotification('🛠️ DEV: kit supremo entregue (Master Balls, Ultra Balls, Full Restores, Rare Candies, Escape Ropes)!');
+  };
+  const devPartyLevel100 = () => {
+    const next = partyRef.current.map((p) => {
+      if (p.isEgg) return p;
+      const sp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
+      if (!sp) return p;
+      const fresh = createPokemonInstance(sp, 100, {
+        shiny: p.shiny,
+        hiddenAbility: p.isHiddenAbility,
+        ot: p.ot,
+        formId: p.formId,
+      });
+      const stats = calculateStats(sp, 100, p.ivs, p.evs, p.nature, undefined, p.formId);
+      return {
+        ...fresh,
+        uid: p.uid,
+        name: p.name,
+        ivs: p.ivs,
+        evs: p.evs,
+        nature: p.nature,
+        heldItem: p.heldItem,
+        friendship: p.friendship,
+        stats: { ...stats, hp: stats.maxHp },
+      };
+    });
+    setParty(next);
+    sound.playBadge();
+    addNotification('⭐ DEV: equipe inteira no Nv.100 (ovos ignorados)!');
+  };
+  const devTeleport = (zoneId: string) => {
+    const zone = WORLD_ZONES[zoneId];
+    if (!zone) return;
+    const walkable = new Set(['grass', 'tall_grass', 'dark_grass', 'path', 'portal', 'sand', 'bridge', 'flowers', 'snow']);
+    const inBuilding = (x: number, y: number) =>
+      (zone.buildings || []).some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+    const tileOk = (x: number, y: number, allowPortal: boolean) => {
+      const t = zone.tiles[y]?.[x];
+      if (!t || !walkable.has(t) || inBuilding(x, y)) return false;
+      if (t === 'portal' && !allowPortal) return false;
+      return true;
+    };
+    let landing: { x: number; y: number } | null = null;
+    for (const allowPortal of [false, true]) {
+      if (landing) break;
+      for (const p of zone.portals || []) {
+        if (landing) break;
+        for (const [dx, dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]] as const) {
+          if (tileOk(p.x + dx, p.y + dy, allowPortal)) { landing = { x: p.x + dx, y: p.y + dy }; break; }
+        }
+      }
+    }
+    if (!landing) {
+      outerScan: for (let y = 0; y < zone.tiles.length; y++) {
+        for (let x = 0; x < zone.tiles[y].length; x++) {
+          if (tileOk(x, y, true)) { landing = { x, y }; break outerScan; }
+        }
+      }
+    }
+    if (!landing) { addNotification('🛠️ DEV: nenhum tile seguro nesta zona.'); return; }
+    setActiveBattle(null);
+    setDialogue(null);
+    setActiveInteriorZone(null);
+    setMountMode('walk');
+    setCurrentZoneId(zoneId);
+    setPlayerPos(landing);
+    addNotification(`🌀 DEV: teleportou para ${zone.name}!`);
   };
 
   const buildCloudPayload = useCallback((): Omit<CloudSaveData, 'ownerUid' | 'createdAt' | 'updatedAt'> => {
@@ -3419,6 +3511,57 @@ export default function App() {
         announcements={pvpSocket.announcements}
         inBattle={Boolean(pvpSocket.room || activeBattle)}
       />
+
+      {/* DEV MODE: acesso total p/ teste (botão flutuante) */}
+      <button
+        type="button"
+        onClick={() => setShowDevPanel((s) => !s)}
+        className="fixed bottom-4 right-4 z-[80] rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
+        title="Modo DEV: insígnias, teleporte e recursos"
+      >
+        🛠️ DEV
+      </button>
+      {showDevPanel && (
+        <div className="fixed bottom-16 right-4 z-[80] w-[320px] max-w-[92vw] rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
+          <div className="flex items-center justify-between mb-1">
+            <div className="font-black text-sm">🛠️ MODO DEV</div>
+            <button type="button" onClick={() => setShowDevPanel(false)} className="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">×</button>
+          </div>
+          <div className="text-[11px] text-slate-400 mb-3">
+            Zona atual: <strong className="text-fuchsia-200">{WORLD_ZONES[currentZoneId]?.name || currentZoneId}</strong>
+            {' · '}Insígnias: {badges.length}/{BADGES.length}
+          </div>
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            <button type="button" onClick={devGrantAllBadges} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">🏅 Todas Insígnias</button>
+            <button type="button" onClick={devGrantRiches} className="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">💰 +$100k / +5k💎</button>
+            <button type="button" onClick={devGrantKit} className="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">🎒 Kit Supremo</button>
+            <button type="button" onClick={() => { healAllParty(); addNotification('🛠️ DEV: equipe curada!'); }} className="rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-black px-2 py-2 cursor-pointer">🏥 Curar Equipe</button>
+            <button type="button" onClick={devPartyLevel100} className="rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">⭐ Equipe Nv.100</button>
+          </div>
+          <label className="block text-[11px] font-bold text-slate-300 mb-1">🌀 Teleporte para qualquer mapa:</label>
+          <select
+            value={devTargetZone}
+            onChange={(e) => setDevTargetZone(e.target.value)}
+            className="w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 mb-2 cursor-pointer"
+          >
+            <option value="">— escolha o mapa —</option>
+            {Object.entries(WORLD_ZONES)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([id, z]) => (
+                <option key={id} value={id}>{z.name} ({id})</option>
+              ))}
+          </select>
+          <button
+            type="button"
+            disabled={!devTargetZone}
+            onClick={() => devTeleport(devTargetZone)}
+            className="w-full rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
+          >
+            🌀 TELEPORTAR
+          </button>
+          <div className="text-[10px] text-slate-500 mt-2">Acesso local de teste (não mexe no Firebase).</div>
+        </div>
+      )}
     </div>
   );
 }
