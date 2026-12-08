@@ -1142,7 +1142,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         id: 'zapdos_boss',
         name: 'Altar da Usina',
         role: 'trainer',
-        x: 25, y: 6, dir: 'up',
+        x: 28, y: 7, dir: 'up',
         jacketColor: '#a16207', hairColor: '#fef08a', hairStyle: 'long', jacketStyle: 'kimono',
         dialogue: [
           'Faíscas dançam no ar em volta do altar...',
@@ -1922,6 +1922,25 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         dialogue: ['Os espíritos da Torre Pokémon fortalecem Gastly e Gengar selvagens!'],
         team: [{ speciesId: 92, level: 21 }, { speciesId: 94, level: 23 }],
         rewardMoney: 2400,
+      },
+      {
+        id: 'lav_tower_guardian',
+        name: 'Guardião da Torre Tomás',
+        role: 'guide',
+        x: 17, y: 5, dir: 'left',
+        jacketColor: '#4c1d95', hairColor: '#1e293b', hatStyle: 'beanie', hatColor: '#7c3aed',
+        dialogue: [
+          'Bem-vindo a Lavender. A Torre Pokémon guarda as almas dos que partiram — entre com respeito.',
+          'Channelers sobem os andares rezando. No topo você encontra o Sr. Fuji.',
+        ],
+      },
+      {
+        id: 'lav_mourner',
+        name: 'Lúcia, a enlutada',
+        role: 'guide',
+        x: 7, y: 15, dir: 'right',
+        jacketColor: '#334155', hairColor: '#0f172a', hairStyle: 'long',
+        dialogue: ['Meu Cubone... ele descansa no topo da torre. Obrigada por visitá-lo, treinador.'],
       },
     ],
     wildPool: [
@@ -2798,7 +2817,19 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 10, targetZoneId: 'johto_route29', targetX: 1, targetY: 10, label: 'Leste → Rota 29 (Johto)', requiredBadges: 8 },
       { x: 31, y: 11, targetZoneId: 'johto_route29', targetX: 1, targetY: 11, label: 'Leste → Rota 29 (Johto)', requiredBadges: 8 },
     ],
-    npcs: [],
+    npcs: [
+      {
+        id: 'indigo_guide',
+        name: 'Recepcionista da Liga',
+        role: 'guide',
+        x: 12, y: 5, dir: 'right',
+        jacketColor: '#dc2626', hairColor: '#1e293b', hairStyle: 'long',
+        dialogue: [
+          'Bem-vindo ao Planalto Índigo! A Elite Four espera além daquela porta.',
+          'Descanse no Centro Pokémon à esquerda antes de entrar. E a leste, as Cataratas Tohjo levam a Johto!',
+        ],
+      },
+    ],
     wildPool: [
       { speciesId: 112, minLv: 29, maxLv: 33, weight: 28, terrain: 'grass' },
       { speciesId: 68, minLv: 29, maxLv: 33, weight: 26, terrain: 'grass' },
@@ -6783,7 +6814,19 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 6, y: 9, targetZoneId: 'kanto_lavender', targetX: 16, targetY: 5, label: 'Sair → Lavender Town' },
       { x: 10, y: 1, targetZoneId: 'kanto_pokemon_tower_2f', targetX: 1, targetY: 1, label: 'Subir → 2F' },
     ],
-    npcs: [],
+    npcs: [
+      {
+        id: 'tower_1f_acolyte',
+        name: 'Channeler Aprendiz Mara',
+        role: 'guide',
+        x: 6, y: 5, dir: 'down',
+        jacketColor: '#6d28d9', hairColor: '#cbd5e1', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: [
+          'Cuidado no caminho... os espíritos desta torre não gostam de barulho.',
+          'Suba com respeito. No topo, o Sr. Fuji ainda reza pelas almas dos Pokémon.',
+        ],
+      },
+    ],
     wildPool: [
       { speciesId: 92, minLv: 18, maxLv: 22, weight: 50, terrain: 'grass' },
       { speciesId: 93, minLv: 20, maxLv: 23, weight: 30, terrain: 'grass' },
@@ -6869,7 +6912,18 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 1, y: 1, targetZoneId: 'kanto_pokemon_tower_2f', targetX: 10, targetY: 1, label: 'Descer → 2F' },
       { x: 10, y: 1, targetZoneId: 'kanto_pokemon_tower_roof', targetX: 6, targetY: 9, label: 'Subir → Topo' },
     ],
-    npcs: [],
+    npcs: [
+      {
+        id: 'tower_3f_channeler',
+        name: 'Channeler Alma',
+        role: 'trainer',
+        x: 6, y: 5, dir: 'down',
+        jacketColor: '#6d28d9', hairColor: '#e2e8f0', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: ['Quase no topo... Os espíritos guardam as escadas. Mostre sua devoção!'],
+        team: [{ speciesId: 93, level: 24 }, { speciesId: 94, level: 26 }],
+        rewardMoney: 2600,
+      },
+    ],
     wildPool: [
       { speciesId: 93, minLv: 22, maxLv: 25, weight: 45, terrain: 'grass' },
       { speciesId: 94, minLv: 24, maxLv: 27, weight: 25, terrain: 'grass' },
@@ -6907,7 +6961,19 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 6, y: 9, targetZoneId: 'kanto_pokemon_tower_3f', targetX: 10, targetY: 1, label: 'Descer → 3F' },
       { x: 5, y: 9, targetZoneId: 'kanto_lavender', targetX: 15, targetY: 5, label: 'Sair → Lavender Town' },
     ],
-    npcs: [],
+    npcs: [
+      {
+        id: 'tower_roof_fuji',
+        name: 'Sr. Fuji',
+        role: 'guide',
+        x: 6, y: 5, dir: 'down',
+        jacketColor: '#fef3c7', hairColor: '#e7e5e4', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: [
+          'Você subiu até o topo... As almas dos Pokémon que partiram descansam aqui, em silêncio.',
+          'Trate-as com respeito, jovem treinador. Lavender agradece.',
+        ],
+      },
+    ],
     wildPool: [],
     isInterior: true,
     parentZoneId: 'kanto_lavender',
@@ -6997,7 +7063,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 2, y: 1, targetZoneId: 'kanto_silph_co_1f', targetX: 11, targetY: 1, label: 'Descer → 1F' },
       { x: 11, y: 1, targetZoneId: 'kanto_silph_co_3f', targetX: 2, targetY: 1, label: 'Subir → 3F' },
     ],
-    npcs: [], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
+    npcs: [{ id: 'silph_2f_rocket', name: 'Recruta Rocket · Silph', role: 'trainer', x: 7, y: 6, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['A Equipe Rocket tomou a Silph Co.! Ninguém sobe daqui!'], team: [{ speciesId: 20, level: 34 }, { speciesId: 109, level: 35 }], rewardMoney: 4200 }],
+    wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
   } as WorldMapZone,
   kanto_silph_co_3f: {
     id: 'kanto_silph_co_3f', name: 'Silph Co. 3F', subtitle: 'Sede Silph Co. · Andar 3',
@@ -7009,7 +7076,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 2, y: 1, targetZoneId: 'kanto_silph_co_2f', targetX: 11, targetY: 1, label: 'Descer → 2F' },
       { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
     ],
-    npcs: [], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
+    npcs: [{ id: 'silph_3f_executive', name: 'Executivo Rocket · Silph', role: 'trainer', x: 7, y: 6, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['O chefe está com a Master Ball... e você não vai passar deste andar!'], team: [{ speciesId: 24, level: 36 }, { speciesId: 110, level: 37 }], rewardMoney: 5200 }],
+    wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
   } as WorldMapZone,
 
   // Caverna Diglett (Kanto · Rota 11) — caverna real com paredes de pedra.
