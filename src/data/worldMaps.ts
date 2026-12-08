@@ -3534,7 +3534,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..~~~~~~~~~~__==__~~~~~~~~~~..#',
       '#..~~~~~~~~~~__==__SSSS~~~~~~..#',
       '#....*.______======~~~~...*....#',
-      '#..B.......~~~~~~~~~~.......B..#',
+      '#..B.......~~~~PP~~~~.......B..#',
       '################################',
     ]),
     buildings: [
@@ -3549,6 +3549,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 31, y: 10, targetZoneId: 'johto_goldenrod', targetX: 1, targetY: 10, label: 'Leste → Goldenrod City' },
       { x: 31, y: 11, targetZoneId: 'johto_goldenrod', targetX: 1, targetY: 11, label: 'Leste → Goldenrod City' },
+      { x: 15, y: 18, targetZoneId: 'johto_whirl_1f', targetX: 15, targetY: 9, label: 'Entrar → Ilhas Whirlpool (exige Surf)' },
+      { x: 16, y: 18, targetZoneId: 'johto_whirl_1f', targetX: 16, targetY: 9, label: 'Entrar → Ilhas Whirlpool (exige Surf)' },
     ],
     npcs: [
       {
@@ -3786,21 +3788,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 212, level: 28 }, { speciesId: 149, level: 30 }],
         rewardMoney: 3900,
       },
-      {
-        id: 'lugia_boss',
-        name: 'Altar das Marés',
-        role: 'trainer',
-        x: 11, y: 5, dir: 'right',
-        jacketColor: '#155e75', hairColor: '#e0f2fe', hairStyle: 'long', jacketStyle: 'kimono',
-        dialogue: [
-          'Um rugido abafado vem das profundezas do mar...',
-          'Lugia Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
-          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Lugia...',
-        ],
-        team: [{ speciesId: 249, level: 100 }],
-        rewardMoney: 25000,
-        rewardGems: 250,
-      },
+
     ],
     wildPool: [
       { speciesId: 246, minLv: 26, maxLv: 30, weight: 32, terrain: 'grass' },
@@ -7783,6 +7771,148 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     isInterior: true, parentZoneId: 'kanto_rock_tunnel',
   } as WorldMapZone,
+
+  // Ilhas Whirlpool (Johto) — entrada por Surf ao sul de Olivine; Lugia aguarda no B2F.
+  johto_whirl_1f: {
+    id: 'johto_whirl_1f', name: 'Ilhas Whirlpool · 1F', subtitle: 'Johto · Ilhas dos redemoinhos ao sul de Olivine',
+    region: 'johto', width: 18, height: 12, requiredBadges: 0, requiresSurf: true,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['##################', '#....^^....^^...P#', '#..................#', '#..^^....~~....^^..#', '#........~~........#', '#..^^....~~....^^..#', 'P..................#', 'P..................#', '#........~~........#', '#..^^....~~....^^..#', '#................P', '#................P']),
+    buildings: [],
+    signs: [{ x: 5, y: 8, title: 'Ilhas Whirlpool', text: 'Redemoinhos guardam a entrada das ilhas ao sul de Olivine. As correntes descem três andares — no fundo, um rugido antigo espera quem tiver coragem (e todas as insígnias).' }],
+    portals: [
+      { x: 0, y: 6, targetZoneId: 'johto_cianwood', targetX: 29, targetY: 10, label: 'Oeste → Cianwood City' },
+      { x: 0, y: 7, targetZoneId: 'johto_cianwood', targetX: 29, targetY: 11, label: 'Oeste → Cianwood City' },
+      { x: 17, y: 10, targetZoneId: 'johto_olivine', targetX: 15, targetY: 17, label: 'Sair → Olivine (Rota 41)' },
+      { x: 17, y: 11, targetZoneId: 'johto_olivine', targetX: 15, targetY: 17, label: 'Sair → Olivine (Rota 41)' },
+      { x: 16, y: 1, targetZoneId: 'johto_whirl_b1f', targetX: 2, targetY: 1, label: 'Descer → B1F' },
+    ],
+    npcs: [
+      { id: 'whirl_swimmer', name: 'Nadadora Marina', role: 'trainer', x: 13, y: 4, dir: 'left', sightRange: 4, jacketColor: '#0284c7', hairColor: '#78350f', dialogue: ['Os redemoinhos aqui são o parque de diversões dos Seel!'], team: [{ speciesId: 86, level: 27 }, { speciesId: 87, level: 28 }], rewardMoney: 3200 },
+      { id: 'whirl_guide', name: 'Pescador das Correntes', role: 'guide', x: 5, y: 8, dir: 'down', jacketColor: '#0f766e', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['A saída oeste leva a Cianwood, terra do Chuck. Descer mais fundo é para malucos... o Lugia dorme lá embaixo.'] },
+    ],
+    wildPool: [
+      { speciesId: 86, minLv: 24, maxLv: 29, weight: 25, terrain: 'grass' },
+      { speciesId: 41, minLv: 24, maxLv: 28, weight: 20, terrain: 'grass' },
+      { speciesId: 72, minLv: 24, maxLv: 28, weight: 20, terrain: 'water' },
+      { speciesId: 98, minLv: 23, maxLv: 27, weight: 15, terrain: 'water' },
+    ],
+    isInterior: true, parentZoneId: 'johto_olivine',
+  } as WorldMapZone,
+  johto_whirl_b1f: {
+    id: 'johto_whirl_b1f', name: 'Ilhas Whirlpool · B1F', subtitle: 'Johto · Andar submerso das ilhas',
+    region: 'johto', width: 18, height: 12, requiredBadges: 0,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['##################', '#.P...^^....^^...P#', '#..................#', '#..^^....~~....^^..#', '#........~~........#', '#..^^....~~....^^..#', '#..................#', '#..^^....~~....^^..#', '#........~~........#', '#..^^....~~....^^..#', '#..................#', '##################']),
+    buildings: [],
+    signs: [],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'johto_whirl_1f', targetX: 16, targetY: 1, label: 'Subir → 1F' },
+      { x: 16, y: 1, targetZoneId: 'johto_whirl_b2f', targetX: 2, targetY: 1, label: 'Descer → B2F' },
+    ],
+    npcs: [
+      { id: 'whirl_b1_trainer', name: 'Mergulhador Ken', role: 'trainer', x: 9, y: 8, dir: 'up', sightRange: 4, jacketColor: '#155e75', hairColor: '#0f172a', dialogue: ['As correntes empurram para o fundo. Meus Tentacruel adoram isso!'], team: [{ speciesId: 42, level: 29 }, { speciesId: 73, level: 30 }], rewardMoney: 3600 },
+    ],
+    wildPool: [
+      { speciesId: 87, minLv: 26, maxLv: 31, weight: 20, terrain: 'grass' },
+      { speciesId: 42, minLv: 26, maxLv: 30, weight: 20, terrain: 'grass' },
+      { speciesId: 73, minLv: 26, maxLv: 31, weight: 15, terrain: 'water' },
+      { speciesId: 99, minLv: 25, maxLv: 30, weight: 12, terrain: 'water' },
+    ],
+    isInterior: true, parentZoneId: 'johto_whirl_1f',
+  } as WorldMapZone,
+  johto_whirl_b2f: {
+    id: 'johto_whirl_b2f', name: 'Ilhas Whirlpool · B2F', subtitle: 'Johto · O fundo do mar guarda Lugia',
+    region: 'johto', width: 18, height: 12, requiredBadges: 0,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['##################', '#.P..............#', '#......~~~~......#', '#..^^..~~~~..^^..#', '#......~~~~......#', '#..................#', '#..^^........^^..#', '#..................#', '#......^^....~~~~#', '#..........~~~~~~#', '#..................#', '##################']),
+    buildings: [],
+    signs: [{ x: 7, y: 5, title: 'Santuário das Marés', text: 'Um santuário esquecido no fundo do mar. Esculturas de pedra guardam o altar onde, segundo os marinheiros, o Guardião dos Mares descansa por séculos.' }],
+    portals: [
+      { x: 2, y: 1, targetZoneId: 'johto_whirl_b1f', targetX: 16, targetY: 1, label: 'Subir → B1F' },
+    ],
+    npcs: [
+      {
+        id: 'lugia_boss',
+        name: 'Altar das Marés',
+        role: 'trainer',
+        x: 9, y: 5, dir: 'up',
+        jacketColor: '#155e75', hairColor: '#e0f2fe', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: [
+          'Um rugido abafado vem das profundezas do mar...',
+          'Lugia Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
+          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Lugia...',
+        ],
+        team: [{ speciesId: 249, level: 100 }],
+        rewardMoney: 25000,
+        rewardGems: 250,
+      },
+      { id: 'whirl_b2_guide', name: 'Guardião das Marés', role: 'guide', x: 14, y: 5, dir: 'left', jacketColor: '#155e75', hairColor: '#e7e5e4', hairStyle: 'long', dialogue: ['Vi o Lugia ressurgir uma vez, quando o mar rugiu em Ecruteak. Só retorne quando tiver todas as insígnias e um Pokémon no limite.'] },
+    ],
+    wildPool: [
+      { speciesId: 87, minLv: 27, maxLv: 32, weight: 18, terrain: 'grass' },
+      { speciesId: 42, minLv: 27, maxLv: 31, weight: 18, terrain: 'grass' },
+      { speciesId: 73, minLv: 27, maxLv: 32, weight: 15, terrain: 'water' },
+    ],
+    isInterior: true, parentZoneId: 'johto_whirl_1f',
+  } as WorldMapZone,
+
+  // Cianwood City (Johto) — cidade através das Ilhas Whirlpool, casa do ginásio do Chuck.
+  johto_cianwood: {
+    id: 'johto_cianwood', name: 'Cianwood City', subtitle: 'Johto (Gen 2) · Cidade das Ondas, Ginásio do Chuck & Penhasco do Suicune',
+    region: 'johto', width: 32, height: 20, requiredBadges: 8,
+    palette: PALETTES.johto,
+    tiles: parseTiles([
+      '~~~~~TTTTTTTTTTTTTTTT~~~~~~~~~~~',
+      '~~~~..TTTT..........TTTT..^^^^~~',
+      '~~~.......==========......^^..~~',
+      '~~..================..======..~~',
+      '~~..======..==========..======..~~',
+      '~~..======......==......======..~~',
+      '~~..========================..~~',
+      '~~..========================..~~',
+      '~~..~~~~......==..............~~',
+      '~~..~~~~......==..............~~',
+      '~~..~~~~......==..............PP',
+      '~~..~~~~......==..............PP',
+      '~~..~~~~..====..====..SSSSSS..~~',
+      '~~..~~~~..====..====..SSSSSS..~~',
+      '~~..SSSSSS..====..====..SSSS..~~',
+      '~~..SSSSSS..====..====..SSSS..~~',
+      '~~..SSSSSSSSSSSS..====..SSSS..~~',
+      '~~..SSSSSSSSSSSS..====..SSSS..~~',
+      '~~~~SSSSSSSSSSSSSSSSSSSSSSSS~~~~',
+      'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    ]),
+    buildings: [
+      { id: 'cia_gym', kind: 'gym', x: 13, y: 3, w: 6, h: 4, label: 'Ginásio Cianwood (Chuck)', accentColor: '#f97316' },
+      { id: 'cia_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Pokémon Cianwood' },
+      { id: 'cia_mart', kind: 'pokemart', x: 24, y: 6, w: 4, h: 3, label: 'Mercado Cianwood' },
+      { id: 'cia_house', kind: 'house', x: 6, y: 13, w: 4, h: 3, label: 'Casa do Pescador' },
+    ],
+    signs: [
+      { x: 17, y: 8, title: 'Cianwood City', text: 'Cidade das Ondas, além das Ilhas Whirlpool. Leste: entrada das ilhas (exige Surf). O penhasco ao nordeste atrai um Pokémon lendário azul...' },
+    ],
+    portals: [
+      { x: 30, y: 10, targetZoneId: 'johto_whirl_1f', targetX: 1, targetY: 6, label: 'Leste → Ilhas Whirlpool' },
+      { x: 31, y: 10, targetZoneId: 'johto_whirl_1f', targetX: 1, targetY: 6, label: 'Leste → Ilhas Whirlpool' },
+      { x: 30, y: 11, targetZoneId: 'johto_whirl_1f', targetX: 1, targetY: 7, label: 'Leste → Ilhas Whirlpool' },
+      { x: 31, y: 11, targetZoneId: 'johto_whirl_1f', targetX: 1, targetY: 7, label: 'Leste → Ilhas Whirlpool' },
+    ],
+    npcs: [
+      { id: 'cia_fisherman', name: 'Pescador das Ondas', role: 'guide', x: 20, y: 12, dir: 'down', jacketColor: '#0284c7', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['Só se chega a Cianwood pelo mar ou pelas Ilhas Whirlpool. O Chuck treina o dia todo na praia — dá pra ouvir os gritos daqui!'] },
+      { id: 'cia_suicune_watcher', name: 'Observadora do Penhasco', role: 'guide', x: 27, y: 3, dir: 'up', jacketColor: '#2563eb', hairColor: '#312e81', hairStyle: 'long', dialogue: ['Um Pokémon azul lendário pula do penhasco ao nordeste sempre que o mar está calmo. Os pescadores chamam de Suicune, o espelho das águas puras.'] },
+      { id: 'cia_surfer', name: 'Surfista Nuno', role: 'trainer', x: 26, y: 14, dir: 'left', sightRange: 4, jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['As ondas de Cianwood forjam meus Pokémon de Água!'], team: [{ speciesId: 72, level: 26 }, { speciesId: 90, level: 27 }], rewardMoney: 2800 },
+    ],
+    wildPool: [
+      { speciesId: 56, minLv: 24, maxLv: 28, weight: 20, terrain: 'grass' },
+      { speciesId: 21, minLv: 23, maxLv: 27, weight: 20, terrain: 'grass' },
+      { speciesId: 19, minLv: 23, maxLv: 26, weight: 15, terrain: 'grass' },
+      { speciesId: 72, minLv: 24, maxLv: 28, weight: 30, terrain: 'water' },
+      { speciesId: 90, minLv: 24, maxLv: 28, weight: 20, terrain: 'water' },
+      { speciesId: 98, minLv: 23, maxLv: 27, weight: 15, terrain: 'water' },
+    ],
+  } as WorldMapZone,
 };
 
 const INDOOR_ONLY_ROLES = new Set([
@@ -7819,6 +7949,9 @@ const CAVE_ZONE_IDS = new Set<string>([
   'johto_dark_cave',
   'johto_slowpoke_well',
   'johto_ice_path',
+  'johto_whirl_1f',
+  'johto_whirl_b1f',
+  'johto_whirl_b2f',
   'johto_burned_tower',
 ]);
 for (const id of CAVE_ZONE_IDS) {

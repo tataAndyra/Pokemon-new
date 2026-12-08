@@ -757,6 +757,25 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 1700, rewardGems: 7,
     },
   ],
+  'johto_cianwood:cia_gym': [
+    {
+      id: 'cia_chuck', name: 'Líder Chuck', role: 'gym_leader', x: 8, y: 2, dir: 'down', badgeId: 'storm',
+      jacketColor: '#f97316', hairColor: '#1c1917',
+      dialogue: ['Gwaaah! Minha esposa diz que treino demais! Vença meu Poliwrath e conquiste a Insígnia da Tempestade!'],
+      team: [
+        { speciesId: 56, level: 27, moves: ['karatechop', 'seismictoss', 'furyswipes', 'rockslide'] },
+        { speciesId: 62, level: 29, moves: ['surf', 'icepunch', 'brickbreak', 'hypnosis'] },
+      ],
+      rewardMoney: 4400, rewardGems: 38,
+    },
+    {
+      id: 'cia_chuck_surfer', name: 'Surfista Koji', role: 'trainer', x: 12, y: 10, dir: 'left', sightRange: 5,
+      jacketColor: '#0284c7', hairColor: '#78350f',
+      dialogue: ['Depois do treino, o mar de Cianwood é meu segundo dojo!'],
+      team: [{ speciesId: 72, level: 25 }, { speciesId: 90, level: 26 }],
+      rewardMoney: 1800, rewardGems: 7,
+    },
+  ],
   'johto_silver:sil_league': [
     {
       id: 'e4_johto_will', name: 'Elite 4 Will', role: 'elite_four', x: 5, y: 7, dir: 'right',
