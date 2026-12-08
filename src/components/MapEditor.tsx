@@ -858,7 +858,7 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
           {modeBtn('signs', `🪧 Placas (${(zone.signs || []).length})`)}
           <span className="text-[10px] text-slate-400 ml-2">
             {mode === 'tiles' && 'Clique/arraste pra pintar · botão direito apaga · Alt+clique pega o tile'}
-            {mode !== 'tiles' && 'Clique no objeto pra selecionar · arraste pra mover · inpustres na direita editam tudo'}
+            {mode !== 'tiles' && 'Clique no objeto pra selecionar · arraste pra mover · os campos à direita editam tudo'}
           </span>
         </div>
 
@@ -971,7 +971,7 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
               />
             </div>
             <div className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 mt-3 leading-snug">
-              Edições salvam **neste navegador** (localStorage) e valem ao vivo. Exporte o JSON pra backup/compartilhar.
+              Edições salvam <strong className="text-amber-100">neste navegador</strong> (localStorage) e valem ao vivo. Exporte o JSON pra backup/compartilhar.
               Água/parede/portal mal postos podem travar caminho — confira antes de compartilhar.
               {isDynamicInterior && ' ⚠ Zona interior dinâmica: a edição vale só nesta visita.'}
             </div>
