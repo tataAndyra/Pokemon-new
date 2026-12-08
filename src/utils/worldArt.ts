@@ -1886,7 +1886,7 @@ export function drawBuilding(
     // Placa POKÉCENTER sob o beiral + floreiras na base
     ctx.fillStyle = '#b91c1c';
     ctx.beginPath();
-    ctx.roundRect(bx + bw / 2 - 62, wallY - 15, 124, 16, 5);
+    ctx.roundRect(bx + bw / 2 - 62, wallY - 10, 124, 16, 5);
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.6;
@@ -1894,7 +1894,7 @@ export function drawBuilding(
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 11px Outfit, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('POKÉCENTER', bx + bw / 2, wallY - 3);
+    ctx.fillText('POKÉCENTER', bx + bw / 2, wallY + 2);
     for (const planterX of [bx + 12, bx + bw - 44]) {
       ctx.fillStyle = '#92400e';
       ctx.fillRect(planterX, by + bh - 18, 32, 7);
@@ -1937,42 +1937,27 @@ export function drawBuilding(
     ctx.fill();
     ctx.stroke();
 
-    // Props do entorno: banco, quadro de avisos, bike, lixeiras, tapete e placa de cruz
+    // Props do entorno: banco, quadro de avisos, lixeiras, tapete e placa de cruz (todos fora da fachada)
     const centerBaseY = by + bh;
-    // Banco à esquerda
+    // Banco à esquerda do prédio (no gramado, ao lado da base)
     ctx.fillStyle = '#92400e';
-    ctx.fillRect(bx - 6, centerBaseY - 14, 34, 4);
-    ctx.fillRect(bx - 6, centerBaseY - 22, 34, 3);
+    ctx.fillRect(bx - 40, centerBaseY - 14, 34, 4);
+    ctx.fillRect(bx - 40, centerBaseY - 22, 34, 3);
     ctx.fillStyle = '#57534e';
-    ctx.fillRect(bx - 4, centerBaseY - 10, 4, 10);
-    ctx.fillRect(bx + 24, centerBaseY - 10, 4, 10);
-    // Quadro de avisos na lateral esquerda
+    ctx.fillRect(bx - 38, centerBaseY - 10, 4, 10);
+    ctx.fillRect(bx - 10, centerBaseY - 10, 4, 10);
+    // Quadro de avisos à esquerda do banco
     ctx.fillStyle = '#065f46';
-    ctx.fillRect(bx - 18, centerBaseY - 34, 20, 18);
+    ctx.fillRect(bx - 64, centerBaseY - 34, 20, 18);
     ctx.strokeStyle = '#44403c';
     ctx.lineWidth = 1.6;
-    ctx.strokeRect(bx - 18, centerBaseY - 34, 20, 18);
+    ctx.strokeRect(bx - 64, centerBaseY - 34, 20, 18);
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(bx - 15, centerBaseY - 31, 6, 5);
-    ctx.fillRect(bx - 7, centerBaseY - 29, 6, 7);
+    ctx.fillRect(bx - 61, centerBaseY - 31, 6, 5);
+    ctx.fillRect(bx - 53, centerBaseY - 29, 6, 7);
     ctx.fillStyle = '#78716c';
-    ctx.fillRect(bx - 15, centerBaseY - 16, 3, 14);
-    ctx.fillRect(bx + 1, centerBaseY - 16, 3, 14);
-    // Bicicleta à direita
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(bx + bw - 16, centerBaseY - 5, 5, 0, Math.PI * 2);
-    ctx.arc(bx + bw - 1, centerBaseY - 5, 5, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = '#ea580c';
-    ctx.beginPath();
-    ctx.moveTo(bx + bw - 16, centerBaseY - 5);
-    ctx.lineTo(bx + bw - 8, centerBaseY - 13);
-    ctx.lineTo(bx + bw - 1, centerBaseY - 5);
-    ctx.moveTo(bx + bw - 8, centerBaseY - 13);
-    ctx.lineTo(bx + bw - 11, centerBaseY - 5);
-    ctx.stroke();
+    ctx.fillRect(bx - 61, centerBaseY - 16, 3, 14);
+    ctx.fillRect(bx - 47, centerBaseY - 16, 3, 14);
     // Lixeiras ao lado da porta
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
@@ -1996,17 +1981,17 @@ export function drawBuilding(
     ctx.lineTo(bx + bw / 2 - 11, centerBaseY + 5);
     ctx.closePath();
     ctx.fill();
-    // Placa pendurada com cruz médica (parede direita)
+    // Placa com cruz médica na parede, entre a janela e a porta
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.roundRect(bx + bw + 2, wallY + 12, 20, 16, 3);
+    ctx.roundRect(bx + 46, wallY + 16, 18, 14, 3);
     ctx.fill();
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.fillStyle = '#14b8a6';
-    ctx.fillRect(bx + bw + 9, wallY + 15, 6, 10);
-    ctx.fillRect(bx + bw + 6, wallY + 18, 12, 4);
+    ctx.fillRect(bx + 53, wallY + 19, 4, 8);
+    ctx.fillRect(bx + 50, wallY + 21, 10, 3.4);
   } else if (b.kind === 'pokemart') {
     // Light blue-gray walls com gradiente
     const martWallGrad = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);
@@ -2235,15 +2220,15 @@ export function drawBuilding(
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(bx - 12, martBaseY - 18, 10, 3);
     ctx.fillRect(bx - 12, martBaseY - 13, 10, 3);
-    // Poste de luz à esquerda da porta
+    // Poste de luz à esquerda do prédio (no canto da base)
     ctx.fillStyle = '#374151';
-    ctx.fillRect(bx + 30, martBaseY - 30, 3, 28);
+    ctx.fillRect(bx - 14, martBaseY - 30, 3, 28);
     ctx.fillStyle = '#111827';
     ctx.beginPath();
-    ctx.roundRect(bx + 27, martBaseY - 38, 9, 9, 2);
+    ctx.roundRect(bx - 17, martBaseY - 38, 9, 9, 2);
     ctx.fill();
     ctx.fillStyle = '#fde047';
-    ctx.fillRect(bx + 29, martBaseY - 36, 5, 5);
+    ctx.fillRect(bx - 15, martBaseY - 36, 5, 5);
     // Tapete azul na entrada
     ctx.fillStyle = '#2563eb';
     ctx.beginPath();
