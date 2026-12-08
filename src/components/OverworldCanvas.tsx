@@ -2532,6 +2532,141 @@ export const OverworldCanvas: React.FC<Props> = ({
           }
         }
 
+        // 6.5 Decorações de rota/cidade (determinísticas por tile): cachoeiras, cercas, arbustos, postes, bancos, placas
+        {
+          const zoneHash = z.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+          const buildingTiles = new Set<string>();
+          for (const b of z.buildings || []) {
+            for (let byy = b.y; byy < b.y + b.h; byy++) for (let bxx = b.x; bxx < b.x + b.w; bxx++) buildingTiles.add(bxx + ',' + byy);
+          }
+          const portalTiles = new Set((z.portals || []).map((p) => p.x + ',' + p.y));
+          const npcTiles = new Set((z.npcs || []).map((n) => n.x + ',' + n.y));
+          const decorBlocked = (x: number, y: number) =>
+            buildingTiles.has(x + ',' + y) || portalTiles.has(x + ',' + y) || npcTiles.has(x + ',' + y);
+          for (let y = 0; y < z.height; y++) {
+            for (let x = 0; x < z.width; x++) {
+              const t = getSafeTile(z, x, y);
+              const px = x * TILE_SIZE;
+              const py = y * TILE_SIZE;
+              const h1 = tileHash(x, y, 311 + zoneHash);
+              const h2 = tileHash(x, y, 719 + zoneHash);
+              // Cachoeira/espuma: água com terra logo ao sul
+              if (t === 'water' && !isWaterTile(z, x, y + 1)) {
+                g.fillStyle = 'rgba(255,255,255,0.85)';
+                g.beginPath();
+                g.ellipse(px + 10 + h1 * 8, py + TILE_SIZE - 4, 7, 3, 0, 0, Math.PI * 2);
+                g.ellipse(px + 24 + h2 * 8, py + TILE_SIZE - 3, 9, 3.4, 0, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = 'rgba(224,242,254,0.7)';
+                g.beginPath();
+                g.ellipse(px + 16 + h2 * 10, py + TILE_SIZE - 8, 5, 2.4, 0, 0, Math.PI * 2);
+                g.fill();
+                continue;
+              }
+              if (decorBlocked(x, y)) continue;
+              if (t === 'grass') {
+                const eastPath = z.tiles[y]?.[x + 1] === 'path';
+                const westPath = z.tiles[y]?.[x - 1] === 'path';
+                if ((eastPath || westPath) && h1 > 0.9) {
+                  // Cerca de madeira ao longo do caminho
+                  g.fillStyle = '#78350f';
+                  g.fillRect(px + 3, py + 24, 4, 14);
+                  g.fillRect(px + TILE_SIZE - 7, py + 24, 4, 14);
+                  g.fillStyle = '#b45309';
+                  g.fillRect(px + 2, py + 27, TILE_SIZE - 4, 3);
+                  g.fillRect(px + 2, py + 33, TILE_SIZE - 4, 3);
+                } else if (h1 > 0.972) {
+                  // Arbusto com frutinhas
+                  g.fillStyle = '#15803d';
+                  g.beginPath();
+                  g.arc(px + 12 + h2 * 6, py + 30, 8, 0, Math.PI * 2);
+                  g.arc(px + 24 + h1 * 6, py + 28, 7, 0, Math.PI * 2);
+                  g.fill();
+                  g.fillStyle = '#dc2626';
+                  g.beginPath();
+                  g.arc(px + 14 + h2 * 10, py + 26, 1.8, 0, Math.PI * 2);
+                  g.arc(px + 26 + h1 * 6, py + 30, 1.8, 0, Math.PI * 2);
+                  g.fill();
+                } else if (h1 > 0.95) {
+                  // Toco de árvore com anéis
+                  g.fillStyle = '#92400e';
+                  g.beginPath();
+                  g.ellipse(px + 22, py + 32, 9, 5, 0, 0, Math.PI * 2);
+                  g.fill();
+                  g.strokeStyle = '#78350f';
+                  g.lineWidth = 1.2;
+                  g.beginPath();
+                  g.ellipse(px + 22, py + 32, 5, 2.6, 0, 0, Math.PI * 2);
+                  g.stroke();
+                } else if (h1 > 0.93) {
+                  // Cogumelos
+                  g.fillStyle = '#f8fafc';
+                  g.fillRect(px + 16, py + 30, 3, 6);
+                  g.fillStyle = '#dc2626';
+                  g.beginPath();
+                  g.arc(px + 17.5, py + 30, 5, Math.PI, 0);
+                  g.fill();
+                  g.fillStyle = '#ffffff';
+                  g.beginPath();
+                  g.arc(px + 15, py + 27, 1.1, 0, Math.PI * 2);
+                  g.arc(px + 20, py + 28, 1.1, 0, Math.PI * 2);
+                  g.fill();
+                } else if (h1 > 0.915) {
+                  // Pilha de pedras
+                  g.fillStyle = '#78716c';
+                  g.beginPath();
+                  g.ellipse(px + 20, py + 33, 10, 5, 0, 0, Math.PI * 2);
+                  g.fill();
+                  g.fillStyle = '#a8a29e';
+                  g.beginPath();
+                  g.ellipse(px + 17, py + 28, 6, 4, 0, 0, Math.PI * 2);
+                  g.fill();
+                }
+              } else if (t === 'path') {
+                if (portalTiles.has(x + ',' + (y - 1)) && h1 > 0.35) {
+                  // Placa de sinalização logo ao sul de um portal
+                  g.fillStyle = '#78350f';
+                  g.fillRect(px + 20, py + 14, 4, 22);
+                  g.fillStyle = '#b45309';
+                  g.beginPath();
+                  g.roundRect(px + 8, py + 6, 27, 11, 2);
+                  g.fill();
+                  g.strokeStyle = '#451a03';
+                  g.lineWidth = 1.2;
+                  g.stroke();
+                  g.strokeStyle = '#f8fafc';
+                  g.lineWidth = 1.6;
+                  g.beginPath();
+                  g.moveTo(px + 13, py + 11.5);
+                  g.lineTo(px + 25, py + 11.5);
+                  g.stroke();
+                } else if (h2 > 0.978) {
+                  // Poste de luz
+                  g.fillStyle = '#374151';
+                  g.fillRect(px + 20, py + 12, 3.4, 26);
+                  g.beginPath();
+                  g.roundRect(px + 16, py + 4, 12, 10, 2);
+                  g.fill();
+                  g.fillStyle = '#fde047';
+                  g.fillRect(px + 18.5, py + 6.5, 7, 5);
+                  g.fillStyle = 'rgba(253,224,71,0.18)';
+                  g.beginPath();
+                  g.arc(px + 22, py + 9, 10, 0, Math.PI * 2);
+                  g.fill();
+                } else if (h2 > 0.958) {
+                  // Banco de jardim
+                  g.fillStyle = '#92400e';
+                  g.fillRect(px + 6, py + 24, 32, 4);
+                  g.fillRect(px + 6, py + 16, 32, 3);
+                  g.fillStyle = '#57534e';
+                  g.fillRect(px + 8, py + 28, 3, 8);
+                  g.fillRect(px + 33, py + 28, 3, 8);
+                }
+              }
+            }
+          }
+        }
+
         // 7. Organic Painterly Rocks
         for (let y = 0; y < z.height; y++) {
           for (let x = 0; x < z.width; x++) {
