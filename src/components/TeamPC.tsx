@@ -379,19 +379,20 @@ export const TeamPC: React.FC<Props> = ({
 
   const applyItem = (itemId: string) => {
     // Ovo Lendário: choca em Mew ou Mewtwo Nv.5 (não precisa de Pokémon selecionado).
-    if (itemId === 'legendaryegg' || itemId === 'legendaryegg_articuno') {
+    if (itemId.startsWith('legendaryegg')) {
       const eggItem = inventory.find((i) => i.id === itemId);
       if (!eggItem || eggItem.count <= 0) return;
       sound.playShiny();
       onConsumeItem(itemId);
-      const speciesId = itemId === 'legendaryegg_articuno' ? 144 : Math.random() < 0.5 ? 151 : 150;
+      const eggSpeciesByItem: Record<string, number> = {
+        legendaryegg_articuno: 144,
+        legendaryegg_zapdos: 145,
+        legendaryegg_moltres: 146,
+      };
+      const speciesId = eggSpeciesByItem[itemId] ?? (Math.random() < 0.5 ? 151 : 150);
       const eggSpecies = POKEMON_SPECIES.find((s) => s.id === speciesId);
       if (!eggSpecies) return;
-      const egg = createEggInstance(
-        eggSpecies,
-        2560,
-        itemId === 'legendaryegg_articuno' ? 'Ovo do Articuno' : 'Ovo Lendário'
-      );
+      const egg = createEggInstance(eggSpecies, 2560, eggItem.name);
       if (party.length < 6) onSetParty([...party, egg]);
       else onSetPcBox([...pcBox, egg]);
       addNotification(
@@ -489,7 +490,7 @@ export const TeamPC: React.FC<Props> = ({
   };
 
   const usefulItems = inventory.filter(
-    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'legendaryegg_articuno', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
+    (i) => ['abilitypatch', 'bottlecap', 'legendaryegg', 'legendaryegg_articuno', 'legendaryegg_zapdos', 'legendaryegg_moltres', 'rarecandy', 'protein', 'calcium', 'carbos', 'iron', 'zinc', 'hpup'].includes(i.id) && i.count > 0
   );
   const ownedBerries = inventory.filter((i) => i.category === 'berry' && i.count > 0);
   const heldOptions = inventory.filter((i) => {

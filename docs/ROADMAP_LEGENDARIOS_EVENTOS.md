@@ -1,0 +1,54 @@
+# Roadmap — Lendários Boss (história) + Eventos Sazonais (futuro)
+
+> Decisão do usuário (registrada): **lendários nos locais específicos da história viram BOSS** num sistema único. **Lendários caçáveis só em eventos sazonais** (Natal, Halloween, Páscoa, Inverno, Verão) — desenhar/depois, quando o jogo base estiver pronto.
+
+## 1. Sistema único de lendário-boss (implementado)
+
+Todos os lendários de história usam o mesmo sistema (`LEGENDARY_BOSS_CONFIGS` em `src/App.tsx`):
+
+- NPC de altar no local da história (ex.: `mewtwo_boss`, `articuno_boss`).
+- Requisitos: **TODAS as insígnias** (14) **+ um Pokémon Nv.100** na equipe.
+- Boss Nv.100, IVs perfeitos, HP ×1.5, **não capturável**.
+- Recompensa: 25.000 moedas + 250 gemas + drops aleatórios de boss (`rollWildPveDrops` com `isBoss`).
+- Contador de vitórias por lendário em `localStorage` (`pkm_<nome>_boss_wins_v1` — não toca Firebase).
+- Após **30 vitórias**: 10% de chance por vitória de dropar o **ovo do lendário** (instância na equipe/PC que **choca andando** — 2560 passos, Flame Body/Magma Armor = 2x).
+- Lendário **nunca** aparece em `wildPool`.
+
+### Já convertidos
+| Lendário | Local (altar) | NPC id | Chave de vitórias |
+|---|---|---|---|
+| Mewtwo (150) | Caverna Cerulean · B1F | `mewtwo_boss` | `pkm_mewtwo_boss_wins_v1` |
+| Articuno (144) | Ilhas Seafoam · B4F | `articuno_boss` | `pkm_articuno_boss_wins_v1` |
+| Zapdos (145) | Usina Elétrica (Túnel da Rocha) | `zapdos_boss` | `pkm_zapdos_boss_wins_v1` |
+| Moltres (146) | Estrada da Vitória (caminho da Liga) | `moltres_boss` | `pkm_moltres_boss_wins_v1` |
+
+### Pendentes — remover do selvagem e virar boss no local da história
+Auditoria de `wildPool` (2026-12) ainda encontra lendários selvagens:
+
+- **Johto**: Celebi (251, Floresta Ilex), Suicune (245, Mahogany), Raikou (243, Blackthorn), Lugia (249) + Ho-Oh (250) (Mt. Silver / Whirl Islands).
+- **Hoenn**: Groudon (383, Mt. Chimney), Kyogre (382, Sootopolis), Rayquaza (384, Ever Grande / Sky Pillar). Regis (377/378/379) ainda não têm pool — criar altares nas câmaras.
+- **Sinnoh**: Shaymin (492, Eterna Forest), Regigigas (486, Snowpoint), Dialga (483, Spear Pillar/Liga).
+- **Unova**: Virizion (640, Pinwheel), Thundurus (645, Chargestone), Zekrom (644, Dragonspiral), Reshiram (643, Liga).
+- **Kalos**: Xerneas (716, Santalune/Lab), Yveltal (717, Laverre), Zygarde (718, Snowbelle).
+- **Alola**: Tapu Koko (785, Melemele), Tapu Lele (786, Akala), Tapu Bulu (787, Ulaula), Tapu Fini (788, Poni), Kartana (798) + Magearna (801) (Aether Paradise), Lunala (792, Poni), Solgaleo (791, Mt. Lanakila).
+
+Checklist por conversão: (1) tirar do `wildPool`; (2) altar NPC no local; (3) entrada em `LEGENDARY_BOSS_CONFIGS` (+ chave de vitórias); (4) item `legendaryegg_<nome>`; (5) `mapReach` 0 problemas + build/validadores.
+
+## 2. Eventos sazonais — FUTURO (depois do jogo base pronto)
+
+Desenho do usuário:
+
+- **Automáticos por data** (calendário): Natal, Halloween, Páscoa, Inverno, Verão.
+- Cada evento abre uma **região temporária de 4–5 mapas**.
+- Cada mapa do evento tem:
+  - **caça normal** — pool de Pokémon do evento (para completar a Pokédex do evento);
+  - **1 lendário** ao final, ligado a **1 quest** do mapa;
+  - requisitos: **progresso na Pokédex do evento + quest concluída** para enfrentar/caçar o lendário do mapa.
+- Nessas janelas, o lendário do mapa é **caçável/encontrável** (exceção à regra "história = boss"). Fora da janela, os mapas somem/ficam inacessíveis.
+- Estado atual: existe um scaffold de raids (`SEASONAL_EVENTS_DATA` em `pokemonData.ts`, sempre `active: true`, sem calendário). Substituir por agendador por data reutilizando a estrutura `SeasonalEvent`.
+
+Ordem sugerida de implementação (futuro, com calma):
+1. Agendador por data (janela ativa/inativa por evento) + HUD de evento.
+2. Zonas de evento (4–5 mapas por evento, reutilizar moldes multi-andar/rotas).
+3. Quests por mapa + trava por Pokédex do evento.
+4. Lendário caçável por mapa (spawn/quest-boss) + drops/coleção do evento.

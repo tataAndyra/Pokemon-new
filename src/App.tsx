@@ -155,19 +155,50 @@ export default function App() {
     setLastPokeCenter(cp);
     try { window.localStorage.setItem('pkm_last_pokecenter_v1', JSON.stringify(cp)); } catch { /* ignore */ }
   };
-  // Boss Mewtwo: contador de vitórias (localStorage, sem tocar no Firebase).
-  const getMewtwoBossWins = (): number => {
-    try { return Math.max(0, parseInt(window.localStorage.getItem('pkm_mewtwo_boss_wins_v1') || '0', 10) || 0); } catch { return 0; }
+  // ===== Sistema ÚNICO de lendários-boss (história) =====
+  // Todos os lendários de locais da história usam o mesmo sistema:
+  // altar exige TODAS as insígnias + Pokémon Nv.100; boss Nv.100 não capturável,
+  // 25k/250 gemas + drops aleatórios; contador de vitórias (localStorage local);
+  // após 30 vitórias, 10% de chance de dropar ovo lendário (choca andando).
+  // Lendários CAÇÁVEIS ficam para eventos sazonais futuros (ver docs/ROADMAP_LEGENDARIOS_EVENTOS.md).
+  interface LegendaryBossConfig {
+    npcId: string;
+    speciesId: number;
+    displayName: string;
+    icon: string;
+    title: string;
+    winsStorageKey: string;
+    eggSpeciesIds: number[];
+    eggDisplayName: string;
+    eggItemId: string;
+  }
+  const LEGENDARY_BOSS_CONFIGS: Record<string, LegendaryBossConfig> = {
+    mewtwo_boss: {
+      npcId: 'mewtwo_boss', speciesId: 150, displayName: 'Mewtwo', icon: '☠️',
+      title: '☠️ Mewtwo · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_mewtwo_boss_wins_v1',
+      eggSpeciesIds: [151, 150], eggDisplayName: 'Ovo Lendário', eggItemId: 'legendaryegg',
+    },
+    articuno_boss: {
+      npcId: 'articuno_boss', speciesId: 144, displayName: 'Articuno', icon: '❄️',
+      title: '❄️ Articuno · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_articuno_boss_wins_v1',
+      eggSpeciesIds: [144], eggDisplayName: 'Ovo do Articuno', eggItemId: 'legendaryegg_articuno',
+    },
+    zapdos_boss: {
+      npcId: 'zapdos_boss', speciesId: 145, displayName: 'Zapdos', icon: '⚡',
+      title: '⚡ Zapdos · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_zapdos_boss_wins_v1',
+      eggSpeciesIds: [145], eggDisplayName: 'Ovo do Zapdos', eggItemId: 'legendaryegg_zapdos',
+    },
+    moltres_boss: {
+      npcId: 'moltres_boss', speciesId: 146, displayName: 'Moltres', icon: '🔥',
+      title: '🔥 Moltres · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_moltres_boss_wins_v1',
+      eggSpeciesIds: [146], eggDisplayName: 'Ovo do Moltres', eggItemId: 'legendaryegg_moltres',
+    },
   };
-  const setMewtwoBossWins = (n: number) => {
-    try { window.localStorage.setItem('pkm_mewtwo_boss_wins_v1', String(Math.max(0, n))); } catch { /* ignore */ }
+  const getLegendaryBossWins = (cfg: LegendaryBossConfig): number => {
+    try { return Math.max(0, parseInt(window.localStorage.getItem(cfg.winsStorageKey) || '0', 10) || 0); } catch { return 0; }
   };
-  // Boss Articuno (mesmo sistema dos lendários): contador de vitórias próprio.
-  const getArticunoBossWins = (): number => {
-    try { return Math.max(0, parseInt(window.localStorage.getItem('pkm_articuno_boss_wins_v1') || '0', 10) || 0); } catch { return 0; }
-  };
-  const setArticunoBossWins = (n: number) => {
-    try { window.localStorage.setItem('pkm_articuno_boss_wins_v1', String(Math.max(0, n))); } catch { /* ignore */ }
+  const setLegendaryBossWins = (cfg: LegendaryBossConfig, n: number) => {
+    try { window.localStorage.setItem(cfg.winsStorageKey, String(Math.max(0, n))); } catch { /* ignore */ }
   };
   const [playerPos, setPlayerPos] = useState({ x: 15, y: 11 });
   const [mountMode, setMountMode] = useState<'walk' | 'bike' | 'surf'>('walk');
@@ -1520,10 +1551,12 @@ export default function App() {
       return;
     }
 
-    // BOSS Mewtwo (Caverna Cerulean · B1F): exige TODAS as insígnias + um Pokémon Nv.100.
-    if (npc.id === 'mewtwo_boss') {
+    // BOSS Lendário (sistema único): altar exige TODAS as insígnias + Pokémon Nv.100.
+    const legendaryBossCfg = LEGENDARY_BOSS_CONFIGS[npc.id];
+    if (legendaryBossCfg) {
+      const cfg = legendaryBossCfg;
       const hasAllBadges = badges.length >= BADGES.length;
-      const hasMaxLevel = partyRef.current.some((p) => p.level >= 100);
+      const hasMaxLevel = partyRef.current.some((p) => !p.isEgg && p.level >= 100);
       if (!hasAllBadges || !hasMaxLevel) {
         sound.playHit();
         setDialogue({
@@ -1531,36 +1564,36 @@ export default function App() {
           lines: [
             !hasAllBadges
               ? `A barreira do altar resiste... Você tem ${badges.length}/${BADGES.length} insígnias. Só com TODAS as insígnias o selo se abre.`
-              : 'O selo exige mais poder... Tenha ao menos um Pokémon no Nv.100 para desafiar Mewtwo.',
+              : `O selo exige mais poder... Tenha ao menos um Pokémon no Nv.100 para desafiar ${cfg.displayName}.`,
             'Volte quando estiver digno. O lendário não conhece piedade.',
           ],
           index: 0,
         });
         return;
       }
-      const wins = getMewtwoBossWins();
+      const wins = getLegendaryBossWins(cfg);
       sound.playClick();
       setDialogue({
         speaker: npc.name,
         lines: [
-          `Mewtwo desperta! (Nv.100 · vitórias registradas: ${wins})`,
+          `${cfg.displayName} desperta! (Nv.100 · vitórias registradas: ${wins})`,
           wins >= 30
-            ? 'O altar está saturado de energia... há chance de nascer um OVO LENDÁRIO nesta batalha!'
-            : `Após 30 vitórias o altar pode gerar um Ovo Lendário (Mew ou Mewtwo). Faltam ${Math.max(0, 30 - wins)}.`,
+            ? `O altar está saturado de energia... há chance de nascer um ${cfg.eggDisplayName.toUpperCase()} nesta batalha!`
+            : `Após 30 vitórias o altar pode gerar um ${cfg.eggDisplayName}. Faltam ${Math.max(0, 30 - wins)}.`,
         ],
         index: 0,
         onComplete: () => {
           sound.playEncounter();
-          const sp = POKEMON_SPECIES.find((s) => s.id === 150) || POKEMON_SPECIES[0];
-          const bossMon = createPokemonInstance(sp, 100, { perfectIvs: true, ot: 'Mewtwo' });
+          const sp = POKEMON_SPECIES.find((s) => s.id === cfg.speciesId) || POKEMON_SPECIES[0];
+          const bossMon = createPokemonInstance(sp, 100, { perfectIvs: true, ot: cfg.displayName });
           bossMon.stats.maxHp = Math.floor(bossMon.stats.maxHp * 1.5);
           bossMon.stats.hp = bossMon.stats.maxHp;
           setActiveBattle({
             mode: 'boss',
-            title: '☠️ Mewtwo · Boss Lendário (Nv.100)',
+            title: cfg.title,
             enemies: [bossMon],
             currentEnemyIndex: 0,
-            npcId: 'mewtwo_boss',
+            npcId: cfg.npcId,
             rewardMoney: 25000,
             rewardGems: 250,
             noCatch: true,
@@ -1570,55 +1603,6 @@ export default function App() {
       return;
     }
 
-    // BOSS Articuno (Ilhas Seafoam · B4F): MESMOS requisitos do Mewtwo — todas as insígnias + Pokémon Nv.100.
-    if (npc.id === 'articuno_boss') {
-      const hasAllBadges = badges.length >= BADGES.length;
-      const hasMaxLevel = partyRef.current.some((p) => !p.isEgg && p.level >= 100);
-      if (!hasAllBadges || !hasMaxLevel) {
-        sound.playHit();
-        setDialogue({
-          speaker: npc.name,
-          lines: [
-            !hasAllBadges
-              ? `O gelo do altar resiste... Você tem ${badges.length}/${BADGES.length} insígnias. Só com TODAS as insígnias o selo se abre.`
-              : 'O selo exige mais poder... Tenha ao menos um Pokémon no Nv.100 para desafiar Articuno.',
-            'Volte quando estiver digno. O lendário não conhece piedade.',
-          ],
-          index: 0,
-        });
-        return;
-      }
-      const wins = getArticunoBossWins();
-      sound.playClick();
-      setDialogue({
-        speaker: npc.name,
-        lines: [
-          `Articuno desperta em meio à nevasca! (Nv.100 · vitórias registradas: ${wins})`,
-          wins >= 30
-            ? 'O altar está saturado de energia glacial... há chance de nascer um OVO DO ARTICUNO nesta batalha!'
-            : `Após 30 vitórias o altar pode gerar um Ovo do Articuno. Faltam ${Math.max(0, 30 - wins)}.`,
-        ],
-        index: 0,
-        onComplete: () => {
-          sound.playEncounter();
-          const sp = POKEMON_SPECIES.find((s) => s.id === 144) || POKEMON_SPECIES[0];
-          const bossMon = createPokemonInstance(sp, 100, { perfectIvs: true, ot: 'Articuno' });
-          bossMon.stats.maxHp = Math.floor(bossMon.stats.maxHp * 1.5);
-          bossMon.stats.hp = bossMon.stats.maxHp;
-          setActiveBattle({
-            mode: 'boss',
-            title: '❄️ Articuno · Boss Lendário (Nv.100)',
-            enemies: [bossMon],
-            currentEnemyIndex: 0,
-            npcId: 'articuno_boss',
-            rewardMoney: 25000,
-            rewardGems: 250,
-            noCatch: true,
-          });
-        },
-      });
-      return;
-    }
 
     const alreadyDefeated = defeatedNpcs.includes(npc.id);
     const isLeagueChallenge = npc.role === 'elite_four' || npc.role === 'champion';
@@ -2137,27 +2121,18 @@ export default function App() {
       }
     }
 
-    // Boss Mewtwo: registra vitória e, após 30 vitórias, chance de dropar o Ovo Lendário (choca andando).
-    if (battle.npcId === 'mewtwo_boss') {
-      const wins = getMewtwoBossWins() + 1;
-      setMewtwoBossWins(wins);
-      victoryNotifications.push(`☠️ Mewtwo derrotado! Vitória nº ${wins} registrada no altar.`);
+    // Boss Lendário (sistema único): registra vitória; após 30 vitórias, chance de dropar ovo (choca andando).
+    const victoryBossCfg = battle.npcId ? LEGENDARY_BOSS_CONFIGS[battle.npcId] : undefined;
+    if (victoryBossCfg) {
+      const cfg = victoryBossCfg;
+      const wins = getLegendaryBossWins(cfg) + 1;
+      setLegendaryBossWins(cfg, wins);
+      victoryNotifications.push(`${cfg.icon} ${cfg.displayName} derrotado! Vitória nº ${wins} registrada no altar.`);
       if (wins >= 30 && Math.random() < 0.10) {
-        addEggInstance(Math.random() < 0.5 ? 151 : 150, LEGENDARY_EGG_STEPS, 'Ovo Lendário');
-        mergeDrop('legendaryegg', 'Ovo Lendário', 1);
-        victoryNotifications.push('🥚 OVO LENDÁRIO! O altar liberou um ovo místico — ande com ele na equipe até chocar (Mew ou Mewtwo)!');
-      }
-    }
-
-    // Boss Articuno: mesmo sistema — após 30 vitórias, chance de dropar o Ovo do Articuno (choca andando).
-    if (battle.npcId === 'articuno_boss') {
-      const wins = getArticunoBossWins() + 1;
-      setArticunoBossWins(wins);
-      victoryNotifications.push(`❄️ Articuno derrotado! Vitória nº ${wins} registrada no altar glacial.`);
-      if (wins >= 30 && Math.random() < 0.10) {
-        addEggInstance(144, LEGENDARY_EGG_STEPS, 'Ovo do Articuno');
-        mergeDrop('legendaryegg_articuno', 'Ovo do Articuno', 1);
-        victoryNotifications.push('🥚 OVO DO ARTICUNO! O altar liberou um ovo glacial — ande com ele na equipe até chocar!');
+        const eggSpeciesId = cfg.eggSpeciesIds[Math.floor(Math.random() * cfg.eggSpeciesIds.length)] ?? cfg.speciesId;
+        addEggInstance(eggSpeciesId, LEGENDARY_EGG_STEPS, cfg.eggDisplayName);
+        mergeDrop(cfg.eggItemId, cfg.eggDisplayName, 1);
+        victoryNotifications.push(`🥚 ${cfg.eggDisplayName.toUpperCase()}! O altar liberou um ovo lendário — ande com ele na equipe até chocar!`);
       }
     }
 
