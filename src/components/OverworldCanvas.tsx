@@ -3998,26 +3998,81 @@ export const OverworldCanvas: React.FC<Props> = ({
           const py = portalObj.y * TILE_SIZE;
           if (portalObj.x < startCol || portalObj.x > endCol || portalObj.y < startRow || portalObj.y > endRow) continue;
           if (getSafeTile(z, portalObj.x, portalObj.y) === 'portal') continue;
-          const isUp = /subir/i.test(portalObj.label || '');
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-          ctx.beginPath();
-          ctx.roundRect(px + 5, py + 7, TILE_SIZE - 10, TILE_SIZE - 13, 4);
-          ctx.fill();
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-          ctx.strokeStyle = '#fde68a';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(px + 12, py + 30);
-          ctx.lineTo(px + 22, py + 30);
-          ctx.lineTo(px + 22, py + 24);
-          ctx.lineTo(px + 32, py + 24);
-          ctx.stroke();
-          ctx.fillStyle = '#fbbf24';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(isUp ? '▲' : '▼', px + 22, py + 20);
+          const lbl = portalObj.label || '';
+          const isUp = /subir/i.test(lbl);
+          const isDown = /descer/i.test(lbl);
+          const TS = TILE_SIZE;
+          if (isUp || isDown) {
+            // Escada desenhada de verdade: degraus com espelho, stringers laterais e patamar.
+            ctx.fillStyle = 'rgba(15,23,42,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(px + TS / 2, py + TS - 4, 17, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            const stepCount = 5;
+            for (let i = 0; i < stepCount; i++) {
+              // i=0 é o degrau mais baixo (perto do jogador); sobe até o patamar
+              const t = i / (stepCount - 1);
+              const treadY = isUp ? py + TS - 8 - i * 7 : py + 8 + i * 7;
+              const inset = 5 + t * 3;
+              // espelho (riser, escuro)
+              ctx.fillStyle = '#4a3421';
+              ctx.fillRect(px + inset, treadY, TS - inset * 2, 7);
+              // piso do degrau (claro)
+              ctx.fillStyle = '#b07a45';
+              ctx.fillRect(px + inset, treadY, TS - inset * 2, 3);
+              ctx.fillStyle = 'rgba(255,235,200,0.5)';
+              ctx.fillRect(px + inset, treadY, TS - inset * 2, 1.2);
+            }
+            // patamar no topo (sobe) / boca escura no fundo (desce)
+            ctx.fillStyle = isUp ? '#6b4a2b' : '#17110b';
+            ctx.fillRect(px + 8, isUp ? py + 1 : py + TS - 7, TS - 16, 6);
+            // stringers laterais (corrimão/lateral da escada)
+            ctx.strokeStyle = '#5b3d22';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(px + 5, isUp ? py + TS - 4 : py + 4);
+            ctx.lineTo(px + 5, isUp ? py + 4 : py + TS - 4);
+            ctx.moveTo(px + TS - 5, isUp ? py + TS - 4 : py + 4);
+            ctx.lineTo(px + TS - 5, isUp ? py + 4 : py + TS - 4);
+            ctx.stroke();
+            // setinha de direção no degrau de entrada
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(isUp ? '▲' : '▼', px + TS / 2, isUp ? py + TS - 12 : py + 16);
+          } else {
+            // Saída: porta aberta com moldura + capacho
+            ctx.fillStyle = 'rgba(15,23,42,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(px + TS / 2, py + TS - 5, 15, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#3f2d1c';
+            ctx.beginPath();
+            ctx.roundRect(px + 11, py + 2, TS - 22, TS - 12, 3);
+            ctx.fill();
+            ctx.fillStyle = '#241a10';
+            ctx.beginPath();
+            ctx.roundRect(px + 14, py + 5, TS - 28, TS - 18, 2);
+            ctx.fill();
+            ctx.fillStyle = '#57402a';
+            ctx.beginPath();
+            ctx.roundRect(px + 17, py + 8, TS - 34, TS - 24, 2);
+            ctx.fill();
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(px + TS - 17, py + 20, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath();
+            ctx.roundRect(px + 9, py + TS - 9, TS - 18, 6, 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(px + 12, py + TS - 6);
+            ctx.lineTo(px + TS - 12, py + TS - 6);
+            ctx.stroke();
+          }
         }
       }
 
