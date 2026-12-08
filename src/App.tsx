@@ -208,6 +208,11 @@ export default function App() {
       title: '🌩️ Raikou · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_raikou_boss_wins_v1',
       eggSpeciesIds: [243], eggDisplayName: 'Ovo do Raikou', eggItemId: 'legendaryegg_raikou',
     },
+    entei_boss: {
+      npcId: 'entei_boss', speciesId: 244, displayName: 'Entei', icon: '🔥',
+      title: '🔥 Entei · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_entei_boss_wins_v1',
+      eggSpeciesIds: [244], eggDisplayName: 'Ovo do Entei', eggItemId: 'legendaryegg_entei',
+    },
     lugia_boss: {
       npcId: 'lugia_boss', speciesId: 249, displayName: 'Lugia', icon: '🌊',
       title: '🌊 Lugia · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_lugia_boss_wins_v1',
