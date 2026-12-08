@@ -3574,9 +3574,7 @@ export class PvpServerEngine {
         }
       } else if (hasPowerHerb) {
         const herbName = attacker.heldItem || 'Power Herb';
-        attacker.heldItem = undefined;
-        if (/unburden/i.test(attacker.ability)) attacker.unburdenActive = true;
-        const herbMsg = `🌿 ${attacker.name} consumiu ${herbName} para disparar ${move.name} em 1 turno!`;
+        const herbMsg = `🌿 ${attacker.name} disparou ${move.name} em 1 turno com ${herbName}!`;
         this.addLog(room, herbMsg, 'effective');
         events.push({
           kind: 'buff',

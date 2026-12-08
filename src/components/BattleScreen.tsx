@@ -1737,13 +1737,7 @@ export const BattleScreen: React.FC<Props> = ({
         onDone(true, 780);
         return;
       } else if (hasPowerHerb && !weatherInstant) {
-        const updatedE = enemiesRef.current.map((en) =>
-          en.uid === workingEnemy.uid ? { ...en, heldItem: undefined } : en
-        );
-        enemiesRef.current = updatedE;
-        setEnemies(updatedE);
-        workingEnemy = { ...workingEnemy, heldItem: undefined };
-        pushLog(`🌿 ${workingEnemy.name} consumiu seu Power Herb para ativar ${bestMove.name} em 1 turno!`);
+        pushLog(`🌿 ${workingEnemy.name} ativou ${bestMove.name} em 1 turno com Power Herb!`);
       } else {
         pushLog(`${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} permitiu ${bestMove.name} instantâneo!`);
       }
@@ -2558,13 +2552,7 @@ export const BattleScreen: React.FC<Props> = ({
         onDone(true, 780);
         return;
       } else if (hasPowerHerb && !weatherInstant) {
-        const consumedParty = partyRef.current.map((pk, idx) =>
-          idx === pIdx ? { ...pk, heldItem: undefined } : pk
-        );
-        partyRef.current = consumedParty;
-        onUpdateParty(consumedParty);
-        p = consumedParty[pIdx];
-        pushLog(`🌿 ${p.name} consumiu seu Power Herb para ativar ${move.name} em 1 turno!`);
+        pushLog(`🌿 ${p.name} ativou ${move.name} em 1 turno com Power Herb!`);
       } else {
         pushLog(`${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} liberou ${move.name} instantaneamente!`);
       }

@@ -2521,7 +2521,7 @@ export const INITIAL_ITEMS: Item[] = [
 
   // Relíquias Especiais (💎 Gemas de Mineração / Ginásios / PvP)
   { id: 'metalcoat', name: 'Metal Coat', category: 'held', rarity: 'rare', source: 'craft', description: 'Revestimento metálico · Aumenta golpes Steel em 20% quando equipado e forja ferramentas.', price: 2400, gemPrice: 35, icon: '🛡️', count: 0 },
-  { id: 'powerherb', name: 'Power Herb', category: 'held', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Item Equipável · Permite disparar golpes de 2 turnos (Solar Beam, Geomancy, Fly, Meteor Beam...) em 1 único turno (uso único por batalha).', price: 2800, icon: '🌿', count: 0 },
+  { id: 'powerherb', name: 'Power Herb', category: 'held', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Item Equipável · Permite disparar golpes de 2 turnos (Solar Beam, Geomancy, Fly, Meteor Beam...) em 1 único turno (reutilizável — não é consumido).', price: 2800, icon: '🌿', count: 0 },
   { id: 'lifeorb', name: 'Life Orb', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · +30% de poder dos golpes ao custo de HP por ataque.', price: 15000, icon: '🔮', count: 0 },
   { id: 'leftovers', name: 'Leftovers', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · Recupera HP ao fim de cada turno.', price: 15000, icon: '🍗', count: 0 },
   { id: 'choiceband', name: 'Choice Band', category: 'held', rarity: 'rare', source: 'reward', description: 'Item Equipável · +50% de Ataque, mas só pode usar um golpe até trocar.', price: 12000, icon: '🎀', count: 0 },

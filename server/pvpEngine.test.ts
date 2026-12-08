@@ -381,7 +381,7 @@ await runAiLifecycleTest();
   engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
   engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
   st = ws1.lastRoomState()!;
-  assert.equal(st.p1.team[1].heldItem, undefined, 'Power Herb must be consumed on Turn 1 Geomancy');
+  assert.equal(st.p1.team[1].heldItem, 'Power Herb', 'Power Herb is reusable and must NOT be consumed');
   assert.equal(st.p1.team[1].stages?.spa, 2, 'Geomancy with Power Herb should raise SpA +2 in 1 turn');
   assert.equal(st.p1.team[1].stages?.spd, 2, 'Geomancy with Power Herb should raise SpD +2 in 1 turn');
   assert.equal(st.p1.team[1].stages?.spe, 2, 'Geomancy with Power Herb should raise Spe +2 in 1 turn');
