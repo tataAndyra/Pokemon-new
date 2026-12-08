@@ -1844,9 +1844,9 @@ export class PvpServerEngine {
     const canMega = !ai.megaUsed && !aiMon.isMega && canPokemonMegaEvolve(aiMon.speciesId, aiMon.heldItem, aiMon.moves, aiMon.megaAvailable);
     const canZ = !ai.zUsed && isZCrystalItem(aiMon.heldItem);
     const hpRatio = aiMon.stats.hp / Math.max(1, aiMon.stats.maxHp);
-    const hasAssaultVest = /assault vest/i.test(aiMon.heldItem || '');
+    const hasAssaultVest = /assault\s*vest/i.test(aiMon.heldItem || '');
 
-    const isChoice = /choice (band|specs|scarf)/i.test(aiMon.heldItem || '');
+    const isChoice = /choice\s*(band|specs|scarf)/i.test(aiMon.heldItem || '');
     const lockedIdx = isChoice && aiMon.choiceLockedMoveId
       ? aiMon.moves.findIndex((m) => m.id === aiMon.choiceLockedMoveId && m.pp > 0)
       : -1;
@@ -2002,7 +2002,7 @@ export class PvpServerEngine {
           if (active?.chargingMove) {
             return { type: 'move', moveIndex: active.chargingMove.moveIndex };
           }
-          if (active && /choice (band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId) {
+          if (active && /choice\s*(band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId) {
             const lockedIdx = active.moves.findIndex((m) => m.id === active.choiceLockedMoveId && m.pp > 0);
             if (lockedIdx !== -1) return { type: 'move', moveIndex: lockedIdx };
           }
@@ -2081,11 +2081,11 @@ export class PvpServerEngine {
           const hasAnyPp = active.moves.some((m) => m.pp > 0);
           const mv = active.moves[action.moveIndex];
           if (!active.chargingMove && hasAnyPp && (!mv || mv.pp <= 0)) return;
-          if (!active.chargingMove && mv && /assault vest/i.test(active.heldItem || '') && mv.category === 'status') {
+          if (!active.chargingMove && mv && /assault\s*vest/i.test(active.heldItem || '') && mv.category === 'status') {
             this.sendError(s.clientId, 'Assault Vest impede o uso de golpes de Status!');
             return;
           }
-          if (!active.chargingMove && mv && /choice (band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId && mv.id !== active.choiceLockedMoveId) {
+          if (!active.chargingMove && mv && /choice\s*(band|specs|scarf)/i.test(active.heldItem || '') && active.choiceLockedMoveId && mv.id !== active.choiceLockedMoveId) {
             const lockedStillUsable = active.moves.some((m) => m.id === active.choiceLockedMoveId && m.pp > 0);
             if (lockedStillUsable) {
               this.sendError(s.clientId, 'Item Choice trava o uso no primeiro golpe escolhido até você trocar de Pokémon!');
@@ -2447,8 +2447,8 @@ export class PvpServerEngine {
     // Primal Reversion (Kyogre + Blue Orb / Groudon + Red Orb)
     if (
       !mon.primalReverted &&
-      ((mon.speciesId === 382 && /blue orb/i.test(mon.heldItem || '')) ||
-        (mon.speciesId === 383 && /red orb/i.test(mon.heldItem || '')))
+      ((mon.speciesId === 382 && /blue\s*orb/i.test(mon.heldItem || '')) ||
+        (mon.speciesId === 383 && /red\s*orb/i.test(mon.heldItem || '')))
     ) {
       mon.primalReverted = true;
       const isKyogre = mon.speciesId === 382;
@@ -2780,7 +2780,7 @@ export class PvpServerEngine {
     const isGrounded =
       !incomingTypes.includes('Flying') &&
       !/levitate/i.test(incoming.ability) &&
-      !/air balloon/i.test(incoming.heldItem || '');
+      !/air\s*balloon/i.test(incoming.heldItem || '');
 
     const checkSitrusAndFaint = (faintCause: string): boolean => {
       if (
@@ -3236,8 +3236,8 @@ export class PvpServerEngine {
         });
       }
 
-      if (/leftovers|black sludge/i.test(pk.heldItem || '') && pk.stats.hp < pk.stats.maxHp) {
-        const isBlackSludge = /black sludge/i.test(pk.heldItem || '');
+      if (/leftovers|black\s*sludge/i.test(pk.heldItem || '') && pk.stats.hp < pk.stats.maxHp) {
+        const isBlackSludge = /black\s*sludge/i.test(pk.heldItem || '');
         const isPoison = this.getEffectiveTypes(s, pk).includes('Poison');
         if (isBlackSludge && !isPoison) {
           const hurt = Math.max(1, Math.floor(pk.stats.maxHp / 8));
@@ -3517,7 +3517,7 @@ export class PvpServerEngine {
         if (!chosen) return { triggeredPivot: false };
         chosen.pp = Math.max(0, chosen.pp - 1);
         move = resolveCanonicalMove(chosen);
-        if (/choice (band|specs|scarf)/i.test(attacker.heldItem || '')) {
+        if (/choice\s*(band|specs|scarf)/i.test(attacker.heldItem || '')) {
           attacker.choiceLockedMoveId = chosen.id;
         }
         attacker.revealedMoves.add(move.name);

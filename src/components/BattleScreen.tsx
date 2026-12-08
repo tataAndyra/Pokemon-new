@@ -773,7 +773,7 @@ export const BattleScreen: React.FC<Props> = ({
   ): boolean => {
     const effTypes = typesOverride || mon.types;
     const ab = getEffectiveAbility(mon, megaActive);
-    if (effTypes.includes('Flying') || /levitate/i.test(ab) || /air balloon/i.test(mon.heldItem || '')) {
+    if (effTypes.includes('Flying') || /levitate/i.test(ab) || /air\s*balloon/i.test(mon.heldItem || '')) {
       return false;
     }
     return true;
@@ -799,8 +799,8 @@ export const BattleScreen: React.FC<Props> = ({
     const cfg = PRIMAL_FORM[mon.speciesId];
     if (!cfg || mon.formId === cfg.formId) return null;
     const held = (mon.heldItem || '').toLowerCase();
-    if (mon.speciesId === 382 && !held.includes('blue orb')) return null;
-    if (mon.speciesId === 383 && !held.includes('red orb')) return null;
+    if (mon.speciesId === 382 && !/blue\s*orb/i.test(held)) return null;
+    if (mon.speciesId === 383 && !/red\s*orb/i.test(held)) return null;
     return cfg;
   };
   const applyPrimalReversion = (mon: PokemonInstance): PokemonInstance => {
@@ -1074,7 +1074,7 @@ export const BattleScreen: React.FC<Props> = ({
       const key = (m.id || m.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (key === 'fakeout' && enemyTurnsOnFieldRef.current > 0) continue;
       const twoTurn = getTwoTurnMoveConfig(m);
-      const hasHerb = /power herb/i.test(attacker.heldItem || '');
+      const hasHerb = /power\s*herb/i.test(attacker.heldItem || '');
       if ((key === 'solarbeam' || key === 'solarblade') && (effWeather === 'rain' || effWeather === 'sand')) {
         effectivePow *= 0.5;
       }
@@ -1508,7 +1508,7 @@ export const BattleScreen: React.FC<Props> = ({
       const weatherInstant = Boolean(
         (twoTurnCfg.sunInstant && effWeather === 'sun') || (twoTurnCfg.rainInstant && effWeather === 'rain')
       );
-      const hasPowerHerb = /power herb/i.test(workingEnemy.heldItem || '');
+      const hasPowerHerb = /power\s*herb/i.test(workingEnemy.heldItem || '');
       if (!weatherInstant && !hasPowerHerb) {
         const mIdx = workingEnemy.moves.findIndex((m) => m.id === bestMove.id);
         setEnemyCharging({
@@ -1945,7 +1945,7 @@ export const BattleScreen: React.FC<Props> = ({
     // Focus Sash / Sturdy check on player
     let focusSashNote = '';
     const hasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
-    const hasSash = /focus sash/i.test(nextHeldItem || '');
+    const hasSash = /focus\s*sash/i.test(nextHeldItem || '');
     if (multiHitCount <= 1 && damage >= p.stats.hp && p.stats.hp === p.stats.maxHp && (hasSturdy || hasSash)) {
       damage = Math.max(0, p.stats.hp - 1);
       if (hasSash && !hasSturdy) nextHeldItem = undefined;
@@ -1958,7 +1958,7 @@ export const BattleScreen: React.FC<Props> = ({
       !bestMove.isZMove &&
       !sheerForceActive &&
       actualDamage > 0 &&
-      /life orb/i.test(attackingEnemy.heldItem || '') &&
+      /life\s*orb/i.test(attackingEnemy.heldItem || '') &&
       !/magic guard/i.test(atkAbility);
     const contactProtected = protectsFromContactEffects(atkAbility, attackingEnemy.heldItem);
     const triggersContact = eff > 0 && makesContact && !contactProtected;
@@ -2311,7 +2311,7 @@ export const BattleScreen: React.FC<Props> = ({
       const weatherInstant = Boolean(
         (twoTurnCfg.sunInstant && effWeather === 'sun') || (twoTurnCfg.rainInstant && effWeather === 'rain')
       );
-      const hasPowerHerb = /power herb/i.test(p.heldItem || '');
+      const hasPowerHerb = /power\s*herb/i.test(p.heldItem || '');
       if (!weatherInstant && !hasPowerHerb) {
         const mIdx = p.moves.findIndex((m) => m.id === move.id);
         setPlayerCharging({
@@ -2920,7 +2920,7 @@ export const BattleScreen: React.FC<Props> = ({
     let enemySashConsumed = false;
     let enemySashNote = '';
     const eHasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
-    const eHasSash = /focus sash/i.test(e.heldItem || '');
+    const eHasSash = /focus\s*sash/i.test(e.heldItem || '');
     if (multiHitCount <= 1 && damage >= e.stats.hp && e.stats.hp === e.stats.maxHp && (eHasSturdy || eHasSash)) {
       damage = Math.max(0, e.stats.hp - 1);
       if (eHasSash && !eHasSturdy) enemySashConsumed = true;
@@ -2933,7 +2933,7 @@ export const BattleScreen: React.FC<Props> = ({
       !move.isZMove &&
       !sheerForceActive &&
       actualDamage > 0 &&
-      /life orb/i.test(p.heldItem || '') &&
+      /life\s*orb/i.test(p.heldItem || '') &&
       !/magic guard/i.test(atkAbility);
     const contactProtected = protectsFromContactEffects(atkAbility, p.heldItem);
     const triggersContact = eff > 0 && makesContact && !contactProtected;
@@ -3900,6 +3900,24 @@ export const BattleScreen: React.FC<Props> = ({
               <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title="Item equipado">🎒 {player.heldItem || 'sem item'}</span>
             </div>
 
+            {Object.values(playerStages).some((v) => v !== 0) && (
+              <div className="flex items-center gap-1 flex-wrap mb-1">
+                {(Object.keys(playerStages) as (keyof typeof playerStages)[]).map((k) => {
+                  const v = playerStages[k];
+                  if (!v) return null;
+                  const up = v > 0;
+                  return (
+                    <span
+                      key={k}
+                      className={`px-1.5 py-[1px] rounded border text-[9px] font-black font-mono ${up ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-200' : 'bg-rose-500/25 border-rose-400/60 text-rose-200'}`}
+                    >
+                      {up ? '▲' : '▼'} {k.toUpperCase()} {up ? `+${v}` : v}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="flex items-center gap-1.5">
               {player.status === 'freeze' && (
                 <Snowflake
@@ -4079,6 +4097,24 @@ export const BattleScreen: React.FC<Props> = ({
                         <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title="Habilidade">✦ {eItem.ability || '—'}</span>
                         <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title="Item equipado">🎒 {eItem.heldItem || 'sem item'}</span>
                       </div>
+
+                      {Object.values(enemyStages).some((v) => v !== 0) && (
+                        <div className="flex items-center gap-1 flex-wrap mb-0.5">
+                          {(Object.keys(enemyStages) as (keyof typeof enemyStages)[]).map((k) => {
+                            const v = enemyStages[k];
+                            if (!v) return null;
+                            const up = v > 0;
+                            return (
+                              <span
+                                key={k}
+                                className={`px-1.5 py-[1px] rounded border text-[8px] font-black font-mono ${up ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-200' : 'bg-rose-500/25 border-rose-400/60 text-rose-200'}`}
+                              >
+                                {up ? '▲' : '▼'} {k.toUpperCase()} {up ? `+${v}` : v}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
 
                       <div className="flex items-center gap-1.5">
                         {eItem.status === 'freeze' && (

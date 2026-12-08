@@ -957,14 +957,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         dialogue: ['Conquistou a Insígnia da Rocha com Brock? Pressione [B] a qualquer momento para pedalar pela cidade!'],
       },
       {
-        id: 'cer_train_conductor',
-        name: 'Expresso Cerulean',
-        role: 'travel_train',
-        x: 20, y: 8, dir: 'down',
-        jacketColor: '#b45309', hairColor: '#1e293b', hatStyle: 'visor', hatColor: '#f59e0b',
-        dialogue: ['Linha do Monotrilho Costeiro! Embarque rumo a Saffron, Celadon e demais estações!'],
-      },
-      {
         id: 'cer_move_tutor',
         name: 'Tutora Competitiva Maya',
         role: 'move_tutor',
@@ -1287,6 +1279,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'saf_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Pokémon' },
       { id: 'saf_silph', kind: 'lab', x: 19, y: 6, w: 4, h: 3, label: 'Sede Silph Co.' },
       { id: 'saf_mart', kind: 'pokemart', x: 25, y: 6, w: 4, h: 3, label: 'PokéMart Saffron' },
+      { id: 'saf_station', kind: 'station', x: 24, y: 2, w: 5, h: 3, label: 'Estação Magnet Train' },
       { id: 'saf_dojo', kind: 'house', x: 4, y: 12, w: 4, h: 3, label: 'Dojo de Lutas Saffron' },
     ],
     signs: [
@@ -1327,7 +1320,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         id: 'saf_magnet_train',
         name: 'Condutor Magnet Train',
         role: 'travel_train',
-        x: 13, y: 10, dir: 'down',
+        x: 25, y: 5, dir: 'right',
         jacketColor: '#d97706', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#f59e0b',
         dialogue: ['Bem-vindo à Estação Saffron do Trem Magneto! Viaje entre Kanto, Johto, Hoenn, Sinnoh, Unova e Kalos!'],
       },
@@ -1421,7 +1414,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..B.......===========......B..#',
       '#..........===========.........#',
       '#..........===========.........#',
-      '#..........====TT=====.........#',
+      '#....TT....==========..........#',
       '#..======......==============..#',
       '#..======......==......======..#',
       '#..======......==......======..#',
@@ -1669,7 +1662,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..B.......==========.......B..#',
       '#..======..==========..======..#',
       '#..======..==========..======..#',
-      '#..======......TT......======..#',
+      '#..TT====......==......======..#',
       '#..........==========..........#',
       '#..==========================..#',
       '#..ff.......========.......ff..#',
@@ -2568,7 +2561,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         id: 'cin_bill_sevii',
         name: 'Bill (Criador do PC)',
         role: 'guide',
-        x: 16, y: 5, dir: 'down',
+        x: 18, y: 5, dir: 'left',
         jacketColor: '#0ea5e9', hairColor: '#facc15', hairStyle: 'short',
         dialogue: [
           'Ei! Sou o Bill — depois que você venceu o Blaine, tudo pronto para a viagem que eu combinei!',
@@ -2898,7 +2891,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 12, y: 18, targetZoneId: 'sevii_two_island', targetX: 15, targetY: 17, label: 'Ferry → Ilha 2 (Two Island)', requiresItemId: 'tri_pass' },
       { x: 13, y: 18, targetZoneId: 'sevii_three_island', targetX: 15, targetY: 17, label: 'Ferry → Ilha 3 (Three Island)', requiresItemId: 'tri_pass' },
       { x: 18, y: 18, targetZoneId: 'kanto_cinnabar', targetX: 29, targetY: 10, label: 'Ferry → Cinnabar (com Bill)' },
-      { x: 19, y: 18, targetZoneId: 'kanto_vermilion', targetX: 16, targetY: 15, label: 'Seagallop Hi-Speed 7 → Vermilion', requiresItemId: 'tri_pass' },
+      { x: 19, y: 18, targetZoneId: 'kanto_vermilion', targetX: 18, targetY: 16, label: 'Seagallop Hi-Speed 7 → Vermilion', requiresItemId: 'tri_pass' },
     ],
     npcs: [
       {
@@ -3035,7 +3028,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 12, y: 18, targetZoneId: 'sevii_one_island', targetX: 15, targetY: 17, label: 'Ferry → Ilha 1 (One Island)', requiresItemId: 'tri_pass' },
       { x: 13, y: 18, targetZoneId: 'sevii_three_island', targetX: 15, targetY: 17, label: 'Ferry → Ilha 3 (Three Island)', requiresItemId: 'tri_pass' },
-      { x: 18, y: 18, targetZoneId: 'kanto_vermilion', targetX: 16, targetY: 15, label: 'Seagallop Hi-Speed 7 → Vermilion', requiresItemId: 'tri_pass' },
+      { x: 18, y: 18, targetZoneId: 'kanto_vermilion', targetX: 18, targetY: 16, label: 'Seagallop Hi-Speed 7 → Vermilion', requiresItemId: 'tri_pass' },
     ],
     npcs: [
       {
@@ -3099,13 +3092,13 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     signs: [
       { x: 12, y: 15, title: 'Doca da Ilha 3', text: 'Seagallop para Ilhas 1 e 2 e para Vermilion (Hi-Speed 7). Tri-Pass obrigatório.' },
-      { x: 6, y: 8, title: 'Ponte Bond', text: 'Oeste: Floresta de Berries — Lostelle foi colher frutas por lá e não voltou!' },
+      { x: 6, y: 9, title: 'Ponte Bond', text: 'Oeste: Floresta de Berries — Lostelle foi colher frutas por lá e não voltou!' },
     ],
     portals: [
       { x: 0, y: 9, targetZoneId: 'sevii_berry_forest', targetX: 30, targetY: 9, label: 'Oeste → Floresta de Berries (Ponte Bond)' },
       { x: 12, y: 18, targetZoneId: 'sevii_one_island', targetX: 15, targetY: 17, label: 'Ferry → Ilha 1 (One Island)', requiresItemId: 'tri_pass' },
       { x: 13, y: 18, targetZoneId: 'sevii_two_island', targetX: 15, targetY: 17, label: 'Ferry → Ilha 2 (Two Island)', requiresItemId: 'tri_pass' },
-      { x: 18, y: 18, targetZoneId: 'kanto_vermilion', targetX: 16, targetY: 15, label: 'Seagallop Hi-Speed 7 → Vermilion', requiresItemId: 'tri_pass' },
+      { x: 18, y: 18, targetZoneId: 'kanto_vermilion', targetX: 18, targetY: 16, label: 'Seagallop Hi-Speed 7 → Vermilion', requiresItemId: 'tri_pass' },
     ],
     npcs: [
       {
@@ -4891,11 +4884,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         dialogue: ['Descalça no tatame ou na neve, meu Lucario sempre luta com honra!'],
         team: [{ speciesId: 454, level: 36 }, { speciesId: 448, level: 37 }],
         rewardMoney: 4000,
-      },
-      {
-        id: 'vei_train_conductor', name: 'Expresso Veilstone', role: 'travel_train', x: 14, y: 6, dir: 'down',
-        jacketColor: '#b45309', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#f59e0b',
-        dialogue: ['Ferrovia Trans-Sinnoh conectando Veilstone a Snowpoint, Mauville e Nimbasa!'],
       },
       {
         id: 'vei_blackbelt', name: 'Faixa-Preta Daisuke', role: 'trainer', x: 6, y: 9, dir: 'down', sightRange: 3,
@@ -7222,8 +7210,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     tiles: parseTiles(['##############','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','#............#','##############']),
     buildings: [], signs: [{ x: 5, y: 9, title: 'Silph Co. 1F', text: 'Sede da Silph Co. Empresa líder em tecnologia Pokémon. Suba os elevadores.' }],
     portals: [
-      { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
-      { x: 7, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
+      { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 9, label: 'Sair → Saffron City' },
+      { x: 7, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 9, label: 'Sair → Saffron City' },
       { x: 11, y: 1, targetZoneId: 'kanto_silph_co_2f', targetX: 2, targetY: 1, label: 'Subir → 2F' },
     ],
     npcs: [{ id: 'silph_receptionist', name: 'Recepcionista Silph', role: 'guide', x: 8, y: 6, dir: 'down', jacketColor: '#334155', hairColor: '#f59e0b', hairStyle: 'long', dialogue: ['Bem-vindo à Silph Co.! O elevador ao norte leva aos andares superiores.'] }], wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',
@@ -7249,7 +7237,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [], signs: [{ x: 5, y: 4, title: 'Silph Co. 3F', text: 'Escritórios da Silph Co. Andar administrativo.' }],
     portals: [
       { x: 2, y: 1, targetZoneId: 'kanto_silph_co_2f', targetX: 11, targetY: 1, label: 'Descer → 2F' },
-      { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 8, label: 'Sair → Saffron City' },
+      { x: 6, y: 10, targetZoneId: 'kanto_saffron', targetX: 21, targetY: 9, label: 'Sair → Saffron City' },
     ],
     npcs: [{ id: 'silph_3f_executive', name: 'Executivo Rocket · Silph', role: 'trainer', x: 7, y: 6, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['O chefe está com a Master Ball... e você não vai passar deste andar!'], team: [{ speciesId: 24, level: 36 }, { speciesId: 110, level: 37 }], rewardMoney: 5200 }],
     wildPool: [], isInterior: true, parentZoneId: 'kanto_saffron',

@@ -402,7 +402,7 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
 
   const defHasRemovableItem =
     Boolean(defender.heldItem) &&
-    !/^(mega stone|megastone|red orb|blue orb|z-?crystal|zcrystal)$/i.test(defender.heldItem || '') &&
+    !/^(mega stone|megastone|red\s*orb|blue\s*orb|z-?crystal|zcrystal)$/i.test(defender.heldItem || '') &&
     !/ite(\s+[xy])?$/i.test((defender.heldItem || '').trim()) &&
     !(/ium\s*z$/i.test((defender.heldItem || '').trim()) || (defender.heldItem || '').trim().toLowerCase().endsWith(' z'));
 
@@ -461,7 +461,7 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   let critStage = 0;
   if (move.highCrit || HIGH_CRIT_MOVE_KEYS.has(moveIdKey)) critStage += 1;
   if (/super luck/i.test(attacker.ability)) critStage += 1;
-  if (/(scope lens|razor claw)/i.test(attacker.heldItem || '')) critStage += 1;
+  if (/(scope\s*lens|razor\s*claw)/i.test(attacker.heldItem || '')) critStage += 1;
   const critChance = critStage >= 3 ? 1 : critStage === 2 ? 0.5 : critStage === 1 ? 1 / 8 : 1 / 24;
   const critBlocked = !ignoresAbility && /(battle armor|shell armor)/i.test(defender.ability);
   const crit = forceCrit !== undefined ? (!critBlocked && forceCrit) : (!critBlocked && rng() < critChance);
@@ -486,8 +486,8 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (!isPhys && weather === 'sun' && /solar power/i.test(attacker.ability)) chainAtk(6144);
   if (isPhys && /guts/i.test(attacker.ability) && attacker.status !== 'none') chainAtk(6144);
   if (moveType === 'Fire' && attacker.flashFireBoosted) chainAtk(6144);
-  if (isPhys && /choice band/i.test(attacker.heldItem || '')) chainAtk(6144);
-  if (!isPhys && /choice specs/i.test(attacker.heldItem || '')) chainAtk(6144);
+  if (isPhys && /choice\s*band/i.test(attacker.heldItem || '')) chainAtk(6144);
+  if (!isPhys && /choice\s*specs/i.test(attacker.heldItem || '')) chainAtk(6144);
   if (!ignoresAbility && /thick fat/i.test(defender.ability) && (moveType === 'Fire' || moveType === 'Ice')) chainAtk(2048);
   atkStat = Math.max(1, applyMod4096(atkStat, atkMod));
 
@@ -502,7 +502,7 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (usesPhysDef && !ignoresAbility && /marvel scale/i.test(defender.ability) && defender.status !== 'none') {
     chainDef(6144);
   }
-  if (!usesPhysDef && /assault vest/i.test(defender.heldItem || '')) chainDef(6144);
+  if (!usesPhysDef && /assault\s*vest/i.test(defender.heldItem || '')) chainDef(6144);
   if (/eviolite/i.test(defender.heldItem || '') && defender.evolvesTo) chainDef(6144);
   defStat = Math.max(1, applyMod4096(defStat, defMod));
 
@@ -570,10 +570,10 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (!ignoresAbility && /dry skin/i.test(defender.ability) && moveType === 'Fire') {
     chainFinal(5120); // 1.25x
   }
-  if (!isZMove && /life orb/i.test(attacker.heldItem || '')) {
+  if (!isZMove && /life\s*orb/i.test(attacker.heldItem || '')) {
     chainFinal(5324); // 1.3x
   }
-  if (eff >= 2 && /expert belt/i.test(attacker.heldItem || '')) {
+  if (eff >= 2 && /expert\s*belt/i.test(attacker.heldItem || '')) {
     chainFinal(4915); // 1.2x
   }
   let consumedResistBerry: string | undefined;

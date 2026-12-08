@@ -202,10 +202,10 @@ export function drawCharacter(
   const surfWave = isSurf ? Math.sin(timeSec * 4.4 + walkPhase * 0.4) : 0;
   const stride = moving ? Math.sin(walkPhase) : 0;
   const bob = isSurf
-    ? (moving ? Math.abs(Math.sin(walkPhase)) * 1.4 : 0)
+    ? (moving ? Math.abs(Math.sin(walkPhase)) * 1.4 : Math.sin(timeSec * 2.1 + px * 0.11) * 0.6)
     : moving
     ? Math.abs(Math.sin(walkPhase)) * (mountMode === 'bike' ? 1.0 : 2.4)
-    : 0;
+    : Math.sin(timeSec * 2.1 + px * 0.11 + py * 0.07) * 0.7; // respiração parado
   const yOff = mountMode === 'bike' ? -4 : isSurf ? -4.5 + surfWave * 2.2 : 0;
   const shoeCol = style.shoes || '#1e293b';
   const hairStyle = style.hairStyle || 'spiky';
@@ -1309,6 +1309,18 @@ export function drawCharacter(
     // Expressive Anime Eyes (with white glint + custom iris color)
     const eyeShift = dir === 'left' ? -3.2 : dir === 'right' ? 3.2 : 0;
     const drawEye = (ex: number, ey: number) => {
+      // Piscada ocasional (ritmo próprio por posição do personagem)
+      const blinkSeed = Math.abs(Math.sin(px * 0.37 + py * 0.91)) * 3;
+      const blinking = timeSec > 0 && (timeSec + blinkSeed) % 3.4 < 0.13;
+      if (blinking) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(ex - 2.2, ey + 0.4);
+        ctx.lineTo(ex + 2.2, ey + 0.4);
+        ctx.stroke();
+        return;
+      }
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.ellipse(ex, ey, 2.5, 3.0, 0, 0, Math.PI * 2);
@@ -3893,6 +3905,172 @@ export function drawBuilding(
     ctx.arc(dishX + Math.sin(timeSec * 3) * 4, dishY - 7, 3.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  } else if (b.kind === 'station') {
+    // Estação ferroviária (Magnet Train de Saffron): tijolos, relógio, trem na plataforma
+    const scx = bx + bw / 2;
+    const stWall = ctx.createLinearGradient(0, wallY - 4, 0, by + bh);
+    stWall.addColorStop(0, '#fef3c7');
+    stWall.addColorStop(0.7, '#fde68a');
+    stWall.addColorStop(1, '#fcd34d');
+    ctx.fillStyle = stWall;
+    ctx.beginPath();
+    ctx.roundRect(bx + 4, wallY - 6, bw - 8, wallH + 4, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    // Plinto de tijolos com juntas
+    ctx.fillStyle = '#9a3412';
+    ctx.fillRect(bx + 5, by + bh - 13, bw - 10, 9);
+    ctx.strokeStyle = 'rgba(69,26,3,0.45)';
+    ctx.lineWidth = 1;
+    for (let tx2 = bx + 16; tx2 < bx + bw - 8; tx2 += 16) {
+      ctx.beginPath();
+      ctx.moveTo(tx2, by + bh - 13);
+      ctx.lineTo(tx2, by + bh - 4);
+      ctx.stroke();
+    }
+    // Telhado inclinado ardósia com cumeeira
+    const stRoof = ctx.createLinearGradient(bx, by, bx, wallY);
+    stRoof.addColorStop(0, '#475569');
+    stRoof.addColorStop(1, '#1e293b');
+    ctx.fillStyle = stRoof;
+    ctx.beginPath();
+    ctx.moveTo(bx - 2, wallY - 2);
+    ctx.lineTo(bx + 12, by + 8);
+    ctx.lineTo(bx + bw - 12, by + 8);
+    ctx.lineTo(bx + bw + 2, wallY - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(bx + 12, by + 6, bw - 24, 4);
+    // Relógio da estação no frontão (ponteiro varre com o tempo)
+    const clockX = scx;
+    const clockY = by + 20;
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(clockX, clockY, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.6;
+    const hourAng = -Math.PI / 2 + (timeSec % 43200) / 43200 * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(clockX, clockY);
+    ctx.lineTo(clockX + Math.cos(hourAng) * 6, clockY + Math.sin(hourAng) * 6);
+    ctx.stroke();
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 1.2;
+    const secAng = -Math.PI / 2 + (timeSec % 60) / 60 * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(clockX, clockY);
+    ctx.lineTo(clockX + Math.cos(secAng) * 8.5, clockY + Math.sin(secAng) * 8.5);
+    ctx.stroke();
+    // Letreiro
+    const signW = Math.min(bw * 0.66, 158);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.roundRect(scx - signW / 2, wallY + 4, signW, 16, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✦ MAGNET TRAIN ✦', scx, wallY + 15.5);
+    // Janelas arqueadas laterais
+    for (const wx of [bx + 18, bx + bw - 52]) {
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.moveTo(wx, wallY + 34);
+      ctx.lineTo(wx, wallY + 22);
+      ctx.arc(wx + 13, wallY + 22, 13, Math.PI, 0);
+      ctx.lineTo(wx + 26, wallY + 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(wx + 13, wallY + 9);
+      ctx.lineTo(wx + 13, wallY + 34);
+      ctx.stroke();
+    }
+    // Portas duplas arqueadas de madeira/vidro
+    ctx.fillStyle = '#7c2d12';
+    ctx.beginPath();
+    ctx.moveTo(scx - 16, by + bh - 4);
+    ctx.lineTo(scx - 16, wallY + 30);
+    ctx.arc(scx, wallY + 30, 16, Math.PI, 0);
+    ctx.lineTo(scx + 16, by + bh - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#431407';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(scx - 12, wallY + 24, 9, 16);
+    ctx.fillRect(scx + 3, wallY + 24, 9, 16);
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(scx - 3, by + bh - 22, 2, 0, Math.PI * 2);
+    ctx.arc(scx + 3, by + bh - 22, 2, 0, Math.PI * 2);
+    ctx.fill();
+    // Plataforma + trilhos + trem parado (lado direito da fachada)
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(bx + 8, by + bh - 18, bw - 16, 5);
+    ctx.strokeStyle = '#44403c';
+    ctx.lineWidth = 1.4;
+    for (let tx3 = bx + 14; tx3 < bx + bw - 10; tx3 += 12) {
+      ctx.beginPath();
+      ctx.moveTo(tx3, by + bh - 19);
+      ctx.lineTo(tx3, by + bh - 13);
+      ctx.stroke();
+    }
+    const trainX = bx + bw * 0.6;
+    const trainY = by + bh - 54;
+    const trainW = bw * 0.36;
+    const trainGrad = ctx.createLinearGradient(0, trainY, 0, trainY + 34);
+    trainGrad.addColorStop(0, '#e2e8f0');
+    trainGrad.addColorStop(1, '#94a3b8');
+    ctx.fillStyle = trainGrad;
+    ctx.beginPath();
+    ctx.roundRect(trainX, trainY, trainW, 34, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(trainX + 2, trainY + 20, trainW - 4, 6);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath();
+    ctx.roundRect(trainX + trainW - 18, trainY + 5, 12, 11, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Anel magnético frontal
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(trainX + trainW - 4, trainY + 24, 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#451a03';
+    for (const wx2 of [trainX + 12, trainX + trainW / 2, trainX + trainW - 14]) {
+      ctx.beginPath();
+      ctx.arc(wx2, trainY + 34, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(trainX + 8, trainY + 24, 2.4, 0, Math.PI * 2);
+    ctx.fill();
   } else if (b.kind !== 'ship') {
     const lbl = (b.label || '').toLowerCase();
     const cx = bx + bw / 2;

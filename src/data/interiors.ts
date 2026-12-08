@@ -1885,6 +1885,70 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
     };
   }
 
+  if (b.kind === 'station') {
+    const w = 18;
+    const h = 12;
+    const tiles = parseIntTiles([
+      '##################',
+      '##################',
+      '#..TT........TT..#',
+      '#.....CCCCCC.....#',
+      '#..TT..====..TT..#',
+      '#......====......#',
+      '#..TT..====..TT..#',
+      '#......====......#',
+      '#..TT..====..TT..#',
+      '#......====......#',
+      '#......====......#',
+      '########RR########',
+    ], w);
+    const stationNpc: MapNpc[] = [
+      {
+        id: `${key}:conductor`, name: 'Condutor do Magnet Train', role: 'travel_train', x: 9, y: 2, dir: 'down',
+        jacketColor: '#d97706', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#f59e0b',
+        dialogue: ['Partidas do Trem Magneto para Goldenrod (Johto) e estações globais! Escolha o destino no embarque.'],
+      },
+      {
+        id: `${key}:passenger1`, name: 'Passageira Lívia', role: 'guide', x: 4, y: 4, dir: 'right',
+        jacketColor: '#ec4899', hairColor: '#92400e', hairStyle: 'long',
+        dialogue: ['O Trem Magneto corta Kanto até Johto num instante! A estação de Goldenrod fica logo ao lado do Ginásio da Whitney.'],
+      },
+      {
+        id: `${key}:passenger2`, name: 'Viajante Otávio', role: 'guide', x: 13, y: 5, dir: 'left',
+        jacketColor: '#0ea5e9', hairColor: '#78350f', hatStyle: 'visor', hatColor: '#2563eb',
+        dialogue: ['Comprei o passe e vou até Castelia! O metrô de Unova conecta com todas as estações no embarque.'],
+      },
+    ];
+    return {
+      zone: {
+        id: `int:${key}`,
+        name: b.label || 'Estação',
+        subtitle: `Interior · ${outdoorZone.name}`,
+        region: outdoorZone.region,
+        width: w,
+        height: h,
+        tiles,
+        buildings: [],
+        signs: [
+          { x: 15, y: 2, title: 'Quadro de Horários', text: 'Trem Magneto: Saffron ⇄ Goldenrod (Johto) expresso! Embarque com o condutor no guichê para viajar entre regiões.' },
+        ],
+        npcs: [...customNpcs, ...stationNpc],
+        portals: [
+          { x: 8, y: 11, targetZoneId: outdoorZone.id, targetX: returnPos.x, targetY: returnPos.y, label: `Sair → ${outdoorZone.name}` },
+          { x: 9, y: 11, targetZoneId: outdoorZone.id, targetX: returnPos.x, targetY: returnPos.y, label: `Sair → ${outdoorZone.name}` },
+        ],
+        wildPool: [],
+        requiredBadges: 0,
+        isInterior: true,
+        parentZoneId: outdoorZone.id,
+        returnPos,
+        palette: { ...outdoorZone.palette, path: '#fde68a', pathBorder: '#b45309', grass: '#fef3c7', grassAlt: '#fde68a' },
+      },
+      spawnX: 8,
+      spawnY: 10,
+    };
+  }
+
   if (b.kind === 'house') {
     const w = 16;
     const h = 12;

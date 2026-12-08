@@ -230,6 +230,49 @@ export const OverworldCanvas: React.FC<Props> = ({
     y: Math.max(0, Math.min(Math.max(0, z.height - 1), Math.floor(Number.isFinite(y) ? y : 0))),
   });
 
+  // Decorações sólidas do mundo aberto (mesma lógica do passe 6.5): cerca/arbusto/toco/pedra/placa bloqueiam; cogumelo é pisável.
+  const getDecorSolidKind = (z: WorldMapZone, x: number, y: number): string | null => {
+    if (z.isInterior) return null;
+    const t = getSafeTile(z, x, y);
+    const zoneHash = z.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    // Mesma fórmula do tileHash do drawScene (escopo diferente): mantém colisão == desenho
+    const decorHash = (hx: number, hy: number, salt: number): number => {
+      let hh = Math.imul(hx + 37, 374761393) ^ Math.imul(hy + 91, 668265263) ^ Math.imul(salt + 13, 2147483647);
+      hh = Math.imul(hh ^ (hh >>> 13), 1274126177);
+      return ((hh ^ (hh >>> 16)) >>> 0) / 4294967296;
+    };
+    const h1 = decorHash(x, y, 311 + zoneHash);
+    const blocked =
+      (z.buildings || []).some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) ||
+      (z.portals || []).some((p) => p.x === x && p.y === y) ||
+      (z.npcs || []).some((n) => n.x === x && n.y === y) ||
+      (z.signs || []).some((sg) => sg.x === x && sg.y === y) ||
+      (z.buildings || []).some(
+        (b) => y === b.y + b.h && x >= b.x + Math.floor((b.w - 1) / 2) && x <= b.x + Math.floor(b.w / 2)
+      );
+    if (blocked) return null;
+    if (t === 'grass') {
+      const adjPath = z.tiles[y]?.[x + 1] === 'path' || z.tiles[y]?.[x - 1] === 'path';
+      if (adjPath && h1 > 0.93) return 'fence';
+      if (h1 > 0.972) return 'bush';
+      if (h1 > 0.95) return 'stump';
+      if (h1 > 0.93) return null; // cogumelo: pisável
+      if (h1 > 0.915) return 'rockpile';
+      return null;
+    }
+    if (t === 'path') {
+      const portalNorth = (z.portals || []).some((p) => p.x === x && p.y === y - 1);
+      // Par de portais vizinhos = UMA placa só (a do primeiro tile do par)
+      const portalNorthWest = (z.portals || []).some((p) => p.x === x - 1 && p.y === y - 1);
+      // Placa nunca fecha a única passagem: exige caminho alternativo ao lado
+      const altPassage = z.tiles[y]?.[x - 1] === 'path' || z.tiles[y]?.[x + 1] === 'path';
+      if (portalNorth && !portalNorthWest && altPassage && h1 > 0.35) return 'signpost';
+      return null;
+    }
+    return null;
+  };
+  const isDecorSolidTile = (z: WorldMapZone, x: number, y: number) => getDecorSolidKind(z, x, y) !== null;
+
   const isFollowerTileSafe = (z: WorldMapZone, x: number, y: number) => {
     if (x < 0 || y < 0 || x >= z.width || y >= z.height) return false;
     const t = getSafeTile(z, x, y);
@@ -254,6 +297,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     }
     if (t === 'water' || t === 'deep_water') return false;
     if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
+    if (isDecorSolidTile(z, x, y)) return false;
     return true;
   };
 
@@ -809,7 +853,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           cb.onToolFeedback?.('💧 A pedra cairia na água!');
           return;
         }
-        if (SOLID_TILES.has(destTile) && destTile !== 'boulder' && destTile !== 'cut_tree' && destTile !== 'smash_rock') {
+        if ((SOLID_TILES.has(destTile) || isDecorSolidTile(cb.zone, tx, ty)) && destTile !== 'boulder' && destTile !== 'cut_tree' && destTile !== 'smash_rock') {
           cb.onToolFeedback?.('🧱 Não há espaço para empurrar a pedra!');
           return;
         }
@@ -1085,6 +1129,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
       if (z.signs.some((sg) => sg.x === x && sg.y === y)) return false;
       if (z.npcs.some((n) => n.x === x && n.y === y)) return false;
+      if (isDecorSolidTile(z, x, y)) return false;
       return true;
     };
 
@@ -2556,8 +2601,13 @@ export const OverworldCanvas: React.FC<Props> = ({
           }
           const portalTiles = new Set((z.portals || []).map((p) => p.x + ',' + p.y));
           const npcTiles = new Set((z.npcs || []).map((n) => n.x + ',' + n.y));
+          const signTiles = new Set((z.signs || []).map((sg) => sg.x + ',' + sg.y));
+          const doorTiles = new Set<string>();
+          for (const b of z.buildings || []) {
+            for (let dx = b.x + Math.floor((b.w - 1) / 2); dx <= b.x + Math.floor(b.w / 2); dx++) doorTiles.add(dx + ',' + (b.y + b.h));
+          }
           const decorBlocked = (x: number, y: number) =>
-            buildingTiles.has(x + ',' + y) || portalTiles.has(x + ',' + y) || npcTiles.has(x + ',' + y);
+            buildingTiles.has(x + ',' + y) || portalTiles.has(x + ',' + y) || npcTiles.has(x + ',' + y) || signTiles.has(x + ',' + y) || doorTiles.has(x + ',' + y);
           for (let y = 0; y < z.height; y++) {
             for (let x = 0; x < z.width; x++) {
               const t = getSafeTile(z, x, y);
@@ -2640,7 +2690,12 @@ export const OverworldCanvas: React.FC<Props> = ({
                   g.fill();
                 }
               } else if (t === 'path') {
-                if (portalTiles.has(x + ',' + (y - 1)) && h1 > 0.35) {
+                if (
+                  portalTiles.has(x + ',' + (y - 1)) &&
+                  !portalTiles.has(x - 1 + ',' + (y - 1)) &&
+                  (z.tiles[y]?.[x - 1] === 'path' || z.tiles[y]?.[x + 1] === 'path') &&
+                  h1 > 0.35
+                ) {
                   // Placa de sinalização logo ao sul de um portal
                   g.fillStyle = '#78350f';
                   g.fillRect(px + 20, py + 14, 4, 22);
@@ -4103,21 +4158,64 @@ export const OverworldCanvas: React.FC<Props> = ({
       }
 
       for (const npc of z.npcs) {
-        const nx = npc.x * TILE_SIZE;
-        const ny = npc.y * TILE_SIZE;
+        // NPCs de cidade (guide) passeiam ao redor; os de batalha/serviço ficam parados (só respiram/piscam)
+        let renderX = npc.x;
+        let renderY = npc.y;
+        let renderDir = npc.dir;
+        let npcWalkPhase = 0;
+        let npcMoving = false;
+        if (npc.role === 'guide' && !npc.healsParty && !npc.giftItemId) {
+          const tileFree = (tx: number, ty: number) => {
+            if (tx < 0 || ty < 0 || tx >= z.width || ty >= z.height) return false;
+            const tt = getSafeTile(z, tx, ty);
+            if (SOLID_TILES.has(tt) || tt === 'water' || tt === 'deep_water') return false;
+            if ((z.buildings || []).some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h)) return false;
+            if ((z.portals || []).some((p) => p.x === tx && p.y === ty)) return false;
+            if ((z.signs || []).some((sg) => sg.x === tx && sg.y === ty)) return false;
+            if ((z.npcs || []).some((o) => o.id !== npc.id && o.x === tx && o.y === ty)) return false;
+            return true;
+          };
+          const seed = npc.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+          const preferX = seed % 2 === 0;
+          const canX = tileFree(npc.x - 1, npc.y) && tileFree(npc.x + 1, npc.y);
+          const canY = tileFree(npc.x, npc.y - 1) && tileFree(npc.x, npc.y + 1);
+          const axisX = preferX ? canX : !canY;
+          if (canX || canY) {
+            const speed = (0.16 + (seed % 5) * 0.025) * Math.PI * 2;
+            const ph = timeSec * speed + seed;
+            const off = Math.sin(ph) * 0.45;
+            const vel = Math.cos(ph);
+            if (Math.abs(vel) > 0.3) {
+              if (axisX && canX) {
+                npcMoving = true;
+                npcWalkPhase = timeSec * 7 + seed;
+                renderX = npc.x + off;
+                renderDir = vel > 0 ? 'right' : 'left';
+              } else if (canY) {
+                npcMoving = true;
+                npcWalkPhase = timeSec * 7 + seed;
+                renderY = npc.y + off;
+                renderDir = vel > 0 ? 'down' : 'up';
+              }
+            }
+          }
+        }
+        const nx = renderX * TILE_SIZE;
+        const ny = renderY * TILE_SIZE;
         const defeated = cb.defeatedNpcs.includes(npc.id);
         drawables.push({
-          sortY: (npc.y + 0.95) * TILE_SIZE,
+          sortY: (renderY + 0.95) * TILE_SIZE,
           draw: () => {
             drawCharacter(
               ctx,
               nx,
               ny,
-              npc.dir,
-              0,
-              false,
+              renderDir,
+              npcWalkPhase,
+              npcMoving,
               styleFromNpc(npc.role, npc.jacketColor, npc.hairColor, npc),
-              'walk'
+              'walk',
+              timeSec
             );
 
             let tag = '';

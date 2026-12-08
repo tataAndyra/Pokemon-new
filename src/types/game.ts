@@ -437,7 +437,7 @@ export interface WildSpawnEntry {
 
 export interface MapBuilding {
   id: string;
-  kind: 'pokecenter' | 'pokemart' | 'gym' | 'league' | 'lab' | 'casino' | 'house' | 'ship';
+  kind: 'pokecenter' | 'pokemart' | 'gym' | 'league' | 'lab' | 'casino' | 'house' | 'ship' | 'station';
   x: number; // top-left tile X
   y: number; // top-left tile Y
   w: number; // width in tiles (e.g. 4)

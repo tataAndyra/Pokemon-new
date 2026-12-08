@@ -658,7 +658,10 @@ export const TeamPC: React.FC<Props> = ({
                             )}
                             {p.name}
                           </span>
-                          <span className="text-xs font-mono text-slate-400 shrink-0">Nv.{p.level}</span>
+                          <span className="flex items-center gap-1 shrink-0">
+                            <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-cyan-300" title={p.uid}>ID #{(p.uid.split('-').pop() || '').toUpperCase()}</span>
+                            <span className="text-xs font-mono text-slate-400">Nv.{p.level}</span>
+                          </span>
                         </div>
                         <div className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5 mt-0.5">
                           <span>{p.stats.hp}/{p.stats.maxHp} HP</span>
@@ -740,6 +743,7 @@ export const TeamPC: React.FC<Props> = ({
                         {p.name}
                       </span>
                       <span className="text-[10px] font-mono text-slate-400">Nv.{p.level}</span>
+                      <span className="text-[8px] font-mono px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-cyan-300" title={p.uid}>ID #{(p.uid.split('-').pop() || '').toUpperCase()}</span>
                     </div>
                   ))}
                   {pcBox.length === 0 ? (
@@ -820,6 +824,9 @@ export const TeamPC: React.FC<Props> = ({
                           {t}
                         </span>
                       ))}
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-cyan-400/40" title={selected.uid}>
+                        ID #{(selected.uid.split('-').pop() || '').toUpperCase()}
+                      </span>
                       {selectedSpecies && (
                         <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
                           {selectedSpecies.region}
