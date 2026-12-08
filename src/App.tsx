@@ -2916,7 +2916,7 @@ export default function App() {
           onClearPendingToolUse={() => setPendingToolUse(null)}
           onToolFeedback={addNotification}
           onEmptyPartyWarning={handleEmptyPartyWarning}
-          modalOpen={activeModal !== null || activeStoryChapter !== null || activeStarterOffer !== null}
+          modalOpen={activeModal !== null || activeStoryChapter !== null || activeStarterOffer !== null || showMapEditor}
         />
       )}
 
@@ -3757,7 +3757,7 @@ export default function App() {
             <button type="button" onClick={devGrantAllItems} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer col-span-2">🎁 TODOS os Itens do Jogo</button>
             <button type="button" onClick={() => setShowMapEditor(true)} className="rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🗺️ Editor de Mapa (pintar tiles)</button>
           </div>
-          {showMapEditor && <MapEditor zone={currentZone} onClose={() => setShowMapEditor(false)} />}
+          {showMapEditor && <MapEditor key={currentZone.id} zone={currentZone} onClose={() => setShowMapEditor(false)} />}
           <label className="block text-[11px] font-bold text-slate-300 mb-1">🌀 Teleporte para qualquer mapa:</label>
           <select
             value={devTargetZone}

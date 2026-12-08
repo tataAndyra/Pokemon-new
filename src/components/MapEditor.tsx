@@ -61,10 +61,41 @@ export function saveMapOverrides(overrides: MapOverridesV2) {
 
 const cloneJson = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
+interface ZoneSnapshot {
+  tiles: TileType[][];
+  buildings: MapBuilding[];
+  npcs: MapNpc[];
+  portals: MapPortal[];
+  signs: MapSign[];
+}
+
+function snapshotZone(z: WorldMapZone): ZoneSnapshot {
+  return {
+    tiles: z.tiles.map((r) => [...r]),
+    buildings: cloneJson(z.buildings || []),
+    npcs: cloneJson(z.npcs || []),
+    portals: cloneJson(z.portals || []),
+    signs: cloneJson(z.signs || []),
+  };
+}
+
+/**
+ * Estado pristine (original, antes de QUALQUER override) por zona.
+ * Capturado uma única vez logo antes de applyMapOverrides mutar a zona —
+ * é a base de comparação do editor e do "Restaurar", garantindo que
+ * fechar o editor sem mexer nunca apague edições salvas.
+ */
+const PRISTINE_SNAPSHOTS: Record<string, ZoneSnapshot> = {};
+
+function capturePristine(zoneId: string, z: WorldMapZone) {
+  if (!PRISTINE_SNAPSHOTS[zoneId]) PRISTINE_SNAPSHOTS[zoneId] = snapshotZone(z);
+}
+
 export function applyMapOverrides(overrides: MapOverridesV2 = loadMapOverrides()) {
   for (const [zoneId, tiles] of Object.entries(overrides.tiles || {})) {
     const z = WORLD_ZONES[zoneId];
     if (!z) continue;
+    capturePristine(zoneId, z);
     for (const [key, t] of Object.entries(tiles)) {
       const [xs, ys] = key.split(',');
       const x = Number(xs);
@@ -77,7 +108,10 @@ export function applyMapOverrides(overrides: MapOverridesV2 = loadMapOverrides()
   const applyArr = <K extends 'buildings' | 'npcs' | 'portals' | 'signs'>(kind: K) => {
     for (const [zoneId, arr] of Object.entries(overrides[kind] || {})) {
       const z = WORLD_ZONES[zoneId];
-      if (z && Array.isArray(arr)) z[kind] = cloneJson(arr) as never;
+      if (z && Array.isArray(arr)) {
+        capturePristine(zoneId, z);
+        z[kind] = cloneJson(arr) as never;
+      }
     }
   };
   applyArr('buildings');
@@ -288,14 +322,6 @@ function drawEditorTile(ctx: CanvasRenderingContext2D, zone: WorldMapZone, t: Ti
 
 type EditMode = 'tiles' | 'buildings' | 'npcs' | 'portals' | 'signs';
 
-interface ZoneSnapshot {
-  tiles: TileType[][];
-  buildings: MapBuilding[];
-  npcs: MapNpc[];
-  portals: MapPortal[];
-  signs: MapSign[];
-}
-
 interface Props {
   zone: WorldMapZone;
   onClose: () => void;
@@ -307,8 +333,13 @@ const labelCls = 'block text-[10px] font-bold uppercase tracking-wide text-slate
 export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const paintingRef = useRef(false);
-  const dragRef = useRef<{ kind: EditMode; id?: string; idx?: number; startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
-  const baseSnapRef = useRef<ZoneSnapshot>(snapshotZone(zone));
+  const dragRef = useRef<{ kind: EditMode; id?: string; idx?: number; startX: number; startY: number; origX: number; origY: number; moved: boolean; pushed?: boolean } | null>(null);
+  // Base pristine: registra UMA vez o estado original no 1º mount da zona.
+  // Cobre o caso de overrides criados nesta mesma sessão (o boot só captura
+  // quando já existia entrada salva) — sem isso, reabrir tiraria foto do
+  // estado já pintado e "Fechar" apagaria as edições.
+  if (!PRISTINE_SNAPSHOTS[zone.id]) PRISTINE_SNAPSHOTS[zone.id] = snapshotZone(zone);
+  const baseSnapRef = useRef<ZoneSnapshot>(PRISTINE_SNAPSHOTS[zone.id]);
   const [, setEditVersion] = useState(0);
   const bump = () => setEditVersion((v) => v + 1);
 
@@ -326,17 +357,9 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
 
   const pastRef = useRef<string[]>([]);
   const futureRef = useRef<string[]>([]);
-  const [histVersion, setHistVersion] = useState(0);
-
-  function snapshotZone(z: WorldMapZone): ZoneSnapshot {
-    return {
-      tiles: z.tiles.map((r) => [...r]),
-      buildings: cloneJson(z.buildings || []),
-      npcs: cloneJson(z.npcs || []),
-      portals: cloneJson(z.portals || []),
-      signs: cloneJson(z.signs || []),
-    };
-  }
+  const [, setHistVersion] = useState(0);
+  // Evita 1 snapshot de undo por caractere no campo ID: empurra só na 1ª edição de cada foco.
+  const idPushedRef = useRef(false);
 
   const allOverridesRef = useRef<MapOverridesV2>(loadMapOverrides());
   const [allOverrides, setAllOverrides] = useState<MapOverridesV2>(() => allOverridesRef.current);
@@ -559,9 +582,10 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
     return { x, y };
   };
 
-  const paint = (x: number, y: number, eraseMode: boolean) => {
+  const paint = (x: number, y: number, eraseMode: boolean, push = false) => {
     const t = eraseMode ? 'grass' : brush;
     if (zone.tiles[y][x] === t) return;
+    if (push) pushHistory();
     zone.tiles[y][x] = t;
     redraw();
   };
@@ -598,9 +622,8 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
         setMsg(`Pegou o tile ${zone.tiles[pos.y][pos.x]} em (${pos.x},${pos.y})`);
         return;
       }
-      pushHistory();
       paintingRef.current = true;
-      paint(pos.x, pos.y, e.button === 2);
+      paint(pos.x, pos.y, e.button === 2, true);
       return;
     }
     // modos de objetos: selecionar / arrastar / adicionar
@@ -632,7 +655,6 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
     if (mode === 'buildings') {
       const found = [...(zone.buildings || [])].reverse().find((b) => pos.x >= b.x && pos.x < b.x + b.w && pos.y >= b.y && pos.y < b.y + b.h);
       if (found) {
-        pushHistory();
         setSelBuildingId(found.id);
         dragRef.current = { kind: 'buildings', id: found.id, startX: pos.x, startY: pos.y, origX: found.x, origY: found.y, moved: false };
         hit = true;
@@ -640,7 +662,6 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
     } else if (mode === 'npcs') {
       const found = (zone.npcs || []).find((n) => n.x === pos.x && n.y === pos.y);
       if (found) {
-        pushHistory();
         setSelNpcId(found.id);
         dragRef.current = { kind: 'npcs', id: found.id, startX: pos.x, startY: pos.y, origX: found.x, origY: found.y, moved: false };
         hit = true;
@@ -648,7 +669,6 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
     } else if (mode === 'portals') {
       const idx = (zone.portals || []).findIndex((p) => p.x === pos.x && p.y === pos.y);
       if (idx >= 0) {
-        pushHistory();
         setSelPortalIdx(idx);
         const p = (zone.portals || [])[idx];
         dragRef.current = { kind: 'portals', idx, startX: pos.x, startY: pos.y, origX: p.x, origY: p.y, moved: false };
@@ -657,7 +677,6 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
     } else if (mode === 'signs') {
       const idx = (zone.signs || []).findIndex((s) => s.x === pos.x && s.y === pos.y);
       if (idx >= 0) {
-        pushHistory();
         setSelSignIdx(idx);
         const s = (zone.signs || [])[idx];
         dragRef.current = { kind: 'signs', idx, startX: pos.x, startY: pos.y, origX: s.x, origY: s.y, moved: false };
@@ -684,7 +703,14 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
     if (drag && mode === drag.kind) {
       const dx = pos.x - drag.startX;
       const dy = pos.y - drag.startY;
-      if (dx !== 0 || dy !== 0) drag.moved = true;
+      if (dx !== 0 || dy !== 0) {
+        // 1º movimento real do arrasto grava UMA vez o estado pré-mutação.
+        if (!drag.pushed) {
+          pushHistory();
+          drag.pushed = true;
+        }
+        drag.moved = true;
+      }
       if (drag.kind === 'buildings' && drag.id) {
         const b = zone.buildings?.find((x) => x.id === drag.id);
         if (b) {
@@ -727,6 +753,12 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
   };
 
   const deleteSelected = () => {
+    const hasSelection =
+      (mode === 'buildings' && selBuildingId !== null) ||
+      (mode === 'npcs' && selNpcId !== null) ||
+      (mode === 'portals' && selPortalIdx !== null) ||
+      (mode === 'signs' && selSignIdx !== null);
+    if (!hasSelection) return;
     pushHistory();
     if (mode === 'buildings' && selBuildingId) {
       zone.buildings = (zone.buildings || []).filter((b) => b.id !== selBuildingId);
@@ -799,7 +831,7 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
   };
 
   const zoneList = Object.values(WORLD_ZONES).sort((a, b) => a.id.localeCompare(b.id));
-  const hasHistory = pastRef.current.length > 0 || histVersion >= 0;
+  const hasHistory = pastRef.current.length > 0;
 
   const modeBtn = (m: EditMode, label: string) => (
     <button
@@ -831,7 +863,7 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
             </div>
           </div>
           <div className="flex items-center gap-1.5 ml-auto">
-            <button type="button" onClick={undo} disabled={!hasHistory || pastRef.current.length === 0} className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white text-[11px] font-black cursor-pointer">
+            <button type="button" onClick={undo} disabled={!hasHistory} className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white text-[11px] font-black cursor-pointer">
               ↩ Desfazer
             </button>
             <button type="button" onClick={redo} disabled={futureRef.current.length === 0} className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white text-[11px] font-black cursor-pointer">
@@ -1021,11 +1053,28 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
                 <div className="font-black text-white text-sm">🏢 {selBuilding.label || selBuilding.id}</div>
                 <div>
                   <span className={labelCls}>ID</span>
-                  <input className={inputCls} value={selBuilding.id} onChange={(e) => { pushHistorySoon(); selBuilding.id = e.target.value; bump(); }} onBlur={saveAll} />
+                  <input
+                    className={inputCls}
+                    value={selBuilding.id}
+                    onFocus={() => { idPushedRef.current = false; }}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      // Rejeita vazio e ID já usado por outro prédio (senão o inspetor desmonta no meio da digitação).
+                      if (v === '' || (zone.buildings || []).some((b) => b !== selBuilding && b.id === v)) return;
+                      if (!idPushedRef.current) {
+                        pushHistory();
+                        idPushedRef.current = true;
+                      }
+                      selBuilding.id = v;
+                      setSelBuildingId(v);
+                      bump();
+                    }}
+                    onBlur={saveAll}
+                  />
                 </div>
                 <div>
                   <span className={labelCls}>Tipo</span>
-                  <select className={inputCls} value={selBuilding.kind} onChange={(e) => { pushHistorySoon(); selBuilding.kind = e.target.value as MapBuilding['kind']; saveAll(); bump(); }}>
+                  <select className={inputCls} value={selBuilding.kind} onChange={(e) => { pushHistory(); selBuilding.kind = e.target.value as MapBuilding['kind']; saveAll(); bump(); }}>
                     {BUILDING_KINDS.map((k) => (
                       <option key={k} value={k}>{k}</option>
                     ))}
@@ -1201,8 +1250,4 @@ export const MapEditor: React.FC<Props> = ({ zone, onClose }) => {
       </div>
     </div>
   );
-
-  function pushHistorySoon() {
-    pushHistory();
-  }
 };

@@ -4052,7 +4052,7 @@ export const OverworldCanvas: React.FC<Props> = ({
             // pisos claros em cada degrau + sombra nos espelhos
             ctx.strokeStyle = '#d3a86a';
             ctx.lineWidth = 2.4;
-            for (let i = 1; i < prof.length - 1; i += 2) {
+            for (let i = 0; i < prof.length - 1; i += 2) {
               const [axv, ayv] = prof[i];
               const [bxv, byv] = prof[i + 1];
               if (ayv === byv) {
@@ -4063,7 +4063,7 @@ export const OverworldCanvas: React.FC<Props> = ({
               }
             }
             ctx.fillStyle = 'rgba(40,26,12,0.45)';
-            for (let i = 2; i < prof.length - 1; i += 2) {
+            for (let i = 1; i < prof.length - 2; i += 2) {
               const [axv, ayv] = prof[i];
               const [bxv, byv] = prof[i + 1];
               if (axv === bxv) ctx.fillRect(Math.min(X(axv), X(bxv)) - 1.2, Math.min(Y(ayv), Y(byv)), 2.4, Math.abs(Y(byv) - Y(ayv)));
@@ -4077,10 +4077,12 @@ export const OverworldCanvas: React.FC<Props> = ({
             ctx.stroke();
             ctx.lineWidth = 1.8;
             for (const bxv of [14, 24, 34]) {
-              const treadY = bxv <= 17 ? 34 : bxv <= 27 ? 27 : 20;
+              const treadY = bxv <= 17 ? 34 : bxv <= 27 ? 27 : 13;
+              // topo ancorado no corrimão diagonal (6,34)→(38,7) — não atravessa a barra
+              const railY = 34 - ((bxv - 1 - 6) * 27) / 32;
               ctx.beginPath();
               ctx.moveTo(X(bxv), Y(treadY));
-              ctx.lineTo(X(bxv - 1), Y(treadY - 7));
+              ctx.lineTo(X(bxv - 1), Y(railY));
               ctx.stroke();
             }
             // abertura escura no topo, junto à parede
@@ -4167,7 +4169,8 @@ export const OverworldCanvas: React.FC<Props> = ({
                 const x0 = px + (TS - w) / 2 - t * 2;
                 const yRiser = py + 10 + i * 7;
                 ctx.fillStyle = riserColsD[i];
-                ctx.fillRect(x0, yRiser, w, 7);
+                // altura limitada ao tile: último degrau não transborda 1px pra fora (TS=44)
+                ctx.fillRect(x0, yRiser, w, Math.min(7, py + TS - yRiser));
                 ctx.fillStyle = '#d3a86a';
                 ctx.beginPath();
                 ctx.moveTo(x0, yRiser);
