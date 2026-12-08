@@ -910,6 +910,12 @@ export default function App() {
   // ===== DEV MODE (acesso total p/ teste): insígnias, teleporte, recursos =====
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [devTargetZone, setDevTargetZone] = useState('');
+  // DEV só aparece pro dono (e-mail da conta Firebase) e em localhost de teste.
+  const DEV_OWNER_EMAILS = ['frostreficul@gmail.com'];
+  const isDevOwner = Boolean(
+    (firebaseUser && !offlineGuest && DEV_OWNER_EMAILS.includes((firebaseUser.email || '').toLowerCase())) ||
+    (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
+  );
   const devGrantAllBadges = () => {
     setBadges(BADGES.map((b) => b.id));
     ['bicycle', 'surfboard', 'hm01', 'hm02', 'hm03', 'hm04', 'hm05', 'hm06', 'hm07', 'hm08'].forEach((id) => {
@@ -3512,17 +3518,19 @@ export default function App() {
         inBattle={Boolean(pvpSocket.room || activeBattle)}
       />
 
-      {/* DEV MODE: acesso total p/ teste (botão flutuante) */}
+      {/* DEV MODE: acesso total p/ teste — só dono/localhost, botão acima do chat */}
+      {isDevOwner && (
+        <>
       <button
         type="button"
         onClick={() => setShowDevPanel((s) => !s)}
-        className="fixed bottom-4 right-4 z-[80] rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
+        className="fixed bottom-24 right-4 z-[80] rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
         title="Modo DEV: insígnias, teleporte e recursos"
       >
         🛠️ DEV
       </button>
       {showDevPanel && (
-        <div className="fixed bottom-16 right-4 z-[80] w-[320px] max-w-[92vw] rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
+        <div className="fixed bottom-40 right-4 z-[80] w-[320px] max-w-[92vw] rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
           <div className="flex items-center justify-between mb-1">
             <div className="font-black text-sm">🛠️ MODO DEV</div>
             <button type="button" onClick={() => setShowDevPanel(false)} className="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">×</button>
@@ -3561,6 +3569,8 @@ export default function App() {
           </button>
           <div className="text-[10px] text-slate-500 mt-2">Acesso local de teste (não mexe no Firebase).</div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
