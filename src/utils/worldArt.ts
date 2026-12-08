@@ -1577,6 +1577,36 @@ export function drawBuilding(
     ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.fillRect(bx + 4, by + roofH + 5, bw - 8, 7);
 
+    // Placa POKÉCENTER sob o beiral + floreiras na base
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw / 2 - 62, wallY - 15, 124, 16, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('POKÉCENTER', bx + bw / 2, wallY - 3);
+    for (const planterX of [bx + 12, bx + bw - 44]) {
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(planterX, by + bh - 18, 32, 7);
+      ctx.fillStyle = '#16a34a';
+      for (let fi = 0; fi < 4; fi++) {
+        ctx.beginPath();
+        ctx.arc(planterX + 5 + fi * 8, by + bh - 18, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const pCols = ['#ef4444', '#f59e0b', '#ec4899', '#38bdf8'];
+      for (let fi = 0; fi < 4; fi++) {
+        ctx.fillStyle = pCols[fi];
+        ctx.beginPath();
+        ctx.arc(planterX + 5 + fi * 8, by + bh - 20, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     // Centered Glowing Poké Ball Crest
     const pcx = bx + bw / 2;
     const pcy = by + roofH / 2 + 2;
@@ -1620,6 +1650,14 @@ export function drawBuilding(
     storeGrad.addColorStop(1, '#8ecdf5');
     ctx.fillStyle = storeGrad;
     ctx.fillRect(bx + 14, wallY + 12, bw - 28, 20);
+    // Prateleiras com produtos dentro da vitrine
+    ctx.fillStyle = 'rgba(7,89,133,0.55)';
+    ctx.fillRect(bx + 16, wallY + 24, bw - 32, 2);
+    const shelfCols = ['#ef4444', '#f59e0b', '#22c55e', '#38bdf8', '#a855f7', '#ec4899'];
+    for (let bi = 0; bi < 6; bi++) {
+      ctx.fillStyle = shelfCols[bi % shelfCols.length];
+      ctx.fillRect(bx + 19 + bi * ((bw - 38) / 6), wallY + 18, 9, 6);
+    }
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.beginPath();
     ctx.moveTo(bx + 20, wallY + 32);
@@ -1692,11 +1730,29 @@ export function drawBuilding(
     ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.fillRect(bx + 4, by + roofH + 5, bw - 8, 7);
 
-    // Awning stripes
-    ctx.fillStyle = '#f8fafc';
-    for (let sx = bx + 8; sx < bx + bw - 12; sx += 20) {
-      ctx.fillRect(sx, wallY - 6, 10, 9);
+    // Placa POKÉMART sob o beiral
+    ctx.fillStyle = '#1d4ed8';
+    ctx.beginPath();
+    ctx.roundRect(bx + bw / 2 - 56, wallY - 15, 112, 16, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('POKÉMART', bx + bw / 2, wallY - 3);
+
+    // Toldo listrado sobre a porta
+    const awnX = bx + bw / 2 - 26;
+    const awnY = wallY + 7;
+    for (let si = 0; si < 7; si++) {
+      ctx.fillStyle = si % 2 === 0 ? '#dc2626' : '#f8fafc';
+      ctx.fillRect(awnX + si * 8, awnY, 8, 7);
     }
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(awnX, awnY, 56, 7);
 
     // Illustrated PokéMart Shopping Bag Emblem (replaces duplicate roof text)
     const mcx = bx + bw / 2;
@@ -2159,6 +2215,27 @@ export function drawBuilding(
     ctx.arc(cx + 4, doorY + doorH * 0.56, 2.1, 0, Math.PI * 2);
     ctx.fill();
 
+    // Estandartes do ginásio ladeando a porta
+    for (const bannerX of [doorX - 19, cx + doorW / 2 + 8]) {
+      const bannerY = facadeTop + 2;
+      ctx.fillStyle = pal.trim;
+      ctx.beginPath();
+      ctx.moveTo(bannerX, bannerY);
+      ctx.lineTo(bannerX + 11, bannerY);
+      ctx.lineTo(bannerX + 11, bannerY + 26);
+      ctx.lineTo(bannerX + 5.5, bannerY + 20);
+      ctx.lineTo(bannerX, bannerY + 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = pal.glow;
+      ctx.beginPath();
+      ctx.arc(bannerX + 5.5, bannerY + 10, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // 5. Thematic Multi-Tiered Roof Silhouette
     const roofGrad = ctx.createLinearGradient(bx, by, bx, wallY);
     roofGrad.addColorStop(0, pal.roof);
@@ -2243,6 +2320,44 @@ export function drawBuilding(
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.8;
       ctx.stroke();
+      // Fileiras de telha acompanhando o frontão + emendas verticais
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(bx - 6, wallY + 2);
+      ctx.lineTo(bx + 22, by + 14);
+      ctx.lineTo(cx, by + 2);
+      ctx.lineTo(bx + bw - 22, by + 14);
+      ctx.lineTo(bx + bw + 6, wallY + 2);
+      ctx.closePath();
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(0,0,0,0.20)';
+      ctx.lineWidth = 1.4;
+      for (const tt of [0.3, 0.55, 0.8]) {
+        const yy = wallY + 2 - (wallY - by) * tt;
+        let lx: number;
+        let rx: number;
+        if (yy >= by + 14) {
+          const k = (yy - (by + 14)) / Math.max(1, wallY + 2 - (by + 14));
+          lx = bx + 22 + (bx - 6 - (bx + 22)) * k;
+          rx = bx + bw - 22 + (bx + bw + 6 - (bx + bw - 22)) * k;
+        } else {
+          const k = (yy - (by + 2)) / 12;
+          lx = cx + (bx + 22 - cx) * k;
+          rx = cx + (bx + bw - 22 - cx) * k;
+        }
+        ctx.beginPath();
+        ctx.moveTo(lx, yy);
+        ctx.lineTo(rx, yy);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+      for (let vx = bx + 30; vx < bx + bw - 24; vx += 34) {
+        ctx.beginPath();
+        ctx.moveTo(vx, by + 6);
+        ctx.lineTo(vx, wallY + 2);
+        ctx.stroke();
+      }
+      ctx.restore();
       // Golden / Colored Roof Ridge Trim
       ctx.strokeStyle = pal.trim;
       ctx.lineWidth = 2.4;
@@ -2398,11 +2513,11 @@ export function drawBuilding(
       wallY - 1
     );
   } else if (b.kind === 'casino') {
-    // Neon purple & gold Game Corner — fachada com letreiro, janelas de slots e porta arco
+    // Cassino — fachada vinho e dourada com letreiro luminoso
     const casinoGrad = ctx.createLinearGradient(0, by + 4, 0, by + bh);
-    casinoGrad.addColorStop(0, '#581c87');
-    casinoGrad.addColorStop(0.55, '#3b0764');
-    casinoGrad.addColorStop(1, '#2a0650');
+    casinoGrad.addColorStop(0, '#8a2432');
+    casinoGrad.addColorStop(0.55, '#651626');
+    casinoGrad.addColorStop(1, '#40060f');
     ctx.fillStyle = casinoGrad;
     ctx.beginPath();
     ctx.roundRect(bx + 4, by + 4, bw - 8, bh - 6, 12);
@@ -2410,76 +2525,117 @@ export function drawBuilding(
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(250,204,21,0.45)';
+    ctx.strokeStyle = 'rgba(250,204,21,0.4)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(bx + 10, by + 10, bw - 20, bh - 18, 9);
     ctx.stroke();
 
-    // Flashing marquee light bulbs
-    for (let i = 0; i < 8; i++) {
-      const lit = (Math.floor(timeSec * 5) + i) % 2 === 0;
-      ctx.fillStyle = lit ? '#fde047' : '#a855f7';
+    // Pilastras douradas laterais
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(bx + 9, by + 34, 7, bh - 44);
+    ctx.fillRect(bx + bw - 16, by + 34, 7, bh - 44);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(bx + 7, by + 32, 11, 5);
+    ctx.fillRect(bx + bw - 18, by + 32, 11, 5);
+
+    // Letreiro CASINO com lâmpadas piscando
+    ctx.fillStyle = '#20030c';
+    ctx.beginPath();
+    ctx.roundRect(bx + 14, by + 10, bw - 28, 30, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const bulbCount = 9;
+    for (let i = 0; i < bulbCount; i++) {
+      const lit = (Math.floor(timeSec * 4) + i) % 2 === 0;
+      const bulbX = bx + 20 + i * ((bw - 40) / (bulbCount - 1));
+      ctx.fillStyle = lit ? '#fde047' : '#92600a';
       ctx.beginPath();
-      ctx.arc(bx + 16 + i * ((bw - 32) / 7), by + 16, 4.5, 0, Math.PI * 2);
+      ctx.arc(bulbX, by + 15, 3.2, 0, Math.PI * 2);
       ctx.fill();
       if (lit) {
-        ctx.fillStyle = 'rgba(253,224,71,0.35)';
+        ctx.fillStyle = 'rgba(253,224,71,0.30)';
         ctx.beginPath();
-        ctx.arc(bx + 16 + i * ((bw - 32) / 7), by + 16, 8, 0, Math.PI * 2);
+        ctx.arc(bulbX, by + 15, 6.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
-
-    // Placa do letreiro
-    ctx.fillStyle = '#1e0a3c';
-    ctx.beginPath();
-    ctx.roundRect(bx + bw / 2 - 62, by + 26, 124, 22, 6);
-    ctx.fill();
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
     ctx.fillStyle = '#facc15';
-    ctx.font = 'bold 13px Outfit, sans-serif';
+    ctx.font = 'bold 19px Outfit, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('GAME CORNER', bx + bw / 2, by + 41);
+    ctx.fillText('CASINO', bx + bw / 2, by + 35);
 
-    // Janelas de caça-níqueis brilhantes
-    for (const sxOff of [bx + 14, bx + bw - 48]) {
-      ctx.fillStyle = '#12042b';
+    // Janelas altas quentes com silhueta de caça-níqueis
+    for (const sxOff of [bx + 22, bx + bw / 2 - 17, bx + bw - 60]) {
+      const winY = by + bh * 0.42;
+      ctx.fillStyle = '#2a0a0f';
       ctx.beginPath();
-      ctx.roundRect(sxOff - 2, by + bh * 0.48, 38, 30, 5);
+      ctx.roundRect(sxOff - 2, winY - 2, 38, 34, 8);
       ctx.fill();
-      const slotGlow = 0.8 + 0.2 * Math.sin(timeSec * 6 + sxOff);
-      ctx.fillStyle = `rgba(253, 224, 71, ${slotGlow})`;
-      ctx.fillRect(sxOff + 1, by + bh * 0.48 + 3, 32, 24);
-      ctx.fillStyle = '#b91c1c';
-      ctx.beginPath();
-      ctx.arc(sxOff + 10, by + bh * 0.48 + 11, 3.4, 0, Math.PI * 2);
-      ctx.arc(sxOff + 24, by + bh * 0.48 + 11, 3.4, 0, Math.PI * 2);
-      ctx.fill();
+      const winGrad = ctx.createLinearGradient(0, winY, 0, winY + 30);
+      winGrad.addColorStop(0, '#fde68a');
+      winGrad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = winGrad;
+      ctx.fillRect(sxOff, winY, 34, 30);
       ctx.fillStyle = '#7c2d12';
-      ctx.fillRect(sxOff + 18, by + bh * 0.48 + 18, 12, 4);
+      ctx.fillRect(sxOff + 6, winY + 8, 22, 12);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(sxOff + 9, winY + 11, 6, 6);
+      ctx.fillRect(sxOff + 19, winY + 11, 6, 6);
+      ctx.fillStyle = '#450a0a';
+      ctx.fillRect(sxOff + 17, winY, 2, 30);
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath();
+      ctx.moveTo(sxOff + 3, winY + 30);
+      ctx.lineTo(sxOff + 9, winY);
+      ctx.lineTo(sxOff + 13, winY);
+      ctx.lineTo(sxOff + 7, winY + 30);
+      ctx.closePath();
+      ctx.fill();
       ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(sxOff - 2, by + bh * 0.48, 38, 30);
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(sxOff - 2, winY - 2, 38, 34);
     }
 
-    // Velvet entrance com arco dourado
+    // Portas duplas com moldura dourada + tapete vermelho + cordão de veludo
+    const casinoDoorX = bx + bw / 2 - 20;
+    const casinoDoorY = by + bh - 36;
     ctx.fillStyle = '#facc15';
     ctx.beginPath();
-    ctx.roundRect(bx + bw / 2 - 19, by + bh - 34, 38, 32, [16, 16, 3, 3]);
+    ctx.roundRect(casinoDoorX - 3, casinoDoorY - 3, 46, 36, [10, 10, 2, 2]);
     ctx.fill();
-    ctx.fillStyle = '#be123c';
+    ctx.fillStyle = '#450a14';
     ctx.beginPath();
-    ctx.roundRect(bx + bw / 2 - 15, by + bh - 32, 30, 30, [13, 13, 2, 2]);
+    ctx.roundRect(casinoDoorX, casinoDoorY, 40, 33, [8, 8, 1, 1]);
     ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.fillRect(bx + bw / 2 - 1, by + bh - 26, 2, 24);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(casinoDoorX + 19, casinoDoorY + 3, 2, 28);
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
-    ctx.arc(bx + bw / 2 + 8, by + bh - 12, 2.2, 0, Math.PI * 2);
+    ctx.arc(casinoDoorX + 15, casinoDoorY + 17, 2.2, 0, Math.PI * 2);
+    ctx.arc(casinoDoorX + 25, casinoDoorY + 17, 2.2, 0, Math.PI * 2);
     ctx.fill();
+    // Tapete vermelho estendido + degrau
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(casinoDoorX - 4, by + bh - 4, 48, 5);
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(casinoDoorX - 8, by + bh - 1, 56, 3);
+    // Postes dourados com corda de veludo
+    for (const postX of [casinoDoorX - 16, casinoDoorX + 44]) {
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(postX - 1, by + bh - 16, 3, 14);
+      ctx.beginPath();
+      ctx.arc(postX, by + bh - 17, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(casinoDoorX - 16, by + bh - 16);
+    ctx.quadraticCurveTo(bx + bw / 2, by + bh - 4, casinoDoorX + 44, by + bh - 16);
+    ctx.stroke();
   } else if (b.kind === 'lab') {
     // High-tech Regional Research Laboratory (Elm, Birch, Rowan, Juniper, Sycamore, Kukui, Oak)
     const cx = bx + bw / 2;
@@ -2933,6 +3089,10 @@ export function drawBuilding(
       };
       drawHouseWindow(bx + 16, wallY + 12);
       drawHouseWindow(bx + bw - 38, wallY + 12);
+      if (bw >= 220) {
+        drawHouseWindow(bx + 52, wallY + 12);
+        drawHouseWindow(bx + bw - 74, wallY + 12);
+      }
 
       // Porta de tábuas: moldura, janelinha, dobradiças, maçaneta, degrau, lanterna
       const doorX = bx + bw / 2 - 13;
@@ -2997,7 +3157,7 @@ export function drawBuilding(
       const eaveL = bx - 2;
       const eaveR = bx + bw + 2;
       const eaveY = wallY;
-      const ridgeY = by + 8;
+      const ridgeY = bw >= 220 ? Math.max(by + 10, eaveY - 46) : by + 8;
       const ridgeL = bx + bw * 0.24;
       const ridgeR = bx + bw * 0.76;
 
@@ -3116,6 +3276,33 @@ export function drawBuilding(
         ctx.beginPath();
         ctx.arc(smokeX, smokeY, smokeR, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Claraboia (dormer) em casas grandes
+      if (bw >= 220) {
+        const dormX = bx + bw / 2 - 17;
+        const dormY = ridgeY + 10;
+        ctx.fillStyle = '#fffbeb';
+        ctx.fillRect(dormX, dormY, 34, 26);
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(dormX, dormY, 34, 26);
+        ctx.fillStyle = '#9f1239';
+        ctx.beginPath();
+        ctx.moveTo(dormX - 4, dormY);
+        ctx.lineTo(dormX + 17, dormY - 12);
+        ctx.lineTo(dormX + 38, dormY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(dormX + 9, dormY + 6, 16, 14);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(dormX + 16, dormY + 6, 2, 14);
+        ctx.fillRect(dormX + 9, dormY + 12, 16, 2);
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(dormX + 9, dormY + 6, 16, 14);
       }
     }
   } else {
