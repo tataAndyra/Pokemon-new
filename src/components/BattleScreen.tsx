@@ -1560,6 +1560,36 @@ export const BattleScreen: React.FC<Props> = ({
       }
     }
 
+    // White Herb: restaura estágios negativos no fim do turno (consome o item)
+    if (p && p.stats.hp > 0 && heldItemKey(p.heldItem) === 'whiteherb' && Object.values(playerStagesRef.current).some((v) => v < 0)) {
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        if (!Object.values(playerStagesRef.current).some((v) => v < 0)) return;
+        const zeroP = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        playerStagesRef.current = zeroP;
+        setPlayerStages(zeroP);
+        const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
+        partyRef.current = nextP;
+        onUpdateParty(nextP);
+        pushLog(`🌿 ${p.name} usou White Herb e restaurou os atributos!`);
+      }, delay + 60);
+      delay += 360;
+    }
+    if (e && e.stats.hp > 0 && heldItemKey(e.heldItem) === 'whiteherb' && Object.values(enemyStagesRef.current).some((v) => v < 0)) {
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        if (!Object.values(enemyStagesRef.current).some((v) => v < 0)) return;
+        const zeroE = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        enemyStagesRef.current = zeroE;
+        setEnemyStages(zeroE);
+        const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
+        enemiesRef.current = nextE;
+        setEnemies(nextE);
+        pushLog(`🌿 ${e.name} usou White Herb e restaurou os atributos!`);
+      }, delay + 60);
+      delay += 360;
+    }
+
     // Decrement weather and terrain turn counters
     schedule(() => {
       if (playerDied || enemyDied) return;
@@ -2191,24 +2221,43 @@ export const BattleScreen: React.FC<Props> = ({
         }
         if (resolvedMoveType === 'Fire' && nextStatus === 'freeze') nextStatus = 'none';
 
+        let nextMoves = pk.moves;
         if (nextHp > 0 && updatedHeld) {
-          const bDef = BERRY_MAP[updatedHeld];
-          if (bDef?.cureStatus && nextStatus !== 'none') {
+          const bKey = heldItemKey(updatedHeld);
+          const bDef = BERRY_MAP[bKey];
+          if (bDef?.cureStatus && nextStatus !== 'none' && (bDef.cureStatus === 'all' || bDef.cureStatus === nextStatus)) {
             nextStatus = 'none';
             updatedHeld = undefined;
             heldConsumedNote = `${pk.name} comeu sua ${bDef.name} e curou o status!`;
-          } else if ((heldItemKey(updatedHeld) === 'sitrusberry' || heldItemKey(updatedHeld) === 'oranberry') && nextHp <= Math.floor(pk.stats.maxHp * 0.5)) {
-            const healAmt = heldItemKey(updatedHeld) === 'sitrusberry' ? Math.max(20, Math.floor(pk.stats.maxHp * 0.25)) : 20;
+          } else if ((bKey === 'sitrusberry' || bKey === 'oranberry') && nextHp <= Math.floor(pk.stats.maxHp * 0.5)) {
+            const healAmt = bKey === 'sitrusberry' ? Math.max(20, Math.floor(pk.stats.maxHp * 0.25)) : 20;
             nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
             updatedHeld = undefined;
             heldConsumedNote = `${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+          } else if (bKey === 'starfberry' && nextHp <= Math.floor(pk.stats.maxHp * 0.25)) {
+            updatedHeld = undefined;
+            const starStats = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
+            const pick = starStats[Math.floor(Math.random() * starStats.length)];
+            const nsStar = applyStageChange(playerStagesRef.current, { [pick]: 2 });
+            playerStagesRef.current = nsStar;
+            setPlayerStages(nsStar);
+            heldConsumedNote = `⭐ ${pk.name} comeu Starf Berry! ${pick.toUpperCase()} subiu muito (+2)!`;
+          } else if (bKey === 'leppaberry' && pk.moves.some((m) => m.pp <= 0)) {
+            updatedHeld = undefined;
+            nextMoves = pk.moves.map((m) => (m.pp <= 0 ? { ...m, pp: Math.min(m.maxPp, m.pp + 10) } : m));
+            heldConsumedNote = `🍒 ${pk.name} comeu Leppa Berry e restaurou PP!`;
+          } else if (bKey === 'enigmaberry' && eff >= 2) {
+            const healAmt = Math.max(1, Math.floor(pk.stats.maxHp * 0.25));
+            nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
+            updatedHeld = undefined;
+            heldConsumedNote = `🍒 ${pk.name} comeu Enigma Berry e recuperou +${healAmt} HP!`;
           }
           if (balloonPopPlayer) {
             updatedHeld = undefined;
             heldConsumedNote = `🎈 O Air Balloon de ${pk.name} estourou!`;
           }
         }
-        return { ...pk, stats: { ...pk.stats, hp: nextHp }, status: nextStatus, heldItem: updatedHeld };
+        return { ...pk, stats: { ...pk.stats, hp: nextHp }, status: nextStatus, heldItem: updatedHeld, moves: nextMoves };
       });
 
       partyRef.current = updatedParty;
@@ -3186,9 +3235,11 @@ export const BattleScreen: React.FC<Props> = ({
         if (move.isZMove || eff >= 2) sound.playSuperEffective();
         else sound.playHit();
 
-        const nextEnemyHp = Math.max(0, e.stats.hp - actualDamage);
+        let nextEnemyHp = Math.max(0, e.stats.hp - actualDamage);
         let nextEnemyStatus = e.status;
         let nextEnemyItem = (consumedResistBerry || enemySashConsumed || balloonPopEnemy) ? undefined : e.heldItem;
+        let nextEnemyMoves = e.moves;
+        let enemyBerryNote = '';
         if (actualDamage > 0) {
           if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility))) {
             if (move.effect === 'burn' && nextEnemyStatus === 'none' && !isStatusImmune('burn', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'burn';
@@ -3200,12 +3251,45 @@ export const BattleScreen: React.FC<Props> = ({
           if (move.effect === 'knock_off' && isRemovableItem(nextEnemyItem)) nextEnemyItem = undefined;
         }
 
+        if (nextEnemyHp > 0 && nextEnemyItem) {
+          const eBKey = heldItemKey(nextEnemyItem);
+          const bDefE = BERRY_MAP[eBKey];
+          if (bDefE?.cureStatus && nextEnemyStatus !== 'none' && (bDefE.cureStatus === 'all' || bDefE.cureStatus === nextEnemyStatus)) {
+            nextEnemyStatus = 'none';
+            nextEnemyItem = undefined;
+            enemyBerryNote = `🍒 ${e.name} comeu ${bDefE.name} e curou o status!`;
+          } else if ((eBKey === 'sitrusberry' || eBKey === 'oranberry') && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.5)) {
+            const healAmt = eBKey === 'sitrusberry' ? Math.max(20, Math.floor(e.stats.maxHp * 0.25)) : 20;
+            nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
+            nextEnemyItem = undefined;
+            enemyBerryNote = `🍒 ${e.name} comeu ${bDefE?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+          } else if (eBKey === 'starfberry' && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.25)) {
+            nextEnemyItem = undefined;
+            const starStatsE = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
+            const pickE = starStatsE[Math.floor(Math.random() * starStatsE.length)];
+            const nsStarE = applyStageChange(enemyStagesRef.current, { [pickE]: 2 });
+            enemyStagesRef.current = nsStarE;
+            setEnemyStages(nsStarE);
+            enemyBerryNote = `⭐ ${e.name} comeu Starf Berry! ${pickE.toUpperCase()} subiu muito (+2)!`;
+          } else if (eBKey === 'leppaberry' && e.moves.some((m) => m.pp <= 0)) {
+            nextEnemyItem = undefined;
+            nextEnemyMoves = e.moves.map((m) => (m.pp <= 0 ? { ...m, pp: Math.min(m.maxPp, m.pp + 10) } : m));
+            enemyBerryNote = `🍒 ${e.name} comeu Leppa Berry e restaurou PP!`;
+          } else if (eBKey === 'enigmaberry' && eff >= 2) {
+            const healAmt = Math.max(1, Math.floor(e.stats.maxHp * 0.25));
+            nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
+            nextEnemyItem = undefined;
+            enemyBerryNote = `🍒 ${e.name} comeu Enigma Berry e recuperou +${healAmt} HP!`;
+          }
+        }
+
         const updatedEnemies = enemiesRef.current.map((item, i) =>
-          i === eIdx ? { ...item, stats: { ...item.stats, hp: nextEnemyHp }, status: nextEnemyStatus, heldItem: nextEnemyItem } : item
+          i === eIdx ? { ...item, stats: { ...item.stats, hp: nextEnemyHp }, status: nextEnemyStatus, heldItem: nextEnemyItem, moves: nextEnemyMoves } : item
         );
         enemiesRef.current = updatedEnemies;
         setEnemies(updatedEnemies);
 
+        if (enemyBerryNote) pushLog(enemyBerryNote);
         if (balloonPopEnemy) pushLog(`🎈 O Air Balloon de ${e.name} estourou!`);
         if (policyHitEnemy && nextEnemyHp > 0) {
           const nsPolE = applyStageChange(enemyStagesRef.current, { atk: 2, spa: 2 });

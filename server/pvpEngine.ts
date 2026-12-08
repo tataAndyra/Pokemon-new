@@ -2426,19 +2426,28 @@ export class PvpServerEngine {
     mon: BattlePokemon,
     events: PvpTurnAnimationEvent[]
   ): boolean {
-    if (mon.status === 'none' || !hasItemKeyFn(mon.heldItem, 'lumberry')) return false;
+    const cureBerries: Record<string, { label: string; cure: string }> = {
+      lumberry: { label: 'Lum Berry', cure: 'all' },
+      cheriberry: { label: 'Cheri Berry', cure: 'paralyze' },
+      chestoberry: { label: 'Chesto Berry', cure: 'sleep' },
+      pechaberry: { label: 'Pecha Berry', cure: 'poison' },
+      rawstberry: { label: 'Rawst Berry', cure: 'burn' },
+      aspearberry: { label: 'Aspear Berry', cure: 'freeze' },
+    };
+    const berryCfg = cureBerries[itemKeyFn(mon.heldItem)];
+    if (!berryCfg || mon.status === 'none' || (berryCfg.cure !== 'all' && mon.status !== berryCfg.cure)) return false;
     mon.status = 'none';
     mon.sleepTurns = undefined;
     mon.heldItem = undefined;
     if (/unburden/i.test(mon.ability)) mon.unburdenActive = true;
-    const msg = `🍒 ${mon.name} comeu Lum Berry e curou seu status!`;
+    const msg = `🍒 ${mon.name} comeu ${berryCfg.label} e curou seu status!`;
     this.addLog(room, msg, 'effective');
     events.push({
       kind: 'heal',
       side: sideKey,
       targetSide: sideKey,
       moveType: 'Grass',
-      moveName: 'Lum Berry',
+      moveName: berryCfg.label,
       statusAfter: 'none',
       label: msg,
     });
@@ -2796,21 +2805,22 @@ export class PvpServerEngine {
         incoming.stats.hp > 0 &&
         incoming.stats.hp <= incoming.stats.maxHp * 0.5 &&
         !incoming.sitrusUsed &&
-        hasItemKeyFn(incoming.heldItem, 'sitrusberry')
+        hasItemKeyFn(incoming.heldItem, 'sitrusberry', 'oranberry')
       ) {
+        const berryLabel = itemKeyFn(incoming.heldItem) === 'oranberry' ? 'Oran Berry' : 'Sitrus Berry';
+        const heal = itemKeyFn(incoming.heldItem) === 'oranberry' ? 20 : Math.max(1, Math.floor(incoming.stats.maxHp * 0.25));
         incoming.sitrusUsed = true;
         incoming.heldItem = undefined;
         if (/unburden/i.test(incoming.ability)) incoming.unburdenActive = true;
-        const heal = Math.max(1, Math.floor(incoming.stats.maxHp * 0.25));
         incoming.stats.hp = Math.min(incoming.stats.maxHp, incoming.stats.hp + heal);
-        const berryMsg = `🍒 ${incoming.name} comeu Sitrus Berry e recuperou ${heal} HP!`;
+        const berryMsg = `🍒 ${incoming.name} comeu ${berryLabel} e recuperou ${heal} HP!`;
         this.addLog(room, berryMsg, 'effective');
         events.push({
           kind: 'heal',
           side: sideKey,
           targetSide: sideKey,
           moveType: 'Grass',
-          moveName: 'Sitrus Berry',
+          moveName: berryLabel,
           hpAfter: incoming.stats.hp,
           maxHp: incoming.stats.maxHp,
           label: berryMsg,
@@ -3243,6 +3253,15 @@ export class PvpServerEngine {
           maxHp: pk.stats.maxHp,
           label: gMsg,
         });
+      }
+
+      if (hasItemKeyFn(pk.heldItem, 'whiteherb') && pk.stages && Object.values(pk.stages).some((v) => (v as number) < 0)) {
+        pk.stages = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        pk.heldItem = undefined;
+        if (/unburden/i.test(pk.ability)) pk.unburdenActive = true;
+        const whMsg = `🌿 ${pk.name} usou White Herb e restaurou os atributos!`;
+        this.addLog(room, whMsg, 'effective');
+        events.push({ kind: 'buff', side: sideKey, targetSide: sideKey, moveType: 'Grass', moveName: 'White Herb', stagesAfter: { ...pk.stages }, label: whMsg });
       }
 
       if (hasItemKeyFn(pk.heldItem, 'leftovers', 'blacksludge') && pk.stats.hp < pk.stats.maxHp) {
@@ -4632,16 +4651,49 @@ export class PvpServerEngine {
       defender.stats.hp > 0 &&
       defender.stats.hp <= defender.stats.maxHp * 0.5 &&
       !defender.sitrusUsed &&
-      hasItemKeyFn(defender.heldItem, 'sitrusberry')
+      hasItemKeyFn(defender.heldItem, 'sitrusberry', 'oranberry')
     ) {
+      const berryLabel = itemKeyFn(defender.heldItem) === 'oranberry' ? 'Oran Berry' : 'Sitrus Berry';
+      const heal = itemKeyFn(defender.heldItem) === 'oranberry' ? 20 : Math.max(1, Math.floor(defender.stats.maxHp * 0.25));
       defender.sitrusUsed = true;
+      defender.heldItem = undefined;
+      if (/unburden/i.test(defender.ability)) defender.unburdenActive = true;
+      defender.stats.hp = Math.min(defender.stats.maxHp, defender.stats.hp + heal);
+      const berryMsg = `🍒 ${defender.name} comeu ${berryLabel} e recuperou ${heal} HP!`;
+      this.addLog(room, berryMsg, 'effective');
+      events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: berryLabel, hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: berryMsg });
+    }
+
+    // Starf Berry / Leppa Berry / Enigma Berry (pós-dano)
+    if (defender.stats.hp > 0 && defender.stats.hp <= defender.stats.maxHp * 0.25 && hasItemKeyFn(defender.heldItem, 'starfberry')) {
+      defender.heldItem = undefined;
+      if (/unburden/i.test(defender.ability)) defender.unburdenActive = true;
+      const starStats = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
+      const pick = starStats[Math.floor(this.rng() * starStats.length)];
+      const gained = this.adjustStage(defender, pick, 2);
+      if (gained > 0) {
+        const sMsg = `⭐ ${defender.name} comeu Starf Berry! ${pick.toUpperCase()} subiu muito (+2)!`;
+        this.addLog(room, sMsg, 'effective');
+        events.push({ kind: 'buff', side: defSideKey, targetSide: defSideKey, moveType: 'Normal', moveName: 'Starf Berry', stagesAfter: { ...defender.stages }, label: sMsg });
+      }
+    } else if (defender.stats.hp > 0 && hasItemKeyFn(defender.heldItem, 'leppaberry')) {
+      const depleted = defender.moves.find((m) => m.pp <= 0);
+      if (depleted) {
+        depleted.pp = Math.min(depleted.maxPp, depleted.pp + 10);
+        defender.heldItem = undefined;
+        if (/unburden/i.test(defender.ability)) defender.unburdenActive = true;
+        const lMsg = `🍒 ${defender.name} comeu Leppa Berry e restaurou PP de ${depleted.name}!`;
+        this.addLog(room, lMsg, 'effective');
+        events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: 'Leppa Berry', label: lMsg });
+      }
+    } else if (defender.stats.hp > 0 && eff >= 2 && hasItemKeyFn(defender.heldItem, 'enigmaberry')) {
       defender.heldItem = undefined;
       if (/unburden/i.test(defender.ability)) defender.unburdenActive = true;
       const heal = Math.max(1, Math.floor(defender.stats.maxHp * 0.25));
       defender.stats.hp = Math.min(defender.stats.maxHp, defender.stats.hp + heal);
-      const berryMsg = `🍒 ${defender.name} comeu Sitrus Berry e recuperou ${heal} HP!`;
-      this.addLog(room, berryMsg, 'effective');
-      events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: 'Sitrus Berry', hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: berryMsg });
+      const eMsg = `🍒 ${defender.name} comeu Enigma Berry e recuperou ${heal} HP!`;
+      this.addLog(room, eMsg, 'effective');
+      events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: 'Enigma Berry', hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: eMsg });
     }
 
     // Air Balloon pop & Weakness Policy (pós-dano)
