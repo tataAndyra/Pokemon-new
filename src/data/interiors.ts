@@ -1501,6 +1501,10 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
     {
       id: 'ile_house_kurt', name: 'Mestre Kurt', role: 'guide', healsParty: true, x: 7, y: 3, dir: 'down',
       jacketColor: '#15803d', hairColor: '#cbd5e1', hatStyle: 'classic', hatColor: '#78350f',
+      giftItemId: 'squirtbottle',
+      giftDialogue: [
+        'Pegue minha SquirtBottle! Regue o Sudowoodo travado na Rota 36 com ela e ele vai acordar e sair do caminho entre o Parque Nacional e Violet!',
+      ],
       dialogue: [
         'Trabalho manualmente com Apricorns da Floresta Ilex para criar Pokébolas lendárias como Heavy e Moon Ball!',
         'Descanse aqui na oficina antes de seguir para o altar do guardião Celebi na clareira!',

@@ -2503,6 +2503,7 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'surfboard', name: 'HM Surf Board', category: 'key', rarity: 'rare', source: 'reward', description: 'Item-Chave · Navegue sobre rios e mares. Prêmio de Misty.', price: 0, icon: '🏄', count: 0 },
   { id: 'megabracelet', name: 'Key Stone (Mega Ring & Z-Ring)', category: 'key', rarity: 'epic', source: 'gems', description: 'Artefato-Chave · Ativa Mega Evolução e Z-Moves com item equipado no Pokémon.', price: 0, gemPrice: 60, icon: '⌚', count: 0 },
   { id: 'tri_pass', name: 'Tri-Pass', category: 'key', rarity: 'uncommon', source: 'reward', description: 'Passe de ferry das Ilhas Sevii · Libera o Seagallop entre as Ilhas 1, 2 e 3 (pós-Volcano Badge, entregue por Celio).', price: 0, icon: '🎫', count: 0 },
+  { id: 'squirtbottle', name: 'SquirtBottle', category: 'key', rarity: 'rare', source: 'reward', description: 'Regador especial do Mestre Kurt · Desbloqueia a Rota 36: usa a água para acordar e mover o Sudowoodo que bloqueia a estrada entre o Parque Nacional e Violet.', price: 0, icon: '💦', count: 0 },
   { id: 'rainbow_pass', name: 'Rainbow Pass', category: 'key', rarity: 'rare', source: 'reward', description: 'Passe de ferry das Ilhas Sevii 4–7 · Entregue por Celio após a Liga (Hall of Fame).', price: 0, icon: '🌈', count: 0 },
   { id: 'escaperope', name: 'Escape Rope', category: 'key', rarity: 'common', source: 'mart', minBadges: 0, description: 'Escape Rope · Volte instantaneamente ao último Centro Pokémon usado (ideal para cavernas e torres).', price: 550, icon: '🪢', count: 0 },
 

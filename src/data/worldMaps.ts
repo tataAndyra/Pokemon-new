@@ -938,8 +938,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 11, targetZoneId: 'kanto_route4', targetX: 30, targetY: 11, label: 'Oeste → Rota 4 / Mt. Moon' },
       { x: 20, y: 0, targetZoneId: 'kanto_nugget_cape', targetX: 15, targetY: 18, label: 'Norte → Ponte Nugget & Cabo do Bill' },
       { x: 21, y: 0, targetZoneId: 'kanto_nugget_cape', targetX: 16, targetY: 18, label: 'Norte → Ponte Nugget & Cabo do Bill' },
-      { x: 31, y: 10, targetZoneId: 'kanto_rock_tunnel', targetX: 1, targetY: 10, label: 'Leste → Rota 9 / Túnel da Rocha', requiredBadges: 2 },
-      { x: 31, y: 11, targetZoneId: 'kanto_rock_tunnel', targetX: 1, targetY: 11, label: 'Leste → Rota 9 / Túnel da Rocha', requiredBadges: 2 },
+      { x: 31, y: 10, targetZoneId: 'kanto_route9_10', targetX: 1, targetY: 10, label: 'Leste → Rota 9 / Túnel da Rocha', requiredBadges: 2 },
+      { x: 31, y: 11, targetZoneId: 'kanto_route9_10', targetX: 1, targetY: 11, label: 'Leste → Rota 9 / Túnel da Rocha', requiredBadges: 2 },
       { x: 15, y: 19, targetZoneId: 'kanto_route5', targetX: 15, targetY: 1, label: 'Sul → Rota 5 / Saffron City', requiredBadges: 2 },
       { x: 16, y: 19, targetZoneId: 'kanto_route5', targetX: 16, targetY: 1, label: 'Sul → Rota 5 / Saffron City', requiredBadges: 2 },
       { x: 2, y: 2, targetZoneId: 'kanto_cerulean_cave_1f', targetX: 28, targetY: 17, label: 'Entrar → Caverna Cerulean', requiredBadges: 8 },
@@ -1070,19 +1070,18 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
   },
 
-  kanto_rock_tunnel: {
-    id: 'kanto_rock_tunnel',
-    name: 'Rotas 9–10, Túnel da Rocha & Usina Elétrica',
-    subtitle: 'Kanto (Gen 1) · Caverna Escura, Minérios Elétricos & Zapdos',
+  kanto_route9_10: {
+    id: 'kanto_route9_10',
+    name: 'Rotas 9–10 (Túnel da Rocha & Usina)',
+    subtitle: 'Kanto (Gen 1) · Colinas rochosas entre Cerulean e Lavender, com a Usina Elétrica',
     region: 'kanto',
     width: 32,
     height: 20,
     requiredBadges: 2,
-    isDarkCave: true,
-    palette: KANTO_CAVE_PALETTE,
+    palette: PALETTES.kanto,
     tiles: parseTiles([
       '^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^',
-      '^..,,,,,,..^^^^..====..^^^^..*.^',
+      '^..,,,,,,..^^^^..====PP^^^^..*.^',
       '^..,,,,,,..^^^^..====..^^^^....^',
       '^..;;,,;;..======......======..^',
       '^..;;,,;;..======......======..^',
@@ -1096,7 +1095,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '^..^^....*.....====..====..;;,,^',
       '^..^^..,,,,,,..====..====..;;,,^',
       '^......,,,,,,..==========......^',
-      '^..B...;;,,;;......==......B...^',
+      '^..B...;;,,;;......PP......B...^',
       '^..r...;;,,;;..^^..==..^^...r..^',
       '^.r*r..........^^..==..^^..r*r.^',
       '^^^^^^^^^^^^^^====^^^^^^====^^^^',
@@ -1107,13 +1106,17 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'r10_power_plant', kind: 'lab', x: 23, y: 3, w: 5, h: 3, label: 'Usina Elétrica' },
     ],
     signs: [
-      { x: 9, y: 9, title: 'Túnel da Rocha & Usina', text: 'Oeste: Cerulean City. Sul: Lavender Town. A Usina Elétrica ao nordeste atrai Magnemite, Electabuzz e até o lendário Zapdos!' },
+      { x: 9, y: 9, title: 'Rotas 9–10 & Túnel da Rocha', text: 'Oeste: Cerulean City. Sul: Lavender Town. As bocas do Túnel da Rocha ficam ao nordeste (Rota 9) e no caminho sul (Rota 10). A Usina Elétrica ao nordeste atrai Magnemite, Electabuzz e até o lendário Zapdos!' },
     ],
     portals: [
       { x: 0, y: 10, targetZoneId: 'kanto_cerulean', targetX: 30, targetY: 10, label: 'Oeste → Cerulean City' },
       { x: 0, y: 11, targetZoneId: 'kanto_cerulean', targetX: 30, targetY: 11, label: 'Oeste → Cerulean City' },
       { x: 15, y: 19, targetZoneId: 'kanto_lavender', targetX: 20, targetY: 1, label: 'Sul → Lavender Town' },
       { x: 16, y: 19, targetZoneId: 'kanto_lavender', targetX: 21, targetY: 1, label: 'Sul → Lavender Town' },
+      { x: 19, y: 1, targetZoneId: 'kanto_rock_tunnel', targetX: 2, targetY: 6, label: 'Entrar → Túnel da Rocha (Rota 9)' },
+      { x: 20, y: 1, targetZoneId: 'kanto_rock_tunnel', targetX: 2, targetY: 7, label: 'Entrar → Túnel da Rocha (Rota 9)' },
+      { x: 19, y: 15, targetZoneId: 'kanto_rock_tunnel', targetX: 9, targetY: 11, label: 'Entrar → Túnel da Rocha (saída sul)' },
+      { x: 20, y: 15, targetZoneId: 'kanto_rock_tunnel', targetX: 10, targetY: 11, label: 'Entrar → Túnel da Rocha (saída sul)' },
     ],
     npcs: [
       {
@@ -1139,20 +1142,14 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
 
     ],
     wildPool: [
-      { speciesId: 66, minLv: 16, maxLv: 20, weight: 22, terrain: 'grass' },
-      { speciesId: 75, minLv: 17, maxLv: 21, weight: 18, terrain: 'grass' },
-      { speciesId: 95, minLv: 17, maxLv: 21, weight: 16, terrain: 'grass' },
-      { speciesId: 81, minLv: 16, maxLv: 20, weight: 20, terrain: 'grass' },
-      { speciesId: 125, minLv: 18, maxLv: 22, weight: 12, terrain: 'grass' },
-      { speciesId: 42, minLv: 18, maxLv: 21, weight: 10, terrain: 'grass' },
-
-      { speciesId: 82, minLv: 19, maxLv: 22, weight: 32, terrain: 'horde' },
-      { speciesId: 75, minLv: 19, maxLv: 22, weight: 28, terrain: 'horde' },
-      { speciesId: 67, minLv: 19, maxLv: 22, weight: 25, terrain: 'horde' },
-      { speciesId: 125, minLv: 20, maxLv: 23, weight: 15, terrain: 'horde' },
-      { speciesId: 129, minLv: 15, maxLv: 19, weight: 45, terrain: 'water' },
-      { speciesId: 120, minLv: 17, maxLv: 21, weight: 35, terrain: 'water' },
-      { speciesId: 55, minLv: 18, maxLv: 22, weight: 20, terrain: 'water' },
+      { speciesId: 19, minLv: 15, maxLv: 19, weight: 24, terrain: 'grass' },
+      { speciesId: 21, minLv: 15, maxLv: 20, weight: 20, terrain: 'grass' },
+      { speciesId: 23, minLv: 15, maxLv: 19, weight: 16, terrain: 'grass' },
+      { speciesId: 27, minLv: 16, maxLv: 20, weight: 14, terrain: 'grass' },
+      { speciesId: 25, minLv: 17, maxLv: 21, weight: 8, terrain: 'grass' },
+      { speciesId: 81, minLv: 17, maxLv: 21, weight: 10, terrain: 'grass' },
+      { speciesId: 60, minLv: 15, maxLv: 19, weight: 35, terrain: 'water' },
+      { speciesId: 129, minLv: 14, maxLv: 18, weight: 35, terrain: 'water' },
     ],
   },
 
@@ -1882,8 +1879,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 11, y: 9, title: 'Lavender Town', text: 'Norte: Túnel da Rocha → Cerulean. Oeste: Rota 8 → Saffron. Sul: Ponte do Silêncio (Rotas 12–15) → Fuchsia City!' },
     ],
     portals: [
-      { x: 20, y: 0, targetZoneId: 'kanto_rock_tunnel', targetX: 15, targetY: 18, label: 'Norte → Túnel da Rocha / Cerulean' },
-      { x: 21, y: 0, targetZoneId: 'kanto_rock_tunnel', targetX: 16, targetY: 18, label: 'Norte → Túnel da Rocha / Cerulean' },
+      { x: 20, y: 0, targetZoneId: 'kanto_route9_10', targetX: 15, targetY: 18, label: 'Norte → Rota 10 / Túnel da Rocha' },
+      { x: 21, y: 0, targetZoneId: 'kanto_route9_10', targetX: 16, targetY: 18, label: 'Norte → Rota 10 / Túnel da Rocha' },
       { x: 0, y: 10, targetZoneId: 'kanto_route8', targetX: 30, targetY: 10, label: 'Oeste → Rota 8 / Saffron City' },
       { x: 0, y: 11, targetZoneId: 'kanto_route8', targetX: 30, targetY: 11, label: 'Oeste → Rota 8 / Saffron City' },
       { x: 15, y: 19, targetZoneId: 'kanto_route12_15', targetX: 15, targetY: 1, label: 'Sul → Ponte do Silêncio (Rotas 12–15)', requiredBadges: 3 },
@@ -2703,8 +2700,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 31, y: 10, targetZoneId: 'kanto_viridian', targetX: 1, targetY: 10, label: 'Leste → Viridian City' },
       { x: 31, y: 11, targetZoneId: 'kanto_viridian', targetX: 1, targetY: 11, label: 'Leste → Viridian City' },
-      { x: 15, y: 0, targetZoneId: 'kanto_indigo', targetX: 15, targetY: 18, label: 'Norte → Planalto Índigo (Liga Kanto)' },
-      { x: 16, y: 0, targetZoneId: 'kanto_indigo', targetX: 16, targetY: 18, label: 'Norte → Planalto Índigo (Liga Kanto)' },
+      { x: 15, y: 0, targetZoneId: 'kanto_victory_road', targetX: 9, targetY: 11, label: 'Norte → Victory Road (exige 7 insígnias)', requiredBadges: 7 },
+      { x: 16, y: 0, targetZoneId: 'kanto_victory_road', targetX: 10, targetY: 11, label: 'Norte → Victory Road (exige 7 insígnias)', requiredBadges: 7 },
     ],
     npcs: [
       {
@@ -2728,21 +2725,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 112, level: 28 }, { speciesId: 148, level: 29 }],
         rewardMoney: 3600,
       },
-      {
-        id: 'moltres_boss',
-        name: 'Altar Ígneo',
-        role: 'trainer',
-        x: 12, y: 3, dir: 'down',
-        jacketColor: '#b91c1c', hairColor: '#fed7aa', hairStyle: 'long', jacketStyle: 'kimono',
-        dialogue: [
-          'Chamas eternas ardem no altar a caminho da Liga...',
-          'Moltres Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
-          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Moltres...',
-        ],
-        team: [{ speciesId: 146, level: 100 }],
-        rewardMoney: 25000,
-        rewardGems: 250,
-      },
+
     ],
     wildPool: [
       { speciesId: 67, minLv: 27, maxLv: 31, weight: 24, terrain: 'grass' },
@@ -2799,8 +2782,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 10, y: 10, title: 'Planalto Índigo', text: 'Sul: Victory Road → Viridian City. Leste: Cataratas Tohjo → Rota 29 (Johto)! Entre na Liga para enfrentar a Elite Four de Kanto!' },
     ],
     portals: [
-      { x: 15, y: 19, targetZoneId: 'kanto_route22_victory', targetX: 15, targetY: 1, label: 'Sul → Victory Road / Viridian City' },
-      { x: 16, y: 19, targetZoneId: 'kanto_route22_victory', targetX: 16, targetY: 1, label: 'Sul → Victory Road / Viridian City' },
+      { x: 15, y: 19, targetZoneId: 'kanto_victory_road', targetX: 9, targetY: 2, label: 'Sul → Victory Road' },
+      { x: 16, y: 19, targetZoneId: 'kanto_victory_road', targetX: 10, targetY: 2, label: 'Sul → Victory Road' },
       { x: 31, y: 10, targetZoneId: 'johto_route29', targetX: 1, targetY: 10, label: 'Leste → Rota 29 (Johto)', requiredBadges: 8 },
       { x: 31, y: 11, targetZoneId: 'johto_route29', targetX: 1, targetY: 11, label: 'Leste → Rota 29 (Johto)', requiredBadges: 8 },
     ],
@@ -3313,7 +3296,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 0, targetZoneId: 'johto_ilex', targetX: 16, targetY: 18, label: 'Norte → Azalea & Floresta Ilex' },
       { x: 2, y: 16, targetZoneId: 'johto_dark_cave', targetX: 2, targetY: 6, label: 'Entrar → Dark Cave (Rota 31)' },
       { x: 21, y: 14, targetZoneId: 'johto_ruins_of_alph', targetX: 7, targetY: 8, label: 'Entrar → Ruínas de Alph' },
-      { x: 2, y: 17, targetZoneId: 'johto_national_park', targetX: 11, targetY: 1, label: 'Norte → Parque Nacional (Rota 36)' },
+      { x: 2, y: 17, targetZoneId: 'johto_national_park', targetX: 11, targetY: 1, label: 'Norte → Parque Nacional (Rota 36 — Sudowoodo bloqueia: exige SquirtBottle)', requiresItemId: 'squirtbottle' },
     ],
     npcs: [
       {
@@ -7748,8 +7731,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [],
     signs: [{ x: 8, y: 4, title: 'Usina Elétrica', text: 'A usina que abastece Kanto inteira foi saqueada pela Equipe Rocket atrás do pássaro elétrico lendário. Voltorb e Magnemite tomaram as turbinas.' }],
     portals: [
-      { x: 8, y: 10, targetZoneId: 'kanto_rock_tunnel', targetX: 25, targetY: 6, label: 'Sair → Rota 10' },
-      { x: 9, y: 10, targetZoneId: 'kanto_rock_tunnel', targetX: 25, targetY: 6, label: 'Sair → Rota 10' },
+      { x: 8, y: 10, targetZoneId: 'kanto_route9_10', targetX: 25, targetY: 6, label: 'Sair → Rota 10' },
+      { x: 9, y: 10, targetZoneId: 'kanto_route9_10', targetX: 25, targetY: 6, label: 'Sair → Rota 10' },
     ],
     npcs: [
       {
@@ -7777,7 +7760,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 101, minLv: 28, maxLv: 33, weight: 10, terrain: 'grass' },
       { speciesId: 125, minLv: 29, maxLv: 34, weight: 6, terrain: 'grass' },
     ],
-    isInterior: true, parentZoneId: 'kanto_rock_tunnel',
+    isInterior: true, parentZoneId: 'kanto_route9_10',
   } as WorldMapZone,
 
   // Ilhas Whirlpool (Johto) — entrada por Surf ao sul de Olivine; Lugia aguarda no B2F.
@@ -8001,8 +7984,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 11, y: 15, targetZoneId: 'johto_goldenrod', targetX: 5, targetY: 1, label: 'Sul → Goldenrod City' },
       { x: 12, y: 15, targetZoneId: 'johto_goldenrod', targetX: 5, targetY: 1, label: 'Sul → Goldenrod City' },
-      { x: 11, y: 0, targetZoneId: 'johto_violet', targetX: 2, targetY: 17, label: 'Norte → Rota 36 / Violet City' },
-      { x: 12, y: 0, targetZoneId: 'johto_violet', targetX: 2, targetY: 17, label: 'Norte → Rota 36 / Violet City' },
+      { x: 11, y: 0, targetZoneId: 'johto_violet', targetX: 2, targetY: 17, label: 'Norte → Rota 36 / Violet City (bloqueado pelo Sudowoodo — exige SquirtBottle)', requiresItemId: 'squirtbottle' },
+      { x: 12, y: 0, targetZoneId: 'johto_violet', targetX: 2, targetY: 17, label: 'Norte → Rota 36 / Violet City (bloqueado pelo Sudowoodo — exige SquirtBottle)', requiresItemId: 'squirtbottle' },
     ],
     npcs: [
       { id: 'park_warden', name: 'Guarda do Parque', role: 'guide', x: 12, y: 8, dir: 'left', jacketColor: '#16a34a', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#16a34a', dialogue: ['O Sudowoodo da Rota 36 voltou a bloquear a estrada... Dizem que só uma SquirtBottle resolve isso.'] },
@@ -8231,6 +8214,77 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     wildPool: [], isInterior: true, parentZoneId: 'johto_olivine',
   } as WorldMapZone,
+
+  // Túnel da Rocha (interior) — liga a Rota 9 (oeste) à Rota 10 (sul), separado das rotas externas.
+  kanto_rock_tunnel: {
+    id: 'kanto_rock_tunnel', name: 'Túnel da Rocha', subtitle: 'Kanto · Caverna entre as Rotas 9 e 10',
+    region: 'kanto', width: 20, height: 14, requiredBadges: 2,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['####################', '#..................#', '#..^^....~~....^^..#', '#........~~........#', '#..^^....~~....^^..#', '#........~~........#', 'P..................#', 'P..................#', '#........~~........#', '#..^^....~~....^^..#', '#..................#', '#..................#', '#........PP........#', '####################']),
+    buildings: [],
+    signs: [{ x: 8, y: 10, title: 'Túnel da Rocha', text: 'O túnel atravessa a montanha entre a Rota 9 (oeste) e a Rota 10 (sul). Geodude e Machop adoram estas galerias escuras.' }],
+    portals: [
+      { x: 0, y: 6, targetZoneId: 'kanto_route9_10', targetX: 19, targetY: 2, label: 'Sair → Rota 9' },
+      { x: 0, y: 7, targetZoneId: 'kanto_route9_10', targetX: 19, targetY: 2, label: 'Sair → Rota 9' },
+      { x: 9, y: 12, targetZoneId: 'kanto_route9_10', targetX: 20, targetY: 16, label: 'Sair → Rota 10' },
+      { x: 10, y: 12, targetZoneId: 'kanto_route9_10', targetX: 21, targetY: 16, label: 'Sair → Rota 10' },
+    ],
+    npcs: [
+      { id: 'tunnel_hiker', name: 'Montanhista do Túnel', role: 'trainer', x: 8, y: 4, dir: 'down', jacketColor: '#b45309', hairColor: '#292524', dialogue: ['Este túnel corta a montanha entre Cerulean e Lavender!'], team: [{ speciesId: 74, level: 17 }, { speciesId: 66, level: 18 }], rewardMoney: 2000 },
+      { id: 'tunnel_guide', name: 'Guia do Túnel', role: 'guide', x: 15, y: 10, dir: 'left', jacketColor: '#0ea5e9', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#f59e0b', dialogue: ['Siga para o sul e sairá na Rota 10, rumo a Lavender. Cuidado com os Golbat das galerias!'] },
+    ],
+    wildPool: [
+      { speciesId: 74, minLv: 15, maxLv: 20, weight: 28, terrain: 'grass' },
+      { speciesId: 41, minLv: 14, maxLv: 19, weight: 26, terrain: 'grass' },
+      { speciesId: 42, minLv: 17, maxLv: 21, weight: 10, terrain: 'grass' },
+      { speciesId: 66, minLv: 15, maxLv: 19, weight: 16, terrain: 'grass' },
+      { speciesId: 23, minLv: 14, maxLv: 18, weight: 12, terrain: 'grass' },
+    ],
+    isInterior: true, parentZoneId: 'kanto_route9_10',
+  } as WorldMapZone,
+
+  // Victory Road (interior) — caverna das Rotas 22–23 antes do Planalto Índigo; Moltres no fundo leste.
+  kanto_victory_road: {
+    id: 'kanto_victory_road', name: 'Victory Road', subtitle: 'Kanto · Caverna final das Rotas 22–23 rumo ao Planalto Índigo',
+    region: 'kanto', width: 20, height: 14, requiredBadges: 7,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles(['####################', '#........PP........#', '#..................#', '#..^^....##....^^..#', '#........##........#', '#..^^....######....#', '#..................#', '#..^^..........^^..#', '#........~~........#', '#..^^....~~....^^..#', '#........~~........#', '#..................#', '#........PP........#', '####################']),
+    buildings: [],
+    signs: [{ x: 8, y: 10, title: 'Victory Road', text: 'A estrada final dos campeões. Só treinadores com 7 insígnias cruzam até o Planalto Índigo. Um altar ígneo arde na sala leste — o lendário Moltres descansa ali.' }],
+    portals: [
+      { x: 9, y: 1, targetZoneId: 'kanto_indigo', targetX: 15, targetY: 18, label: 'Sair → Planalto Índigo (Liga Kanto)' },
+      { x: 10, y: 1, targetZoneId: 'kanto_indigo', targetX: 16, targetY: 18, label: 'Sair → Planalto Índigo (Liga Kanto)' },
+      { x: 9, y: 12, targetZoneId: 'kanto_route22_victory', targetX: 15, targetY: 1, label: 'Sair → Rotas 22–23' },
+      { x: 10, y: 12, targetZoneId: 'kanto_route22_victory', targetX: 16, targetY: 1, label: 'Sair → Rotas 22–23' },
+    ],
+    npcs: [
+      {
+        id: 'moltres_boss',
+        name: 'Altar Ígneo',
+        role: 'trainer',
+        x: 16, y: 2, dir: 'down',
+        jacketColor: '#b91c1c', hairColor: '#fed7aa', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: [
+          'Chamas eternas ardem no altar a caminho da Liga...',
+          'Moltres Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.',
+          'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Moltres...',
+        ],
+        team: [{ speciesId: 146, level: 100 }],
+        rewardMoney: 25000,
+        rewardGems: 250,
+      },
+      { id: 'vr_ace_interior', name: 'Ace Trainer Victor', role: 'trainer', x: 5, y: 8, dir: 'right', sightRange: 4, jacketColor: '#16a34a', hairColor: '#1e293b', dialogue: ['Só os melhores chegam à Liga. Mostre-me sua força!'], team: [{ speciesId: 68, level: 29 }, { speciesId: 56, level: 28 }], rewardMoney: 3800 },
+      { id: 'vr_guide', name: 'Guardião da Vitória', role: 'guide', x: 10, y: 10, dir: 'up', jacketColor: '#78350f', hairColor: '#e7e5e4', dialogue: ['O Planalto Índigo fica ao norte, além desta caverna. O altar de Moltres arde na sala leste.'] },
+    ],
+    wildPool: [
+      { speciesId: 68, minLv: 27, maxLv: 32, weight: 25, terrain: 'grass' },
+      { speciesId: 42, minLv: 26, maxLv: 30, weight: 20, terrain: 'grass' },
+      { speciesId: 105, minLv: 27, maxLv: 31, weight: 12, terrain: 'grass' },
+      { speciesId: 56, minLv: 26, maxLv: 30, weight: 15, terrain: 'grass' },
+      { speciesId: 24, minLv: 25, maxLv: 29, weight: 10, terrain: 'grass' },
+    ],
+    isInterior: true, parentZoneId: 'kanto_route22_victory',
+  } as WorldMapZone,
 };
 
 const INDOOR_ONLY_ROLES = new Set([
@@ -8245,7 +8299,11 @@ const INDOOR_ONLY_ROLES = new Set([
 ]);
 
 for (const zone of Object.values(WORLD_ZONES)) {
-  zone.npcs = zone.npcs.filter((n) => !INDOOR_ONLY_ROLES.has(n.role));
+  // Zonas interiores dedicadas (parentZoneId) mantêm seus NPCs de serviço/líderes:
+  // o filtro vale só para NPCs de serviço largados em zona externa.
+  if (!zone.parentZoneId) {
+    zone.npcs = zone.npcs.filter((n) => !INDOOR_ONLY_ROLES.has(n.role));
+  }
   zone.tiles = zone.tiles.map((row) => row.map((t) => (t === 'heal_pad' ? 'path' : t)));
 }
 
@@ -8274,6 +8332,7 @@ const CAVE_ZONE_IDS = new Set<string>([
   'johto_rocket_hq',
   'kanto_rocket_hideout',
   'johto_dragons_den',
+  'kanto_victory_road',
   'johto_burned_tower',
 ]);
 for (const id of CAVE_ZONE_IDS) {
