@@ -105,6 +105,8 @@ interface Props {
 }
 
 const TILE_SIZE = 44;
+// Zoom só do mundo (UI fica intacta): o mapa aparece ~40% maior, como no zoom 140% do navegador.
+const WORLD_ZOOM = 1.4;
 
 const SOLID_TILES = new Set<TileType>([
   'tree',
@@ -2567,7 +2569,50 @@ export const OverworldCanvas: React.FC<Props> = ({
               if (t === 'grass') {
                 const eastPath = z.tiles[y]?.[x + 1] === 'path';
                 const westPath = z.tiles[y]?.[x - 1] === 'path';
-                if ((eastPath || westPath) && h1 > 0.9) {
+                const adjPath = eastPath || westPath;
+                if (adjPath && h2 > 0.974) {
+                  // Banco de jardim na grama ao lado do caminho (nunca no meio da rota)
+                  g.fillStyle = 'rgba(0,0,0,0.18)';
+                  g.beginPath();
+                  g.ellipse(px + 22, py + 39, 18, 4, 0, 0, Math.PI * 2);
+                  g.fill();
+                  g.fillStyle = '#44403c';
+                  g.fillRect(px + 8, py + 28, 3.4, 10);
+                  g.fillRect(px + 33, py + 28, 3.4, 10);
+                  g.fillRect(px + 6, py + 37, 8, 2.4);
+                  g.fillRect(px + 31, py + 37, 8, 2.4);
+                  g.fillStyle = '#b45309';
+                  g.fillRect(px + 5, py + 24, 34, 3.2);
+                  g.fillRect(px + 5, py + 28.6, 34, 3.2);
+                  g.fillStyle = '#d97706';
+                  g.fillRect(px + 5, py + 24, 34, 1.2);
+                  g.fillStyle = '#57534e';
+                  g.fillRect(px + 6, py + 11, 3, 13);
+                  g.fillRect(px + 35, py + 11, 3, 13);
+                  g.fillStyle = '#b45309';
+                  g.fillRect(px + 5, py + 11, 34, 3.2);
+                  g.fillRect(px + 5, py + 16.6, 34, 3.2);
+                  g.fillStyle = '#d97706';
+                  g.fillRect(px + 5, py + 11, 34, 1.2);
+                  g.fillStyle = '#92400e';
+                  g.fillRect(px + 4, py + 19, 5, 2.6);
+                  g.fillRect(px + 35, py + 19, 5, 2.6);
+                } else if (adjPath && h2 > 0.954) {
+                  // Poste de luz na grama ao lado do caminho
+                  g.fillStyle = 'rgba(253,224,71,0.16)';
+                  g.beginPath();
+                  g.arc(px + 22, py + 12, 11, 0, Math.PI * 2);
+                  g.fill();
+                  g.fillStyle = '#374151';
+                  g.fillRect(px + 19, py + 36, 6, 4);
+                  g.fillRect(px + 20.6, py + 13, 2.8, 24);
+                  g.fillStyle = '#111827';
+                  g.beginPath();
+                  g.roundRect(px + 16, py + 4, 12, 10, 2);
+                  g.fill();
+                  g.fillStyle = '#fde047';
+                  g.fillRect(px + 18.5, py + 6.5, 7, 5);
+                } else if (adjPath && h1 > 0.93) {
                   // Cerca de madeira ao longo do caminho
                   g.fillStyle = '#78350f';
                   g.fillRect(px + 3, py + 24, 4, 14);
@@ -2640,28 +2685,8 @@ export const OverworldCanvas: React.FC<Props> = ({
                   g.moveTo(px + 13, py + 11.5);
                   g.lineTo(px + 25, py + 11.5);
                   g.stroke();
-                } else if (h2 > 0.978) {
-                  // Poste de luz
-                  g.fillStyle = '#374151';
-                  g.fillRect(px + 20, py + 12, 3.4, 26);
-                  g.beginPath();
-                  g.roundRect(px + 16, py + 4, 12, 10, 2);
-                  g.fill();
-                  g.fillStyle = '#fde047';
-                  g.fillRect(px + 18.5, py + 6.5, 7, 5);
-                  g.fillStyle = 'rgba(253,224,71,0.18)';
-                  g.beginPath();
-                  g.arc(px + 22, py + 9, 10, 0, Math.PI * 2);
-                  g.fill();
-                } else if (h2 > 0.958) {
-                  // Banco de jardim
-                  g.fillStyle = '#92400e';
-                  g.fillRect(px + 6, py + 24, 32, 4);
-                  g.fillRect(px + 6, py + 16, 32, 3);
-                  g.fillStyle = '#57534e';
-                  g.fillRect(px + 8, py + 28, 3, 8);
-                  g.fillRect(px + 33, py + 28, 3, 8);
                 }
+                // (banco/poste saíram do meio do caminho: agora só na grama ao lado, ver ramo 'grass')
               }
             }
           }
@@ -2859,8 +2884,8 @@ export const OverworldCanvas: React.FC<Props> = ({
       if (!ctx) return;
 
       const dpr = window.devicePixelRatio || 1;
-      const viewW = canvas.width / dpr;
-      const viewH = canvas.height / dpr;
+      const viewW = canvas.width / dpr / WORLD_ZOOM;
+      const viewH = canvas.height / dpr / WORLD_ZOOM;
       if (viewW <= 0 || viewH <= 0) return;
       const cb = callbacksRef.current;
       const z = cb.zone;
@@ -2869,7 +2894,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       const zoneOutbreak = cb.activeHordeOutbreaks.find((o) => o.zoneId === z.id);
 
       ctx.save();
-      ctx.scale(dpr, dpr);
+      ctx.scale(dpr * WORLD_ZOOM, dpr * WORLD_ZOOM);
       ctx.imageSmoothingEnabled = true;
       ctx.fillStyle = '#090d16';
       ctx.fillRect(0, 0, viewW, viewH);
