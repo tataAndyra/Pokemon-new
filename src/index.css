@@ -1,13 +1,24 @@
 @import "tailwindcss";
 
 @layer base {
+  html, body {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  #root {
+    height: 100%;
+    width: 100%;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: #090d16;
     color: #f1f5f9;
-    overflow: auto;
+    overflow: hidden;
     user-select: none;
-    min-height: 100vh;
   }
 
   h1, h2, h3, h4, .font-display {
