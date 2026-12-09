@@ -175,6 +175,10 @@ export interface PvpSideView {
   spikes?: number;
   toxicSpikes?: number;
   stickyWeb?: boolean;
+  reflectTurns?: number;
+  lightScreenTurns?: number;
+  safeguardTurns?: number;
+  mistTurns?: number;
   readyAction: boolean;
   needsSwitch: boolean;
   switchReason?: 'faint' | 'pivot';

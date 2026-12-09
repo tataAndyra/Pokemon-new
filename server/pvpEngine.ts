@@ -108,6 +108,10 @@ interface BattleSide {
   spikes: number;
   toxicSpikes: number;
   stickyWeb: boolean;
+  reflectTurns: number;
+  lightScreenTurns: number;
+  safeguardTurns: number;
+  mistTurns: number;
   protectedThisTurn: boolean;
   protectedKind?: 'protect' | 'king_shield';
   protectStreak: number;
@@ -1630,6 +1634,10 @@ export class PvpServerEngine {
         spikes: 0,
         toxicSpikes: 0,
         stickyWeb: false,
+        reflectTurns: 0,
+        lightScreenTurns: 0,
+        safeguardTurns: 0,
+        mistTurns: 0,
         protectedThisTurn: false,
         protectStreak: 0,
         flinched: false,
@@ -1649,6 +1657,10 @@ export class PvpServerEngine {
         spikes: 0,
         toxicSpikes: 0,
         stickyWeb: false,
+        reflectTurns: 0,
+        lightScreenTurns: 0,
+        safeguardTurns: 0,
+        mistTurns: 0,
         protectedThisTurn: false,
         protectStreak: 0,
         flinched: false,
@@ -1722,6 +1734,10 @@ export class PvpServerEngine {
         spikes: 0,
         toxicSpikes: 0,
         stickyWeb: false,
+        reflectTurns: 0,
+        lightScreenTurns: 0,
+        safeguardTurns: 0,
+        mistTurns: 0,
         protectedThisTurn: false,
         protectStreak: 0,
         flinched: false,
@@ -1741,6 +1757,10 @@ export class PvpServerEngine {
         spikes: 0,
         toxicSpikes: 0,
         stickyWeb: false,
+        reflectTurns: 0,
+        lightScreenTurns: 0,
+        safeguardTurns: 0,
+        mistTurns: 0,
         protectedThisTurn: false,
         protectStreak: 0,
         flinched: false,
@@ -2480,6 +2500,7 @@ export class PvpServerEngine {
     customLog?: string
   ): number {
     if (delta >= 0 || target.stats.hp <= 0) return 0;
+    if (!ignoresAbility && room[targetSideKey].mistTurns > 0) return 0;
     if (!ignoresAbility) {
       if (/(clear body|full metal body|white smoke)/i.test(target.ability)) return 0;
       if (stat === 'atk' && /hyper cutter/i.test(target.ability)) return 0;
@@ -3332,6 +3353,14 @@ export class PvpServerEngine {
   }
 
   private runEndOfTurn(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
+    // Telas/barreiras contam um turno por vez para cada lado
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const s = room[sideKey];
+      if (s.reflectTurns > 0) s.reflectTurns -= 1;
+      if (s.lightScreenTurns > 0) s.lightScreenTurns -= 1;
+      if (s.safeguardTurns > 0) s.safeguardTurns -= 1;
+      if (s.mistTurns > 0) s.mistTurns -= 1;
+    }
     const effWeather = this.getEffectiveWeather(room);
     const effTerrain = this.getEffectiveTerrain(room);
 
@@ -4191,6 +4220,33 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    // Telas/barreiras: Reflect, Light Screen, Safeguard, Mist (5 turnos; 8 com Light Clay nas telas de dano)
+    if (move.effect === 'reflect' || move.effect === 'light_screen' || move.effect === 'safeguard' || move.effect === 'mist') {
+      const atkRoomSide = room[atkSideKey];
+      const field =
+        move.effect === 'reflect' ? 'reflectTurns'
+        : move.effect === 'light_screen' ? 'lightScreenTurns'
+        : move.effect === 'safeguard' ? 'safeguardTurns'
+        : 'mistTurns';
+      if (atkRoomSide[field] > 0) {
+        const failMsg = `${move.name} já está ativo no seu lado do campo!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      const isDamageScreen = move.effect === 'reflect' || move.effect === 'light_screen';
+      const turns = isDamageScreen && hasItemKeyFn(attacker.heldItem, 'lightclay') ? 8 : 5;
+      atkRoomSide[field] = turns;
+      const msg =
+        move.effect === 'reflect' ? `🛡️ ${attacker.name} ergueu Reflect! O dano físico da equipe cai pela metade por ${turns} turnos!`
+        : move.effect === 'light_screen' ? `🔮 ${attacker.name} ergueu Light Screen! O dano especial da equipe cai pela metade por ${turns} turnos!`
+        : move.effect === 'safeguard' ? `🛡️ ${attacker.name} ergueu Safeguard! A equipe está imune a condições de status por ${turns} turnos!`
+        : `🌫️ ${attacker.name} envolveu a equipe em Mist! Atributos protegidos por ${turns} turnos!`;
+      this.addLog(room, msg, 'effective');
+      events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: msg });
+      return { triggeredPivot: false };
+    }
+
     // Defog: limpa armadilhas dos DOIS lados e o terreno (clima fica), e baixa a evasão do alvo
     if (move.effect === 'defog') {
       for (const sideKey of [atkSideKey, defSideKey] as const) {
@@ -4199,6 +4255,10 @@ export class PvpServerEngine {
         roomSide.spikes = 0;
         roomSide.toxicSpikes = 0;
         roomSide.stickyWeb = false;
+        roomSide.reflectTurns = 0;
+        roomSide.lightScreenTurns = 0;
+        roomSide.safeguardTurns = 0;
+        roomSide.mistTurns = 0;
       }
       room.terrain = { kind: 'none', turns: 0 };
       const defogIgnoresAbility =
@@ -4371,6 +4431,22 @@ export class PvpServerEngine {
         return { triggeredPivot: false };
       }
       const effStatus = move.effect;
+      if (
+        !ignoresAbility &&
+        defSide.safeguardTurns > 0 &&
+        (effStatus === 'burn' ||
+          effStatus === 'paralyze' ||
+          effStatus === 'poison' ||
+          effStatus === 'toxic' ||
+          effStatus === 'sleep' ||
+          effStatus === 'freeze' ||
+          effStatus === 'confusion')
+      ) {
+        const sgMsg = `${defender.name} está protegido por Safeguard!`;
+        this.addLog(room, sgMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: move.category, label: sgMsg });
+        return { triggeredPivot: false };
+      }
       if (
         (effStatus === 'burn' || effStatus === 'paralyze' || effStatus === 'poison' || effStatus === 'toxic' || effStatus === 'sleep' || effStatus === 'freeze') &&
         this.canInflictStatus(room, defender, defTypes, effStatus, ignoresAbility)
@@ -4663,6 +4739,11 @@ export class PvpServerEngine {
     const makesContact = calc.makesContact;
     const sheerForceActive = calc.sheerForceActive;
     let damage = calc.damage;
+    // Telas cortam o dano pela metade (críticos e Z-moves ignoram)
+    if (!crit && !isZMove && damage > 0) {
+      if (move.category === 'physical' && defSide.reflectTurns > 0) damage = Math.max(1, Math.floor(damage / 2));
+      else if (move.category === 'special' && defSide.lightScreenTurns > 0) damage = Math.max(1, Math.floor(damage / 2));
+    }
 
     // Golpe multi-hit canônico (Gen 7): ex. Water Shuriken 2-5; Skill Link=máx; Battle Bond=3. Quebra Sturdy/Focus Sash.
     const mh = move.multiHit;
@@ -5329,6 +5410,10 @@ export class PvpServerEngine {
       spikes: side.spikes,
       toxicSpikes: side.toxicSpikes,
       stickyWeb: side.stickyWeb,
+      reflectTurns: side.reflectTurns,
+      lightScreenTurns: side.lightScreenTurns,
+      safeguardTurns: side.safeguardTurns,
+      mistTurns: side.mistTurns,
       readyAction: Boolean(side.pendingAction),
       needsSwitch: side.needsSwitch,
       switchReason: side.switchReason,

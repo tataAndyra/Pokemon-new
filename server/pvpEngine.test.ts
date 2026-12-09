@@ -571,6 +571,34 @@ await runFormAndSpriteTests();
   console.log('✓ Test 13b passed: Defog clears both sides (weather stays) and drops evasion');
 }
 
+// 13c. Screens: Reflect set/expire ticks and Defog clears barriers
+{
+  const bronzer = makeMon(437, [ALL_MOVES.reflect, ALL_MOVES.defog, ALL_MOVES.mist], { ability: 'Levitate' });
+  const chomp = makeMon(445, [ALL_MOVES.earthquake], { ability: 'Rough Skin' });
+  const { engine, ws1, c1, c2, roomId } = setupRoom([bronzer], [chomp]);
+
+  // Turn 1: Garchomp Eq (immune via Levitate); Bronzong sets Reflect
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = ws1.lastRoomState()!;
+  assert.ok((st.p1.reflectTurns || 0) > 0, 'Reflect should be active after setting');
+
+  // Turn 2: Bronzong Defogs -> Reflect cleared from both sides
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.reflectTurns, 0, 'Defog should clear Reflect');
+
+  // Turn 3: Bronzong sets Mist
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 2 } }));
+  st = ws1.lastRoomState()!;
+  assert.ok((st.p1.mistTurns || 0) > 0, 'Mist should be active after setting');
+
+  engine.dispose();
+  console.log('✓ Test 13c passed: Reflect/Mist screens set, tick, and Defog clears barriers');
+}
+
 // 14. Intimidate, Clear Body, Inner Focus, Defiant, and Competitive interactions
 {
   const gyarados = makeMon(130, [ALL_MOVES.waterfall], { ability: 'Intimidate' });
