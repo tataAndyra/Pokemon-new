@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import {
   PokemonInstance,
@@ -31,7 +31,6 @@ import {
   subscribeGlobalMarketListings,
   subscribeUnclaimedMarketPayouts,
   updateOnlinePresence,
-  subscribeZonePresences,
   subscribeAllPresences,
   createTradeSession,
   subscribeTradeSession,
@@ -1003,22 +1002,16 @@ export default function App() {
   const publicTrainerName = isDevOwner ? 'DEV' : customization.name;
 
   // Presença online no mapa: publica posição e vê outros jogadores na mesma zona
-  const [zonePresences, setZonePresences] = useState<OnlinePresence[]>([]);
   const [allPresences, setAllPresences] = useState<OnlinePresence[]>([]);
   const [showSocialPanel, setShowSocialPanel] = useState(false);
   const presenceThrottleRef = useRef(0);
   const effectiveZoneId = activeInteriorZone?.id || currentZoneId;
-  useEffect(() => {
-    if (!firebaseUser || offlineGuest || !gameStarted) {
-      setZonePresences([]);
-      return;
-    }
-    const myUid = firebaseUser.uid;
-    const unsub = subscribeZonePresences(effectiveZoneId, (list) => {
-      setZonePresences(list.filter((p) => p.uid !== myUid && Date.now() - p.lastSeen < 25000));
-    });
-    return unsub;
-  }, [firebaseUser, offlineGuest, gameStarted, effectiveZoneId]);
+  // Mesma assinatura da lista Social (já comprovada), filtrada pela sua zona:
+  // garante que quem aparece no Social na mesma zona também aparece no mapa.
+  const zonePresences = useMemo(
+    () => allPresences.filter((p) => p.zoneId === effectiveZoneId),
+    [allPresences, effectiveZoneId]
+  );
   useEffect(() => {
     if (!firebaseUser || offlineGuest || !gameStarted) {
       setAllPresences([]);

@@ -153,7 +153,10 @@ export const PlayerTradeModal: React.FC<Props> = ({
               min={0}
               max={myMoney}
               value={moneyInput}
-              onChange={(e) => setMoneyInput(e.target.value)}
+              onChange={(e) => {
+                setMoneyInput(e.target.value);
+                applyMoney(e.target.value);
+              }}
               onBlur={() => applyMoney(moneyInput)}
               placeholder={`0 (você tem P$ ${myMoney.toLocaleString()})`}
               className="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
