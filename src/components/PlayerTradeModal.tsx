@@ -209,6 +209,10 @@ export const PlayerTradeModal: React.FC<Props> = ({
           </div>
         </div>
 
+        <p className="px-4 pb-1 text-[10px] text-slate-600">
+          sync {new Date(trade.updatedAt || trade.createdAt).toLocaleTimeString('pt-BR')} • {trade.status} • eu {myAccept ? '✓' : '—'} ele {theirAccept ? '✓' : '—'} • oferta dele: {(theirOffer?.name || '—')} • json {(isFrom ? trade.toOfferJson : trade.fromOfferJson)?.length ?? 0}
+        </p>
+
         {/* Footer */}
         <div className="px-4 pb-4 flex flex-wrap gap-2 justify-end">
           <button

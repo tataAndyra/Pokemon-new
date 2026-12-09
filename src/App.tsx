@@ -1141,7 +1141,7 @@ export default function App() {
   };
   const handleTradeCancel = async () => {
     if (tradeSession) {
-      await updateTradeSession(tradeSession.id, { status: 'declined' });
+      await updateTradeSession(tradeSession.id, { status: 'declined' }).catch(() => undefined);
       await deleteTradeSession(tradeSession.id).catch(() => undefined);
     }
     closeTradeSession();
@@ -3181,8 +3181,13 @@ export default function App() {
             <button
               type="button"
               onClick={async () => {
-                await updateTradeSession(incomingTrade.id, { status: 'offered' });
-                openTradeSession(incomingTrade.id);
+                try {
+                  await updateTradeSession(incomingTrade.id, { status: 'offered' });
+                } catch (err) {
+                  console.error('Erro ao aceitar troca:', err);
+                } finally {
+                  openTradeSession(incomingTrade.id);
+                }
               }}
               className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black cursor-pointer"
             >

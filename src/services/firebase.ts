@@ -638,24 +638,38 @@ function hydrateTrade(data: TradeSession): TradeSession {
 }
 
 export function subscribeTradeSession(id: string, onTrade: (trade: TradeSession | null) => void) {
-  try {
-    return onSnapshot(
-      doc(db, 'trades', id),
-      (snap) => {
-        if (!snap.exists()) {
-          onTrade(null);
-          return;
+  let unsub: (() => void) | null = null;
+  let stopped = false;
+  let timer: number | undefined;
+  const start = () => {
+    if (stopped) return;
+    try {
+      unsub = onSnapshot(
+        doc(db, 'trades', id),
+        (snap) => {
+          if (!snap.exists()) {
+            onTrade(null);
+            return;
+          }
+          onTrade(hydrateTrade({ ...(snap.data() as TradeSession), id: snap.id }));
+        },
+        (err) => {
+          // Listener caiu: reassina em 2s em vez de congelar a caixinha
+          console.error('Trade sync error (reassinando):', err);
+          timer = window.setTimeout(start, 2000);
         }
-        onTrade(hydrateTrade({ ...(snap.data() as TradeSession), id: snap.id }));
-      },
-      (err) => {
-        // Erro transitório de listener não deve fechar a sessão
-        console.error('Trade sync error:', err);
-      }
-    );
-  } catch {
-    return () => {};
-  }
+      );
+    } catch (err) {
+      console.error('Trade subscribe error (reassinando):', err);
+      timer = window.setTimeout(start, 2000);
+    }
+  };
+  start();
+  return () => {
+    stopped = true;
+    if (timer) window.clearTimeout(timer);
+    if (unsub) unsub();
+  };
 }
 
 export function subscribeIncomingTrades(uid: string, onTrades: (trades: TradeSession[]) => void) {
@@ -685,11 +699,9 @@ export async function updateTradeSession(id: string, patch: Partial<TradeSession
   }
   if ('fromOffer' in wire) {
     wire.fromOfferJson = wire.fromOffer ? JSON.stringify(wire.fromOffer) : null;
-    wire.fromOffer = null;
   }
   if ('toOffer' in wire) {
     wire.toOfferJson = wire.toOffer ? JSON.stringify(wire.toOffer) : null;
-    wire.toOffer = null;
   }
   for (const k of ['fromItem', 'toItem'] as const) {
     const it = wire[k] as { id?: unknown; name?: unknown; count?: unknown } | null;
@@ -700,12 +712,13 @@ export async function updateTradeSession(id: string, patch: Partial<TradeSession
   }
   wire.updatedAt = Date.now();
   const cleanWire = JSON.parse(JSON.stringify(wire)) as Record<string, unknown>;
+  const ref = doc(db, 'trades', id);
   try {
-    await updateDoc(doc(db, 'trades', id), cleanWire);
+    await setDoc(ref, cleanWire, { merge: true });
   } catch (err) {
     // Uma nova tentativa (falha transitória de rede/permissão de leitura) antes de desistir.
     await new Promise((r) => setTimeout(r, 700));
-    await updateDoc(doc(db, 'trades', id), { ...cleanWire, updatedAt: Date.now() });
+    await setDoc(ref, { ...cleanWire, updatedAt: Date.now() }, { merge: true });
     void err;
   }
 }
