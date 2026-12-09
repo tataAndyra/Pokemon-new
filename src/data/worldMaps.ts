@@ -4009,7 +4009,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         rewardMoney: 3100,
       },
       {
-        id: 'r104_guide', name: 'Assistente do Birch', role: 'guide', x: 22, y: 14, dir: 'up',
+        id: 'r104_guide', name: 'Assistente do Birch', role: 'guide', x: 22, y: 13, dir: 'up',
         jacketColor: '#f8fafc', hairColor: '#92400e',
         dialogue: ['Entre no Lab. do Prof. Birch logo ao norte para escolher Treecko, Torchic ou Mudkip!'],
       },
@@ -5434,7 +5434,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         rewardMoney: 4200,
       },
       {
-        id: 'cas_clerk', name: 'Executivo Castelia', role: 'trainer', x: 25, y: 13, dir: 'up', sightRange: 2,
+        id: 'cas_clerk', name: 'Executivo Castelia', role: 'trainer', x: 25, y: 12, dir: 'up', sightRange: 2,
         jacketColor: '#334155', hairColor: '#475569',
         dialogue: ['As companhias de Castelia treinam apenas equipes de alta performance!'],
         team: [{ speciesId: 523, level: 41 }, { speciesId: 571, level: 42 }],
@@ -6887,7 +6887,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         rewardMoney: 8200, rewardGems: 30,
       },
       {
-        id: 'ula_skull1', name: 'Recruta Skull Tupp', role: 'trainer', x: 11, y: 13, dir: 'right', sightRange: 2,
+        id: 'ula_skull1', name: 'Recruta Skull Tupp', role: 'trainer', x: 10, y: 12, dir: 'right', sightRange: 2,
         jacketColor: '#18181b', hairColor: '#e2e8f0', hatStyle: 'bandana', hatColor: '#0f172a',
         dialogue: ['Ei! A Cidade Po e o Jardim Malie pertencem ao Team Skull agora!'],
         team: [{ speciesId: 768, level: 56 }, { speciesId: 758, level: 57 }],
@@ -7786,7 +7786,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 1, targetZoneId: 'kanto_cinnabar_mansion_b1f', targetX: 2, targetY: 1, label: 'Descer → Laboratório (B1F)' },
     ],
     npcs: [
-      { id: 'cin_mansion_researcher', name: 'Pesquisadora Lúcia', role: 'trainer', x: 10, y: 3, dir: 'down', jacketColor: '#f8fafc', hairColor: '#92400e', hairStyle: 'long', dialogue: ['Estudo os experimentos de Blaine desde a faculdade. Os Ditto deste andar são... protótipos que escaparam.'], team: [{ speciesId: 109, level: 42 }, { speciesId: 110, level: 43 }], rewardMoney: 4600 },
+      { id: 'cin_mansion_researcher', name: 'Pesquisadora Lúcia', role: 'trainer', x: 10, y: 4, dir: 'down', jacketColor: '#f8fafc', hairColor: '#92400e', hairStyle: 'long', dialogue: ['Estudo os experimentos de Blaine desde a faculdade. Os Ditto deste andar são... protótipos que escaparam.'], team: [{ speciesId: 109, level: 42 }, { speciesId: 110, level: 43 }], rewardMoney: 4600 },
       { id: 'cin_mansion_librarian', name: 'Arquivista Rui', role: 'guide', x: 4, y: 7, dir: 'down', jacketColor: '#57534e', hairColor: '#1c1917', dialogue: ['Os registros completos do projeto estão no laboratório do B1F. Blaine era o cientista-chefe, antes de virar Líder de Ginásio.'] },
     ],
     wildPool: [
@@ -7809,7 +7809,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     npcs: [
       { id: 'cin_mansion_chief', name: 'Cientista-Chefe Brandt', role: 'trainer', x: 9, y: 5, dir: 'down', jacketColor: '#f8fafc', hairColor: '#cbd5e1', jacketStyle: 'coat', dialogue: ['Este laboratório criou um deus genético e perdeu o controle dele. Meus Muk e Weezing são os guardas que restaram!'], team: [{ speciesId: 89, level: 46 }, { speciesId: 132, level: 45 }, { speciesId: 110, level: 47 }], rewardMoney: 6500 },
-      { id: 'cin_mansion_assistant', name: 'Assistente Theo', role: 'guide', x: 14, y: 7, dir: 'left', jacketColor: '#e2e8f0', hairColor: '#78350f', dialogue: ['Os Ditto do B1F imitam qualquer forma de vida... inclusive a sua, se não tomar cuidado.'] },
+      { id: 'cin_mansion_assistant', name: 'Assistente Theo', role: 'guide', x: 14, y: 8, dir: 'left', jacketColor: '#e2e8f0', hairColor: '#78350f', dialogue: ['Os Ditto do B1F imitam qualquer forma de vida... inclusive a sua, se não tomar cuidado.'] },
     ],
     wildPool: [
       { speciesId: 132, minLv: 42, maxLv: 48, weight: 12, terrain: 'grass' },
@@ -7862,8 +7862,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 8, y: 10, targetZoneId: 'johto_ilex', targetX: 14, targetY: 11, label: 'Subir → Azalea' },
     ],
     npcs: [
-      { id: 'well_rocket_1', name: 'Rocket do Poço', role: 'trainer', x: 4, y: 4, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['Os Slowpoke caíram na água e as caudas também! Nosso chefe vai adorar o lucro!'], team: [{ speciesId: 41, level: 13 }, { speciesId: 79, level: 14 }], rewardMoney: 1200 },
-      { id: 'well_rocket_2', name: 'Rocket Vigia', role: 'trainer', x: 11, y: 4, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['Ninguém desce aqui sem lutar com a gente!'], team: [{ speciesId: 42, level: 15 }], rewardMoney: 1400 },
+      { id: 'well_rocket_1', name: 'Rocket do Poço', role: 'trainer', x: 4, y: 5, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['Os Slowpoke caíram na água e as caudas também! Nosso chefe vai adorar o lucro!'], team: [{ speciesId: 41, level: 13 }, { speciesId: 79, level: 14 }], rewardMoney: 1200 },
+      { id: 'well_rocket_2', name: 'Rocket Vigia', role: 'trainer', x: 11, y: 5, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['Ninguém desce aqui sem lutar com a gente!'], team: [{ speciesId: 42, level: 15 }], rewardMoney: 1400 },
       { id: 'well_resident', name: 'Moradora de Azalea', role: 'guide', x: 8, y: 7, dir: 'up', jacketColor: '#ec4899', hairColor: '#b45309', hairStyle: 'long', dialogue: ['Kurt, o artesão de Apricorns, está investigando os Rockets. Os Slowpoke estão assustados demais para sair do lago.'] },
     ],
     wildPool: [
@@ -7891,7 +7891,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 8, y: 23, targetZoneId: 'johto_mahogany', targetX: 21, targetY: 1, label: 'Sair → Mahogany (Lago da Fúria)' },
     ],
     npcs: [
-      { id: 'icepath_guide', name: 'Guia do Gelo Tomás', role: 'guide', x: 8, y: 12, dir: 'down', jacketColor: '#38bdf8', hairColor: '#e7e5e4', hatStyle: 'beanie', hatColor: '#0284c7', dialogue: ['O caminho serpenteia: desce pelo leste, sobe pelo oeste. Sem pressa, o gelo perdoa quem escorrega.'] },
+      { id: 'icepath_guide', name: 'Guia do Gelo Tomás', role: 'guide', x: 8, y: 13, dir: 'down', jacketColor: '#38bdf8', hairColor: '#e7e5e4', hatStyle: 'beanie', hatColor: '#0284c7', dialogue: ['O caminho serpenteia: desce pelo leste, sobe pelo oeste. Sem pressa, o gelo perdoa quem escorrega.'] },
       { id: 'icepath_climber', name: 'Alpinista Greta', role: 'trainer', x: 4, y: 19, dir: 'right', jacketColor: '#b45309', hairColor: '#78350f', hatStyle: 'beanie', hatColor: '#b45309', dialogue: ['Meu Piloswine abre caminho no gelo como ninguém!'], team: [{ speciesId: 220, level: 25 }, { speciesId: 221, level: 26 }], rewardMoney: 3200 },
     ],
     wildPool: [
@@ -7963,7 +7963,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     npcs: [
       { id: 'whirl_swimmer', name: 'Nadadora Marina', role: 'trainer', x: 13, y: 4, dir: 'left', sightRange: 4, jacketColor: '#0284c7', hairColor: '#78350f', dialogue: ['Os redemoinhos aqui são o parque de diversões dos Seel!'], team: [{ speciesId: 86, level: 27 }, { speciesId: 87, level: 28 }], rewardMoney: 3200 },
-      { id: 'whirl_guide', name: 'Pescador das Correntes', role: 'guide', x: 5, y: 8, dir: 'down', jacketColor: '#0f766e', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['A saída oeste leva a Cianwood, terra do Chuck. Descer mais fundo é para malucos... o Lugia dorme lá embaixo.'] },
+      { id: 'whirl_guide', name: 'Pescador das Correntes', role: 'guide', x: 5, y: 9, dir: 'down', jacketColor: '#0f766e', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['A saída oeste leva a Cianwood, terra do Chuck. Descer mais fundo é para malucos... o Lugia dorme lá embaixo.'] },
     ],
     wildPool: [
       { speciesId: 86, minLv: 24, maxLv: 29, weight: 25, terrain: 'grass' },
@@ -7985,7 +7985,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 1, targetZoneId: 'johto_whirl_b2f', targetX: 2, targetY: 1, label: 'Descer → B2F' },
     ],
     npcs: [
-      { id: 'whirl_b1_trainer', name: 'Mergulhador Ken', role: 'trainer', x: 9, y: 8, dir: 'up', sightRange: 4, jacketColor: '#155e75', hairColor: '#0f172a', dialogue: ['As correntes empurram para o fundo. Meus Tentacruel adoram isso!'], team: [{ speciesId: 42, level: 29 }, { speciesId: 73, level: 30 }], rewardMoney: 3600 },
+      { id: 'whirl_b1_trainer', name: 'Mergulhador Ken', role: 'trainer', x: 8, y: 9, dir: 'up', sightRange: 4, jacketColor: '#155e75', hairColor: '#0f172a', dialogue: ['As correntes empurram para o fundo. Meus Tentacruel adoram isso!'], team: [{ speciesId: 42, level: 29 }, { speciesId: 73, level: 30 }], rewardMoney: 3600 },
     ],
     wildPool: [
       { speciesId: 87, minLv: 26, maxLv: 31, weight: 20, terrain: 'grass' },
@@ -8128,8 +8128,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 8, y: 9, targetZoneId: 'johto_violet', targetX: 21, targetY: 15, label: 'Sair → Violet City' },
     ],
     npcs: [
-      { id: 'alph_archaeologist', name: 'Arqueólogo Hugo', role: 'guide', x: 8, y: 4, dir: 'down', jacketColor: '#b45309', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#f59e0b', dialogue: ['Os Unown apareceram depois que mexi nas pedras marcadas! Eles escrevem nas paredes quando ninguém olha...'] },
-      { id: 'alph_explorer', name: 'Explorador Fred', role: 'trainer', x: 4, y: 7, dir: 'right', sightRange: 4, jacketColor: '#65a30d', hairColor: '#78350f', hatStyle: 'visor', hatColor: '#65a30d', dialogue: ['As paredes se mexem aqui dentro. Meus Pokémon de terra veem tudo!'], team: [{ speciesId: 27, level: 18 }, { speciesId: 74, level: 19 }], rewardMoney: 2000 },
+      { id: 'alph_archaeologist', name: 'Arqueólogo Hugo', role: 'guide', x: 9, y: 5, dir: 'down', jacketColor: '#b45309', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#f59e0b', dialogue: ['Os Unown apareceram depois que mexi nas pedras marcadas! Eles escrevem nas paredes quando ninguém olha...'] },
+      { id: 'alph_explorer', name: 'Explorador Fred', role: 'trainer', x: 4, y: 8, dir: 'right', sightRange: 4, jacketColor: '#65a30d', hairColor: '#78350f', hatStyle: 'visor', hatColor: '#65a30d', dialogue: ['As paredes se mexem aqui dentro. Meus Pokémon de terra veem tudo!'], team: [{ speciesId: 27, level: 18 }, { speciesId: 74, level: 19 }], rewardMoney: 2000 },
     ],
     wildPool: [
       { speciesId: 201, minLv: 16, maxLv: 21, weight: 100, terrain: 'grass' },
@@ -8172,7 +8172,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     npcs: [
       { id: 'park_warden', name: 'Guarda do Parque', role: 'guide', x: 12, y: 8, dir: 'left', jacketColor: '#16a34a', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#16a34a', dialogue: ['O Sudowoodo da Rota 36 voltou a bloquear a estrada... Dizem que só uma SquirtBottle resolve isso.'] },
-      { id: 'park_bugcatcher_1', name: 'Caçador de Insetos Benny', role: 'trainer', x: 6, y: 9, dir: 'right', sightRange: 4, jacketColor: '#65a30d', hairColor: '#451a03', dialogue: ['Treino pro Concurso de Insetos todo dia neste parque!'], team: [{ speciesId: 165, level: 21 }, { speciesId: 167, level: 22 }], rewardMoney: 2200 },
+      { id: 'park_bugcatcher_1', name: 'Caçador de Insetos Benny', role: 'trainer', x: 6, y: 10, dir: 'right', sightRange: 4, jacketColor: '#65a30d', hairColor: '#451a03', dialogue: ['Treino pro Concurso de Insetos todo dia neste parque!'], team: [{ speciesId: 165, level: 21 }, { speciesId: 167, level: 22 }], rewardMoney: 2200 },
       { id: 'park_bugcatcher_2', name: 'Caçadora Alice', role: 'trainer', x: 17, y: 11, dir: 'left', sightRange: 4, jacketColor: '#84cc16', hairColor: '#b45309', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['Meu Sunkern dourado vale ouro no concurso!'], team: [{ speciesId: 191, level: 22 }, { speciesId: 193, level: 23 }], rewardMoney: 2400 },
     ],
     wildPool: [
@@ -8199,8 +8199,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     npcs: [
       { id: 'hq_exec_protona', name: 'Executiva Protona', role: 'trainer', x: 9, y: 5, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#991b1b', jacketStyle: 'coat', dialogue: ['Intruso! Este porão é o coração da operação do Lago da Fúria. Nem pense em desligar o transmissor!'], team: [{ speciesId: 20, level: 27 }, { speciesId: 109, level: 27 }, { speciesId: 110, level: 28 }], rewardMoney: 5200 },
-      { id: 'hq_rocket_1', name: 'Rocket Sabotador', role: 'trainer', x: 4, y: 8, dir: 'right', sightRange: 4, jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['O transmissor transforma Gyarados pacíficos em máquinas de fúria!'], team: [{ speciesId: 42, level: 25 }, { speciesId: 109, level: 26 }], rewardMoney: 2800 },
-      { id: 'hq_rocket_2', name: 'Rocket Cientista', role: 'trainer', x: 15, y: 8, dir: 'left', sightRange: 4, jacketColor: '#1e293b', pantsColor: '#0f172a', hairColor: '#94a3b8', jacketStyle: 'coat', dialogue: ['Os sinais de rádio estão calibrados no limite!'], team: [{ speciesId: 81, level: 26 }, { speciesId: 88, level: 25 }], rewardMoney: 2800 },
+      { id: 'hq_rocket_1', name: 'Rocket Sabotador', role: 'trainer', x: 4, y: 9, dir: 'right', sightRange: 4, jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['O transmissor transforma Gyarados pacíficos em máquinas de fúria!'], team: [{ speciesId: 42, level: 25 }, { speciesId: 109, level: 26 }], rewardMoney: 2800 },
+      { id: 'hq_rocket_2', name: 'Rocket Cientista', role: 'trainer', x: 15, y: 9, dir: 'left', sightRange: 4, jacketColor: '#1e293b', pantsColor: '#0f172a', hairColor: '#94a3b8', jacketStyle: 'coat', dialogue: ['Os sinais de rádio estão calibrados no limite!'], team: [{ speciesId: 81, level: 26 }, { speciesId: 88, level: 25 }], rewardMoney: 2800 },
       { id: 'hq_shopkeeper', name: 'Dono da Loja', role: 'guide', x: 17, y: 2, dir: 'left', jacketColor: '#78350f', hairColor: '#e7e5e4', dialogue: ['Os Rockets me forçaram a esconder a base sob a minha loja... Lance já está investigando o sinal! Tire-me daqui!'] },
     ],
     wildPool: [],
@@ -8309,7 +8309,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     npcs: [
       { id: 'den_elder', name: 'Anciã do Covil', role: 'guide', x: 10, y: 5, dir: 'up', jacketColor: '#2563eb', hairColor: '#e7e5e4', hairStyle: 'long', dialogue: ['Os dragões jovens deste lago nascem pequenos e crescem virando tempestades. A Líder Clair funda seu valor aqui dentro.'] },
-      { id: 'den_tamer', name: 'Domador de Dragões', role: 'trainer', x: 5, y: 8, dir: 'right', sightRange: 4, jacketColor: '#1d4ed8', hairColor: '#0f172a', dialogue: ['Meu Dragonair já quase vira Dragonite!'], team: [{ speciesId: 147, level: 26 }, { speciesId: 148, level: 27 }], rewardMoney: 3400 },
+      { id: 'den_tamer', name: 'Domador de Dragões', role: 'trainer', x: 5, y: 9, dir: 'right', sightRange: 4, jacketColor: '#1d4ed8', hairColor: '#0f172a', dialogue: ['Meu Dragonair já quase vira Dragonite!'], team: [{ speciesId: 147, level: 26 }, { speciesId: 148, level: 27 }], rewardMoney: 3400 },
     ],
     wildPool: [
       { speciesId: 147, minLv: 24, maxLv: 28, weight: 30, terrain: 'grass' },
@@ -8456,7 +8456,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         rewardGems: 250,
       },
       { id: 'vr_ace_interior', name: 'Ace Trainer Victor', role: 'trainer', x: 5, y: 8, dir: 'right', sightRange: 4, jacketColor: '#16a34a', hairColor: '#1e293b', dialogue: ['Só os melhores chegam à Liga. Mostre-me sua força!'], team: [{ speciesId: 68, level: 29 }, { speciesId: 56, level: 28 }], rewardMoney: 3800 },
-      { id: 'vr_guide', name: 'Guardião da Vitória', role: 'guide', x: 10, y: 10, dir: 'up', jacketColor: '#78350f', hairColor: '#e7e5e4', dialogue: ['O Planalto Índigo fica ao norte, além desta caverna. O altar de Moltres arde na sala leste.'] },
+      { id: 'vr_guide', name: 'Guardião da Vitória', role: 'guide', x: 10, y: 11, dir: 'up', jacketColor: '#78350f', hairColor: '#e7e5e4', dialogue: ['O Planalto Índigo fica ao norte, além desta caverna. O altar de Moltres arde na sala leste.'] },
     ],
     wildPool: [
       { speciesId: 68, minLv: 27, maxLv: 32, weight: 25, terrain: 'grass' },

@@ -320,6 +320,19 @@ const SOLID_TILES = new Set<TileType>([
   'boulder',
 ]);
 
+/**
+ * Props desenhados FORA do footprint do prédio (worldArt.drawBuilding):
+ * banco do PokéCenter e cavalete/poste do PokéMart ocupam o tile à esquerda
+ * da base. Sem isto, jogador/NPC atravessavam o banco visualmente.
+ */
+const isBuildingPropSolidTile = (z: WorldMapZone, x: number, y: number): boolean =>
+  (z.buildings || []).some(
+    (b) =>
+      (b.kind === 'pokecenter' || b.kind === 'pokemart') &&
+      x === b.x - 1 &&
+      y === b.y + b.h - 1
+  );
+
 interface Particle {
   x: number;
   y: number;
@@ -472,6 +485,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (SOLID_TILES.has(tt) || tt === 'water' || tt === 'deep_water') return false;
         // Cercas/arbustos/tocos/pedras são sólidos também para NPCs (antes atravessavam)
         if (isDecorSolidTile(z, tx, ty)) return false;
+        if (isBuildingPropSolidTile(z, tx, ty)) return false;
         if ((z.buildings || []).some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h)) return false;
         if ((z.portals || []).some((p) => p.x === tx && p.y === ty)) return false;
         if ((z.signs || []).some((sg) => sg.x === tx && sg.y === ty)) return false;
@@ -533,6 +547,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     const h1 = decorHash(x, y, 311 + zoneHash);
     const blocked =
       (z.buildings || []).some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) ||
+      isBuildingPropSolidTile(z, x, y) ||
       (z.portals || []).some((p) => p.x === x && p.y === y) ||
       (z.npcs || []).some((n) => { const t = getNpcLogicalTile(z, n); return t.x === x && t.y === y; }) ||
       (z.signs || []).some((sg) => sg.x === x && sg.y === y) ||
@@ -600,6 +615,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     }
     if (t === 'water' || t === 'deep_water') return false;
     if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
+    if (isBuildingPropSolidTile(z, x, y)) return false;
     if (isDecorSolidTile(z, x, y)) return false;
     return true;
   };
@@ -1178,6 +1194,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         }
         const destIsEntity =
           cb.zone.buildings.some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h) ||
+          isBuildingPropSolidTile(cb.zone, tx, ty) ||
           cb.zone.signs.some((sg) => sg.x === tx && sg.y === ty) ||
           cb.zone.npcs.some((n) => { const t = getNpcLogicalTile(cb.zone, n); return t.x === tx && t.y === ty; });
         if (destIsEntity) {
@@ -1437,6 +1454,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         return false;
       }
       if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
+      if (isBuildingPropSolidTile(z, x, y)) return false;
       if (z.signs.some((sg) => sg.x === x && sg.y === y)) return false;
       if (z.npcs.some((n) => { const t = getNpcLogicalTile(z, n); return t.x === x && t.y === y; })) return false;
       if (isDecorSolidTile(z, x, y)) return false;
@@ -1463,6 +1481,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           const tile = getSafeTile(z, cx, cy);
           if (SOLID_TILES.has(tile) || tile === 'water' || tile === 'deep_water') break;
           if (z.buildings.some((b) => cx >= b.x && cx < b.x + b.w && cy >= b.y && cy < b.y + b.h)) break;
+          if (isBuildingPropSolidTile(z, cx, cy)) break;
           if (z.signs.some((sg) => sg.x === cx && sg.y === cy)) break;
           if (z.npcs.some((other) => { if (other.id === npc.id) return false; const ot = getNpcLogicalTile(z, other); return ot.x === cx && ot.y === cy; })) break;
         }
@@ -2984,7 +3003,7 @@ export const OverworldCanvas: React.FC<Props> = ({
             for (let dx = b.x + Math.floor((b.w - 1) / 2); dx <= b.x + Math.floor(b.w / 2); dx++) doorTiles.add(dx + ',' + (b.y + b.h));
           }
           const decorBlocked = (x: number, y: number) =>
-            buildingTiles.has(x + ',' + y) || portalTiles.has(x + ',' + y) || npcTiles.has(x + ',' + y) || signTiles.has(x + ',' + y) || doorTiles.has(x + ',' + y);
+            buildingTiles.has(x + ',' + y) || portalTiles.has(x + ',' + y) || npcTiles.has(x + ',' + y) || signTiles.has(x + ',' + y) || doorTiles.has(x + ',' + y) || isBuildingPropSolidTile(z, x, y);
           for (let y = 0; y < z.height; y++) {
             for (let x = 0; x < z.width; x++) {
               const t = getSafeTile(z, x, y);
@@ -3259,21 +3278,21 @@ export const OverworldCanvas: React.FC<Props> = ({
       const ease = rise >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, rise), 3);
       const look = t > 0.7 && t < 2.7 ? Math.sin((t - 0.7) * 3.4) * 0.16 : 0;
 
-      // Poeirinha saindo do buraco
+      // Poeirinha saindo do buraco (discreta, do tamanho do buraquinho)
       if (t < 0.8) {
         const p = Math.min(1, t / 0.8);
-        for (let i = 0; i < 7; i++) {
-          const ang = (i / 7) * Math.PI * 2 + 0.4;
-          const dist = p * 20 * (0.6 + ((i * 37) % 10) / 10);
-          ctx.fillStyle = `rgba(120, 83, 45, ${(1 - p) * 0.75})`;
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2 + 0.4;
+          const dist = p * 10 * (0.6 + ((i * 37) % 10) / 10);
+          ctx.fillStyle = `rgba(120, 83, 45, ${(1 - p) * 0.7})`;
           ctx.beginPath();
-          ctx.arc(baseX + Math.cos(ang) * dist, baseY + Math.sin(ang) * dist * 0.4 - p * 8, 1.6 + (1 - p) * 2.2, 0, Math.PI * 2);
+          ctx.arc(baseX + Math.cos(ang) * dist, baseY + Math.sin(ang) * dist * 0.4 - p * 4, 1 + (1 - p) * 1.4, 0, Math.PI * 2);
           ctx.fill();
         }
       }
       if (ease <= 0.01) return;
 
-      const size = 43;
+      const size = 24;
       const bottom = baseY + size - ease * size * 1.05;
       const y = bottom - size;
 
@@ -3325,9 +3344,9 @@ export const OverworldCanvas: React.FC<Props> = ({
       // Poeira forte na saída
       if (t > 0.4 && t < 1) {
         const p = (t - 0.4) / 0.6;
-        ctx.fillStyle = `rgba(146, 100, 54, ${(1 - p) * 0.5})`;
+        ctx.fillStyle = `rgba(146, 100, 54, ${(1 - p) * 0.45})`;
         ctx.beginPath();
-        ctx.ellipse(baseX, baseY + 2, 8 + p * 14, 3 + p * 4, 0, 0, Math.PI * 2);
+        ctx.ellipse(baseX, baseY + 1, 4 + p * 7, 1.8 + p * 2, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     };

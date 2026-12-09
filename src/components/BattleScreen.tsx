@@ -622,6 +622,7 @@ export const BattleScreen: React.FC<Props> = ({
   const enemyIdxRef = useRef(enemyIdx);
   const playerTurnsOnFieldRef = useRef(0);
   const enemyTurnsOnFieldRef = useRef(0);
+  const fleeAttemptsRef = useRef(0);
   useEffect(() => { playerTurnsOnFieldRef.current = 0; }, [activeIdx]);
   useEffect(() => { enemyTurnsOnFieldRef.current = 0; }, [enemyIdx]);
   enemyIdxRef.current = enemyIdx;
@@ -3791,6 +3792,69 @@ export const BattleScreen: React.FC<Props> = ({
   const playerStatusUi = getStatusUi(player.status);
   const canFleeBattle = (battle.mode === 'wild' || battle.mode === 'horde') && !isChargingTurn2;
 
+  /**
+   * Fuga PvE (Gen 7): Smoke Ball equipado ou Run Away garantem a fuga.
+   * Senão, chance pela Velocidade efetiva + bônus por tentativa falha;
+   * falhar consome o turno (o inimigo ataca). Shadow Tag/Arena Trap/Magnet Pull
+   * prendem quem não tiver imunidade de tipo/Levitate (Exceto garantias acima).
+   */
+  const attemptFlee = () => {
+    if (!canFleeBattle || busy) return;
+    const p = partyRef.current[activeIdxRef.current] || player;
+    const eList = enemiesRef.current.filter((en) => en.stats.hp > 0);
+    const e = enemiesRef.current[enemyIdxRef.current] || enemy;
+    if (!p || !e) return;
+    sound.playClick();
+    const pAbility = getEffectiveAbility(p, isMegaRef.current);
+    const guaranteed = /run away/i.test(pAbility) || hasHeldItem(p.heldItem, 'smokeball');
+    if (!guaranteed) {
+      const pTypes = p.types || [];
+      const pFlyingOrLevitate = pTypes.includes('Flying') || /levitate/i.test(pAbility);
+      const trapped = eList.some((en) => {
+        const ea = en.ability || '';
+        if (/shadow tag/i.test(ea)) return !pTypes.includes('Ghost');
+        if (/arena trap/i.test(ea)) return !pTypes.includes('Ghost') && !pFlyingOrLevitate;
+        if (/magnet pull/i.test(ea)) return pTypes.includes('Steel');
+        return false;
+      });
+      if (trapped) {
+        pushLog('Não consegue fugir — o inimigo capturou seu Pokémon!');
+        setBusy(true);
+        schedule(() => {
+          executeEnemyAttack((alive) => {
+            if (alive) setBusy(false);
+          });
+        }, 760);
+        return;
+      }
+      const pSpe = Math.max(
+        1,
+        Math.floor(getEffectiveStats(p, isMegaRef.current).spe * stageMult(playerStagesRef.current.spe))
+      );
+      const eSpe = Math.max(
+        1,
+        ...eList.map((en) =>
+          Math.floor(getEffectiveStats(en, false).spe * stageMult(enemyStagesRef.current.spe))
+        )
+      );
+      const rawChance = Math.floor((pSpe * 128) / eSpe) + 30 * fleeAttemptsRef.current;
+      const success = rawChance >= 256 || Math.random() * 256 < rawChance;
+      if (!success) {
+        fleeAttemptsRef.current += 1;
+        pushLog('Não conseguiu fugir!');
+        setBusy(true);
+        schedule(() => {
+          executeEnemyAttack((alive) => {
+            if (alive) setBusy(false);
+          });
+        }, 760);
+        return;
+      }
+    }
+    fleeAttemptsRef.current = 0;
+    onFlee();
+  };
+
   const bagBallItems = (battle.mode === 'wild' || battle.mode === 'horde' || battle.mode === 'boss') && !battle.noCatch
     ? inventory.filter((i) => i.category === 'ball' && i.count > 0)
     : [];
@@ -3810,6 +3874,7 @@ export const BattleScreen: React.FC<Props> = ({
     sound.playClick();
     setPveVfx(null);
     setPlayerCharging(null);
+    fleeAttemptsRef.current = 0;
     setActiveIdx(idx);
     activeIdxRef.current = idx;
     setIsMega(false);
@@ -3967,8 +4032,7 @@ export const BattleScreen: React.FC<Props> = ({
       } else if (matchesHotkey(e.key, hk.slot4)) {
         e.preventDefault();
         if (canFleeBattle) {
-          sound.playClick();
-          onFlee();
+          attemptFlee();
         } else {
           sound.playHit();
           pushLog('Não é possível fugir desta batalha oficial!');
@@ -4879,8 +4943,7 @@ export const BattleScreen: React.FC<Props> = ({
                   title={canFleeBattle ? 'Fugir da batalha selvagem' : 'Não é possível fugir de batalha oficial'}
                   onClick={() => {
                     if (!canFleeBattle) return;
-                    sound.playClick();
-                    onFlee();
+                    attemptFlee();
                   }}
                   className={`px-3.5 py-3 rounded-xl font-display font-bold text-sm flex items-center justify-between gap-2 border-2 transition shadow-lg ${
                     canFleeBattle

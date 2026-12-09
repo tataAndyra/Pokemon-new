@@ -2611,6 +2611,7 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'grassyseed', name: 'Grassy Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Defesa ao entrar no Campo de Gramado (consumido).', price: 4000, icon: '🌿', count: 0 },
   { id: 'mistyseed', name: 'Misty Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Sp. Defesa ao entrar no Campo de Névoa (consumido).', price: 4000, icon: '🌫️', count: 0 },
   { id: 'psychicseed', name: 'Psychic Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Sp. Defesa ao entrar no Campo Psíquico (consumido).', price: 4000, icon: '🔮', count: 0 },
+  { id: 'smokeball', name: 'Smoke Ball', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 1, description: 'Item Equipável · Garante fuga bem-sucedida de batalhas selvagens (mesmo com Shadow Tag).', price: 1500, icon: '💨', count: 0 },
   { id: 'persimberry', name: 'Persim Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 1, description: 'Cura a confusão (manual ou segurada em batalha).', price: 600, icon: '🍑', count: 1 },
 
   // Itens de EV (Gen 7 canônico) — segurados; treino de EVs em batalha
