@@ -93,7 +93,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
     landFill: '#78350f',
     landStroke: '#fbbf24',
     accentPath:
-      'M495,245 L410,175 L345,270 L245,215 L130,175 M410,175 L375,95 L500,115 M245,215 L375,95 M130,175 L145,80 L375,95',
+      'M495,245 L455,245 L432,215 L410,175 L378,200 L345,270 L245,215 L290,222 L330,205 L355,165 L330,120 L230,160 L130,175 M410,175 L375,95 L500,115 L520,160 L535,205 M330,120 L375,95 M130,175 L145,80 L375,95',
     seaPath: 'M130,175 Q95,235 160,275 L245,215',
     nodes: [
       { zoneId: 'johto_route29', x: 495, y: 245, kind: 'route', shortLabel: 'New Bark & Rota 29', labelPos: 'bottom' },
@@ -123,7 +123,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       'M72,115 Q195,55 345,78 Q465,75 495,148 Q455,212 345,195 Q255,232 165,285 Q82,272 72,115 Z M405,205 Q475,182 495,232 Q465,282 405,260 Z M510,145 Q575,135 580,195 Q555,248 505,222 Z',
     landFill: '#065f46',
     landStroke: '#2dd4bf',
-    accentPath: 'M115,250 L175,205 L235,155 L165,95 L315,105 L410,135 M235,155 L315,105',
+    accentPath: 'M115,250 L142,230 L155,212 L192,188 L182,198 L175,205 L235,155 L212,148 L198,140 M235,155 L165,95 L158,92 L150,82 M165,95 L315,105 L410,135 L430,160 L455,205 L478,178 L462,252 M142,230 L122,258 L108,270',
     seaPath: 'M175,205 Q290,260 445,225 L540,185 M410,135 L445,225',
     nodes: [
       { zoneId: 'hoenn_route101', x: 115, y: 250, kind: 'route', shortLabel: 'Littleroot & Rota 104', labelPos: 'bottom' },
@@ -138,12 +138,12 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       { zoneId: 'hoenn_route102', x: 155, y: 212, kind: 'route', shortLabel: 'Rota 102', labelPos: 'top', compact: true },
       { zoneId: 'hoenn_rustboro', x: 192, y: 188, kind: 'gym', shortLabel: 'Rustboro', labelPos: 'top', compact: true },
       { zoneId: 'hoenn_route104', x: 182, y: 198, kind: 'route', shortLabel: 'Rota 104', labelPos: 'bottom', compact: true },
-      { zoneId: 'hoenn_dewford', x: 105, y: 285, kind: 'gym', shortLabel: 'Dewford', labelPos: 'bottom', compact: true },
+      { zoneId: 'hoenn_dewford', x: 108, y: 270, kind: 'gym', shortLabel: 'Dewford', labelPos: 'bottom', compact: true },
       { zoneId: 'hoenn_route106', x: 122, y: 258, kind: 'route', shortLabel: 'Rota 106 (Surf)', labelPos: 'top', compact: true },
       { zoneId: 'hoenn_verdanturf', x: 198, y: 140, kind: 'route', shortLabel: 'Verdanturf', labelPos: 'bottom', compact: true },
       { zoneId: 'hoenn_route117', x: 212, y: 148, kind: 'route', shortLabel: 'Rota 117', labelPos: 'top', compact: true },
-      { zoneId: 'hoenn_fallarbor', x: 165, y: 68, kind: 'route', shortLabel: 'Fallarbor', labelPos: 'top', compact: true },
-      { zoneId: 'hoenn_route114', x: 165, y: 82, kind: 'route', shortLabel: 'Rota 114', labelPos: 'bottom', compact: true },
+      { zoneId: 'hoenn_fallarbor', x: 150, y: 82, kind: 'route', shortLabel: 'Fallarbor', labelPos: 'top', compact: true },
+      { zoneId: 'hoenn_route114', x: 158, y: 92, kind: 'route', shortLabel: 'Rota 114', labelPos: 'bottom', compact: true },
       { zoneId: 'hoenn_mossdeep', x: 478, y: 178, kind: 'gym', shortLabel: 'Mossdeep', labelPos: 'top', compact: true },
       { zoneId: 'hoenn_route124', x: 430, y: 160, kind: 'route', shortLabel: 'Rota 124 (Surf)', labelPos: 'top', compact: true },
       { zoneId: 'hoenn_route125', x: 455, y: 205, kind: 'route', shortLabel: 'Rota 125 (Surf)', labelPos: 'bottom', compact: true },
@@ -157,8 +157,8 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
     landFill: '#1e3a8a',
     landStroke: '#93c5fd',
     accentPath:
-      'M160,255 L210,175 L310,165 L410,195 L505,125 M310,165 L315,75',
-    seaPath: 'M210,175 L105,120 M410,195 Q470,170 505,125',
+      'M160,255 L185,205 L210,175 L225,150 L268,158 L310,165 L315,75 M160,255 L188,238 L212,235 L238,230 L258,222 L282,215 L305,208 L332,200 L360,195 L388,190 L405,205 L445,220 L425,205 L410,195 M410,195 L505,125',
+    seaPath: 'M210,175 L105,120 M188,238 L175,228 L155,205 M410,195 Q470,170 505,125',
     nodes: [
       { zoneId: 'sinnoh_route209', x: 160, y: 255, kind: 'route', shortLabel: 'Twinleaf & Rota 209', labelPos: 'bottom' },
       { zoneId: 'sinnoh_eterna_forest', x: 210, y: 175, kind: 'route', shortLabel: 'Floresta Eterna', labelPos: 'top', compact: true },
@@ -179,8 +179,8 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       { zoneId: 'sinnoh_route214', x: 405, y: 205, kind: 'route', shortLabel: 'Rota 214', labelPos: 'top', compact: true },
       { zoneId: 'sinnoh_pastoria', x: 445, y: 220, kind: 'gym', shortLabel: 'Pastoria', labelPos: 'bottom', compact: true },
       { zoneId: 'sinnoh_route212', x: 425, y: 205, kind: 'route', shortLabel: 'Rota 212', labelPos: 'top', compact: true },
-      { zoneId: 'sinnoh_canalave', x: 105, y: 205, kind: 'gym', shortLabel: 'Canalave', labelPos: 'bottom', compact: true },
-      { zoneId: 'sinnoh_route218', x: 140, y: 215, kind: 'route', shortLabel: 'Rota 218 (Surf)', labelPos: 'top', compact: true },
+      { zoneId: 'sinnoh_canalave', x: 155, y: 205, kind: 'gym', shortLabel: 'Canalave', labelPos: 'bottom', compact: true },
+      { zoneId: 'sinnoh_route218', x: 175, y: 228, kind: 'route', shortLabel: 'Rota 218 (Surf)', labelPos: 'top', compact: true },
       { zoneId: 'sinnoh_floaroma', x: 185, y: 205, kind: 'route', shortLabel: 'Floaroma', labelPos: 'bottom', compact: true },
       { zoneId: 'sinnoh_eterna', x: 225, y: 150, kind: 'gym', shortLabel: 'Eterna', labelPos: 'top', compact: true },
       { zoneId: 'sinnoh_route211', x: 268, y: 158, kind: 'route', shortLabel: 'Rota 211', labelPos: 'bottom', compact: true },
@@ -193,7 +193,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
     landFill: '#064e3b',
     landStroke: '#34d399',
     accentPath:
-      'M215,245 L295,210 L320,145 L415,105 L515,80 M295,210 L145,195 L160,115 L320,145',
+      'M215,245 L232,238 L252,232 L272,226 L295,210 L320,145 L300,172 L340,150 L385,128 L455,105 L485,95 L520,100 L545,140 L552,158 M455,105 L415,105 M455,105 L515,80 M295,210 L145,195 L160,115 L320,145',
     seaPath: 'M215,245 Q255,275 295,210',
     nodes: [
       { zoneId: 'unova_route4', x: 215, y: 245, kind: 'route', shortLabel: 'Nuvema & Deserto', labelPos: 'bottom' },
@@ -213,7 +213,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       { zoneId: 'unova_route13', x: 485, y: 95, kind: 'route', shortLabel: 'Rota 13', labelPos: 'bottom', compact: true },
       { zoneId: 'unova_lacunosa', x: 520, y: 100, kind: 'route', shortLabel: 'Lacunosa', labelPos: 'top', compact: true },
       { zoneId: 'unova_undella', x: 545, y: 140, kind: 'route', shortLabel: 'Undella', labelPos: 'bottom', compact: true },
-      { zoneId: 'unova_blackcity', x: 575, y: 150, kind: 'route', shortLabel: 'Black City', labelPos: 'top', compact: true },
+      { zoneId: 'unova_blackcity', x: 552, y: 158, kind: 'route', shortLabel: 'Black City', labelPos: 'top', compact: true },
     ],
   },
   kalos: {
@@ -223,7 +223,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
     landFill: '#4c1d95',
     landStroke: '#c4b5fd',
     accentPath:
-      'M220,250 L145,205 L165,135 L315,165 L430,195 L505,115 M315,165 L265,95',
+      'M220,250 L200,268 L175,262 L145,205 L165,135 L150,160 L115,150 L100,185 L185,195 L315,165 L345,150 L265,95 L385,170 L430,195 L505,115',
     seaPath: 'M145,205 Q125,165 165,135',
     nodes: [
       { zoneId: 'kalos_route5', x: 220, y: 250, kind: 'route', shortLabel: 'Vaniville & Rota 5', labelPos: 'bottom' },
@@ -249,7 +249,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       'M75,105 Q135,70 185,115 Q175,168 115,168 Q68,152 75,105 Z M215,92 Q285,78 302,155 Q292,222 225,215 Q195,168 215,92 Z M320,162 Q368,150 375,188 Q345,205 318,185 Z M415,82 Q525,68 565,138 Q568,238 475,258 Q405,215 415,82 Z M98,230 Q175,212 205,262 Q178,308 112,292 Q85,265 98,230 Z',
     landFill: '#0f766e',
     landStroke: '#5eead4',
-    accentPath: 'M255,110 L250,195 M465,115 L505,215',
+    accentPath: 'M125,120 L150,112 L168,102 M255,110 L252,168 L285,170 L298,166 L330,168 L345,175 M250,195 L300,195 L345,188 L395,150 L465,115 M465,115 L470,145 L475,185 M465,115 L505,215 M145,255 L105,248',
     seaPath: 'M125,120 L255,110 M250,195 L345,175 M250,195 L465,115 M465,115 L145,255 L505,215',
     nodes: [
       { zoneId: 'alola_melemele', x: 125, y: 120, kind: 'route', shortLabel: 'Ilha Melemele', labelPos: 'top' },
@@ -263,8 +263,8 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       { zoneId: 'alola_ikitown', x: 168, y: 102, kind: 'route', shortLabel: 'Iki Town', labelPos: 'bottom', compact: true },
       { zoneId: 'alola_route4', x: 252, y: 168, kind: 'route', shortLabel: 'Rota 4', labelPos: 'top', compact: true },
       { zoneId: 'alola_heahea', x: 285, y: 170, kind: 'route', shortLabel: 'Heahea', labelPos: 'bottom', compact: true },
-      { zoneId: 'alola_route5', x: 308, y: 162, kind: 'route', shortLabel: 'Rota 5', labelPos: 'top', compact: true },
-      { zoneId: 'alola_paniola', x: 328, y: 150, kind: 'route', shortLabel: 'Paniola', labelPos: 'bottom', compact: true },
+      { zoneId: 'alola_route5', x: 298, y: 166, kind: 'route', shortLabel: 'Rota 5', labelPos: 'top', compact: true },
+      { zoneId: 'alola_paniola', x: 330, y: 168, kind: 'route', shortLabel: 'Paniola', labelPos: 'bottom', compact: true },
       { zoneId: 'alola_route6', x: 300, y: 195, kind: 'route', shortLabel: 'Rota 6', labelPos: 'bottom', compact: true },
       { zoneId: 'alola_malie', x: 345, y: 188, kind: 'route', shortLabel: 'Malie', labelPos: 'top', compact: true },
       { zoneId: 'alola_route7', x: 395, y: 150, kind: 'route', shortLabel: 'Rota 7', labelPos: 'bottom', compact: true },
