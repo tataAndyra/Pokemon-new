@@ -686,8 +686,8 @@ export function drawCharacter(
   } else if (jacketStyle === 'coat') {
     ctx.moveTo(cx - 8, bodyTop);
     ctx.lineTo(cx + 8, bodyTop);
-    ctx.lineTo(cx + 10, bodyTop + 16.5);
-    ctx.lineTo(cx - 10, bodyTop + 16.5);
+    ctx.lineTo(cx + 10, bodyTop + 14.5);
+    ctx.lineTo(cx - 10, bodyTop + 14.5);
     ctx.closePath();
   } else if (jacketStyle === 'kimono') {
     ctx.moveTo(cx - 8.5, bodyTop);
@@ -707,8 +707,8 @@ export function drawCharacter(
     ctx.beginPath();
     ctx.moveTo(cx - 9, bodyTop + 11);
     ctx.lineTo(cx + 9, bodyTop + 11);
-    ctx.lineTo(cx + 12.5, bodyTop + 22);
-    ctx.lineTo(cx - 12.5, bodyTop + 22);
+    ctx.lineTo(cx + 12.5, bodyTop + 16.5);
+    ctx.lineTo(cx - 12.5, bodyTop + 16.5);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#0f172a';
@@ -717,8 +717,8 @@ export function drawCharacter(
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(cx - 12, bodyTop + 20.5);
-    ctx.lineTo(cx + 12, bodyTop + 20.5);
+    ctx.moveTo(cx - 12, bodyTop + 15);
+    ctx.lineTo(cx + 12, bodyTop + 15);
     ctx.stroke();
     ctx.strokeStyle = '#0f172a';
   }

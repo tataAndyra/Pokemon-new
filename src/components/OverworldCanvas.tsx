@@ -1795,11 +1795,24 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (Math.random() < dt * 0.55) {
           const waterPool = cb.zone.wildPool.filter((w) => w.terrain === 'water');
           if (waterPool.length > 0 && s.waterJumpers.length < 3) {
+            // Só água aberta perto do jogador: tile e os 4 vizinhos de água.
+            // (Antes nascia em qualquer poça encostada em árvore e o pulo
+            // parecia sair da copa.)
             const waterTiles: { x: number; y: number }[] = [];
-            for (let gy = 0; gy < cb.zone.height; gy++) {
-              for (let gx = 0; gx < cb.zone.width; gx++) {
-                const wt = getSafeTile(cb.zone, gx, gy);
-                if (wt === 'water' || wt === 'deep_water') {
+            const isWaterKind = (t: TileType) => t === 'water' || t === 'deep_water';
+            const gy0 = Math.max(0, s.gridY - 11);
+            const gy1 = Math.min(cb.zone.height - 1, s.gridY + 11);
+            const gx0 = Math.max(0, s.gridX - 11);
+            const gx1 = Math.min(cb.zone.width - 1, s.gridX + 11);
+            for (let gy = gy0; gy <= gy1; gy++) {
+              for (let gx = gx0; gx <= gx1; gx++) {
+                if (!isWaterKind(getSafeTile(cb.zone, gx, gy))) continue;
+                if (
+                  isWaterKind(getSafeTile(cb.zone, gx, gy - 1)) &&
+                  isWaterKind(getSafeTile(cb.zone, gx, gy + 1)) &&
+                  isWaterKind(getSafeTile(cb.zone, gx - 1, gy)) &&
+                  isWaterKind(getSafeTile(cb.zone, gx + 1, gy))
+                ) {
                   waterTiles.push({ x: gx, y: gy });
                 }
               }
@@ -4316,11 +4329,9 @@ export const OverworldCanvas: React.FC<Props> = ({
               ctx.moveTo(px + TILE_SIZE - 6, py + 14);
               ctx.lineTo(px + TILE_SIZE - 11, py + 22);
               ctx.stroke();
-              // Abertura em arco (trevas lá dentro)
-              const archGrad = ctx.createLinearGradient(0, py + 8, 0, py + TILE_SIZE);
-              archGrad.addColorStop(0, '#1c1917');
-              archGrad.addColorStop(1, '#050403');
-              ctx.fillStyle = archGrad;
+              // Abertura em arco (trevas lá dentro) — cor sólida (antes era
+              // um gradiente novo por tile por frame)
+              ctx.fillStyle = '#141110';
               ctx.beginPath();
               ctx.roundRect(px + 11, py + 10, TILE_SIZE - 22, TILE_SIZE - 8, [12, 12, 2, 2]);
               ctx.fill();
@@ -5859,7 +5870,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       // Water leaping Pokémon animation
       for (const wj of s.waterJumpers) {
         const t = wj.progress;
-        const jumpH = Math.sin(t * Math.PI) * 28;
+        const jumpH = Math.sin(t * Math.PI) * 20;
         const jX = wj.x;
         const jY = wj.y - jumpH;
         const r = (t * 22) + 3;
@@ -5883,7 +5894,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           waterSpriteCacheRef.current.set(wj.speciesId, img);
         }
         if (img.complete && img.naturalWidth > 0) {
-          ctx.drawImage(img, jX - 18, jY - 18, 36, 36);
+          ctx.drawImage(img, jX - 15, jY - 15, 30, 30);
         } else {
           ctx.fillStyle = '#38bdf8';
           ctx.strokeStyle = '#0f172a';

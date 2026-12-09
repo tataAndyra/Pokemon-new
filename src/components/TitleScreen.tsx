@@ -327,12 +327,13 @@ export const TitleScreen: React.FC<Props> = ({
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
-    ctx.scale(1.65, 1.65);
+    // Escala/offset com folga: moicano, coroa e orelhinhas passam do topo do tile
+    ctx.scale(1.45, 1.45);
     ctx.imageSmoothingEnabled = true;
     drawCharacter(
       ctx,
-      1,
-      1,
+      4,
+      6,
       PREVIEW_DIRS[previewDirIdx],
       0,
       false,
@@ -350,6 +351,7 @@ export const TitleScreen: React.FC<Props> = ({
         hatColor,
         faceAccessory,
         backpackColor,
+        hairDecor,
       }),
       'walk'
     );
@@ -368,6 +370,7 @@ export const TitleScreen: React.FC<Props> = ({
     hatColor,
     faceAccessory,
     backpackColor,
+    hairDecor,
     previewDirIdx,
   ]);
 
