@@ -3130,12 +3130,9 @@ export const OverworldCanvas: React.FC<Props> = ({
         // 5. Rounded Anime Coastal Water Basins + Shoreline Depth Shelf + Deep Abyssal Reefs
         g.fillStyle = 'rgba(146, 110, 68, 0.32)';
         fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), -1.8, 17, 16);
-        g.fillStyle = '#cffafe';
-        fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), 0, 16, 15);
-        g.fillStyle = '#7dd3fc';
-        fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), 3, 13, 12);
+        // Base limpa até a borda do tile (sem anel claro de margem)
         g.fillStyle = z.palette.water;
-        fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), 5.8, 11, 10);
+        fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), 0, 16, 15);
         g.fillStyle = 'rgba(3, 105, 161, 0.42)';
         fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), 9.5, 9, 8);
         g.fillStyle = '#075985';
@@ -3992,101 +3989,37 @@ export const OverworldCanvas: React.FC<Props> = ({
               ctx.arc(px + 30 - (y % 3) * 5, py + 28 - (x % 2) * 7, 1.5, 0, Math.PI * 2);
               ctx.fill();
             } else {
-              const wave = Math.sin(timeSec * 2.2 + x * 0.85 + y * 0.65) * 4.5;
-              const causticShift = (timeSec * 14 + x * 17 + y * 11) % TILE_SIZE;
-              // Tema route/cave do exemplo de água do usuário
+              // Água limpa (PokeEeveeWaterClean): só ondinhas discretas
+              // recortadas dentro do tile — sem faixa, espuma ou borda extra.
               const wTheme = z.isInterior ? 'cave' : 'route';
-              const wFoam = wTheme === 'cave' ? 'rgba(223, 243, 255, 0.75)' : 'rgba(238, 250, 255, 0.8)';
-              const wRipple = wTheme === 'cave' ? 'rgba(180, 232, 255, 0.5)' : 'rgba(218, 246, 255, 0.55)';
-              const wShallow = wTheme === 'cave' ? 'rgba(31, 122, 168, 0.32)' : 'rgba(47, 167, 224, 0.3)';
-              const wSparkle = wTheme === 'cave' ? 'rgba(210, 248, 255, 0.85)' : 'rgba(255, 255, 255, 0.9)';
-
-              // Faixa rasa junto à margem (contínua entre tiles)
-              ctx.fillStyle = wShallow;
-              if (!isWaterTile(z, x, y - 1)) ctx.fillRect(px, py, TILE_SIZE, 7);
-              if (!isWaterTile(z, x, y + 1)) ctx.fillRect(px, py + TILE_SIZE - 7, TILE_SIZE, 7);
-              if (!isWaterTile(z, x - 1, y)) ctx.fillRect(px, py, 7, TILE_SIZE);
-              if (!isWaterTile(z, x + 1, y)) ctx.fillRect(px + TILE_SIZE - 7, py, 7, TILE_SIZE);
-
-              // Subtle drifting water caustics
-              ctx.fillStyle = isDeep ? 'rgba(56, 189, 248, 0.13)' : 'rgba(224, 242, 254, 0.18)';
+              const wWave = wTheme === 'cave' ? 'rgba(185, 232, 255, 0.34)' : 'rgba(225, 248, 255, 0.42)';
+              const wHighlight = wTheme === 'cave' ? 'rgba(215, 245, 255, 0.22)' : 'rgba(255, 255, 255, 0.28)';
+              ctx.save();
               ctx.beginPath();
-              ctx.ellipse(
-                px + 12 + Math.sin(timeSec * 1.4 + y) * 5,
-                py + 16 + ((causticShift * 0.25) % 10),
-                11,
-                4.2,
-                -0.35,
-                0,
-                Math.PI * 2
-              );
-              ctx.fill();
-
-              // Espuma da margem: linha ondulada contínua + bolhinhas recortadas
-              const foamPulse = Math.sin(timeSec * 2.6 + x * 0.9 + y * 0.7) * 1.4;
-              ctx.strokeStyle = wFoam;
-              ctx.lineWidth = 1.7;
+              ctx.rect(px, py, TILE_SIZE, TILE_SIZE);
+              ctx.clip();
+              const seed = y * 13 + x * 7;
+              const offsetX = Math.round(Math.sin(timeSec * 1.5 + seed) * 3);
+              const offsetY = Math.round(Math.cos(timeSec * 1.2 + seed) * 1.5);
+              const wcx = px + TILE_SIZE / 2 + (tileHash(x, y, 2201) - 0.5) * 10 + offsetX;
+              const wcy = py + TILE_SIZE / 2 + (tileHash(x, y, 2202) - 0.5) * 12 + offsetY;
               ctx.lineCap = 'round';
-              const foamEdge = (vertical: boolean, at: number, inward: number) => {
-                ctx.beginPath();
-                for (let s = 0; s < 2; s++) {
-                  const a0 = s * (TILE_SIZE / 2);
-                  const mid = a0 + TILE_SIZE / 4;
-                  const a1 = a0 + TILE_SIZE / 2;
-                  const off = (s === 0 ? foamPulse : -foamPulse * 0.7) * 0.6;
-                  if (vertical) {
-                    if (s === 0) ctx.moveTo(px + at, py + a0);
-                    ctx.quadraticCurveTo(px + at + inward * off, py + mid, px + at, py + a1);
-                  } else {
-                    if (s === 0) ctx.moveTo(px + a0, py + at);
-                    ctx.quadraticCurveTo(px + mid, py + at + inward * off, px + a1, py + at);
-                  }
-                }
-                ctx.stroke();
-                ctx.fillStyle = wFoam;
-                for (let b = 0; b < 4; b++) {
-                  const along = 5 + b * 11 + Math.sin(timeSec * 2.2 + x + b) * 1.2;
-                  const boff = 3.5 + foamPulse * 0.8;
-                  ctx.beginPath();
-                  ctx.arc(
-                    vertical ? px + at + inward * boff : px + along,
-                    vertical ? py + along : py + at + inward * boff,
-                    1.7,
-                    0,
-                    Math.PI * 2
-                  );
-                  ctx.fill();
-                }
-              };
-              if (!isWaterTile(z, x, y - 1)) foamEdge(false, py + 3.5, 1);
-              if (!isWaterTile(z, x, y + 1)) foamEdge(false, py + TILE_SIZE - 3.5, -1);
-              if (!isWaterTile(z, x - 1, y)) foamEdge(true, px + 3.5, 1);
-              if (!isWaterTile(z, x + 1, y)) foamEdge(true, px + TILE_SIZE - 3.5, -1);
-
-              // Ondulações (ripples) derivando + brilho em cruz piscando
-              ctx.strokeStyle = wRipple;
-              ctx.lineWidth = 1.8;
-              ctx.lineCap = 'round';
-              const rippleShift = Math.sin(timeSec * 2.4 + x * 0.85 + y * 0.65) * (TILE_SIZE * 0.08);
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = wWave;
               ctx.beginPath();
-              ctx.moveTo(px + 8 + rippleShift, py + 15);
-              ctx.quadraticCurveTo(px + 13 + rippleShift, py + 12.5, px + 18 + rippleShift, py + 15);
-              ctx.moveTo(px + 24 - rippleShift, py + 31);
-              ctx.quadraticCurveTo(px + 28 - rippleShift, py + 29, px + 33 - rippleShift, py + 31);
+              ctx.moveTo(wcx - 7, wcy);
+              ctx.quadraticCurveTo(wcx, wcy - 2, wcx + 7, wcy);
               ctx.stroke();
+              ctx.strokeStyle = wHighlight;
+              ctx.beginPath();
+              ctx.moveTo(wcx - 4, wcy - 4);
+              ctx.lineTo(wcx + 4, wcy - 4);
+              ctx.stroke();
+              ctx.restore();
 
-              if (Math.sin(timeSec * 3.1 + x * 2.1 + y * 1.7) > 0.82) {
-                const spx = px + 22 - wave * 0.4;
-                const spy = py + 21;
-                ctx.strokeStyle = wSparkle;
-                ctx.lineWidth = 1.4;
-                ctx.beginPath();
-                ctx.moveTo(spx - 3, spy);
-                ctx.lineTo(spx + 3, spy);
-                ctx.moveTo(spx, spy - 3);
-                ctx.lineTo(spx, spy + 3);
-                ctx.stroke();
-              }
+              // (sem espuma/faixa/borda — versão limpa)
+
+              // (sem ondulações extras/brilho — versão limpa)
             }
           } else if (tile === 'tall_grass') {
             const { wind, rustleWave, partingSpread } = computeBushSway(x, y, false);
