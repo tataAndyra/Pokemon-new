@@ -30,6 +30,7 @@ import {
   isAirborneSpecies,
 } from '../utils/spriteBounds';
 import { getOverworldFollowerSizePx } from '../utils/pokemonScale';
+import { getDayPhase, resolveZoneWeather, type DayPhase, type WeatherKind } from '../utils/environment';
 import { WORLD_ZONES } from '../data/worldMaps';
 import {
   Backpack,
@@ -107,6 +108,196 @@ interface Props {
 const TILE_SIZE = 44;
 // Zoom só do mundo (UI fica intacta): o mapa aparece ~40% maior, como no zoom 140% do navegador.
 const WORLD_ZOOM = 1.4;
+
+export type OverworldTreeKind = 'oak' | 'pine' | 'sakura' | 'autumn' | 'palm';
+
+/** Clareia/escurece uma cor hex simples (usado para dar volume à copa). */
+const shadeHex = (hex: string, amt: number): string => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  const r = clamp(((n >> 16) & 255) + amt);
+  const g = clamp(((n >> 8) & 255) + amt);
+  const b = clamp((n & 255) + amt);
+  return `rgb(${r},${g},${b})`;
+};
+
+/**
+ * Árvore de overworld no estilo do exemplo do usuário (copa em camadas, tronco com
+ * raízes, sombra projetada e balanço de vento). Desenhada ancorada no "chão" do tile
+ * e estourando para cima — o Y-sort já garante que o jogador passe por trás.
+ */
+const drawOverworldTree = (
+  ctx: CanvasRenderingContext2D,
+  kind: OverworldTreeKind,
+  cx: number,
+  groundY: number,
+  timeSec: number,
+  seed: number,
+  treeColor: string,
+  treeDark: string
+) => {
+  const S = 0.56;
+  const wind = 0.55 + seed * 0.6;
+  const sway = Math.sin(timeSec * 2.1 + cx * 0.05 + seed * 5.7) * 4.4 * wind;
+
+  ctx.save();
+  ctx.translate(cx, groundY);
+  ctx.scale(S, S);
+
+  // 1. Sombra projetada no solo
+  ctx.fillStyle = 'rgba(10, 20, 15, 0.26)';
+  ctx.beginPath();
+  ctx.ellipse(4, 2, 40, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (kind === 'pine') {
+    // Tronco
+    ctx.fillStyle = '#3f2413';
+    ctx.beginPath();
+    ctx.roundRect(-8, -48, 16, 48, 3);
+    ctx.fill();
+    ctx.fillStyle = '#5c3718';
+    ctx.fillRect(-5, -46, 4, 44);
+    // Camadas de folhas (pinheiro)
+    const tiers = [
+      { y: -30, w: 50, h: 46, s: 0.35 },
+      { y: -60, w: 42, h: 42, s: 0.55 },
+      { y: -88, w: 33, h: 38, s: 0.8 },
+      { y: -114, w: 23, h: 34, s: 1 },
+    ];
+    const pineDark = shadeHex(treeDark, -8);
+    const pineMid = shadeHex(treeColor, -20);
+    tiers.forEach((t, i) => {
+      ctx.fillStyle = i % 2 === 0 ? pineDark : pineMid;
+      ctx.beginPath();
+      ctx.moveTo(sway * t.s, t.y - t.h);
+      ctx.lineTo(-t.w, t.y);
+      ctx.quadraticCurveTo(0, t.y + 6, t.w, t.y);
+      ctx.closePath();
+      ctx.fill();
+      // Neve acumulada nas pontas em zonas geladas
+      if (seed > 0.7) {
+        ctx.fillStyle = 'rgba(241,245,249,0.75)';
+        ctx.beginPath();
+        ctx.moveTo(sway * t.s, t.y - t.h);
+        ctx.lineTo(sway * t.s - t.w * 0.5, t.y - t.h * 0.5);
+        ctx.lineTo(sway * t.s + t.w * 0.5, t.y - t.h * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    });
+  } else if (kind === 'palm') {
+    const topX = 12 + sway;
+    const topY = -112;
+    ctx.strokeStyle = '#6b4423';
+    ctx.lineWidth = 13;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(4, -56, topX, topY);
+    ctx.stroke();
+    ctx.strokeStyle = '#8a5a2e';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(1, -2);
+    ctx.quadraticCurveTo(3, -56, topX, topY);
+    ctx.stroke();
+    // Coco
+    ctx.fillStyle = '#5b3a1a';
+    ctx.beginPath();
+    ctx.arc(topX - 4, topY + 4, 4.5, 0, Math.PI * 2);
+    ctx.arc(topX + 5, topY + 6, 4, 0, Math.PI * 2);
+    ctx.fill();
+    // Folhas em leque
+    const leafDark = shadeHex(treeDark, -6);
+    const leafMid = shadeHex(treeColor, -14);
+    [-2.75, -2.25, -1.75, -1.25, -0.75, -0.3].forEach((ang, i) => {
+      const endX = topX + Math.cos(ang) * 56;
+      const endY = topY + Math.sin(ang) * 56 + 22;
+      ctx.fillStyle = i % 2 === 0 ? leafDark : leafMid;
+      ctx.beginPath();
+      ctx.moveTo(topX, topY);
+      ctx.quadraticCurveTo((topX + endX) / 2, topY - 24, endX, endY);
+      ctx.quadraticCurveTo((topX + endX) / 2 + 4, topY - 2, topX, topY);
+      ctx.fill();
+    });
+  } else {
+    // Carvalho / Sakura / Outono: mesma estrutura de copa em 3 camadas
+    const palettes: Record<string, [string, string, string]> = {
+      oak: [shadeHex(treeDark, -6), treeColor, shadeHex(treeColor, 34)],
+      sakura: ['#be185d', '#f472b6', '#fbcfe8'],
+      autumn: ['#9a3412', '#ea580c', '#fbbf24'],
+    };
+    const [dark, mid, light] = palettes[kind] || palettes.oak;
+
+    // Tronco com raízes
+    ctx.fillStyle = '#4a2e1b';
+    ctx.beginPath();
+    ctx.moveTo(-11, 0);
+    ctx.quadraticCurveTo(-8, -22, -7, -66);
+    ctx.lineTo(7, -66);
+    ctx.quadraticCurveTo(8, -22, 11, 0);
+    ctx.quadraticCurveTo(4, 3, 0, 1);
+    ctx.quadraticCurveTo(-4, 3, -11, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#61391f';
+    ctx.beginPath();
+    ctx.moveTo(-2, -64);
+    ctx.quadraticCurveTo(-1, -30, -4, -1);
+    ctx.lineTo(1, -1);
+    ctx.quadraticCurveTo(2, -30, 1, -64);
+    ctx.closePath();
+    ctx.fill();
+
+    // Copa (balança em torno do tronco)
+    ctx.translate(sway, 0);
+    const blobs: [number, number, number][] = [
+      [-30, -74, 26],
+      [30, -74, 26],
+      [0, -68, 28],
+      [-20, -102, 27],
+      [20, -102, 27],
+      [0, -120, 31],
+    ];
+    // Camada escura (contorno)
+    blobs.forEach(([bx, by, r]) => {
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.arc(bx, by + 5, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // Camada média
+    blobs.forEach(([bx, by, r]) => {
+      ctx.fillStyle = mid;
+      ctx.beginPath();
+      ctx.arc(bx, by, r * 0.94, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // Luz no topo-esquerda
+    blobs.forEach(([bx, by, r]) => {
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.arc(bx - r * 0.24, by - r * 0.26, r * 0.58, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // Textura: pontinhos de folha
+    for (let i = 0; i < 10; i++) {
+      const ang = i * 2.399;
+      const rad = 10 + (i % 5) * 7;
+      const lx = Math.cos(ang) * rad;
+      const ly = -96 + Math.sin(ang) * rad * 0.8;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 1.6 + (i % 3) * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.restore();
+};
 
 const SOLID_TILES = new Set<TileType>([
   'tree',
@@ -217,8 +408,10 @@ export const OverworldCanvas: React.FC<Props> = ({
     return () => window.clearInterval(t);
   }, [goldRushEndsAt]);
 
-  const hasBike = badges.length >= 1;
-  const hasSurf = badges.includes('cascade') || badges.length >= 2;
+  // A bike é um ITEM (como nos jogos): basta ter a Bicycle, não precisa de insígnia.
+  // Mantemos a insígnia como fallback legado para saves antigos.
+  const hasBike = ownedItemIds.includes('bicycle') || badges.length >= 1;
+  const hasSurf = ownedItemIds.includes('surfboard') || badges.includes('cascade') || badges.length >= 2;
   const hasFly = badges.length >= 4; // HM02 Fly
 
   const getSafeTile = (z: WorldMapZone, x: number, y: number): TileType => {
@@ -360,6 +553,29 @@ export const OverworldCanvas: React.FC<Props> = ({
   };
   const isDecorSolidTile = (z: WorldMapZone, x: number, y: number) => getDecorSolidKind(z, x, y) !== null;
 
+  /** Cavernas/túneis onde Zubat e companhia fazem sentido. */
+  const isBatCave = (z: WorldMapZone): boolean => {
+    if (!z.isInterior) return false;
+    const id = z.id;
+    const label = `${z.name} ${z.subtitle}`.toLowerCase();
+    return (
+      id.includes('cave') ||
+      id.includes('tunnel') ||
+      id.includes('whirl') ||
+      id.includes('ice_path') ||
+      id.includes('dark_cave') ||
+      id.includes('mt_moon') ||
+      id.includes('mt_mortar') ||
+      id.includes('rock_tunnel') ||
+      id.includes('slowpoke_well') ||
+      label.includes('caverna') ||
+      label.includes('cave') ||
+      label.includes('túnel') ||
+      label.includes('tunnel') ||
+      label.includes('mina')
+    );
+  };
+
   const isFollowerTileSafe = (z: WorldMapZone, x: number, y: number) => {
     if (x < 0 || y < 0 || x >= z.width || y >= z.height) return false;
     const t = getSafeTile(z, x, y);
@@ -459,6 +675,9 @@ export const OverworldCanvas: React.FC<Props> = ({
       elapsed: number;
       duration: number;
     },
+    // Diglett espiando de tocos/pedras (decorações sólidas) — vida ambiente
+    diglett: null as null | { x: number; y: number; elapsed: number },
+    diglettCooldown: 14,
   });
 
   const followerSpriteMode: SpriteMode =
@@ -587,6 +806,8 @@ export const OverworldCanvas: React.FC<Props> = ({
       s.fishing = null;
       s.mining = null;
       s.trainerAggro = null;
+      s.diglett = null;
+      s.diglettCooldown = 10 + Math.random() * 12;
       if (zone.isInterior && s.mountMode === 'bike') {
         s.mountMode = 'walk';
         setMountMode('walk');
@@ -1480,9 +1701,74 @@ export const OverworldCanvas: React.FC<Props> = ({
       }
     };
 
+    const findDiglettHole = (z: WorldMapZone, px: number, py: number): { x: number; y: number } | null => {
+      // Caverna: escolhe um piso perto do jogador (a caverna Diglett é feita de 'grass' no mapa).
+      if (z.isInterior) {
+        if (!isBatCave(z)) return null;
+        const floors: { x: number; y: number }[] = [];
+        for (let r = 1; r <= 6; r++) {
+          for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+              if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+              const x = px + dx;
+              const y = py + dy;
+              if (x < 1 || y < 1 || x >= z.width - 1 || y >= z.height - 1) continue;
+              const t = getSafeTile(z, x, y);
+              if (t !== 'grass' && t !== 'path' && t !== 'sand' && t !== 'dark_floor') continue;
+              floors.push({ x, y });
+            }
+          }
+          if (floors.length >= 8) break;
+        }
+        return floors.length ? floors[Math.floor(Math.random() * floors.length)] : null;
+      }
+      // Mundo aberto: tocos e pilhas de pedra já são sólidos (colisão), então o Diglett
+      // sai de um "buraquinho" que o jogador não atravessa.
+      const candidates: { x: number; y: number }[] = [];
+      for (let r = 2; r <= 9; r++) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+            const x = px + dx;
+            const y = py + dy;
+            if (x < 0 || y < 0 || x >= z.width || y >= z.height) continue;
+            const kind = getDecorSolidKind(z, x, y);
+            if (kind === 'stump' || kind === 'rockpile') candidates.push({ x, y });
+          }
+        }
+        if (candidates.length >= 4) break;
+      }
+      return candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : null;
+    };
+
+    const stepDiglett = (dt: number) => {
+      const cb = callbacksRef.current;
+      const z = cb.zone;
+      const s = simRef.current;
+      if (s.diglett) {
+        s.diglett.elapsed += dt;
+        if (s.diglett.elapsed >= 3.4) {
+          s.diglett = null;
+          s.diglettCooldown = 52 + Math.random() * 18; // ~1 minuto até o próximo
+        }
+        return;
+      }
+      if (z.isInterior && !isBatCave(z)) return;
+      s.diglettCooldown -= dt;
+      if (s.diglettCooldown > 0) return;
+      const hole = findDiglettHole(z, s.gridX, s.gridY);
+      if (hole) {
+        s.diglett = { x: hole.x, y: hole.y, elapsed: 0 };
+      } else {
+        s.diglettCooldown = 6;
+      }
+    };
+
     const stepSimulation = (dt: number) => {
       const cb = callbacksRef.current;
       const s = simRef.current;
+
+      stepDiglett(dt);
 
       if (!cb.zone.isInterior) {
         spawnAmbientParticles(cb.zone, dt);
@@ -2895,50 +3181,38 @@ export const OverworldCanvas: React.FC<Props> = ({
       }
     };
 
-    const drawTreeTile = (ctx: CanvasRenderingContext2D, z: WorldMapZone, x: number, y: number) => {
-      const px = x * TILE_SIZE;
-      const py = y * TILE_SIZE;
+    const pickTreeKind = (z: WorldMapZone, x: number, y: number, h: number): OverworldTreeKind => {
+      const id = z.id;
+      const amb = z.palette.ambient;
+      if (amb === 'autumn') return 'autumn';
+      if (amb === 'petals') return 'sakura';
+      if (amb === 'snow') return 'pine';
+      if (z.region === 'alola') return 'palm';
+      if (/safari|beach|island|lilycove|slateport|cape|desert|pyramid|_sand|_resort/.test(id)) return 'palm';
+      if (/forest|ilex|eterna|petalburg|viridian/.test(id)) return h > 0.8 ? 'pine' : 'oak';
+      // Variedade leve: 8% vira pinheiro em rotas normais.
+      return h > 0.92 ? 'pine' : 'oak';
+    };
+
+    const drawTreeTile = (ctx: CanvasRenderingContext2D, z: WorldMapZone, x: number, y: number, timeSec: number) => {
+      const baseX = x * TILE_SIZE + TILE_SIZE * 0.5;
+      const groundY = y * TILE_SIZE + TILE_SIZE * 0.92;
       const h = tileHash(x, y, 42);
-      const scaleOff = (h - 0.5) * 3;
-      // Soft ground shadow
-      ctx.fillStyle = 'rgba(15,23,42,0.24)';
-      ctx.beginPath();
-      ctx.ellipse(px + 22, py + 39, 19, 6.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Trunk
-      ctx.fillStyle = '#5c2d16';
-      ctx.beginPath();
-      ctx.roundRect(px + 16, py + 24, 12, 16, 3);
-      ctx.fill();
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(px + 18, py + 25, 4, 13);
-      // Organic anime foliage crown (overlapping irregular leaf lobes)
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(px + 14, py + 20 + scaleOff * 0.4, 13, 0, Math.PI * 2);
-      ctx.arc(px + 30, py + 20 - scaleOff * 0.4, 13, 0, Math.PI * 2);
-      ctx.arc(px + 22, py + 12 + scaleOff * 0.3, 14.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = z.palette.treeDark;
-      ctx.beginPath();
-      ctx.arc(px + 14.5, py + 20 + scaleOff * 0.4, 11.4, 0, Math.PI * 2);
-      ctx.arc(px + 29.5, py + 20 - scaleOff * 0.4, 11.4, 0, Math.PI * 2);
-      ctx.arc(px + 22, py + 14 + scaleOff * 0.3, 13, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = z.palette.tree;
-      ctx.beginPath();
-      ctx.arc(px + 16, py + 15 + scaleOff * 0.4, 10.5, 0, Math.PI * 2);
-      ctx.arc(px + 28, py + 16 - scaleOff * 0.4, 10, 0, Math.PI * 2);
-      ctx.arc(px + 22, py + 9.5 + scaleOff * 0.3, 10.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Sunlit anime highlight puffs
-      ctx.fillStyle = 'rgba(255,255,255,0.20)';
-      ctx.beginPath();
-      ctx.ellipse(px + 19, py + 8.5 + scaleOff * 0.3, 6, 3.5, -0.3, 0, Math.PI * 2);
-      ctx.fill();
+      const h2 = tileHash(x, y, 77);
+      const kind = pickTreeKind(z, x, y, h2);
+      const seed = h;
+      // Pequena variação de posição para o bosque não parecer tabuleiro de xadrez.
+      const jitterX = (h - 0.5) * 5;
+      drawOverworldTree(
+        ctx,
+        kind,
+        baseX + jitterX,
+        groundY + (h2 - 0.5) * 2,
+        timeSec,
+        seed,
+        z.palette.tree,
+        z.palette.treeDark
+      );
     };
 
     const drawSignpost = (ctx: CanvasRenderingContext2D, sign: MapSign) => {
@@ -2965,6 +3239,347 @@ export const OverworldCanvas: React.FC<Props> = ({
       ctx.fillStyle = '#fef3c7';
       ctx.fillRect(px + 11, py + 13, 22, 2.5);
       ctx.fillRect(px + 11, py + 19, 16, 2.5);
+      ctx.restore();
+    };
+
+    const drawDiglettPeek = (
+      ctx: CanvasRenderingContext2D,
+      d: { x: number; y: number; elapsed: number },
+      timeSec: number
+    ) => {
+      const px = d.x * TILE_SIZE;
+      const py = d.y * TILE_SIZE;
+      const baseX = px + TILE_SIZE * 0.5;
+      const baseY = py + TILE_SIZE * 0.74;
+      const t = d.elapsed;
+      let rise = 0;
+      if (t >= 0.15 && t < 0.5) rise = (t - 0.15) / 0.35;
+      else if (t >= 0.5 && t < 2.75) rise = 1;
+      else if (t >= 2.75 && t < 3.2) rise = 1 - (t - 2.75) / 0.45;
+      const ease = rise >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, rise), 3);
+      const look = t > 0.7 && t < 2.7 ? Math.sin((t - 0.7) * 3.4) * 0.16 : 0;
+
+      // Poeirinha saindo do buraco
+      if (t < 0.8) {
+        const p = Math.min(1, t / 0.8);
+        for (let i = 0; i < 7; i++) {
+          const ang = (i / 7) * Math.PI * 2 + 0.4;
+          const dist = p * 20 * (0.6 + ((i * 37) % 10) / 10);
+          ctx.fillStyle = `rgba(120, 83, 45, ${(1 - p) * 0.75})`;
+          ctx.beginPath();
+          ctx.arc(baseX + Math.cos(ang) * dist, baseY + Math.sin(ang) * dist * 0.4 - p * 8, 1.6 + (1 - p) * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (ease <= 0.01) return;
+
+      const size = 43;
+      const bottom = baseY + size - ease * size * 1.05;
+      const y = bottom - size;
+
+      ctx.save();
+      // Só aparece a parte acima da boca do buraco
+      ctx.beginPath();
+      ctx.rect(px - 28, py - 64, TILE_SIZE + 56, baseY - (py - 64) - 2);
+      ctx.clip();
+      ctx.translate(baseX, baseY);
+      ctx.rotate(look);
+      ctx.translate(-baseX, -baseY);
+
+      let img = waterSpriteCacheRef.current.get(50);
+      if (!img) {
+        img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        const fallbackUrl = getPokemonFallbackUrl(50, false);
+        img.onerror = () => {
+          if (img && img.src !== fallbackUrl) img.src = fallbackUrl;
+        };
+        img.src = getPokemonSpriteUrl(50, { mode: spriteMode, shiny: false, side: 'front' });
+        waterSpriteCacheRef.current.set(50, img);
+      }
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, baseX - size / 2, y, size, size);
+      } else {
+        // Fallback desenhado: cabeça de Diglett
+        ctx.fillStyle = '#7c4a24';
+        ctx.beginPath();
+        ctx.ellipse(baseX, y + size * 0.55, size * 0.26, size * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#b06a35';
+        ctx.beginPath();
+        ctx.ellipse(baseX, y + size * 0.52, size * 0.2, size * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f9a8d4';
+        ctx.beginPath();
+        ctx.ellipse(baseX, y + size * 0.58, size * 0.11, size * 0.08, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111827';
+        ctx.beginPath();
+        ctx.arc(baseX - size * 0.1, y + size * 0.44, size * 0.035, 0, Math.PI * 2);
+        ctx.arc(baseX + size * 0.1, y + size * 0.44, size * 0.035, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Poeira forte na saída
+      if (t > 0.4 && t < 1) {
+        const p = (t - 0.4) / 0.6;
+        ctx.fillStyle = `rgba(146, 100, 54, ${(1 - p) * 0.5})`;
+        ctx.beginPath();
+        ctx.ellipse(baseX, baseY + 2, 8 + p * 14, 3 + p * 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    const drawBatShape = (
+      ctx: CanvasRenderingContext2D,
+      cx: number,
+      cy: number,
+      size: number,
+      flap: number,
+      alpha: number
+    ) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#1e1b4b';
+      // Corpo
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size * 0.24, size * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Orelhinhas
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.2, -size * 0.28);
+      ctx.lineTo(-size * 0.34, -size * 0.62);
+      ctx.lineTo(-size * 0.05, -size * 0.36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(size * 0.2, -size * 0.28);
+      ctx.lineTo(size * 0.34, -size * 0.62);
+      ctx.lineTo(size * 0.05, -size * 0.36);
+      ctx.closePath();
+      ctx.fill();
+      // Asas batendo
+      const w = 0.15 + flap * 0.55;
+      ctx.fillStyle = '#312e81';
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.18, -size * 0.08);
+      ctx.quadraticCurveTo(-size * 1.15, -size * (0.7 * w), -size * 1.42, size * 0.16);
+      ctx.quadraticCurveTo(-size * 0.72, size * 0.03, -size * 0.18, size * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(size * 0.18, -size * 0.08);
+      ctx.quadraticCurveTo(size * 1.15, -size * (0.7 * w), size * 1.42, size * 0.16);
+      ctx.quadraticCurveTo(size * 0.72, size * 0.03, size * 0.18, size * 0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const drawBats = (
+      ctx: CanvasRenderingContext2D,
+      z: WorldMapZone,
+      timeSec: number,
+      camX: number,
+      camY: number,
+      viewW: number,
+      viewH: number
+    ) => {
+      if (!isBatCave(z)) return;
+      const fract = (v: number) => v - Math.floor(v);
+      for (let i = 0; i < 5; i++) {
+        const seed = i * 1.37 + 0.31;
+        const baseX = camX + viewW * (0.08 + 0.84 * fract(seed * 2.3));
+        const baseY = camY + viewH * (0.16 + 0.56 * fract(seed * 3.7));
+        const cx = baseX + Math.sin(timeSec * 0.55 + i * 2.1) * viewW * 0.16;
+        const cy = baseY + Math.cos(timeSec * 0.72 + i * 1.3) * viewH * 0.09;
+        const size = 7.5 + (i % 3) * 2.1;
+        const flap = Math.sin(timeSec * 13 + i * 1.9);
+        drawBatShape(ctx, cx, cy, size, flap, 0.55 + (i % 2) * 0.2);
+      }
+    };
+
+    const drawDayNightOverlay = (
+      ctx: CanvasRenderingContext2D,
+      phase: DayPhase,
+      viewW: number,
+      viewH: number,
+      camX: number,
+      camY: number
+    ) => {
+      const x = camX - 8;
+      const y = camY - 8;
+      const w = viewW + 16;
+      const h = viewH + 16;
+      ctx.save();
+      if (phase === 'night') {
+        // Noite: azul profundo + vinheta + luar suave
+        const grad = ctx.createLinearGradient(x, y, x, y + h);
+        grad.addColorStop(0, 'rgba(7, 12, 38, 0.62)');
+        grad.addColorStop(0.55, 'rgba(12, 20, 52, 0.52)');
+        grad.addColorStop(1, 'rgba(18, 28, 64, 0.44)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, w, h);
+        const moon = ctx.createRadialGradient(x + w * 0.78, y + h * 0.16, 0, x + w * 0.78, y + h * 0.16, viewW * 0.55);
+        moon.addColorStop(0, 'rgba(191, 219, 254, 0.20)');
+        moon.addColorStop(1, 'rgba(191, 219, 254, 0)');
+        ctx.fillStyle = moon;
+        ctx.fillRect(x, y, w, h);
+      } else if (phase === 'dusk') {
+        const grad = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
+        grad.addColorStop(0, 'rgba(251, 146, 60, 0.22)');
+        grad.addColorStop(0.45, 'rgba(244, 114, 182, 0.10)');
+        grad.addColorStop(1, 'rgba(30, 41, 88, 0.18)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, w, h);
+      } else if (phase === 'dawn') {
+        const grad = ctx.createLinearGradient(x, y + h, x + w * 0.5, y);
+        grad.addColorStop(0, 'rgba(244, 114, 182, 0.16)');
+        grad.addColorStop(0.5, 'rgba(253, 224, 171, 0.12)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, w, h);
+      }
+      ctx.restore();
+    };
+
+    const drawWeatherOverlay = (
+      ctx: CanvasRenderingContext2D,
+      weather: WeatherKind,
+      timeSec: number,
+      viewW: number,
+      viewH: number,
+      camX: number,
+      camY: number
+    ) => {
+      const rand = (n: number) => {
+        const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return v - Math.floor(v);
+      };
+      const x0 = camX - 10;
+      const y0 = camY - 10;
+      const w = viewW + 20;
+      const h = viewH + 20;
+      ctx.save();
+
+      if (weather === 'rain') {
+        ctx.fillStyle = 'rgba(24, 45, 92, 0.20)';
+        ctx.fillRect(x0, y0, w, h);
+        ctx.strokeStyle = 'rgba(186, 220, 255, 0.52)';
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        const drops = 130;
+        for (let i = 0; i < drops; i++) {
+          const rx = rand(i * 1.7);
+          const ry = rand(i * 3.1 + 9);
+          const speed = 880 + rx * 460;
+          const y = ((ry * viewH + timeSec * speed) % (viewH + 120)) - 60 + camY;
+          const x = ((rx * viewW + timeSec * 70 + Math.sin(timeSec * 0.7 + i) * 18) % (viewW + 120)) - 60 + camX;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 5, y + 21);
+        }
+        ctx.stroke();
+        // respingos no chão
+        ctx.fillStyle = 'rgba(219, 234, 254, 0.30)';
+        for (let i = 0; i < 20; i++) {
+          const rx = rand(i * 9.3);
+          const ry = rand(i * 5.7 + 3);
+          const y = ((ry * viewH + timeSec * 880) % (viewH + 60)) - 30 + camY;
+          const x = camX + rx * viewW;
+          ctx.beginPath();
+          ctx.ellipse(x, y, 3.2, 1, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (weather === 'snow') {
+        ctx.fillStyle = 'rgba(219, 234, 254, 0.12)';
+        ctx.fillRect(x0, y0, w, h);
+        for (let i = 0; i < 90; i++) {
+          const rx = rand(i * 2.7);
+          const ry = rand(i * 4.3 + 7);
+          const speed = 26 + rx * 34;
+          const y = ((ry * viewH + timeSec * speed) % (viewH + 60)) - 30 + camY;
+          const x = ((rx * viewW + Math.sin(timeSec * 0.9 + i * 0.8) * 26 + timeSec * 14) % (viewW + 60)) - 30 + camX;
+          const r = 1.1 + rand(i * 6.1) * 2.1;
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.45 + rand(i * 8.9) * 0.45})`;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (weather === 'fog') {
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+        ctx.fillRect(x0, y0, w, h);
+        for (let i = 0; i < 4; i++) {
+          const drift = Math.sin(timeSec * 0.18 + i * 2.1) * viewW * 0.18;
+          const cx = camX + viewW * (0.15 + i * 0.28) + drift;
+          const cy = camY + viewH * (0.28 + (i % 2) * 0.34) + Math.sin(timeSec * 0.3 + i) * 12;
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, viewW * 0.55);
+          grad.addColorStop(0, 'rgba(226, 232, 240, 0.22)');
+          grad.addColorStop(0.6, 'rgba(203, 213, 225, 0.12)');
+          grad.addColorStop(1, 'rgba(203, 213, 225, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x0, y0, w, h);
+        }
+      } else if (weather === 'sandstorm') {
+        ctx.fillStyle = 'rgba(168, 132, 74, 0.26)';
+        ctx.fillRect(x0, y0, w, h);
+        ctx.strokeStyle = 'rgba(236, 201, 138, 0.42)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i < 80; i++) {
+          const rx = rand(i * 2.3);
+          const ry = rand(i * 7.1 + 5);
+          const speed = 360 + rx * 340;
+          const x = ((rx * viewW + timeSec * speed) % (viewW + 160)) - 80 + camX;
+          const y = camY + ry * viewH + Math.sin(timeSec * 2 + i) * 6;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 26 + rx * 26, y + 3);
+        }
+        ctx.stroke();
+        // poeira suspensa
+        ctx.fillStyle = 'rgba(245, 222, 179, 0.28)';
+        for (let i = 0; i < 30; i++) {
+          const rx = rand(i * 4.9);
+          const ry = rand(i * 3.7 + 11);
+          const x = ((rx * viewW + timeSec * 120) % (viewW + 80)) - 40 + camX;
+          const y = camY + ry * viewH + Math.sin(timeSec * 1.4 + i) * 9;
+          ctx.beginPath();
+          ctx.arc(x, y, 1.4 + rand(i * 2.1) * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (weather === 'sun') {
+        const grad = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h);
+        grad.addColorStop(0, 'rgba(255, 224, 130, 0.22)');
+        grad.addColorStop(0.45, 'rgba(251, 146, 60, 0.12)');
+        grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x0, y0, w, h);
+        // sol forte no canto superior
+        const gx = camX + viewW * 0.82;
+        const gy = camY + viewH * 0.1;
+        const sun = ctx.createRadialGradient(gx, gy, 0, gx, gy, viewW * 0.5);
+        sun.addColorStop(0, 'rgba(255, 247, 190, 0.36)');
+        sun.addColorStop(0.4, 'rgba(253, 224, 71, 0.14)');
+        sun.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(x0, y0, w, h);
+        // ondulação de calor
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.lineWidth = 1.3;
+        for (let i = 0; i < 9; i++) {
+          const baseY = camY + viewH * (0.55 + i * 0.045);
+          ctx.beginPath();
+          for (let x = 0; x <= viewW; x += 18) {
+            const yy = baseY + Math.sin(x * 0.05 + timeSec * 2.4 + i) * 2.2;
+            if (x === 0) ctx.moveTo(camX + x, yy);
+            else ctx.lineTo(camX + x, yy);
+          }
+          ctx.stroke();
+        }
+      }
+
       ctx.restore();
     };
 
@@ -4291,7 +4906,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           if (t === 'tree') {
             drawables.push({
               sortY: (y + 0.9) * TILE_SIZE,
-              draw: () => drawTreeTile(ctx, z, x, y),
+              draw: () => drawTreeTile(ctx, z, x, y, timeSec),
             });
           } else if (t === 'berry_tree') {
             const picked = cb.pickedBerries.includes(`${z.id}:${x},${y}`);
@@ -4606,10 +5221,22 @@ export const OverworldCanvas: React.FC<Props> = ({
         },
       });
 
+      // Diglett espiando do buraco (vida ambiente do mapa)
+      if (s.diglett) {
+        const d = s.diglett;
+        drawables.push({
+          sortY: (d.y + 0.95) * TILE_SIZE,
+          draw: () => drawDiglettPeek(ctx, d, timeSec),
+        });
+      }
+
       drawables.sort((a, b) => a.sortY - b.sortY);
       for (const item of drawables) {
         item.draw();
       }
+
+      // Zubat/morcegos voando nas cavernas (silhueta com asas batendo)
+      drawBats(ctx, z, timeSec, s.camX, s.camY, viewW, viewH);
 
       // 2.4 Classic Trainer Line-of-Sight Aggro Exclamation Bubble ('!')
       if (s.trainerAggro) {
@@ -5027,6 +5654,15 @@ export const OverworldCanvas: React.FC<Props> = ({
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+      }
+
+      // Dia/noite + clima por zona (chuva, neblina, areia, neve, sol quente)
+      if (!z.isInterior) {
+        drawDayNightOverlay(ctx, getDayPhase(), viewW, viewH, s.camX, s.camY);
+        const weather = resolveZoneWeather(z);
+        if (weather !== 'none') {
+          drawWeatherOverlay(ctx, weather, timeSec, viewW, viewH, s.camX, s.camY);
+        }
       }
 
       // Dark cave overlay (ex.: Túnel da Rocha) — Flash (HM05) ilumina o caminho

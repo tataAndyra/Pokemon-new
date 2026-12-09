@@ -144,6 +144,12 @@ import {
   rollSpecialOreKind,
 } from './utils/skills';
 import { matchesHotkey, useGameSettings } from './utils/settings';
+import {
+  getEnvironmentOverride,
+  setEnvironmentOverride,
+  type DayPhase,
+  type WeatherKind,
+} from './utils/environment';
 import { resolveHmFieldAccessWithLegacy } from './utils/hmField';
 import { preloadAllBattleBackgrounds } from './utils/battleBackgrounds';
 
@@ -966,6 +972,8 @@ export default function App() {
   // ===== DEV MODE (acesso total p/ teste): insígnias, teleporte, recursos =====
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [devTargetZone, setDevTargetZone] = useState('');
+  const [envPhase, setEnvPhase] = useState<DayPhase | 'auto'>(() => getEnvironmentOverride().phase ?? 'auto');
+  const [envWeather, setEnvWeather] = useState<WeatherKind | 'auto'>(() => getEnvironmentOverride().weather);
   const [showMapEditor, setShowMapEditor] = useState(false);
   // DEV: aparência editável a qualquer momento + adicionar qualquer Pokémon
   const [showDevCustomizer, setShowDevCustomizer] = useState(false);
@@ -3868,6 +3876,48 @@ export default function App() {
             <button type="button" onClick={() => setShowMapEditor(true)} className="rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🗺️ Editor de Mapa (pintar tiles)</button>
           </div>
           {showMapEditor && <MapEditor key={currentZone.id} zone={currentZone} onClose={() => setShowMapEditor(false)} />}
+
+          {/* DEV: iluminação / clima (não mexe em dados salvos) */}
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            <label className="block text-[11px] font-bold text-slate-300">
+              🌗 Hora do dia
+              <select
+                value={envPhase}
+                onChange={(e) => {
+                  const v = e.target.value as DayPhase | 'auto';
+                  setEnvPhase(v);
+                  setEnvironmentOverride({ phase: v === 'auto' ? null : v });
+                }}
+                className="mt-1 w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 cursor-pointer"
+              >
+                <option value="auto">Automático (relógio)</option>
+                <option value="day">☀️ Dia</option>
+                <option value="dusk">🌇 Entardecer</option>
+                <option value="night">🌙 Noite</option>
+                <option value="dawn">🌅 Amanhecer</option>
+              </select>
+            </label>
+            <label className="block text-[11px] font-bold text-slate-300">
+              🌦️ Clima
+              <select
+                value={envWeather}
+                onChange={(e) => {
+                  const v = e.target.value as WeatherKind | 'auto';
+                  setEnvWeather(v);
+                  setEnvironmentOverride({ weather: v });
+                }}
+                className="mt-1 w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 cursor-pointer"
+              >
+                <option value="auto">Automático (por mapa)</option>
+                <option value="none">☀️ Limpo</option>
+                <option value="rain">🌧️ Chuva</option>
+                <option value="fog">🌫️ Névoa</option>
+                <option value="sandstorm">🏜️ Tempestade de areia</option>
+                <option value="snow">❄️ Neve</option>
+                <option value="sun">🔥 Sol quente</option>
+              </select>
+            </label>
+          </div>
           <label className="block text-[11px] font-bold text-slate-300 mb-1">🌀 Teleporte para qualquer mapa:</label>
           <select
             value={devTargetZone}
