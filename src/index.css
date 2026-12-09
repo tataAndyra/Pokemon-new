@@ -5,8 +5,9 @@
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: #090d16;
     color: #f1f5f9;
-    overflow: hidden;
+    overflow: auto;
     user-select: none;
+    min-height: 100vh;
   }
 
   h1, h2, h3, h4, .font-display {
