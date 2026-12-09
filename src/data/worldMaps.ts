@@ -21,6 +21,7 @@ const CHAR_MAP: Record<string, TileType> = {
   'r': 'smash_rock',
   'o': 'boulder',
   'D': 'dark_floor',
+  'W': 'waterfall',
 };
 
 function parseTiles(rows: string[]): TileType[][] {
@@ -623,7 +624,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [],
     signs: [
       { x: 15, y: 8, title: 'Caverna Mt. Moon', text: 'Minere os cristais (*) para achar Moon Stones! Clefairy, Onix e fósseis raros de Kabuto & Omanyte aparecem nas galerias escuras.' },
-      { x: 2, y: 7, title: 'Escadas do Mt. Moon', text: 'O Mt. Moon tem 3 andares: este é o 1F. Desça ao B1F (Câmara da Pedra da Lua) e ao B2F (Câmara dos Fósseis, onde um paleontólogo revive fósseis!)' },
+      { x: 2, y: 6, title: 'Escadas do Mt. Moon', text: 'O Mt. Moon tem 3 andares: este é o 1F. Desça ao B1F (Câmara da Pedra da Lua) e ao B2F (Câmara dos Fósseis, onde um paleontólogo revive fósseis!)' },
     ],
     portals: [
       { x: 0, y: 10, targetZoneId: 'kanto_route3', targetX: 30, targetY: 10, label: 'Oeste → Rota 3' },
@@ -1124,7 +1125,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '^..;;,,;;..======......======..^',
       '^..;;,,;;..======......======..^',
       '^..*.......======..==..======..^',
-      '^.....^^^^.........==..........^',
+      '^.....^WW^.........==..........^',
       '^..~~~~~~____..==========..*...^',
       '^..~~~~~~____..==========......^',
       '^..~~~~~~......====..====..,,,,^',
@@ -2064,7 +2065,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '###############PP###############',
       '#~~~~~~~~~~____==____~~~~~~~~~~#',
       '#~~~~~~~~~~____==____~~~~~~~~~~#',
-      '#..SSSSSS..____==____..SSSSSS..#',
+      '#..WWSSSS..____==____..SSSSSS..#',
       '#..,,,,,,..==========..,,,,,,..#',
       '#..,,,,,,..====..====..,,,,,,..#',
       '#..;;,,;;..====..====..;;,,;;..#',
@@ -2647,7 +2648,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..==========================__P',
       '#..,,,,....====..====....;;;;..#',
       '#..,,,,....====..====....;;;;..#',
-      '#~~SSSS....^^^^..^^^^....SSSS~~#',
+      '#~~SSSS....^^WW..WWWW....SSSS~~#',
       '#~~~~*~~~~~~~~~__~~~~~~~~~*~~~~#',
       '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
       '#~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#',
@@ -2822,7 +2823,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '^........====..^^..====........^',
       '^..^^^^..====..^^..====..^^^^..^',
       '^.o*o.=======..^^..=======.o*o.^',
-      '^..o..=======......=======..o..^',
+      '^..W..=======......=======..o..^',
       '^..~~~~....==========....~~~~..^',
       '^..~~~~....====..====....~~~~..^',
       '#....==========..==============P',
@@ -6651,7 +6652,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..=======.==========..======###',
       '#..======......==......======###',
       '#..==========================..#',
-      '#..SSSSSS..==========..SSSSSS..#',
+      '#..WWSSSS..==========..SSSSSS..#',
       '#..~~~~__..~~~~__~~~~..__~~~~ff#',
       '#..~~~~__..~~~~__~~~~..__~~~~ff#',
       '#..==========__==__==========ff#',

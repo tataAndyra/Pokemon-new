@@ -323,6 +323,7 @@ export type TileType =
   | 'path'
   | 'water'
   | 'deep_water'
+  | 'waterfall'
   | 'tree'
   | 'rock'
   | 'ore'

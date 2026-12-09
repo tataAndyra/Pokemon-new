@@ -485,7 +485,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (tx < 0 || ty < 0 || tx >= z.width || ty >= z.height) return false;
         if (sim.gridX === tx && sim.gridY === ty) return false;
         const tt = getSafeTile(z, tx, ty);
-        if (SOLID_TILES.has(tt) || tt === 'water' || tt === 'deep_water') return false;
+        if (SOLID_TILES.has(tt) || tt === 'water' || tt === 'deep_water' || tt === 'waterfall') return false;
         // Cercas/arbustos/tocos/pedras são sólidos também para NPCs (antes atravessavam)
         if (isDecorSolidTile(z, tx, ty)) return false;
         if (isBuildingPropSolidTile(z, tx, ty)) return false;
@@ -616,7 +616,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     } else if (SOLID_TILES.has(t)) {
       return false;
     }
-    if (t === 'water' || t === 'deep_water') return false;
+    if (t === 'water' || t === 'deep_water' || t === 'waterfall') return false;
     if (z.buildings.some((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)) return false;
     if (isBuildingPropSolidTile(z, x, y)) return false;
     if (isDecorSolidTile(z, x, y)) return false;
@@ -1450,6 +1450,17 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (boulderOcc.occupied.has(tileKey)) return false;
       }
 
+      // Cachoeira (HM07): entra/sobe/desce só na vertical da coluna
+      const curX = simRef.current.gridX;
+      const curY = simRef.current.gridY;
+      const curTile = getSafeTile(z, curX, curY);
+      const verticalStep = x === curX && Math.abs(y - curY) === 1;
+      if (tile === 'waterfall') {
+        if (!cb.hmAccess?.waterfall) return false;
+        return verticalStep;
+      }
+      if (curTile === 'waterfall' && !verticalStep) return false;
+
       if (
         (tile === 'water' || tile === 'deep_water') &&
         (z.isInterior || !cb.hasSurf || simRef.current.mountMode !== 'surf')
@@ -1620,6 +1631,12 @@ export const OverworldCanvas: React.FC<Props> = ({
             cb.hmAccess?.strength
               ? `[${interactKeyLabel} / Espaço] Empurrar Pedra · Strength`
               : 'Pedra Pesada · Requer Strength (HM04)'
+          );
+          return;
+        }
+        if (tile === 'waterfall') {
+          cb.setContextHint(
+            cb.hmAccess?.waterfall ? 'Cachoeira · Suba com ↑ (Waterfall)' : 'Cachoeira · Requer Waterfall (HM07)'
           );
           return;
         }
@@ -2297,6 +2314,12 @@ export const OverworldCanvas: React.FC<Props> = ({
             const nextTile = getSafeTile(cb.zone, nx, ny);
             if (nextTile === 'tall_grass' || nextTile === 'dark_grass') {
               triggerGrassRustle(nx, ny, nextTile === 'dark_grass', false);
+            }
+            // Subir/descendo cachoeira vai surfando (sobe/desce a queda)
+            const curTileWf = getSafeTile(cb.zone, s.gridX, s.gridY);
+            if ((nextTile === 'waterfall' || curTileWf === 'waterfall') && cb.hasSurf && s.mountMode !== 'surf') {
+              s.mountMode = 'surf';
+              cb.setMountMode('surf');
             }
             const stepDx = s.fromX - s.prevX;
             const stepDy = s.fromY - s.prevY;
@@ -4011,7 +4034,64 @@ export const OverworldCanvas: React.FC<Props> = ({
           const px = x * TILE_SIZE;
           const py = y * TILE_SIZE;
 
-          if (tile === 'water' || tile === 'deep_water') {
+          if (tile === 'waterfall') {
+            // Cachoeira HM07 (PokeEeveeWaterClean adaptado): fluxo vertical
+            // contínuo entre tiles, recortado na célula, lábio no topo e
+            // espuma na base — temas route/cave.
+            const wc = z.isInterior
+              ? { deep: '#145982', mid: '#1f7aa8', streak: 'rgba(175,228,255,0.34)', hi: 'rgba(220,248,255,0.5)', lip: 'rgba(8,45,72,0.55)', lipTop: '#bfe5fa', foam: '#bfe4f7', foamB: '#eefaff' }
+              : { deep: '#1b85c2', mid: '#2ea6df', streak: 'rgba(214,246,255,0.42)', hi: 'rgba(255,255,255,0.62)', lip: 'rgba(13,74,115,0.45)', lipTop: '#e6f8ff', foam: '#dff5ff', foamB: '#ffffff' };
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.clip();
+            const wgrad = ctx.createLinearGradient(0, py, 0, py + TILE_SIZE);
+            wgrad.addColorStop(0, wc.mid);
+            wgrad.addColorStop(0.65, wc.deep);
+            wgrad.addColorStop(1, wc.mid);
+            ctx.fillStyle = wgrad;
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            const wcols = 3;
+            const wcolW = TILE_SIZE / wcols;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < wcols; i++) {
+              const wcx = Math.round(px + (i + 0.5) * wcolW);
+              const sway = Math.round(Math.sin(timeSec * 2.2 + (x * 3 + i) * 1.7) * 1.2);
+              const stripeW = Math.max(2, Math.round(wcolW * 0.28));
+              ctx.fillStyle = wc.streak;
+              ctx.fillRect(wcx + sway - Math.floor(stripeW / 2), py, stripeW, TILE_SIZE);
+              const segPeriod = 48;
+              const segLen = 10;
+              const phase = (((timeSec * 95 + i * 17) % segPeriod) + segPeriod) % segPeriod;
+              let sy = py - ((((py - phase) % segPeriod) + segPeriod) % segPeriod);
+              ctx.strokeStyle = wc.hi;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              for (; sy < py + TILE_SIZE + segLen; sy += segPeriod) {
+                ctx.moveTo(wcx + sway, sy);
+                ctx.lineTo(wcx + sway, sy + segLen);
+              }
+              ctx.stroke();
+            }
+            if (getSafeTile(z, x, y - 1) !== 'waterfall') {
+              ctx.fillStyle = wc.lip;
+              ctx.fillRect(px, py, TILE_SIZE, 5);
+              ctx.fillStyle = wc.lipTop;
+              ctx.fillRect(px, py, TILE_SIZE, 2);
+            }
+            if (getSafeTile(z, x, y + 1) !== 'waterfall') {
+              ctx.fillStyle = wc.foam;
+              ctx.fillRect(px, py + TILE_SIZE - 9, TILE_SIZE, 9);
+              ctx.fillStyle = wc.foamB;
+              for (let j = 0; j < 4; j++) {
+                const bounce = Math.abs(Math.sin(timeSec * 5.2 + j * 1.3 + x));
+                ctx.beginPath();
+                ctx.arc(px + 6 + j * 11, py + TILE_SIZE - 3 - bounce * 3.5, 3 + bounce * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+            ctx.restore();
+          } else if (tile === 'water' || tile === 'deep_water') {
             const isDeep = tile === 'deep_water';
             const interiorTheme = z.isInterior ? resolveGymTheme(z) : null;
             if (interiorTheme === 'fire') {
