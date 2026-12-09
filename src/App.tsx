@@ -113,6 +113,7 @@ import { HordeRadarModal } from './components/HordeRadarModal';
 import { GlobalChat } from './components/GlobalChat';
 import { StoryCutsceneModal, RegionalStarterModal } from './components/StoryModals';
 import { OptionsModal } from './components/OptionsModal';
+import TrainerCustomizer from './components/TrainerCustomizer';
 import { CraftingModal } from './components/CraftingModal';
 import { MoveServicesModal } from './components/MoveServicesModal';
 import { TravelModal } from './components/TravelModal';
@@ -966,12 +967,21 @@ export default function App() {
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [devTargetZone, setDevTargetZone] = useState('');
   const [showMapEditor, setShowMapEditor] = useState(false);
+  // DEV: aparência editável a qualquer momento + adicionar qualquer Pokémon
+  const [showDevCustomizer, setShowDevCustomizer] = useState(false);
+  const [devSpeciesQuery, setDevSpeciesQuery] = useState('');
+  const [devSpeciesPick, setDevSpeciesPick] = useState<number | ''>('');
+  const [devMonLevel, setDevMonLevel] = useState(100);
+  const [devMonShiny, setDevMonShiny] = useState(false);
+  const [devMonToPc, setDevMonToPc] = useState(false);
   // DEV só aparece pro dono (e-mail da conta Firebase) e em localhost de teste.
   const DEV_OWNER_EMAILS = ['frostreficul@gmail.com'];
   const isDevOwner = Boolean(
     (firebaseUser && !offlineGuest && DEV_OWNER_EMAILS.includes((firebaseUser.email || '').toLowerCase())) ||
     (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
   );
+  // Nome público: o dono aparece como DEV no chat/PvP/mercado (nunca o nome real).
+  const publicTrainerName = isDevOwner ? 'DEV' : customization.name;
   const devGrantAllBadges = () => {
     setBadges(BADGES.map((b) => b.id));
     ['bicycle', 'surfboard', 'hm01', 'hm02', 'hm03', 'hm04', 'hm05', 'hm06', 'hm07', 'hm08'].forEach((id) => {
@@ -1076,6 +1086,107 @@ export default function App() {
     sound.playBadge();
     addNotification('☠️ DEV: TIME UBER Lv.100 shiny montado (nature/EVs/item competitivos)! Time anterior foi pro PC Box.');
   };
+  // Time EEVEE LUTIONS completo (DEV): 6 evoluções na party (shiny) + 12 no PC Box, Lv.100 com
+  // nature/EVs/moveset/item competitivos de Gen 7. Todos os Eevees ficam na party e na Box.
+  const devEeveelutionTeam = () => {
+    interface EeveeSet { speciesId: number; nature: string; evs: StatBlock; heldItem: string; moves: string[] }
+    const ev = (hp: number, atk: number, def: number, spa: number, spd: number, spe: number): StatBlock => ({ hp, atk, def, spa, spd, spe });
+    const partySets: EeveeSet[] = [
+      // Vaporeon — bulky water, Scald/Toxic
+      { speciesId: 134, nature: 'Modest',  evs: ev(252, 0, 0, 252, 4, 0),   heldItem: 'Leftovers',    moves: ['scald', 'icebeam', 'shadowball', 'toxic'] },
+      // Jolteon — fast special sweeper, Choice Specs
+      { speciesId: 135, nature: 'Timid',   evs: ev(4, 0, 0, 252, 0, 252),   heldItem: 'Choice Specs', moves: ['thunder', 'voltswitch', 'shadowball', 'signalbeam'] },
+      // Espeon — special attacker, Calm Mind
+      { speciesId: 196, nature: 'Timid',   evs: ev(4, 0, 0, 252, 0, 252),   heldItem: 'Life Orb',     moves: ['psychic', 'shadowball', 'dazzlinggleam', 'calmmind'] },
+      // Umbreon — special wall, Crunch/Toxic
+      { speciesId: 197, nature: 'Careful', evs: ev(252, 4, 0, 0, 252, 0),   heldItem: 'Leftovers',    moves: ['crunch', 'toxic', 'moonlight', 'protect'] },
+      // Glaceon — special nuke, Choice Specs
+      { speciesId: 471, nature: 'Modest',  evs: ev(252, 0, 0, 252, 4, 0),   heldItem: 'Choice Specs', moves: ['blizzard', 'icebeam', 'shadowball', 'waterpulse'] },
+      // Sylveon — Pixilate Hyper Voice, Assault Vest
+      { speciesId: 700, nature: 'Modest',  evs: ev(252, 0, 0, 252, 4, 0),   heldItem: 'Assault Vest', moves: ['hypervoice', 'moonblast', 'psyshock', 'dazzlinggleam'] },
+    ];
+    const boxSets: EeveeSet[] = [
+      // Eevee (shiny + normal) — Eviolite substituído por Focus Sash (item existente no jogo)
+      { speciesId: 133, nature: 'Adamant', evs: ev(252, 252, 0, 0, 4, 0),   heldItem: 'Focus Sash',   moves: ['quickattack', 'bite', 'bodyslam', 'protect'] },
+      // Flareon (shiny + normal)
+      { speciesId: 136, nature: 'Adamant', evs: ev(252, 252, 0, 0, 4, 0),   heldItem: 'Choice Band',  moves: ['flareblitz', 'superpower', 'crunch', 'quickattack'] },
+      // Leafeon (shiny + normal)
+      { speciesId: 470, nature: 'Jolly',   evs: ev(4, 252, 0, 0, 0, 252),   heldItem: 'Life Orb',     moves: ['leafblade', 'swordsdance', 'knockoff', 'protect'] },
+      // Versões normais das 6 evoluções da party
+      { speciesId: 134, nature: 'Modest',  evs: ev(252, 0, 0, 252, 4, 0),   heldItem: 'Leftovers',    moves: ['scald', 'icebeam', 'shadowball', 'toxic'] },
+      { speciesId: 135, nature: 'Timid',   evs: ev(4, 0, 0, 252, 0, 252),   heldItem: 'Choice Specs', moves: ['thunder', 'voltswitch', 'shadowball', 'signalbeam'] },
+      { speciesId: 196, nature: 'Timid',   evs: ev(4, 0, 0, 252, 0, 252),   heldItem: 'Life Orb',     moves: ['psychic', 'shadowball', 'dazzlinggleam', 'calmmind'] },
+      { speciesId: 197, nature: 'Careful', evs: ev(252, 4, 0, 0, 252, 0),   heldItem: 'Leftovers',    moves: ['crunch', 'toxic', 'moonlight', 'protect'] },
+      { speciesId: 471, nature: 'Modest',  evs: ev(252, 0, 0, 252, 4, 0),   heldItem: 'Choice Specs', moves: ['blizzard', 'icebeam', 'shadowball', 'waterpulse'] },
+      { speciesId: 700, nature: 'Modest',  evs: ev(252, 0, 0, 252, 4, 0),   heldItem: 'Assault Vest', moves: ['hypervoice', 'moonblast', 'psyshock', 'dazzlinggleam'] },
+    ];
+    const buildMon = (s: EeveeSet, shiny: boolean): PokemonInstance | null => {
+      const sp = POKEMON_SPECIES.find((x) => x.id === s.speciesId);
+      if (!sp) return null;
+      const ivs: StatBlock = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+      const mon = createPokemonInstance(sp, 100, { shiny, perfectIvs: true, ot: customization.name });
+      const moves = s.moves
+        .map((id) => (ALL_MOVES as Record<string, Move | undefined>)[id])
+        .filter((m): m is Move => !!m)
+        .map((m) => ({ ...m, pp: m.maxPp }));
+      const stats = calculateStats(sp, 100, ivs, s.evs, s.nature);
+      return {
+        ...mon,
+        name: sp.name,
+        ivs,
+        evs: s.evs,
+        nature: s.nature,
+        heldItem: s.heldItem,
+        moves,
+        stats: { ...stats, hp: stats.maxHp },
+      };
+    };
+    const team = partySets.map((s) => buildMon(s, true)).filter((m): m is PokemonInstance => !!m);
+    if (team.length === 0) return;
+    const boxAdds: PokemonInstance[] = [];
+    // Eevee, Flareon e Leafeon: shiny + normal
+    for (const id of [133, 136, 470]) {
+      const set = boxSets.find((s) => s.speciesId === id)!;
+      for (const shiny of [true, false]) {
+        const mon = buildMon(set, shiny);
+        if (mon) boxAdds.push(mon);
+      }
+    }
+    // Versões normais das 6 evoluções da party
+    for (const s of partySets) {
+      const mon = buildMon(s, false);
+      if (mon) boxAdds.push(mon);
+    }
+    setPcBox((prev) => [...prev, ...partyRef.current, ...boxAdds]);
+    setParty(team);
+    setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...team.map((t) => t.speciesId), ...boxAdds.map((t) => t.speciesId)])));
+    sound.playShiny();
+    addNotification(
+      `🌈 DEV: TIME EEVEE LUTIONS Lv.100 montado — ${team.length} shiny na party e ${boxAdds.length} no PC Box (Eevee, Flareon, Leafeon + versões normais), com nature/EVs/moveset/item.`
+    );
+  };
+  // DEV: adiciona QUALQUER Pokémon escolhido (party se houver espaço, senão PC Box).
+  const devAddPokemon = (speciesId: number) => {
+    const sp = POKEMON_SPECIES.find((x) => x.id === speciesId);
+    if (!sp) return;
+    const lvl = Math.max(1, Math.min(100, Math.floor(Number(devMonLevel) || 100)));
+    const mon = createPokemonInstance(sp, lvl, {
+      shiny: devMonShiny,
+      perfectIvs: true,
+      ot: customization.name,
+    });
+    const toPc = devMonToPc || partyRef.current.length >= 6;
+    if (toPc) {
+      setPcBox((prev) => [...prev, mon]);
+    } else {
+      setParty((prev) => [...prev, mon]);
+    }
+    setCaughtSpeciesIds((prev) => (prev.includes(sp.id) ? prev : [...prev, sp.id]));
+    sound.playShiny();
+    addNotification(
+      `🛠️ DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl} adicionado ${toPc ? 'ao PC Box' : 'à party'} (${mon.moves.length} golpes).`
+    );
+  };
   // Equipa Red Orb/Blue Orb no Groudon/Kyogre da party e do PC (troca o item atual, ex.: Leftovers).
   const devEquipPrimalOrbs = () => {
     grantItem('redorb', 1);
@@ -1141,7 +1252,7 @@ export default function App() {
       if (item.count > 0) inventoryCounts[item.id] = item.count;
     }
     return {
-      trainerName: customization.name,
+      trainerName: publicTrainerName,
       currentZoneId,
       playerPos,
       customization,
@@ -2913,7 +3024,7 @@ export default function App() {
           onClearPendingToolUse={() => setPendingToolUse(null)}
           onToolFeedback={addNotification}
           onEmptyPartyWarning={handleEmptyPartyWarning}
-          modalOpen={activeModal !== null || activeStoryChapter !== null || activeStarterOffer !== null || showMapEditor}
+          modalOpen={activeModal !== null || activeStoryChapter !== null || activeStarterOffer !== null || showMapEditor || showDevCustomizer}
         />
       )}
 
@@ -3001,7 +3112,7 @@ export default function App() {
       {activeModal === 'pvp' && !pvpSocket.room && (
         <PvPArena
           pvpTeam={pvpTeam}
-          trainerName={customization.name}
+          trainerName={publicTrainerName}
           elo={pvpElo}
           pvpPoints={pvpPoints}
           wins={pvpWins}
@@ -3073,7 +3184,7 @@ export default function App() {
         <VermilionTournamentsModal
           entryMode={vermilionModalMode}
           pvpTeam={pvpTeam}
-          trainerName={customization.name}
+          trainerName={publicTrainerName}
           pvpPoints={pvpPoints}
           connected={pvpSocket.connected}
           lobby={pvpSocket.lobby}
@@ -3096,7 +3207,7 @@ export default function App() {
           // Mercado só tem o que players anunciam (sem NPC/seeds); shiny é vendável; NPCs não se vendem. Preço livre.
           listings={firebaseUser ? [...cloudListings, ...listings] : listings}
           currentUserUid={firebaseUser?.uid || null}
-          trainerName={customization.name || 'Red'}
+          trainerName={publicTrainerName || 'Red'}
           isOnline={Boolean(firebaseUser)}
           inventory={inventory}
           pcBox={pcBox}
@@ -3113,7 +3224,7 @@ export default function App() {
               if (firebaseUser) {
                 try {
                   await createGlobalMarketListing({
-                    sellerName: customization.name || 'Treinador',
+                    sellerName: publicTrainerName || 'Treinador',
                     type: 'pokemon',
                     pokemon,
                     price,
@@ -3129,7 +3240,7 @@ export default function App() {
                 setListings((prev) => [
                   {
                     id: `mkt-${Date.now()}`,
-                    sellerName: customization.name || 'Você',
+                    sellerName: publicTrainerName || 'Você',
                     type: 'pokemon',
                     pokemon,
                     price,
@@ -3155,7 +3266,7 @@ export default function App() {
               if (firebaseUser) {
                 try {
                   await createGlobalMarketListing({
-                    sellerName: customization.name || 'Treinador',
+                    sellerName: publicTrainerName || 'Treinador',
                     type: 'item',
                     item: listingItem,
                     price,
@@ -3171,7 +3282,7 @@ export default function App() {
                 setListings((prev) => [
                   {
                     id: `mkt-${Date.now()}`,
-                    sellerName: customization.name || 'Você',
+                    sellerName: publicTrainerName || 'Você',
                     type: 'item',
                     item: listingItem,
                     price,
@@ -3204,7 +3315,7 @@ export default function App() {
                 return false;
               }
               try {
-                await purchaseGlobalMarketListing(listing.id, customization.name || 'Treinador');
+                await purchaseGlobalMarketListing(listing.id, publicTrainerName || 'Treinador');
               } catch (err) {
                 addNotification(
                   err instanceof Error ? err.message : 'Não foi possível concluir a compra.'
@@ -3291,7 +3402,7 @@ export default function App() {
               addNotification(`💻 ${pk.name} foi enviado para o seu PC Box!`);
             }
           }}
-          trainerName={customization.name}
+          trainerName={publicTrainerName}
           addNotification={addNotification}
           onClose={() => setActiveModal(null)}
         />
@@ -3579,7 +3690,7 @@ export default function App() {
           inventory={inventory}
           pokedollars={pokedollars}
           gems={gems}
-          trainerName={customization.name}
+          trainerName={publicTrainerName}
           onSpendPokedollars={(amt) => setPokedollars((p) => Math.max(0, p - amt))}
           onSpendGems={(amt) => setGems((g) => Math.max(0, g - amt))}
           onGrantPokedollars={(amt) => setPokedollars((p) => p + amt)}
@@ -3714,7 +3825,7 @@ export default function App() {
       })()}
 
       <GlobalChat
-        trainerName={customization.name}
+        trainerName={publicTrainerName}
         uid={firebaseUser?.uid || 'offline'}
         isAuthenticated={Boolean(firebaseUser) && !offlineGuest}
         announcements={pvpSocket.announcements}
@@ -3733,7 +3844,7 @@ export default function App() {
         🛠️ DEV
       </button>
       {showDevPanel && (
-        <div className="fixed bottom-40 right-4 z-[80] w-[320px] max-w-[92vw] rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
+        <div className="fixed bottom-40 right-4 z-[80] w-[320px] max-w-[92vw] max-h-[70vh] overflow-y-auto rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
           <div className="flex items-center justify-between mb-1">
             <div className="font-black text-sm">🛠️ MODO DEV</div>
             <button type="button" onClick={() => setShowDevPanel(false)} className="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">×</button>
@@ -3749,6 +3860,8 @@ export default function App() {
             <button type="button" onClick={() => { healAllParty(); addNotification('🛠️ DEV: equipe curada!'); }} className="rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-black px-2 py-2 cursor-pointer">🏥 Curar Equipe</button>
             <button type="button" onClick={devPartyLevel100} className="rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">⭐ Equipe Nv.100</button>
             <button type="button" onClick={devUberTeam} className="rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">☠️ Time UBER Lv.100 Shiny</button>
+            <button type="button" onClick={devEeveelutionTeam} className="rounded-lg bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400 hover:brightness-110 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer col-span-2">🌈 Time EEVEE LUTIONS Lv.100 (party + Box)</button>
+            <button type="button" onClick={() => setShowDevCustomizer(true)} className="rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🎨 Mudar Aparência do Treinador</button>
             <button type="button" onClick={devEquipPrimalOrbs} className="rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🔴🔵 Equipar Orbs Primais</button>
             <button type="button" onClick={devGrantHerbOrbs} className="rounded-lg bg-lime-600 hover:bg-lime-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🌿 Power Herb + Orbes Primais</button>
             <button type="button" onClick={devGrantAllItems} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer col-span-2">🎁 TODOS os Itens do Jogo</button>
@@ -3777,7 +3890,87 @@ export default function App() {
             🌀 TELEPORTAR
           </button>
           <div className="text-[10px] text-slate-500 mt-2">Acesso local de teste (não mexe no Firebase).</div>
+
+          {/* DEV: adicionar QUALQUER Pokémon (igual ao teleporte, com busca) */}
+          <div className="mt-3 pt-3 border-t border-slate-700">
+            <label className="block text-[11px] font-bold text-slate-300 mb-1">🧬 Adicionar qualquer Pokémon:</label>
+            <input
+              value={devSpeciesQuery}
+              onChange={(e) => setDevSpeciesQuery(e.target.value)}
+              placeholder="Buscar por nome ou nº..."
+              className="w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 mb-2 text-slate-100"
+            />
+            <select
+              value={devSpeciesPick}
+              onChange={(e) => setDevSpeciesPick(e.target.value ? Number(e.target.value) : '')}
+              className="w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 mb-2 cursor-pointer"
+            >
+              <option value="">— escolha o Pokémon —</option>
+              {POKEMON_SPECIES
+                .filter((sp) => {
+                  const q = devSpeciesQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return sp.name.toLowerCase().includes(q) || String(sp.id) === q;
+                })
+                .sort((a, b) => a.id - b.id)
+                .map((sp) => (
+                  <option key={sp.id} value={sp.id}>#{String(sp.id).padStart(3, '0')} {sp.name}</option>
+                ))}
+            </select>
+            <div className="grid grid-cols-2 gap-2 mb-2">
+              <label className="flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer">
+                Nv.
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={devMonLevel}
+                  onChange={(e) => setDevMonLevel(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
+                  className="w-full bg-transparent text-slate-100 outline-none"
+                />
+              </label>
+              <label className="flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={devMonShiny}
+                  onChange={(e) => setDevMonShiny(e.target.checked)}
+                  className="accent-amber-400"
+                />
+                ✨ Shiny
+              </label>
+              <label className="flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer col-span-2">
+                <input
+                  type="checkbox"
+                  checked={devMonToPc}
+                  onChange={(e) => setDevMonToPc(e.target.checked)}
+                  className="accent-sky-400"
+                />
+                Mandar pro PC Box (senão vai pra party se tiver espaço)
+              </label>
+            </div>
+            <button
+              type="button"
+              disabled={!devSpeciesPick}
+              onClick={() => devAddPokemon(Number(devSpeciesPick))}
+              className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
+            >
+              ➕ ADICIONAR POKÉMON
+            </button>
+          </div>
         </div>
+      )}
+
+      {showDevCustomizer && (
+        <TrainerCustomizer
+          initial={customization}
+          onSave={(c) => {
+            setCustomization(c);
+            setShowDevCustomizer(false);
+            sound.playClick();
+            addNotification('🎨 DEV: aparência atualizada!');
+          }}
+          onClose={() => setShowDevCustomizer(false)}
+        />
       )}
         </>
       )}

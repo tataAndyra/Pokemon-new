@@ -277,6 +277,8 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (sim.gridX === tx && sim.gridY === ty) return false;
         const tt = getSafeTile(z, tx, ty);
         if (SOLID_TILES.has(tt) || tt === 'water' || tt === 'deep_water') return false;
+        // Cercas/arbustos/tocos/pedras são sólidos também para NPCs (antes atravessavam)
+        if (isDecorSolidTile(z, tx, ty)) return false;
         if ((z.buildings || []).some((b) => tx >= b.x && tx < b.x + b.w && ty >= b.y && ty < b.y + b.h)) return false;
         if ((z.portals || []).some((p) => p.x === tx && p.y === ty)) return false;
         if ((z.signs || []).some((sg) => sg.x === tx && sg.y === ty)) return false;
