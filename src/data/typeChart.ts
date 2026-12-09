@@ -1,5 +1,6 @@
 import type { ElementType, PokemonSpecies, PokemonInstance, StatBlock } from '../types/game.ts';
 import { getMovesForLevel } from '../utils/learnsets.ts';
+import { MEGA_STONE_IDS, MEGA_STONES_FOR_SPECIES } from './megaStones.ts';
 
 export const TYPE_COLORS: Record<ElementType, string> = {
   Normal: '#94a3b8',
@@ -89,8 +90,11 @@ export function isMegaStoneItem(item?: string): boolean {
   if (!item) return false;
   const key = item.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!key) return false;
-  if (key === 'megastone' || key === 'redorb' || key === 'blueorb') return true;
+  if (key === 'redorb' || key === 'blueorb') return true;
   if (key === 'eviolite' || key === 'whiteherb' || key === 'weaknesspolicy') return false;
+  // Mega Stones específicas (34 pedras — uma por espécie)
+  if (MEGA_STONE_IDS.has(key)) return true;
+  // Fallback: heurística para nomes canônicos (charizarditex, venusaurite, etc.)
   return key.endsWith('ite') || key.endsWith('itex') || key.endsWith('itey');
 }
 
@@ -103,7 +107,14 @@ export function canPokemonMegaEvolve(
   if (!megaAvailable) return false;
   const cleanItem = (heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   if (cleanItem === 'redorb' || cleanItem === 'blueorb') return false;
+  // Rayquaza mega evolui com Dragon Ascent (sem pedra)
   if (speciesId === 384 && (moves || []).some((m) => m.id === 'dragonascent')) return true;
+  // Pedras específicas desta espécie?
+  const validStones = MEGA_STONES_FOR_SPECIES[speciesId];
+  if (validStones) {
+    return validStones.includes(cleanItem);
+  }
+  // Fallback: qualquer mega stone (para compatibilidade com saves antigos)
   return isMegaStoneItem(heldItem);
 }
 

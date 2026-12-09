@@ -13,6 +13,7 @@ import { getCanonEvYield } from './canonEncounterData.ts';
 import { CUSTOM_LEARNSETS, generateFallbackLearnset } from '../utils/learnsets.ts';
 import { EVOLUTION_OVERRIDES } from './evolutionOverrides.ts';
 import { getCanonLearnset } from './canonLearnsets.ts';
+import { MEGA_STONES } from './megaStones.ts';
 
 export {
   ALL_MOVES,
@@ -144,7 +145,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(130), shinySprite: shinyArt(130),
     moves: [ALL_MOVES.surf, ALL_MOVES.crunch, ALL_MOVES.earthquake, ALL_MOVES.icebeam],
     catchRate: 45, rarity: 'rare', ability: 'Intimidate', hiddenAbility: 'Moxie',
-    evYield: { atk: 2 }, megaAvailable: true, megaName: 'Mega Gyarados', megaTypes: ['Water', 'Dark'], megaBoost: { atk: 30, def: 30, spd: 30 },
+    evYield: { atk: 2 }, megaAvailable: true, megaName: 'Mega Gyarados', megaTypes: ['Water', 'Dark'], megaBoost: { atk: 30, def: 30, spa: 10, spd: 30 },
   },
   {
     id: 149, name: 'Dragonite', region: 'kanto', generation: 1, types: ['Dragon', 'Flying'],
@@ -160,7 +161,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(150), shinySprite: shinyArt(150),
     moves: [ALL_MOVES.psystrike, ALL_MOVES.aurasphere, ALL_MOVES.shadowball, ALL_MOVES.recover],
     catchRate: 3, rarity: 'legendary', ability: 'Pressure', hiddenAbility: 'Unnerve',
-    evYield: { spa: 3 }, megaAvailable: true, megaName: 'Mega Mewtwo Y', megaBoost: { atk: 40, spa: 40, spd: 30, spe: 10 },
+    evYield: { spa: 3 }, megaAvailable: true, megaName: 'Mega Mewtwo Y', megaBoost: { atk: 40, def: -20, spa: 40, spd: 30, spe: 10 },
   },
 
   // === JOHTO (GEN 2) ===
@@ -186,7 +187,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(212), shinySprite: shinyArt(212),
     moves: [ALL_MOVES.ironhead, ALL_MOVES.bugbuzz, ALL_MOVES.swordsdance, ALL_MOVES.closecombat],
     catchRate: 25, rarity: 'very_rare', ability: 'Technician', hiddenAbility: 'Light Metal',
-    evYield: { atk: 2 }, megaAvailable: true, megaName: 'Mega Scizor', megaBoost: { atk: 20, def: 40, spd: 20, spe: 10 },
+    evYield: { atk: 2 }, megaAvailable: true, megaName: 'Mega Scizor', megaBoost: { atk: 20, def: 40, spa: 10, spd: 20, spe: 10 },
   },
   {
     id: 248, name: 'Tyranitar', region: 'johto', generation: 2, types: ['Rock', 'Dark'],
@@ -220,7 +221,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(254), shinySprite: shinyArt(254),
     moves: [ALL_MOVES.leafblade, ALL_MOVES.energyball, ALL_MOVES.dragonclaw, ALL_MOVES.earthquake],
     catchRate: 45, rarity: 'rare', ability: 'Overgrow', hiddenAbility: 'Unburden',
-    evYield: { spe: 3 }, megaAvailable: true, megaName: 'Mega Sceptile', megaTypes: ['Grass', 'Dragon'], megaBoost: { atk: 25, spa: 40, spe: 25 },
+    evYield: { spe: 3 }, megaAvailable: true, megaName: 'Mega Sceptile', megaTypes: ['Grass', 'Dragon'], megaBoost: { atk: 25, def: 10, spa: 40, spe: 25 },
   },
   {
     id: 282, name: 'Gardevoir', region: 'hoenn', generation: 3, types: ['Psychic', 'Fairy'],
@@ -228,7 +229,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(282), shinySprite: shinyArt(282),
     moves: [ALL_MOVES.psychic, ALL_MOVES.moonblast, ALL_MOVES.shadowball, ALL_MOVES.thunderbolt],
     catchRate: 45, rarity: 'rare', ability: 'Trace', hiddenAbility: 'Telepathy',
-    evYield: { spa: 3 }, megaAvailable: true, megaName: 'Mega Gardevoir', megaBoost: { spa: 40, spd: 20, spe: 20 },
+    evYield: { spa: 3 }, megaAvailable: true, megaName: 'Mega Gardevoir', megaBoost: { atk: 20, spa: 40, spd: 20, spe: 20 },
   },
   {
     id: 376, name: 'Metagross', region: 'hoenn', generation: 3, types: ['Steel', 'Psychic'],
@@ -236,7 +237,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(376), shinySprite: shinyArt(376),
     moves: [ALL_MOVES.ironhead, ALL_MOVES.psychic, ALL_MOVES.earthquake, ALL_MOVES.rockslide],
     catchRate: 3, rarity: 'extremely_rare', ability: 'Clear Body', hiddenAbility: 'Light Metal',
-    evYield: { def: 3 }, megaAvailable: true, megaName: 'Mega Metagross', megaBoost: { atk: 10, def: 20, spd: 20, spe: 40 },
+    evYield: { def: 3 }, megaAvailable: true, megaName: 'Mega Metagross', megaBoost: { atk: 10, def: 20, spa: 10, spd: 20, spe: 45 },
   },
   {
     id: 384, name: 'Rayquaza', region: 'hoenn', generation: 3, types: ['Dragon', 'Flying'],
@@ -270,7 +271,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(445), shinySprite: shinyArt(445),
     moves: [ALL_MOVES.earthquake, ALL_MOVES.dragonclaw, ALL_MOVES.stoneedge, ALL_MOVES.swordsdance],
     catchRate: 45, rarity: 'extremely_rare', ability: 'Sand Veil', hiddenAbility: 'Rough Skin',
-    evYield: { atk: 3 }, megaAvailable: true, megaName: 'Mega Garchomp', megaBoost: { atk: 40, def: 20, spa: 40 },
+    evYield: { atk: 3 }, megaAvailable: true, megaName: 'Mega Garchomp', megaBoost: { atk: 40, def: 20, spa: 40, spd: 10, spe: -10 },
   },
   {
     id: 448, name: 'Lucario', region: 'sinnoh', generation: 4, types: ['Fighting', 'Steel'],
@@ -510,7 +511,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(181), shinySprite: shinyArt(181),
     moves: [ALL_MOVES.thunderbolt, ALL_MOVES.dragonclaw, ALL_MOVES.flashcannon, ALL_MOVES.aurasphere],
     catchRate: 45, rarity: 'rare', ability: 'Static', hiddenAbility: 'Mold Breaker',
-    evYield: { spa: 3 }, megaAvailable: true, megaName: 'Mega Ampharos', megaTypes: ['Electric', 'Dragon'], megaBoost: { atk: 20, def: 20, spa: 50, spd: 20 },
+    evYield: { spa: 3 }, megaAvailable: true, megaName: 'Mega Ampharos', megaTypes: ['Electric', 'Dragon'], megaBoost: { atk: 20, def: 20, spa: 50, spd: 20, spe: -10 },
   },
   {
     id: 214, name: 'Heracross', region: 'johto', generation: 2, types: ['Bug', 'Fighting'],
@@ -688,7 +689,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(65), shinySprite: shinyArt(65),
     moves: [ALL_MOVES.psychic, ALL_MOVES.shadowball, ALL_MOVES.aurasphere, ALL_MOVES.recover],
     catchRate: 50, rarity: 'very_rare', ability: 'Magic Guard', hiddenAbility: 'Magic Guard',
-    evYield: { spa: 3 }, megaAvailable: true, megaName: 'Mega Alakazam', megaBoost: { spa: 40, def: 20, spd: 10, spe: 30 },
+    evYield: { spa: 3 }, megaAvailable: true, megaName: 'Mega Alakazam', megaBoost: { spa: 40, def: 20, spe: 30 },
   },
   {
     id: 66, name: 'Machop', region: 'kanto', generation: 1, types: ['Fighting'],
@@ -736,7 +737,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(115), shinySprite: shinyArt(115),
     moves: [ALL_MOVES.bodyslam, ALL_MOVES.earthquake, ALL_MOVES.crunch, ALL_MOVES.closecombat],
     catchRate: 45, rarity: 'very_rare', ability: 'Scrappy', hiddenAbility: 'Inner Focus',
-    evYield: { hp: 2 }, megaAvailable: true, megaName: 'Mega Kangaskhan', megaBoost: { atk: 30, def: 20, spd: 20, spe: 10 },
+    evYield: { hp: 2 }, megaAvailable: true, megaName: 'Mega Kangaskhan', megaBoost: { atk: 30, def: 20, spa: 20, spd: 20, spe: 10 },
   },
   {
     id: 123, name: 'Scyther', region: 'kanto', generation: 1, types: ['Bug', 'Flying'],
@@ -1026,7 +1027,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(127), shinySprite: shinyArt(127),
     moves: [ALL_MOVES.closecombat, ALL_MOVES.earthquake, ALL_MOVES.stoneedge, ALL_MOVES.swordsdance],
     catchRate: 45, rarity: 'very_rare', ability: 'Hyper Cutter', hiddenAbility: 'Moxie',
-    evYield: { atk: 2 }, megaAvailable: true, megaName: 'Mega Pinsir', megaTypes: ['Bug', 'Flying'], megaBoost: { atk: 30, def: 20, spd: 20, spe: 20 },
+    evYield: { atk: 2 }, megaAvailable: true, megaName: 'Mega Pinsir', megaTypes: ['Bug', 'Flying'], megaBoost: { atk: 30, def: 20, spa: 10, spd: 20, spe: 20 },
   },
   {
     id: 128, name: 'Tauros', region: 'kanto', generation: 1, types: ['Normal'],
@@ -1098,7 +1099,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     sprite: art(142), shinySprite: shinyArt(142),
     moves: [ALL_MOVES.stoneedge, ALL_MOVES.bravebird, ALL_MOVES.earthquake, ALL_MOVES.crunch],
     catchRate: 45, rarity: 'extremely_rare', ability: 'Rock Head', hiddenAbility: 'Unnerve',
-    evYield: { spe: 2 }, megaAvailable: true, megaName: 'Mega Aerodactyl', megaBoost: { atk: 30, def: 20, spd: 20, spe: 20 },
+    evYield: { spe: 2 }, megaAvailable: true, megaName: 'Mega Aerodactyl', megaBoost: { atk: 30, def: 20, spa: 10, spd: 20, spe: 20 },
   },
   {
     id: 148, name: 'Dragonair', region: 'kanto', generation: 1, types: ['Dragon'],
@@ -2320,6 +2321,50 @@ export const BADGES: Badge[] = [
   { id: 'legend', name: 'Insígnia da Lenda', region: 'unova', leader: 'Iris', icon: '🐉', description: 'Ginásio de Opelucid (Unova)', unlocks: 'Libera Liga de Unova & Portal para Kalos' },
   { id: 'psychic_kalos', name: 'Insígnia Psíquica', region: 'kalos', leader: 'Olympia', icon: '💫', description: 'Ginásio de Anistar (Kalos)', unlocks: 'Libera Liga de Kalos & Portal para Alola' },
   { id: 'alola_champ', name: 'Cristal Z da Liga Alola', region: 'alola', leader: 'Kukui', icon: '☀️', description: 'Monte Lanakila (Alola)', unlocks: 'Título de Campeão Mundial & Raids Lendárias' },
+  // === HOENN (7 insígnias restantes) ===
+  { id: 'stone', name: 'Insígnia da Pedra', region: 'hoenn', leader: 'Roxanne', icon: '🪨', description: 'Ginásio de Rustboro (Hoenn)', unlocks: 'Libera Cut & Rota 116' },
+  { id: 'knuckle', name: 'Insígnia do Punho', region: 'hoenn', leader: 'Brawly', icon: '🥊', description: 'Ginásio de Dewford (Hoenn)', unlocks: 'Libera Rock Smash & Rota 109' },
+  { id: 'dynamo', name: 'Insígnia Dynamo', region: 'hoenn', leader: 'Wattson', icon: '⚡', description: 'Ginásio de Mauville (Hoenn)', unlocks: 'Libera Rota 111 & Deserto' },
+  { id: 'heat', name: 'Insígnia do Calor', region: 'hoenn', leader: 'Flannery', icon: '🌋', description: 'Ginásio de Lavaridge (Hoenn)', unlocks: 'Libera Strength & Rota 112' },
+  { id: 'balance', name: 'Insígnia do Equilíbrio', region: 'hoenn', leader: 'Norman', icon: '⚖️', description: 'Ginásio de Petalburg (Hoenn)', unlocks: 'Libera Surf & Rota 118' },
+  { id: 'feather', name: 'Insígnia da Pena', region: 'hoenn', leader: 'Winona', icon: '🪶', description: 'Ginásio de Fortree (Hoenn)', unlocks: 'Libera Fly & Rota 120' },
+  { id: 'mind', name: 'Insígnia da Mente', region: 'hoenn', leader: 'Tate & Liza', icon: '🧠', description: 'Ginásio de Mossdeep (Hoenn)', unlocks: 'Libera Dive & Rota 128' },
+  // === SINNOH (7 insígnias restantes) ===
+  { id: 'coal', name: 'Insígnia do Carvão', region: 'sinnoh', leader: 'Roark', icon: '⛏️', description: 'Ginásio de Oreburgh (Sinnoh)', unlocks: 'Libera Rock Smash & Rota 203' },
+  { id: 'forest', name: 'Insígnia da Floresta', region: 'sinnoh', leader: 'Gardenia', icon: '🌳', description: 'Ginásio de Eterna (Sinnoh)', unlocks: 'Libera Cut & Rota 205' },
+  { id: 'cobble', name: 'Insígnia do Paralelepípedo', region: 'sinnoh', leader: 'Maylene', icon: '🧱', description: 'Ginásio de Veilstone (Sinnoh)', unlocks: 'Libera Fly & Rota 214' },
+  { id: 'fen', name: 'Insígnia do Charco', region: 'sinnoh', leader: 'Crasher Wake', icon: '🐸', description: 'Ginásio de Pastoria (Sinnoh)', unlocks: 'Libera Surf & Rota 218' },
+  { id: 'relic', name: 'Insígnia da Relíquia', region: 'sinnoh', leader: 'Fantina', icon: '🕯️', description: 'Ginásio de Hearthome (Sinnoh)', unlocks: 'Libera Strength & Rota 209' },
+  { id: 'mine', name: 'Insígnia da Mina', region: 'sinnoh', leader: 'Byron', icon: '⚙️', description: 'Ginásio de Canalave (Sinnoh)', unlocks: 'Libera Waterfall & Ilha de Ferro' },
+  { id: 'icicle', name: 'Insígnia do Sicelo', region: 'sinnoh', leader: 'Candice', icon: '🧊', description: 'Ginásio de Snowpoint (Sinnoh)', unlocks: 'Libera Rock Climb & Templo Nevado' },
+  // === UNOVA (7 insígnias restantes) ===
+  { id: 'trio', name: 'Insígnia do Trio', region: 'unova', leader: 'Cilan', icon: '🍃', description: 'Ginásio de Striaton (Unova)', unlocks: 'Libera Rota 3 & Pinwheel Forest' },
+  { id: 'basic', name: 'Insígnia Básica', region: 'unova', leader: 'Lenora', icon: '📜', description: 'Ginásio de Nacrene (Unova)', unlocks: 'Libera Rota 4 & Ponte Skyarrow' },
+  { id: 'insect', name: 'Insígnia do Inseto', region: 'unova', leader: 'Burgh', icon: '🐛', description: 'Ginásio de Castelia (Unova)', unlocks: 'Libera Rota 4 & Deserto Resort' },
+  { id: 'bolt', name: 'Insígnia do Raio', region: 'unova', leader: 'Elesa', icon: '⚡', description: 'Ginásio de Nimbasa (Unova)', unlocks: 'Libera Rota 5 & Ponte Driftveil' },
+  { id: 'quake', name: 'Insígnia do Terremoto', region: 'unova', leader: 'Clay', icon: '⛰️', description: 'Ginásio de Driftveil (Unova)', unlocks: 'Libera Rota 6 & Chargestone Cave' },
+  { id: 'jet', name: 'Insígnia a Jato', region: 'unova', leader: 'Skyla', icon: '✈️', description: 'Ginásio de Mistralton (Unova)', unlocks: 'Libera Fly & Rota 7' },
+  { id: 'freeze', name: 'Insígnia da Geada', region: 'unova', leader: 'Brycen', icon: '❄️', description: 'Ginásio de Icirrus (Unova)', unlocks: 'Libera Rota 8 & Dragonspiral Tower' },
+  // === KALOS (7 insígnias restantes) ===
+  { id: 'bug', name: 'Insígnia do Besouro', region: 'kalos', leader: 'Viola', icon: '🦋', description: 'Ginásio de Santalune (Kalos)', unlocks: 'Libera Rota 3 & Floresta Santalune' },
+  { id: 'cliff', name: 'Insígnia do Penhasco', region: 'kalos', leader: 'Grant', icon: '🧗', description: 'Ginásio de Cyllage (Kalos)', unlocks: 'Libera Rota 8 & Mount Cyllage' },
+  { id: 'rumble', name: 'Insígnia do Tumulto', region: 'kalos', leader: 'Korrina', icon: '💥', description: 'Ginásio de Shalour (Kalos)', unlocks: 'Libera Mega Evolução & Rota 10' },
+  { id: 'plant', name: 'Insígnia da Planta', region: 'kalos', leader: 'Ramos', icon: '🌾', description: 'Ginásio de Coumarine (Kalos)', unlocks: 'Libera Rota 12 & Laverre City' },
+  { id: 'voltage', name: 'Insígnia da Voltagem', region: 'kalos', leader: 'Clemont', icon: '🔋', description: 'Ginásio de Lumiose (Kalos)', unlocks: 'Libera Rota 13 & Poké Ball Factory' },
+  { id: 'fairy', name: 'Insígnia das Fadas', region: 'kalos', leader: 'Valerie', icon: '🎀', description: 'Ginásio de Laverre (Kalos)', unlocks: 'Libera Rota 14 & Palais Cyllage' },
+  { id: 'iceberg', name: 'Insígnia do Iceberg', region: 'kalos', leader: 'Wulfric', icon: '🏔️', description: 'Ginásio de Snowbelle (Kalos)', unlocks: 'Libera Rota 21 & Winding Woods' },
+  // === ALOLA (Trials & Kahunas) ===
+  { id: 'trial_normal', name: 'Cristal Z Normal (Trial Ilima)', region: 'alola', leader: 'Ilima', icon: '🟫', description: 'Trial Verdant Valley (Melemele)', unlocks: 'Libera Rota 3 & Brooklet Hill' },
+  { id: 'trial_water', name: 'Cristal Z Água (Trial Lana)', region: 'alola', leader: 'Lana', icon: '💧', description: 'Trial Brooklet Hill (Melemele)', unlocks: 'Libera Rota 5 & Lush Jungle' },
+  { id: 'trial_grass', name: 'Cristal Z Planta (Trial Mallow)', region: 'alola', leader: 'Mallow', icon: '🌿', description: 'Trial Lush Jungle (Akala)', unlocks: 'Libera Rota 7 & Diglett\'s Tunnel' },
+  { id: 'trial_fire', name: 'Cristal Z Fogo (Trial Kiawe)', region: 'alola', leader: 'Kiawe', icon: '🔥', description: 'Trial Wela Volcano Park (Akala)', unlocks: 'Libera Rota 8 & Konikoni City' },
+  { id: 'trial_electric', name: 'Cristal Z Elétrico (Trial Sophocles)', region: 'alola', leader: 'Sophocles', icon: '⚡', description: 'Trial Hokulani Observatory (Ula\'ula)', unlocks: 'Libera Rota 10 & Mount Hokulani' },
+  { id: 'trial_ghost', name: 'Cristal Z Fantasma (Trial Acerola)', region: 'alola', leader: 'Acerola', icon: '👻', description: 'Trial Thrifty Megamart (Ula\'ula)', unlocks: 'Libera Rota 11 & Aether Paradise' },
+  { id: 'trial_fairy', name: 'Cristal Z Fada (Trial Mina)', region: 'alola', leader: 'Mina', icon: '🌸', description: 'Trial Poni Grove (Poni)', unlocks: 'Libera Rota 22 & Poni Plains' },
+  { id: 'z_fighting', name: 'Cristal Z Lutador (Kahuna Hala)', region: 'alola', leader: 'Hala', icon: '👊', description: 'Grande Trial de Melemele', unlocks: 'Libera Tauros Charge & Rota 2' },
+  { id: 'z_rock', name: 'Cristal Z Pedra (Kahuna Olivia)', region: 'alola', leader: 'Olivia', icon: '🪨', description: 'Grande Trial de Akala', unlocks: 'Libera Machamp Shove & Rota 9' },
+  { id: 'z_dark', name: 'Cristal Z Sombrio (Kahuna Nanu)', region: 'alola', leader: 'Nanu', icon: '🌑', description: 'Grande Trial de Ula\'ula', unlocks: 'Libera Rota 12 & Ula\'ula Meadow' },
+  { id: 'z_ground', name: 'Cristal Z Terrestre (Kahuna Hapu)', region: 'alola', leader: 'Hapu', icon: '🌍', description: 'Grande Trial de Poni', unlocks: 'Libera Rota 23 & Exeggutor Island' },
 ];
 
 export interface TmHmEntry {
@@ -2533,8 +2578,40 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'expertbelt', name: 'Expert Belt', category: 'held', rarity: 'rare', source: 'reward', description: 'Item Equipável · +20% de poder em golpes super efetivos.', price: 12000, icon: '🥋', count: 0 },
   { id: 'redorb', name: 'Red Orb', category: 'held', rarity: 'legendary', source: 'reward', description: 'Item Equipável · Groudon com Red Orb realiza a Reversão Primitiva em batalha (Primal Groudon).', price: 0, icon: '🔴', count: 0 },
   { id: 'blueorb', name: 'Blue Orb', category: 'held', rarity: 'legendary', source: 'reward', description: 'Item Equipável · Kyogre com Blue Orb realiza a Reversão Primitiva em batalha (Primal Kyogre).', price: 0, icon: '🔵', count: 0 },
-  { id: 'megastone', name: 'Mega Stone', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para ativar Mega Evolução.', price: 0, gemPrice: 80, icon: '💠', count: 0 },
+  // === MEGA STONES (34 específicas — uma por Pokémon que Mega Evolui) ===
+  ...MEGA_STONES.map((s) => ({
+    id: s.id,
+    name: s.name,
+    category: 'held' as const,
+    rarity: 'legendary' as const,
+    source: (s.source === 'gym' || s.source === 'quest' || s.source === 'boss' || s.source === 'hidden' || s.source === 'frontier' ? 'reward' : 'reward') as 'reward',
+    description: `Item Equipável · ${s.description}`,
+    price: 0,
+    icon: s.icon,
+    count: 0,
+  })),
   { id: 'zcrystal', name: 'Z-Crystal Elemental', category: 'held', rarity: 'epic', source: 'gems', description: 'Item Equipável · Equipe no Pokémon (aba Equipe) para liberar Z-Moves Supremos.', price: 0, gemPrice: 95, icon: '⚡', count: 0 },
+
+  // Itens de Batalha adicionais (canônicos)
+  { id: 'rockyhelmet', name: 'Rocky Helmet', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · O atacante que usar golpe de contato sofre 1/6 do HP como dano de contra-ataque.', price: 8000, icon: '🪖', count: 0 },
+  { id: 'whiteherb', name: 'White Herb', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Item Equipável · Restaura estágios negativos no fim do turno (consumido ao ativar).', price: 3000, icon: '🌾', count: 0 },
+  { id: 'weaknesspolicy', name: 'Weakness Policy', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · Ao levar golpe super efetivo, sobe +2 Ataque e +2 Sp. Ataque (consumido ao ativar).', price: 12000, icon: '📜', count: 0 },
+  { id: 'heavydutyboots', name: 'Heavy-Duty Boots', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Ignora completamente os perigos de entrada (Stealth Rock, Spikes, Toxic Spikes, Sticky Web).', price: 6000, icon: '🥾', count: 0 },
+  { id: 'shellbell', name: 'Shell Bell', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Recupera 1/8 do dano causado a cada golpe ofensivo bem-sucedido.', price: 9000, icon: '🔔', count: 0 },
+  { id: 'flameorb', name: 'Flame Orb', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Queima o portador no fim de cada turno (ideal para Guts e Facade).', price: 8000, icon: '🔥', count: 0 },
+  { id: 'toxicorb', name: 'Toxic Orb', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Envenena gravemente o portador no fim de cada turno (ideal para Poison Heal).', price: 8000, icon: '☠️', count: 0 },
+  { id: 'bigroot', name: 'Big Root', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Item Equipável · Aumenta em 30% o HP recuperado por golpes drenantes.', price: 4000, icon: '🌱', count: 0 },
+  { id: 'blacksludge', name: 'Black Sludge', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Recupera 1/16 do HP por turno para tipos Veneno; drena HP de quem não for do tipo Veneno.', price: 7000, icon: '🪣', count: 0 },
+  { id: 'heatrock', name: 'Heat Rock', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Estende o Sol Intenso para 8 turnos.', price: 4000, icon: '☀️', count: 0 },
+  { id: 'damprock', name: 'Damp Rock', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Estende a Chuva Intensa para 8 turnos.', price: 4000, icon: '🌧️', count: 0 },
+  { id: 'smoothrock', name: 'Smooth Rock', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Estende a Tempestade de Areia para 8 turnos.', price: 4000, icon: '🪨', count: 0 },
+  { id: 'terrainextender', name: 'Terrain Extender', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Estende os terrenos (Elétrico/Psíquico/Gramado/Névoa) para 8 turnos.', price: 5000, icon: '🌄', count: 0 },
+  { id: 'protectivepads', name: 'Protective Pads', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Golpes de contato do portador ignoram efeitos do alvo (Rough Skin, Static, Rocky Helmet...).', price: 5000, icon: '🧤', count: 0 },
+  { id: 'electricseed', name: 'Electric Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Defesa ao entrar no Campo Elétrico (consumido).', price: 4000, icon: '⚡', count: 0 },
+  { id: 'grassyseed', name: 'Grassy Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Defesa ao entrar no Campo de Gramado (consumido).', price: 4000, icon: '🌿', count: 0 },
+  { id: 'mistyseed', name: 'Misty Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Sp. Defesa ao entrar no Campo de Névoa (consumido).', price: 4000, icon: '🌫️', count: 0 },
+  { id: 'psychicseed', name: 'Psychic Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Sp. Defesa ao entrar no Campo Psíquico (consumido).', price: 4000, icon: '🔮', count: 0 },
+  { id: 'persimberry', name: 'Persim Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 1, description: 'Cura a confusão (manual ou segurada em batalha).', price: 600, icon: '🍑', count: 1 },
 
   // Itens de EV (Gen 7 canônico) — segurados; treino de EVs em batalha
   { id: 'machobrace', name: 'Macho Brace', category: 'held', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Item Equipável · Dobra todos os EVs ganhos em batalha pelo portador. Velocidade do portador reduzida pela metade.', price: 2800, icon: '🏋️', count: 0 },

@@ -450,7 +450,7 @@ export const TitleScreen: React.FC<Props> = ({
   }, []);
 
   return (
-    <div className="relative h-dvh w-screen overflow-y-auto overflow-x-hidden bg-slate-950 text-slate-100 flex items-center justify-center">
+    <div className="relative h-dvh w-screen overflow-y-auto overflow-x-hidden bg-slate-950 text-slate-100 flex items-start justify-center">
       <img
         src={TITLE_BACKDROP_URL}
         alt="Paisagem de Pallet Town e Ilhas Flutuantes"
@@ -473,24 +473,27 @@ export const TitleScreen: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
         {/* Left: Game Pitch & Visual Mode */}
         <div className="lg:col-span-5 flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-              <circle cx="22" cy="22" r="20" fill="#0f172a" stroke="#f59e0b" strokeWidth="2.5" />
-              <path d="M2 22h40" stroke="#f59e0b" strokeWidth="2.5" />
-              <path d="M4 22a18 18 0 0 1 36 0H4z" fill="#dc2626" />
-              <circle cx="22" cy="22" r="6" fill="#f8fafc" stroke="#0f172a" strokeWidth="2.5" />
-            </svg>
+            <img
+              src="/logoeevee1.jpeg"
+              alt="PokeEevee"
+              className="w-14 h-14 rounded-xl object-cover border-2 border-amber-400/60 shadow-lg shadow-amber-400/20"
+              referrerPolicy="no-referrer"
+            />
             <span className="text-xs font-semibold tracking-widest uppercase text-amber-300">
               Kanto até Alola · Gerações 1–7
             </span>
           </div>
 
           <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-black tracking-tight text-white leading-[1.05]">
-            Pokémon Infinite World
+            Poke<span className="text-amber-400">Eevee</span>
           </h1>
+          <p className="text-sm font-semibold text-amber-200/80 -mt-2">
+            Aventura Eevee Lendária
+          </p>
 
           <p className="text-sm sm:text-base text-slate-200 max-w-md leading-relaxed">
             Explore toda Kanto até Alola com hordas sazonais de 3 horas, Cassino Rocket em Celadon, Pokédex completa, gráficos 3D animados dinâmicos e PvP multiplayer em tempo real.

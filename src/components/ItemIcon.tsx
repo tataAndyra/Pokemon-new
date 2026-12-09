@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { TM_HM_BY_ITEM_ID } from '../data/pokemonData';
 import { TYPE_COLORS } from '../data/typeChart';
+import { MEGA_STONE_IDS, megaStoneColors } from '../data/megaStones';
 
 interface ItemIconProps {
   itemId: string;
@@ -272,6 +273,49 @@ export const ItemIcon: React.FC<ItemIconProps> = ({ itemId, className = 'w-6 h-6
         <path d="M 18 27 Q 32 19 46 27 Q 37 39 18 27 Z" fill="#38bdf8" opacity="0.7" />
         <path d="M 20 39 Q 32 46 45 36 Q 35 31 20 39 Z" fill="#f472b6" opacity="0.7" />
         <ellipse cx="23" cy="19" rx="6" ry="3" transform="rotate(-30 23 19)" fill="rgba(255,255,255,0.55)" />
+      </svg>
+    );
+  }
+
+  // === MEGA STONES ESPECÍFICAS (34 pedras — cor por tipo do Pokémon) ===
+  if (MEGA_STONE_IDS.has(id)) {
+    const c = megaStoneColors(id);
+    return (
+      <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id={`mstone-${uid}`} cx="35%" cy="28%" r="72%">
+            <stop offset="0%" stopColor={c.light} />
+            <stop offset="50%" stopColor={c.main} />
+            <stop offset="100%" stopColor={c.dark} />
+          </radialGradient>
+          <radialGradient id={`mglow-${uid}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={c.main} stopOpacity="0.35" />
+            <stop offset="100%" stopColor={c.main} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {/* Glow halo */}
+        <circle cx="32" cy="32" r="30" fill={`url(#mglow-${uid})`} />
+        {/* Shadow */}
+        <ellipse cx="32" cy="57" rx="15" ry="3.5" fill="rgba(0,0,0,0.35)" />
+        {/* Main gem body — octagonal cut */}
+        <polygon
+          points="32,6 50,16 56,34 44,52 20,52 8,34 14,16"
+          fill={`url(#mstone-${uid})`}
+          stroke="#0f172a"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+        />
+        {/* Inner facets */}
+        <polygon points="32,12 46,20 50,34 40,46 24,46 14,34 18,20" fill={c.light} opacity="0.25" />
+        {/* Top facet highlight */}
+        <polygon points="32,6 50,16 46,20 32,12 18,20 14,16" fill={c.light} opacity="0.5" />
+        {/* Center sparkle */}
+        <polygon points="32,20 36,28 44,30 38,35 39,43 32,39 25,43 26,35 20,30 28,28" fill="#ffffff" opacity="0.35" />
+        {/* Specular gloss */}
+        <ellipse cx="24" cy="18" rx="6" ry="3" transform="rotate(-30 24 18)" fill="rgba(255,255,255,0.6)" />
+        {/* Small type-colored gem at center */}
+        <circle cx="32" cy="32" r="7" fill={c.main} stroke={c.dark} strokeWidth="1.5" />
+        <circle cx="30" cy="30" r="2.5" fill={c.light} opacity="0.7" />
       </svg>
     );
   }
