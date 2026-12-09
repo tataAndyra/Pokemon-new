@@ -3373,6 +3373,8 @@ export const OverworldCanvas: React.FC<Props> = ({
       ctx.globalAlpha = alpha;
       ctx.translate(cx, cy + poses.bodyY * scale);
       ctx.scale(scale * (flipX ? -1 : 1), scale);
+      ctx.strokeStyle = '#161926';
+      ctx.lineWidth = 2.4;
       // Caudinhas finas
       ctx.fillStyle = '#4a6fa5';
       for (const side of [-1, 1]) {
@@ -3382,12 +3384,13 @@ export const OverworldCanvas: React.FC<Props> = ({
         ctx.quadraticCurveTo(side * (poses.tail - 1), 25, side * 1, 13);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
       }
       // Asas (membrana roxa)
       for (const side of [-1, 1]) {
         ctx.save();
         ctx.scale(side, 1);
-        ctx.fillStyle = '#7c5cbf';
+        ctx.fillStyle = '#8b5cf6';
         ctx.beginPath();
         ctx.moveTo(10, -2);
         ctx.quadraticCurveTo(poses.midX, poses.midY, poses.tipX, poses.tipY);
@@ -3395,6 +3398,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         ctx.quadraticCurveTo(14, poses.botY + 2, 9, 8);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
         ctx.restore();
       }
       // Orelhinhas
@@ -3406,12 +3410,14 @@ export const OverworldCanvas: React.FC<Props> = ({
         ctx.quadraticCurveTo(side * 16, -18, side * 12, -8);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
       }
       // Corpo
-      ctx.fillStyle = '#54749f';
+      ctx.fillStyle = '#5f86b8';
       ctx.beginPath();
       ctx.ellipse(0, 0, 13.5, 15, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
     };
 
@@ -3425,17 +3431,26 @@ export const OverworldCanvas: React.FC<Props> = ({
       viewH: number
     ) => {
       if (!isBatCave(z)) return;
+      // Ancorados no MUNDO (centros fixos por zona): antes ficavam presos à
+      // câmera e andavam junto com ela. Só desenha quem está na tela.
       const fract = (v: number) => v - Math.floor(v);
+      const worldW = z.width * TILE_SIZE;
+      const worldH = z.height * TILE_SIZE;
+      const zoneSeed = z.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
       for (let i = 0; i < 4; i++) {
-        const seed = i * 1.37 + 0.31;
-        const baseX = camX + viewW * (0.1 + 0.8 * fract(seed * 2.3));
-        const baseY = camY + viewH * (0.2 + 0.5 * fract(seed * 3.7));
-        const cx = baseX + Math.sin(timeSec * 0.4 + i * 2.1) * viewW * 0.12;
-        const cy = baseY + Math.cos(timeSec * 0.55 + i * 1.3) * viewH * 0.06;
-        const scale = 0.18 + (i % 3) * 0.04;
+        const seed = i * 1.37 + 0.31 + zoneSeed * 0.013;
+        const centerX = TILE_SIZE + fract(seed * 2.3) * Math.max(1, worldW - TILE_SIZE * 2);
+        const centerY = TILE_SIZE * 1.2 + fract(seed * 3.7) * Math.max(1, worldH - TILE_SIZE * 2.4);
+        const ampX = 60 + fract(seed * 5.1) * 90;
+        const ampY = 22 + fract(seed * 7.3) * 30;
+        const ph = i * 1.7;
+        const cx = centerX + Math.sin(timeSec * 0.5 + ph) * ampX;
+        const cy = centerY + Math.cos(timeSec * 0.7 + ph * 1.3) * ampY;
+        if (cx < camX - 50 || cx > camX + viewW + 50 || cy < camY - 50 || cy > camY + viewH + 50) continue;
+        const scale = 0.24 + (i % 3) * 0.04;
         const frame = Math.floor(timeSec * 8 + i * 1.7) % 4;
-        const flipX = Math.cos(timeSec * 0.4 + i * 2.1) < 0;
-        drawBatShape(ctx, cx, cy, scale, frame, flipX, 0.34 + (i % 3) * 0.12);
+        const flipX = Math.cos(timeSec * 0.5 + ph) < 0;
+        drawBatShape(ctx, cx, cy, scale, frame, flipX, 0.8 + (i % 3) * 0.07);
       }
     };
 
