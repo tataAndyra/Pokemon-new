@@ -481,7 +481,7 @@ export const TitleScreen: React.FC<Props> = ({
             <img
               src="/logoeevee.png"
               alt="PokeEevee"
-              className="w-80 h-80 sm:w-[26rem] sm:h-[26rem] lg:w-[34rem] lg:h-[34rem] object-contain drop-shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
+              className="h-[min(58vh,42rem)] w-auto max-w-full object-contain drop-shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
               referrerPolicy="no-referrer"
             />
           </div>
