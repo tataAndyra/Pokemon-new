@@ -1041,9 +1041,21 @@ export default function App() {
       ).catch(() => undefined);
     };
     publish();
-    publish();
     const t = window.setInterval(publish, 2000);
-    return () => window.clearInterval(t);
+    const poke = () => {
+      presenceThrottleRef.current = 0;
+      publish();
+    };
+    const onVis = () => {
+      if (!document.hidden) poke();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', poke);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('focus', poke);
+    };
   }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, effectiveZoneId, currentZoneId, publicTrainerName]);
 
   // Troca entre jogadores: os dois dentro de um PokéCenter (qualquer região)

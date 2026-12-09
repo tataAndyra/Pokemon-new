@@ -568,7 +568,7 @@ export function subscribeAllPresences(onPresences: (presences: OnlinePresence[])
           const now = Date.now();
           snap.forEach((d) => {
             const data = d.data() as OnlinePresence;
-            if (now - (data.lastSeen || 0) < 25000) list.push(data);
+            if (now - (data.lastSeen || 0) < 120000) list.push(data);
           });
           onPresences(list);
         },
