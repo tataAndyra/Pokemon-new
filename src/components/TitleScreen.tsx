@@ -475,16 +475,19 @@ export const TitleScreen: React.FC<Props> = ({
 
       <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
         {/* Left: Game Pitch & Visual Mode */}
-        <div className="lg:col-span-5 flex flex-col gap-4 items-center lg:items-start text-center lg:text-left">
+        <div className="lg:col-span-6 flex flex-col gap-3 items-center lg:items-start text-center lg:text-left">
           {/* LOGO GRANDE — PNG transparente do usuário, sem borda, sem filtro, sem máscara */}
           <div className="relative">
             <img
               src="/logoeevee.png"
               alt="PokeEevee"
-              className="w-72 h-72 sm:w-96 sm:h-96 lg:w-[28rem] lg:h-[28rem] object-contain drop-shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
+              className="w-80 h-80 sm:w-[26rem] sm:h-[26rem] lg:w-[30rem] lg:h-[30rem] object-contain drop-shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
               referrerPolicy="no-referrer"
             />
           </div>
+
+          {/* Título só para leitores de tela (visualmente removido — o logo já traz o nome) */}
+          <h1 className="sr-only">PokeEevee — Aventura Eevee Lendária</h1>
 
           <div className="flex items-center gap-3 justify-center lg:justify-start">
             <svg width="28" height="28" viewBox="0 0 44 44" fill="none" aria-hidden="true">
@@ -498,10 +501,7 @@ export const TitleScreen: React.FC<Props> = ({
             </span>
           </div>
 
-          <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-black tracking-tight text-white leading-[1.05]">
-            Poke<span className="text-amber-400">Eevee</span>
-          </h1>
-          <p className="text-sm font-semibold text-amber-200/80 -mt-2">
+          <p className="text-sm font-semibold text-amber-200/80">
             Aventura Eevee Lendária
           </p>
 
