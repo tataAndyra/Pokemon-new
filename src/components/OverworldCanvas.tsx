@@ -2583,6 +2583,76 @@ export const OverworldCanvas: React.FC<Props> = ({
         g.fillStyle = z.palette.path;
         fillAutoTileRegion(g, z, (tx, ty) => z.tiles[ty]?.[tx] === 'path', 5, 8, 6);
 
+        // 2.5 Textura de piso de caverna (ardósia: manchas, rachaduras, minerais)
+        // e cascalho nas trilhas internas — só em zonas de caverna/túnel.
+        const isCaveLike =
+          !gymTheme &&
+          /cave|caverna|tunnel|túnel|mt_moon|whirl|ice_path|dark_cave|slowpoke|seafoam|diglett|victory_road|dragons_den/.test(
+            z.id
+          );
+        if (isCaveLike) {
+          for (let y = 0; y < z.height; y++) {
+            for (let x = 0; x < z.width; x++) {
+              const t = getSafeTile(z, x, y);
+              const px = x * TILE_SIZE;
+              const py = y * TILE_SIZE;
+              if (t === 'grass' || t === 'interior_floor' || t === 'dark_floor') {
+                const h1 = tileHash(x, y, 1701);
+                const h2 = tileHash(x, y, 1702);
+                // Lajotas/manchas minerais (tons derivados da paleta)
+                for (let i = 0; i < 2; i++) {
+                  const mh = tileHash(x + i * 9, y + i * 4, 1710 + i);
+                  g.fillStyle = shadeHex(z.palette.grass, i === 0 ? -18 : 16);
+                  g.globalAlpha = 0.22;
+                  g.beginPath();
+                  g.ellipse(
+                    px + 8 + mh * 28,
+                    py + 8 + tileHash(x + i * 3, y, 1720 + i) * 28,
+                    9 + mh * 7,
+                    6 + mh * 5,
+                    mh * Math.PI,
+                    0,
+                    Math.PI * 2
+                  );
+                  g.fill();
+                }
+                g.globalAlpha = 1;
+                // Rachadura fina
+                if (h1 > 0.5) {
+                  const cx0 = px + 10 + h2 * 20;
+                  const cy0 = py + 10 + h1 * 18;
+                  g.strokeStyle = 'rgba(30, 32, 40, 0.5)';
+                  g.lineWidth = 1.3;
+                  g.beginPath();
+                  g.moveTo(cx0, cy0);
+                  g.lineTo(cx0 + 7, cy0 + 4);
+                  g.lineTo(cx0 + 11, cy0 + 1);
+                  g.stroke();
+                }
+                // Pedrinhas minerais
+                g.fillStyle = shadeHex(z.palette.grass, -30);
+                g.beginPath();
+                g.arc(px + 9 + h1 * 24, py + 26 + h2 * 10, 1.8, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = shadeHex(z.palette.grass, 34);
+                g.beginPath();
+                g.arc(px + 10 + h1 * 24, py + 25 + h2 * 10, 1.5, 0, Math.PI * 2);
+                g.fill();
+              } else if (t === 'path') {
+                // Cascalho da trilha interna sobre o tapete/carpet base
+                for (let p = 0; p < 3; p++) {
+                  const ph1 = tileHash(x + p * 4, y, 1730 + p);
+                  const ph2 = tileHash(x, y + p * 6, 1740 + p);
+                  g.fillStyle = shadeHex(z.palette.path, -26);
+                  g.beginPath();
+                  g.ellipse(px + 8 + ph1 * 28, py + 9 + ph2 * 26, 2.2 + ph1 * 1.6, 1.6 + ph2, ph1 * 2, 0, Math.PI * 2);
+                  g.fill();
+                }
+              }
+            }
+          }
+        }
+
         // 3. Indoor Water Pools / Magma Basins / Cosmic Void
         const hasIndoorFluid = (tx: number, ty: number) => {
           const t = z.tiles[ty]?.[tx];
@@ -2641,6 +2711,11 @@ export const OverworldCanvas: React.FC<Props> = ({
                 g.beginPath();
                 g.roundRect(px + 5, py + b, TILE_SIZE - 10, 8.5, 2.5);
                 g.fill();
+                g.fillStyle = 'rgba(74, 37, 17, 0.35)';
+                g.fillRect(px + 11, py + b + 4, TILE_SIZE - 22, 1.2);
+                g.fillStyle = '#334155';
+                g.fillRect(px + 8, py + b + 3, 2.2, 2.2);
+                g.fillRect(px + TILE_SIZE - 10.2, py + b + 3, 2.2, 2.2);
               }
               g.fillStyle = '#fde047';
               g.fillRect(px + 3, py, 3, TILE_SIZE);
@@ -2659,12 +2734,37 @@ export const OverworldCanvas: React.FC<Props> = ({
             const px = x * TILE_SIZE;
             const py = y * TILE_SIZE;
             if (isSolidWallZone) {
-              // Parede sólida de caverna (não boulder): bloco escuro + aresta clara.
-              g.fillStyle = z.palette.treeDark || '#292524';
+              // Parede de caverna 2.5D estratificada (platô + face + fissuras + AO)
+              const wallBase = z.palette.treeDark || '#292524';
+              const wallTop = z.palette.tree || '#57534e';
+              g.fillStyle = wallBase;
               g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-              g.fillStyle = z.palette.tree || '#57534e';
-              g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+              // Topo do platô elevado
+              g.fillStyle = wallTop;
+              g.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE * 0.34);
+              // Borda chanfrada iluminada
+              g.fillStyle = shadeHex(wallTop, 26);
+              g.fillRect(px + 2, py + TILE_SIZE * 0.34, TILE_SIZE - 4, 3);
+              // Face frontal da rocha
+              g.fillStyle = shadeHex(wallTop, -22);
+              g.fillRect(px + 2, py + TILE_SIZE * 0.4, TILE_SIZE - 4, TILE_SIZE * 0.5);
+              // Estratos horizontais + fissuras verticais determinísticas
+              g.strokeStyle = 'rgba(12, 14, 20, 0.55)';
+              g.lineWidth = 1.8;
+              g.beginPath();
+              g.moveTo(px + 2, py + TILE_SIZE * 0.4);
+              g.lineTo(px + TILE_SIZE - 2, py + TILE_SIZE * 0.4);
+              g.moveTo(px + 2, py + TILE_SIZE * 0.9);
+              g.lineTo(px + TILE_SIZE - 2, py + TILE_SIZE * 0.9);
+              for (let i = 0; i < 3; i++) {
+                const sx = px + 8 + i * 13 + tileHash(x + i, y, 1800) * 6;
+                g.moveTo(sx, py + TILE_SIZE * 0.4);
+                g.lineTo(sx + (tileHash(x, y + i, 1810) - 0.5) * 6, py + TILE_SIZE * 0.9);
+              }
+              g.stroke();
+              // Oclusão ambiente no rodapé + topo
               g.fillStyle = 'rgba(0,0,0,0.35)';
+              g.fillRect(px, py + TILE_SIZE - 4, TILE_SIZE, 4);
               g.fillRect(px, py, TILE_SIZE, 3);
               continue;
             }
@@ -2745,6 +2845,21 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.fill();
             }
 
+            // Manchas orgânicas de luz/sombra da relva (tons derivados da paleta da zona)
+            if (tile === 'grass') {
+              g.fillStyle = shadeHex(z.palette.grass, -16);
+              g.globalAlpha = 0.2;
+              g.beginPath();
+              g.ellipse(px + 6 + r1 * 30, py + 8 + r2 * 26, 9 + r3 * 6, 6 + r1 * 4, r2 * 1.5, 0, Math.PI * 2);
+              g.fill();
+              g.fillStyle = shadeHex(z.palette.grass, 24);
+              g.globalAlpha = 0.16;
+              g.beginPath();
+              g.ellipse(px + 8 + r2 * 28, py + 10 + r3 * 24, 7 + r2 * 5, 5 + r3 * 3, r1 * 1.5, 0, Math.PI * 2);
+              g.fill();
+              g.globalAlpha = 1;
+            }
+
             if (r1 > 0.2) {
               const tx = px + 7 + r1 * 27;
               const ty = py + 11 + r2 * 24;
@@ -2759,6 +2874,23 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.moveTo(tx + 3.5, ty + 2);
               g.quadraticCurveTo(tx + 5.2, ty - 2.5, tx + 6.5, ty - 4.5);
               g.stroke();
+              // Segundo tufo em V com pontinha clara (textura de relva do exemplo)
+              if (r2 > 0.45) {
+                const tx2 = px + 30 - r1 * 20;
+                const ty2 = py + 32 - r2 * 16;
+                g.strokeStyle = 'rgba(20, 83, 45, 0.3)';
+                g.lineWidth = 1.4;
+                g.beginPath();
+                g.moveTo(tx2 - 3, ty2 + 2);
+                g.lineTo(tx2 - 5, ty2 - 4);
+                g.moveTo(tx2, ty2 + 2);
+                g.lineTo(tx2, ty2 - 6);
+                g.moveTo(tx2 + 3, ty2 + 2);
+                g.lineTo(tx2 + 5, ty2 - 4);
+                g.stroke();
+                g.fillStyle = 'rgba(155, 227, 125, 0.55)';
+                g.fillRect(tx2 - 1, ty2 - 7.5, 2, 2);
+              }
             }
             if (r3 > 0.56 && tile === 'grass') {
               const clx = px + 8 + r3 * 26;
@@ -2773,7 +2905,8 @@ export const OverworldCanvas: React.FC<Props> = ({
             if (r2 > 0.72 && tile === 'grass') {
               const cx = px + 10 + r2 * 20;
               const cy = py + 14 + r1 * 18;
-              g.fillStyle = r3 > 0.5 ? 'rgba(255, 255, 255, 0.42)' : 'rgba(254, 240, 138, 0.45)';
+              g.fillStyle =
+                r3 > 0.62 ? 'rgba(251, 113, 133, 0.6)' : r3 > 0.5 ? 'rgba(255, 255, 255, 0.42)' : 'rgba(254, 240, 138, 0.45)';
               g.beginPath();
               g.arc(cx - 2, cy, 1.8, 0, Math.PI * 2);
               g.arc(cx + 2, cy, 1.8, 0, Math.PI * 2);
@@ -2809,6 +2942,14 @@ export const OverworldCanvas: React.FC<Props> = ({
             g.moveTo(px + 8, py + 15 + h * 12);
             g.quadraticCurveTo(px + 22, py + 11 + h * 12, px + 36, py + 16 + h * 10);
             g.stroke();
+            // Grãozinhos/conchinhas da areia
+            for (let p = 0; p < 3; p++) {
+              const ph = tileHash(x + p * 7, y + p * 3, 1200 + p);
+              g.fillStyle = p % 2 === 0 ? 'rgba(180, 120, 50, 0.35)' : 'rgba(255, 251, 235, 0.6)';
+              g.beginPath();
+              g.arc(px + 7 + ph * 30, py + 8 + ((p * 13) % 26), p === 1 ? 1.9 : 1.3, 0, Math.PI * 2);
+              g.fill();
+            }
             if (h2 > 0.45) {
               g.fillStyle = 'rgba(255, 251, 235, 0.52)';
               g.beginPath();
@@ -2839,6 +2980,19 @@ export const OverworldCanvas: React.FC<Props> = ({
             g.beginPath();
             g.arc(x * TILE_SIZE + 10 + h * 22, y * TILE_SIZE + 11 + h * 18, 1.3, 0, Math.PI * 2);
             g.fill();
+            // Brilhos de neve
+            if (h > 0.4) {
+              g.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+              g.lineWidth = 1.1;
+              const sx = x * TILE_SIZE + 12 + h * 20;
+              const sy = y * TILE_SIZE + 14 + h * 16;
+              g.beginPath();
+              g.moveTo(sx - 2.5, sy);
+              g.lineTo(sx + 2.5, sy);
+              g.moveTo(sx, sy - 2.5);
+              g.lineTo(sx, sy + 2.5);
+              g.stroke();
+            }
           }
         }
 
@@ -2888,6 +3042,26 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.ellipse(sx - 1, sy - 0.9, rx * 0.55, ry * 0.45, h1 * 1.4, 0, Math.PI * 2);
               g.fill();
             }
+            // Pedrinhas ovais da trilha (sombra + brilho), tons da paleta do caminho
+            for (let p = 0; p < 4; p++) {
+              const ph1 = tileHash(x + p * 3, y, 1300 + p);
+              const ph2 = tileHash(x, y + p * 5, 1400 + p);
+              const rx2 = px + 8 + ph1 * 28;
+              const ry2 = py + 8 + ph2 * 28;
+              const rw2 = 1.8 + ph1 * 1.6;
+              g.fillStyle = 'rgba(92, 64, 32, 0.35)';
+              g.beginPath();
+              g.ellipse(rx2, ry2 + 1.2, rw2 * 1.1, rw2 * 0.7, 0, 0, Math.PI * 2);
+              g.fill();
+              g.fillStyle = shadeHex(z.palette.path, p % 2 === 0 ? -34 : -18);
+              g.beginPath();
+              g.ellipse(rx2, ry2, rw2, rw2 * 0.68, ph2, 0, Math.PI * 2);
+              g.fill();
+              g.fillStyle = 'rgba(255, 248, 235, 0.5)';
+              g.beginPath();
+              g.ellipse(rx2 - rw2 * 0.25, ry2 - rw2 * 0.25, rw2 * 0.45, rw2 * 0.3, ph2, 0, Math.PI * 2);
+              g.fill();
+            }
             if (h3 > 0.46) {
               const sx2 = px + 11 + h3 * 22;
               const sy2 = py + 12 + h1 * 20;
@@ -2915,6 +3089,31 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.beginPath();
               g.arc(px + 10 + h1 * 22, py + 2, 3.3, 0, Math.PI * 2);
               g.fill();
+            }
+
+            // Borda orgânica (autotile do exemplo): lobos de grama comendo a trilha
+            const lobeSides: { on: boolean; vertical: boolean; at: number }[] = [
+              { on: !isRoadTile(z, x - 1, y) && z.tiles[y]?.[x - 1] === 'grass', vertical: true, at: 1 },
+              { on: !isRoadTile(z, x + 1, y) && z.tiles[y]?.[x + 1] === 'grass', vertical: true, at: TILE_SIZE - 1 },
+              { on: !isRoadTile(z, x, y - 1) && z.tiles[y - 1]?.[x] === 'grass', vertical: false, at: 1 },
+              { on: !isRoadTile(z, x, y + 1) && z.tiles[y + 1]?.[x] === 'grass', vertical: false, at: TILE_SIZE - 1 },
+            ];
+            for (const side of lobeSides) {
+              if (!side.on) continue;
+              for (let k = 0; k < 3; k++) {
+                const along = 9 + k * 13 + (tileHash(x + k * 11, y + k * 7, 1500 + k) - 0.5) * 7;
+                const rad = 3.4 + tileHash(x + k * 5, y + k * 3, 1600 + k) * 2.4;
+                const lx = side.vertical ? px + side.at : px + along;
+                const ly = side.vertical ? py + along : py + side.at;
+                g.fillStyle = shadeHex(z.palette.grass, -10);
+                g.beginPath();
+                g.arc(lx, ly, rad, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = shadeHex(z.palette.grass, 14);
+                g.beginPath();
+                g.arc(lx, ly, rad * 0.62, 0, Math.PI * 2);
+                g.fill();
+              }
             }
           }
         }
@@ -2956,6 +3155,21 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.arc(px + 10 + h2 * 22, py + 11 + h1 * 20, 2.8, 0, Math.PI * 2);
               g.fill();
             }
+            // Espuma na margem onde a água encosta em terra
+            g.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            g.lineWidth = 1.7;
+            g.lineCap = 'round';
+            const isLand = (tx: number, ty: number) => {
+              const t = getSafeTile(z, tx, ty);
+              return t !== 'water' && t !== 'deep_water';
+            };
+            const foamIn = 5 + h1 * 2;
+            g.beginPath();
+            if (isLand(x, y - 1)) { g.moveTo(px + 3, py + foamIn); g.lineTo(px + TILE_SIZE - 3, py + foamIn); }
+            if (isLand(x, y + 1)) { g.moveTo(px + 3, py + TILE_SIZE - foamIn); g.lineTo(px + TILE_SIZE - 3, py + TILE_SIZE - foamIn); }
+            if (isLand(x - 1, y)) { g.moveTo(px + foamIn, py + 3); g.lineTo(px + foamIn, py + TILE_SIZE - 3); }
+            if (isLand(x + 1, y)) { g.moveTo(px + TILE_SIZE - foamIn, py + 3); g.lineTo(px + TILE_SIZE - foamIn, py + TILE_SIZE - 3); }
+            g.stroke();
           }
         }
 
@@ -2980,6 +3194,12 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.fill();
               g.fillStyle = 'rgba(254, 243, 199, 0.25)';
               g.fillRect(px + 7, py + b + 1, TILE_SIZE - 14, 2);
+              // Veio da madeira + pregos nas pontas da tábua
+              g.fillStyle = 'rgba(74, 37, 17, 0.35)';
+              g.fillRect(px + 11, py + b + 4.5, TILE_SIZE - 22, 1.2);
+              g.fillStyle = '#334155';
+              g.fillRect(px + 8, py + b + 3.2, 2.2, 2.2);
+              g.fillRect(px + TILE_SIZE - 10.2, py + b + 3.2, 2.2, 2.2);
             }
             // Side rails
             g.fillStyle = '#f59e0b';
