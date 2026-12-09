@@ -582,6 +582,8 @@ export interface TradeSession {
   status: 'invite' | 'offered' | 'confirmed' | 'done' | 'declined';
   fromOffer: PokemonInstance | null;
   toOffer: PokemonInstance | null;
+  fromOfferJson?: string | null;
+  toOfferJson?: string | null;
   fromItem: { id: string; name: string; count: number } | null;
   toItem: { id: string; name: string; count: number } | null;
   fromMoney: number;
@@ -608,6 +610,8 @@ export async function createTradeSession(
     status: 'invite',
     fromOffer: null,
     toOffer: null,
+    fromOfferJson: null,
+    toOfferJson: null,
     fromItem: null,
     toItem: null,
     fromMoney: 0,
@@ -620,6 +624,19 @@ export async function createTradeSession(
   return ref.id;
 }
 
+function hydrateTrade(data: TradeSession): TradeSession {
+  const t = { ...data };
+  try {
+    if (typeof t.fromOfferJson === 'string' && t.fromOfferJson) t.fromOffer = JSON.parse(t.fromOfferJson) as PokemonInstance;
+    else if (t.fromOfferJson === null) t.fromOffer = null;
+  } catch { /* mantém fromOffer cru */ }
+  try {
+    if (typeof t.toOfferJson === 'string' && t.toOfferJson) t.toOffer = JSON.parse(t.toOfferJson) as PokemonInstance;
+    else if (t.toOfferJson === null) t.toOffer = null;
+  } catch { /* mantém toOffer cru */ }
+  return t;
+}
+
 export function subscribeTradeSession(id: string, onTrade: (trade: TradeSession | null) => void) {
   try {
     return onSnapshot(
@@ -629,9 +646,12 @@ export function subscribeTradeSession(id: string, onTrade: (trade: TradeSession 
           onTrade(null);
           return;
         }
-        onTrade({ ...(snap.data() as TradeSession), id: snap.id });
+        onTrade(hydrateTrade({ ...(snap.data() as TradeSession), id: snap.id }));
       },
-      () => onTrade(null)
+      (err) => {
+        // Erro transitório de listener não deve fechar a sessão
+        console.error('Trade sync error:', err);
+      }
     );
   } catch {
     return () => {};
@@ -645,7 +665,7 @@ export function subscribeIncomingTrades(uid: string, onTrades: (trades: TradeSes
       q,
       (snap) => {
         const list: TradeSession[] = [];
-        snap.forEach((d) => list.push({ ...(d.data() as TradeSession), id: d.id }));
+        snap.forEach((d) => list.push(hydrateTrade({ ...(d.data() as TradeSession), id: d.id })));
         onTrades(list);
       },
       () => onTrades([])
@@ -656,10 +676,37 @@ export function subscribeIncomingTrades(uid: string, onTrades: (trades: TradeSes
 }
 
 export async function updateTradeSession(id: string, patch: Partial<TradeSession>): Promise<void> {
+  // Oferta vai como STRING JSON: elimina qualquer rejeição do Firestore por
+  // valor aninhado (undefined/NaN/array em objeto do Pokémon).
+  const wire: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue;
+    wire[k] = v;
+  }
+  if ('fromOffer' in wire) {
+    wire.fromOfferJson = wire.fromOffer ? JSON.stringify(wire.fromOffer) : null;
+    wire.fromOffer = null;
+  }
+  if ('toOffer' in wire) {
+    wire.toOfferJson = wire.toOffer ? JSON.stringify(wire.toOffer) : null;
+    wire.toOffer = null;
+  }
+  for (const k of ['fromItem', 'toItem'] as const) {
+    const it = wire[k] as { id?: unknown; name?: unknown; count?: unknown } | null;
+    if (it) wire[k] = { id: String(it.id || ''), name: String(it.name || ''), count: Math.max(1, Math.floor(Number(it.count) || 1)) };
+  }
+  for (const k of ['fromMoney', 'toMoney'] as const) {
+    if (k in wire) wire[k] = Math.max(0, Math.floor(Number(wire[k]) || 0));
+  }
+  wire.updatedAt = Date.now();
+  const cleanWire = JSON.parse(JSON.stringify(wire)) as Record<string, unknown>;
   try {
-    await updateDoc(doc(db, 'trades', id), { ...patch, updatedAt: Date.now() });
+    await updateDoc(doc(db, 'trades', id), cleanWire);
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `trades/${id}`);
+    // Uma nova tentativa (falha transitória de rede/permissão de leitura) antes de desistir.
+    await new Promise((r) => setTimeout(r, 700));
+    await updateDoc(doc(db, 'trades', id), { ...cleanWire, updatedAt: Date.now() });
+    void err;
   }
 }
 

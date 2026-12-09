@@ -1039,6 +1039,7 @@ export default function App() {
       ).catch(() => undefined);
     };
     publish();
+    publish();
     const t = window.setInterval(publish, 2000);
     return () => window.clearInterval(t);
   }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, effectiveZoneId, currentZoneId, publicTrainerName]);
@@ -1108,12 +1109,18 @@ export default function App() {
     money: number
   ) => {
     if (!tradeSession || !firebaseUser) return;
-    const cleanMon = mon ? (JSON.parse(JSON.stringify(mon)) as PokemonInstance) : null;
-    const isFrom = tradeSession.fromUid === firebaseUser.uid;
-    const patch = isFrom
-      ? { fromOffer: cleanMon, fromItem: item, fromMoney: money, fromAccept: false, status: 'offered' as const }
-      : { toOffer: cleanMon, toItem: item, toMoney: money, toAccept: false, status: 'offered' as const };
-    await updateTradeSession(tradeSession.id, patch);
+    try {
+      const cleanMon = mon ? (JSON.parse(JSON.stringify(mon)) as PokemonInstance) : null;
+      const isFrom = tradeSession.fromUid === firebaseUser.uid;
+      const patch = isFrom
+        ? { fromOffer: cleanMon, fromItem: item, fromMoney: money, fromAccept: false, status: 'offered' as const }
+        : { toOffer: cleanMon, toItem: item, toMoney: money, toAccept: false, status: 'offered' as const };
+      await updateTradeSession(tradeSession.id, patch);
+    } catch (err) {
+      console.error('Erro ao enviar oferta de troca:', err);
+      const msg = err instanceof Error ? err.message.slice(0, 90) : String(err).slice(0, 90);
+      addNotification(`🤝 Erro ao enviar sua oferta: ${msg}`);
+    }
   };
   const handleTradeAccept = async () => {
     if (!tradeSession || !firebaseUser) return;
@@ -1124,7 +1131,13 @@ export default function App() {
       return;
     }
     sound.playClick();
-    await updateTradeSession(tradeSession.id, isFrom ? { fromAccept: true } : { toAccept: true });
+    try {
+      await updateTradeSession(tradeSession.id, isFrom ? { fromAccept: true } : { toAccept: true });
+    } catch (err) {
+      console.error('Erro ao confirmar troca:', err);
+      const msg = err instanceof Error ? err.message.slice(0, 90) : String(err).slice(0, 90);
+      addNotification(`🤝 Erro ao confirmar a troca: ${msg}`);
+    }
   };
   const handleTradeCancel = async () => {
     if (tradeSession) {
@@ -1147,7 +1160,7 @@ export default function App() {
     if (appliedTradesRef.current.has(tradeSession.id)) return;
     const isFrom = tradeSession.fromUid === firebaseUser.uid;
     const otherUid = isFrom ? tradeSession.toUid : tradeSession.fromUid;
-    const otherPresence = zonePresences.find((p) => p.uid === otherUid);
+    const otherPresence = allPresences.find((p) => p.uid === otherUid);
     if (!isPokecenterZoneId(effectiveZoneId) || !otherPresence || !isPokecenterZoneId(otherPresence.zoneId)) {
       addNotification('🤝 A troca precisa dos dois dentro de um PokéCenter!');
       return;
