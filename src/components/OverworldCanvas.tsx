@@ -6007,7 +6007,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   };
 
   return (
-    <div ref={containerRef} className="relative h-dvh w-screen overflow-hidden bg-slate-950">
+    <div ref={containerRef} className="relative h-dvh w-screen overflow-hidden bg-slate-950 touch-none">
       <canvas ref={canvasRef} className="block w-full h-full" />
 
       {/* Live Animated 3D / 2D Overworld Follower Layer (GPU-synced to tile camera & ground shadow) */}
