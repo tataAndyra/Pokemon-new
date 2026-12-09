@@ -408,8 +408,48 @@ export const OverworldCanvas: React.FC<Props> = ({
   } | null>(null);
 
   const [contextHint, setContextHint] = useState<string | null>(null);
-  // Controles touch recolhíveis (mobile): lingueta ▶ abre, ◀ fecha.
-  const [touchUiOpen, setTouchUiOpen] = useState(false);
+  // Controles touch recolhíveis (mobile): lingueta ▶ abre, ◀ fecha a barra toda.
+  const [touchUiOpen, setTouchUiOpen] = useState<boolean>(() => {
+    try {
+      const v = localStorage.getItem('pkm_touch_ui_open');
+      return v === null ? true : v === '1';
+    } catch {
+      return true;
+    }
+  });
+  const [coarsePointer, setCoarsePointer] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches
+      : false
+  );
+  const forceTouchUi = (() => {
+    try {
+      return localStorage.getItem('pkm_touch_ui_force') === '1';
+    } catch {
+      return false;
+    }
+  })();
+  const showTouchControls = coarsePointer || forceTouchUi;
+  const setMobileUiOpen = (v: boolean) => {
+    setTouchUiOpen(v);
+    try {
+      localStorage.setItem('pkm_touch_ui_open', v ? '1' : '0');
+    } catch {
+      /* ignora */
+    }
+  };
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(pointer: coarse)');
+    const fn = () => setCoarsePointer(mq.matches);
+    fn();
+    mq.addEventListener?.('change', fn);
+    window.addEventListener('resize', fn);
+    return () => {
+      mq.removeEventListener?.('change', fn);
+      window.removeEventListener('resize', fn);
+    };
+  }, []);
   const touchSwipeRef = useRef<{ x: number; t: number } | null>(null);
   const [followerUseFallback, setFollowerUseFallback] = useState(false);
   const [followerSide, setFollowerSide] = useState<'front' | 'back'>('front');
@@ -6218,7 +6258,8 @@ export const OverworldCanvas: React.FC<Props> = ({
       <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3 z-20">
         <div className="pointer-events-auto flex flex-col gap-2">
           {/* Controles touch recolhíveis: lingueta ▶ (toca ou desliza o dedo) */}
-          <div className="sm:hidden pointer-events-auto">
+          {showTouchControls && (
+          <div className="pointer-events-auto">
             {touchUiOpen ? (
               <div className="flex items-end gap-2 rounded-2xl bg-slate-950/75 border border-slate-700/70 p-2 backdrop-blur-md shadow-xl">
                 <div className="grid grid-cols-3 gap-1.5 w-36 touch-none select-none">
@@ -6282,7 +6323,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                       holdDpad('arrowdown', false);
                       holdDpad('arrowleft', false);
                       holdDpad('arrowright', false);
-                      setTouchUiOpen(false);
+                      setMobileUiOpen(false);
                     }}
                     className="px-3 py-2 bg-slate-900/90 border border-slate-600 text-slate-300 font-bold rounded-xl text-xs"
                     aria-label="Recolher controles"
@@ -6297,7 +6338,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                   // Deslize (arrastar o dedo) já abriu: ignora o clique em seguida
                   const sw = touchSwipeRef.current;
                   if (sw && Date.now() - sw.t < 350) return;
-                  setTouchUiOpen(true);
+                  setMobileUiOpen(true);
                 }}
                 onPointerDown={(e) => {
                   touchSwipeRef.current = { x: e.clientX, t: Date.now() };
@@ -6305,7 +6346,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                 onPointerUp={(e) => {
                   const sw = touchSwipeRef.current;
                   if (sw && e.clientX - sw.x > 24) {
-                    setTouchUiOpen(true);
+                    setMobileUiOpen(true);
                     touchSwipeRef.current = { x: e.clientX, t: Date.now() };
                   }
                 }}
@@ -6317,8 +6358,11 @@ export const OverworldCanvas: React.FC<Props> = ({
               </button>
             )}
           </div>
+          )}
 
-          <div className="flex items-center gap-1 bg-slate-950/92 border border-slate-700/80 rounded-xl p-1.5 shadow-xl flex-wrap">
+          <div
+            className={`flex items-center gap-1 bg-slate-950/92 border border-slate-700/80 rounded-xl p-1.5 shadow-xl flex-wrap ${showTouchControls && !touchUiOpen ? 'hidden' : ''}`}
+          >
             <button
               onClick={() => { sound.playClick(); onOpenModal('fly_map'); }}
               title={`Mapa Regional [${formatKeyLabel(settings.overworldHotkeys.map)}]`}

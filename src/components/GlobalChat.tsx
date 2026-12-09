@@ -181,17 +181,17 @@ export const GlobalChat: React.FC<Props> = ({
             onClick={() => setIsOpen(true)}
             title="Abrir Chat Multilíngue"
             aria-label="Abrir Chat Multilíngue"
-            className="w-4 h-4 rounded-full bg-slate-500/20 hover:bg-sky-500/75 border border-white/15 hover:border-sky-300/80 opacity-25 hover:opacity-95 transition-all duration-200 flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 sm:w-4 sm:h-4 rounded-full bg-slate-500/20 hover:bg-sky-500/75 border border-white/15 hover:border-sky-300/80 opacity-45 sm:opacity-25 hover:opacity-95 transition-all duration-200 flex items-center justify-center cursor-pointer"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-sky-300/75" />
           </button>
         ) : (
           <button
             onClick={() => setIsOpen(true)}
-            className="relative px-4 py-3 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-display font-bold text-xs shadow-2xl flex items-center gap-2 cursor-pointer transition border border-sky-400/50"
+            className="relative px-3 py-2 sm:px-4 sm:py-3 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-display font-bold text-[11px] sm:text-xs shadow-2xl flex items-center gap-1.5 sm:gap-2 cursor-pointer transition border border-sky-400/50"
           >
-            <MessageSquare className="w-4 h-4" />
-            <span>Chat & Tradutor</span>
+            <MessageSquare className="w-4 h-4 shrink-0" />
+            <span>Chat<span className="hidden min-[420px]:inline"> & Tradutor</span></span>
             {settings.chatAutoTranslate && (
               <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-mono">
                 {currentLangMeta.short}
@@ -206,7 +206,10 @@ export const GlobalChat: React.FC<Props> = ({
         ))}
 
       {isOpen && (
-        <div className="bg-slate-900 border border-slate-700 rounded-2xl w-[340px] sm:w-[410px] h-[470px] flex flex-col shadow-2xl overflow-hidden backdrop-blur-md">
+        <>
+          {/* Toque fora fecha o chat (essencial no mobile/paisagem) */}
+          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} aria-hidden="true" />
+        <div className="relative z-50 bg-slate-900 border border-slate-700 rounded-2xl w-[min(92vw,340px)] sm:w-[410px] h-[min(470px,calc(100dvh-5rem))] flex flex-col shadow-2xl overflow-hidden backdrop-blur-md">
           {/* Header with Language Picker & Auto-Translate Toggle */}
           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
@@ -443,6 +446,7 @@ export const GlobalChat: React.FC<Props> = ({
             </button>
           </form>
         </div>
+        </>
       )}
     </div>
   );

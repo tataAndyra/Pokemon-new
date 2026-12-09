@@ -1002,7 +1002,7 @@ export const TitleScreen: React.FC<Props> = ({
               📲 Instalar no Android
             </button>
             <a
-              href="https://github.com/tataAndyra/Pokemon-new/releases/latest/download/pokeeevee-android.apk"
+              href="/pokeevee-android.apk"
               download="pokeeevee-android.apk"
               className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
             >
