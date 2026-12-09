@@ -138,6 +138,7 @@ export interface CloudSaveData {
   huntingExp: number;
   trainerLevel: number;
   lastGoldRushClaim: number;
+  saveVersion?: number;
   claimedRegionStarters?: RegionId[];
   storyIntroSeen?: boolean;
   visitedStoryRegions?: RegionId[];
@@ -234,12 +235,24 @@ export async function logoutFirebase(): Promise<void> {
   await signOut(auth);
 }
 
+export const CLOUD_SAVE_VERSION = 2;
+
+/** Normaliza saves antigos (pré-versionamento) para o formato atual. */
+function migrateCloudSave(raw: Record<string, unknown>): CloudSaveData {
+  const data = raw as unknown as CloudSaveData;
+  if (!Array.isArray(data.visitedStoryRegions) || data.visitedStoryRegions.length === 0) {
+    data.visitedStoryRegions = ['kanto'];
+  }
+  data.saveVersion = CLOUD_SAVE_VERSION;
+  return data;
+}
+
 export async function loadCloudTrainerSave(uid: string): Promise<CloudSaveData | null> {
   const path = `saves/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'saves', uid));
     if (!snap.exists()) return null;
-    return snap.data() as CloudSaveData;
+    return migrateCloudSave(snap.data() as Record<string, unknown>);
   } catch (err) {
     handleFirestoreError(err, OperationType.GET, path);
   }
@@ -333,6 +346,7 @@ export async function saveCloudTrainerSave(
     claimedRegionStarters: normalizedClaimedStarters,
     storyIntroSeen: Boolean(payload.storyIntroSeen),
     visitedStoryRegions: normalizedVisitedRegions.length > 0 ? normalizedVisitedRegions : (['kanto'] as RegionId[]),
+    saveVersion: CLOUD_SAVE_VERSION,
   };
 
   try {
@@ -405,7 +419,8 @@ export async function sendGlobalChatMessage(senderName: string, text: string, ui
   if (!currentUser) {
     throw new Error('Autenticação necessária para enviar mensagens no Chat Global.');
   }
-  const cleanSender = senderName.trim().slice(0, 24) || 'Treinador';
+  // Preserva o nome exatamente como no save (validado pelas regras Firestore)
+  const cleanSender = senderName.trim() ? senderName.slice(0, 24) : 'Treinador';
   const cleanText = text.trim().slice(0, 200);
   if (!cleanText) return;
   const authorUid = uid && uid === currentUser.uid ? uid : currentUser.uid;

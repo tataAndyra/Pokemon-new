@@ -1,19 +1,38 @@
 import 'dotenv/config';
 import express from 'express';
 import http from 'http';
+import fs from 'node:fs';
 import path from 'path';
 import { WebSocketServer } from 'ws';
 import { PvpServerEngine } from './server/pvpEngine.ts';
+import { createFirebaseIdTokenVerifier } from './server/firebaseAuth.ts';
 import { isSupportedChatLanguage, translateChatBatch } from './server/chatTranslator.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const isProd = process.env.NODE_ENV === 'production';
 
+function resolveFirebaseProjectId(): string {
+  try {
+    const raw = fs.readFileSync(path.resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8');
+    const cfg = JSON.parse(raw) as { projectId?: string };
+    return (cfg.projectId || process.env.FIREBASE_PROJECT_ID || '').trim();
+  } catch {
+    return (process.env.FIREBASE_PROJECT_ID || '').trim();
+  }
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '32kb' }));
 
-  const pvpEngine = new PvpServerEngine();
+  const projectId = resolveFirebaseProjectId();
+  if (!projectId) {
+    console.warn('[pvp] FIREBASE_PROJECT_ID ausente — WebSocket de PvP rodando SEM autenticação (apenas dev).');
+  }
+  const pvpEngine = new PvpServerEngine({
+    authVerifier: projectId ? createFirebaseIdTokenVerifier(projectId) : undefined,
+    persistLadderPath: path.resolve(process.cwd(), 'server', 'ladder.json'),
+  });
   const translateRateBuckets = new Map<string, { count: number; resetAt: number }>();
 
   app.get('/api/health', (_req, res) => {

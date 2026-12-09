@@ -54,7 +54,7 @@ service cloud.firestore {
         && data.pokedollars is int && data.pokedollars >= 0 && data.pokedollars <= 100000000
         && data.gems is int && data.gems >= 0 && data.gems <= 10000000
         && data.casinoCoins is int && data.casinoCoins >= 0 && data.casinoCoins <= 10000000
-        && data.pvpElo is int && data.pvpElo >= 0 && data.pvpElo <= 10000
+        && data.pvpElo is int && data.pvpElo >= 0 && data.pvpElo <= 5000
         && (!('pvpPoints' in data) || (data.pvpPoints is int && data.pvpPoints >= 0 && data.pvpPoints <= 1000000))
         && data.pvpWins is int && data.pvpWins >= 0 && data.pvpWins <= 100000
         && data.pvpLosses is int && data.pvpLosses >= 0 && data.pvpLosses <= 100000
@@ -62,6 +62,15 @@ service cloud.firestore {
         && data.party is list && data.party.size() <= 6
         && data.pcBox is list && data.pcBox.size() <= 300
         && data.inventoryCounts is map && data.inventoryCounts.size() <= 150
+        && (!('shinycharm' in data.inventoryCounts) || (data.inventoryCounts.shinycharm is number && data.inventoryCounts.shinycharm <= 5))
+        && (!('huntercharm' in data.inventoryCounts) || (data.inventoryCounts.huntercharm is number && data.inventoryCounts.huntercharm <= 5))
+        && (!('rarecharm' in data.inventoryCounts) || (data.inventoryCounts.rarecharm is number && data.inventoryCounts.rarecharm <= 5))
+        && (!('greedcharm' in data.inventoryCounts) || (data.inventoryCounts.greedcharm is number && data.inventoryCounts.greedcharm <= 5))
+        && (!('luckyegg' in data.inventoryCounts) || (data.inventoryCounts.luckyegg is number && data.inventoryCounts.luckyegg <= 5))
+        && (!('catchingcharm' in data.inventoryCounts) || (data.inventoryCounts.catchingcharm is number && data.inventoryCounts.catchingcharm <= 5))
+        && (!('masterball' in data.inventoryCounts) || (data.inventoryCounts.masterball is number && data.inventoryCounts.masterball <= 99))
+        && (!('megastone' in data.inventoryCounts) || (data.inventoryCounts.megastone is number && data.inventoryCounts.megastone <= 12))
+        && (!('zcrystal' in data.inventoryCounts) || (data.inventoryCounts.zcrystal is number && data.inventoryCounts.zcrystal <= 12))
         && data.fishingLevel is int && data.fishingLevel >= 1 && data.fishingLevel <= 100
         && data.fishingExp is int && data.fishingExp >= 0
         && data.miningLevel is int && data.miningLevel >= 1 && data.miningLevel <= 100
@@ -82,9 +91,9 @@ service cloud.firestore {
         && data.keys().hasOnly(['uid', 'trainerName', 'elo', 'wins', 'losses', 'badgesCount', 'caughtCount', 'updatedAt'])
         && data.uid is string && data.uid.size() <= 128
         && data.trainerName is string && data.trainerName.size() >= 1 && data.trainerName.size() <= 24
-        && data.elo is int && data.elo >= 0 && data.elo <= 10000
-        && data.wins is int && data.wins >= 0
-        && data.losses is int && data.losses >= 0
+        && data.elo is int && data.elo >= 0 && data.elo <= 5000
+        && data.wins is int && data.wins >= 0 && data.wins <= 100000
+        && data.losses is int && data.losses >= 0 && data.losses <= 100000
         && data.badgesCount is int && data.badgesCount >= 0 && data.badgesCount <= 64
         && data.caughtCount is int && data.caughtCount >= 0 && data.caughtCount <= 850
         && data.updatedAt is timestamp;
@@ -118,7 +127,7 @@ service cloud.firestore {
         && data.sellerUid is string && data.sellerUid.size() <= 128
         && data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 32
         && data.type in ['pokemon', 'item']
-        && ((data.type == 'pokemon' && 'pokemon' in data && data.pokemon is map && !('item' in data))
+        && ((data.type == 'pokemon' && 'pokemon' in data && data.pokemon is map && data.pokemon.size() <= 30 && !('item' in data))
             || (data.type == 'item' && 'item' in data && data.item is map
                 && data.item.keys().hasAll(['id', 'name', 'count', 'icon', 'description'])
                 && data.item.keys().hasOnly(['id', 'name', 'count', 'icon', 'description'])
@@ -172,6 +181,7 @@ service cloud.firestore {
         && incoming().ownerUid == existing().ownerUid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && incoming().lastGoldRushClaim >= existing().lastGoldRushClaim
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'trainerName', 'currentZoneId', 'playerPos', 'customization',
           'badges', 'defeatedNpcs', 'minedNodes', 'pickedBerries', 'caughtSpeciesIds',
@@ -210,6 +220,8 @@ service cloud.firestore {
         && isValidId(messageId)
         && isValidGlobalChat(incoming())
         && incoming().uid == request.auth.uid
+        && (incoming().senderName == get(/databases/$(database)/documents/saves/$(request.auth.uid)).data.trainerName
+            || incoming().senderName == 'Treinador')
         && incoming().createdAt == request.time;
       allow update, delete: if false;
     }
@@ -262,12 +274,17 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isValidId(payoutId)
         && isValidMarketPayout(incoming(), payoutId)
+        && payoutId == incoming().listingId
         && incoming().buyerUid == request.auth.uid
         && incoming().sellerUid != request.auth.uid
         && incoming().claimed == false
         && !('claimedAt' in incoming())
         && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.status == 'sold'
-        && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.buyerUid == request.auth.uid;
+        && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.buyerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.buyerName == incoming().buyerName
+        && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.sellerUid == incoming().sellerUid
+        && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.price == incoming().amount
+        && getAfter(/databases/$(database)/documents/market_listings/$(incoming().listingId)).data.currency == incoming().currency;
       allow update: if isSignedIn()
         && isValidId(payoutId)
         && isValidMarketPayout(incoming(), payoutId)
@@ -291,7 +308,8 @@ service cloud.firestore {
         && incoming().memberUids is list && incoming().memberUids.size() <= 6
         && incoming().createdAt is number;
       allow update: if isSignedIn() && isValidId(partyId)
-        && (existing().leaderUid == request.auth.uid || existing().memberUids.hasAny([request.auth.uid]));
+        && existing().leaderUid == request.auth.uid
+        && incoming().leaderUid == existing().leaderUid;
       allow delete: if isSignedIn() && isValidId(partyId) && existing().leaderUid == request.auth.uid;
     }
 
@@ -302,6 +320,8 @@ service cloud.firestore {
         && incoming().messageId == messageId
         && incoming().senderUid == request.auth.uid
         && incoming().senderName is string && incoming().senderName.size() <= 64
+        && (incoming().senderName == get(/databases/$(database)/documents/saves/$(request.auth.uid)).data.trainerName
+            || incoming().senderName == 'Treinador')
         && incoming().text is string && incoming().text.size() <= 500
         && incoming().timestamp is number;
       allow delete: if isSignedIn() && isValidId(messageId) && existing().senderUid == request.auth.uid;

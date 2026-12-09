@@ -152,6 +152,10 @@ export interface PvpPokemonView {
   formId?: number;
   formName?: string;
   choiceLockedMoveId?: string;
+  confusedTurns?: number;
+  seededBySide?: 'p1' | 'p2';
+  rampageMoveId?: string;
+  rampageTurnsLeft?: number;
   chargingMoveId?: string;
   chargingMoveName?: string;
   chargingMoveIndex?: number;
@@ -278,6 +282,7 @@ export type PvpClientMessage =
   | {
       type: 'auth:hello';
       name: string;
+      idToken?: string;
       elo?: number;
       pvpPoints?: number;
       wins?: number;

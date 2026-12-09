@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import type { PokemonInstance } from '../types/game';
+import { auth } from '../services/firebase';
 import type {
   PvpBattleAction,
   PvpClientMessage,
@@ -74,16 +75,21 @@ export function usePvpSocket(
           reconnecting: false,
           error: null,
         }));
-        ws.send(
-          JSON.stringify({
-            type: 'auth:hello',
-            name: profileRef.current.name,
-            elo: profileRef.current.elo,
-            pvpPoints: profileRef.current.pvpPoints,
-            wins: profileRef.current.wins,
-            losses: profileRef.current.losses,
-          } satisfies PvpClientMessage)
-        );
+        void (async () => {
+          let idToken: string | undefined;
+          try {
+            idToken = await auth.currentUser?.getIdToken();
+          } catch {
+            idToken = undefined;
+          }
+          ws.send(
+            JSON.stringify({
+              type: 'auth:hello',
+              name: profileRef.current.name,
+              idToken,
+            } satisfies PvpClientMessage)
+          );
+        })();
         if (pingTimer) clearInterval(pingTimer);
         pingTimer = window.setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) {
@@ -167,17 +173,17 @@ export function usePvpSocket(
   }, [active]);
 
   useEffect(() => {
-    if (state.connected) {
-      send({
-        type: 'auth:hello',
-        name: profile.name,
-        elo: profile.elo,
-        pvpPoints: profile.pvpPoints,
-        wins: profile.wins,
-        losses: profile.losses,
-      });
-    }
-  }, [state.connected, profile.name, profile.elo, profile.pvpPoints, profile.wins, profile.losses, send]);
+    if (!state.connected) return;
+    void (async () => {
+      let idToken: string | undefined;
+      try {
+        idToken = await auth.currentUser?.getIdToken();
+      } catch {
+        idToken = undefined;
+      }
+      send({ type: 'auth:hello', name: profile.name, idToken });
+    })();
+  }, [state.connected, profile.name, send]);
 
   const clearError = useCallback(() => {
     setState((prev) => ({ ...prev, error: null }));

@@ -1255,8 +1255,9 @@ Jolly Nature
   rRain.engine.dispose();
 
   // 24b: Solar Beam under Sun executes immediately in 1 turn at full power
-  const sunUser = makeMon(3, [ALL_MOVES.solarbeam], { ability: 'Drought', evs: { hp: 4, spa: 252, spe: 252 }, nature: 'Modest' });
-  const targetWall = makeMon(279, [ALL_MOVES.calmmind], { ability: 'Keen Eye', evs: { hp: 252, spd: 252 } });
+  // Groudon (Drought legal por espécie) cria o sol na entrada; Venusaur mantém Overgrow legal.
+  const sunUser = makeMon(3, [ALL_MOVES.solarbeam], { ability: 'Overgrow', evs: { hp: 4, spa: 252, spe: 252 }, nature: 'Modest' });
+  const targetWall = makeMon(383, [ALL_MOVES.calmmind], { ability: 'Drought', evs: { hp: 252, spd: 252 } });
   const rSun = setupRoom([sunUser], [targetWall], 0.5);
   rSun.engine.handleMessage(rSun.c1, JSON.stringify({ type: 'battle:action', roomId: rSun.roomId, action: { type: 'move', moveIndex: 0 } }));
   rSun.engine.handleMessage(rSun.c2, JSON.stringify({ type: 'battle:action', roomId: rSun.roomId, action: { type: 'move', moveIndex: 0 } }));
@@ -1314,6 +1315,401 @@ Jolly Nature
   rFly.engine.dispose();
 
   console.log('✓ Test 24 passed: 2-turn moves (Solar Beam Rain 2t/0.5x vs Sun 1t, non-herb Geomancy, Fly semi-invulnerable, Phantom Force piercing Protect)');
+}
+
+// 25. Confusão (volátil Gen 5+): auto-golpe 33%, snap-out antes da ação final, Own Tempo, Lum Berry, secundário 100% do Dynamic Punch
+{
+  const sendMove = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 25a: auto-golpe causa dano físico typeless e cancela a ação do turno
+  {
+    const dragon = makeMon(149, [ALL_MOVES.agility, ALL_MOVES.growl]);
+    const ttar = makeMon(248, [ALL_MOVES.confuseray, ALL_MOVES.agility], { ability: 'Unnerve' });
+    const r = setupRoom([dragon], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.ok(st.logs.some((l) => l.text.includes('ficou confuso')), 'Confuse Ray deve confundir');
+    assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp);
+
+    sendMove(r, 1, 1); sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.ok(st.p1.team[0].hp < st.p1.team[0].maxHp, 'confuso deve se machucar (auto-golpe com rng 0.1 < 0.33)');
+    assert.ok(st.logs.some((l) => l.text.includes('se machucou')), 'log do auto-golpe');
+    assert.equal(st.p2.team[0].stages?.atk ?? 0, 0, 'Growl não pode executar (ação cancelada pelo auto-golpe)');
+    r.engine.dispose();
+    console.log('✓ Test 25a passed: Confusão causa auto-golpe com dano e cancela a ação');
+  }
+
+  // 25b: snap-out antes da ação final — duração rola 2 (1 ação confusa); na seguinte sai e age normalmente
+  {
+    const dragon = makeMon(149, [ALL_MOVES.agility, ALL_MOVES.growl]);
+    const ttar = makeMon(248, [ALL_MOVES.confuseray, ALL_MOVES.agility], { ability: 'Unnerve' });
+    const r = setupRoom([dragon], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    sendMove(r, 1, 1); sendMove(r, 2, 1);
+    let st = r.ws1.lastRoomState()!;
+    const hpAfterSelf = st.p1.team[0].hp;
+    assert.ok(hpAfterSelf < st.p1.team[0].maxHp, 'turno 2: auto-golpe');
+
+    sendMove(r, 1, 1); sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.ok(st.logs.some((l) => l.text.includes('recuperou a sanidade')), 'sai da confusão antes de agir');
+    assert.equal(st.p1.team[0].hp, hpAfterSelf, 'turno 3 sem auto-golpe (ação executada)');
+    assert.equal(st.p2.team[0].stages?.atk ?? 0, -1, 'Growl executou normalmente após sair da confusão');
+    r.engine.dispose();
+    console.log('✓ Test 25b passed: Confusão expira antes da ação final e o Pokémon age normalmente');
+  }
+
+  // 25c: Own Tempo impede a confusão
+  {
+    const lick = makeMon(108, [ALL_MOVES.agility, ALL_MOVES.growl], { ability: 'Own Tempo' });
+    const ttar = makeMon(248, [ALL_MOVES.confuseray, ALL_MOVES.agility], { ability: 'Unnerve' });
+    const r = setupRoom([lick], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.ok(st.logs.some((l) => l.text.includes('não pode ficar confuso')), 'Own Tempo bloqueia');
+
+    sendMove(r, 1, 1); sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.ok(!st.logs.some((l) => l.text.includes('se machucou')), 'sem auto-golpe contra Own Tempo');
+    assert.equal(st.p2.team[0].stages?.atk ?? 0, -1, 'Growl executou normalmente');
+    r.engine.dispose();
+    console.log('✓ Test 25c passed: Own Tempo bloqueia confusão');
+  }
+
+  // 25d: Lum Berry cura a confusão na hora (inclusive sem status)
+  {
+    const dragon = makeMon(149, [ALL_MOVES.agility, ALL_MOVES.growl], { heldItem: 'lumberry' });
+    const ttar = makeMon(248, [ALL_MOVES.confuseray, ALL_MOVES.agility], { ability: 'Unnerve' });
+    const r = setupRoom([dragon], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.ok(st.logs.some((l) => l.text.includes('Lum Berry')), 'Lum deve curar a confusão');
+    assert.ok(!st.p1.team[0].heldItem, 'Lum consumida');
+
+    sendMove(r, 1, 1); sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp, 'sem auto-golpe após cura');
+    assert.equal(st.p2.team[0].stages?.atk ?? 0, -1, 'Growl executou normalmente');
+    r.engine.dispose();
+    console.log('✓ Test 25d passed: Lum Berry cura confusão');
+  }
+
+  // 25e: Dynamic Punch tem 100% de confusão secundária
+  {
+    const chan = makeMon(113, [ALL_MOVES.dynamicpunch, ALL_MOVES.agility]);
+    const ttar = makeMon(248, [ALL_MOVES.agility, ALL_MOVES.growl], { ability: 'Unnerve' });
+    const r = setupRoom([chan], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Dynamic Punch acerta');
+    assert.ok(st.logs.some((l) => l.text.includes('ficou confuso')), 'confusão secundária 100%');
+    r.engine.dispose();
+    console.log('✓ Test 25e passed: Dynamic Punch confunde sempre');
+  }
+}
+
+// 26. Itens de batalha: Flame Orb / Toxic Orb (EOT), Shell Bell, Big Root
+{
+  const sendMove = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 26a: Flame Orb queima o portador no fim do turno (se sem status)
+  {
+    const dragon = makeMon(149, [ALL_MOVES.agility, ALL_MOVES.growl], { heldItem: 'flameorb' });
+    const ttar = makeMon(248, [ALL_MOVES.agility, ALL_MOVES.growl], { ability: 'Unnerve' });
+    const r = setupRoom([dragon], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].status, 'burn', 'Flame Orb queima no fim do turno');
+    sendMove(r, 1, 1); sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp - Math.max(1, Math.floor(st.p1.team[0].maxHp / 16)), 'dano residual de queimadura 1/16');
+    r.engine.dispose();
+    console.log('✓ Test 26a passed: Flame Orb aplica burn no EOT');
+  }
+
+  // 26b: Toxic Orb aplica toxic e o dano escala (/16 × passo)
+  {
+    const dragon = makeMon(149, [ALL_MOVES.agility, ALL_MOVES.growl], { heldItem: 'toxicorb' });
+    const ttar = makeMon(248, [ALL_MOVES.agility, ALL_MOVES.growl], { ability: 'Unnerve' });
+    const r = setupRoom([dragon], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].status, 'toxic', 'Toxic Orb aplica toxic no fim do turno');
+    const maxHp = st.p1.team[0].maxHp;
+    const hp1 = st.p1.team[0].hp;
+    sendMove(r, 1, 1); sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    const hp2 = st.p1.team[0].hp;
+    assert.equal(hp1 - hp2, Math.max(1, Math.floor(maxHp / 16)), 'toxic passo 1 = maxHp/16');
+    sendMove(r, 1, 1); sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.equal(hp2 - st.p1.team[0].hp, Math.max(1, Math.floor((maxHp * 2) / 16)), 'toxic passo 2 = 2×maxHp/16');
+    r.engine.dispose();
+    console.log('✓ Test 26b passed: Toxic Orb aplica toxic e escala 1/16×passo');
+  }
+
+  // 26c: Shell Bell recupera 1/8 do dano causado pelo próprio golpe
+  {
+    const chan = makeMon(113, [ALL_MOVES.waterpulse, ALL_MOVES.agility], { heldItem: 'shellbell' });
+    const ttar = makeMon(248, [ALL_MOVES.earthquake, ALL_MOVES.growl], { ability: 'Unnerve' });
+    const r = setupRoom([chan], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    const hp1 = st.p1.team[0].hp;
+    assert.ok(hp1 < st.p1.team[0].maxHp, 'Chansey levou Earthquake antes');
+    sendMove(r, 1, 0); sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.ok(st.logs.some((l) => l.text.includes('Shell Bell')), 'Shell Bell ativou');
+    assert.ok(st.p1.team[0].hp > hp1, 'Shell Bell curou parte do dano');
+    r.engine.dispose();
+    console.log('✓ Test 26c passed: Shell Bell cura 1/8 do dano causado');
+  }
+
+  // 26d: Big Root aumenta em 30% a cura de golpes drenantes
+  {
+    const run = (item?: string) => {
+      const chan = makeMon(113, [ALL_MOVES.absorb, ALL_MOVES.agility], item ? { heldItem: item } : undefined);
+      const ttar = makeMon(248, [ALL_MOVES.earthquake, ALL_MOVES.growl], { ability: 'Unnerve' });
+      const r = setupRoom([chan], [ttar], 0.1);
+      sendMove(r, 1, 0); sendMove(r, 2, 0);
+      sendMove(r, 1, 0); sendMove(r, 2, 1);
+      const st = r.ws1.lastRoomState()!;
+      r.engine.dispose();
+      return st.p1.team[0].hp;
+    };
+    const withoutRoot = run();
+    const withRoot = run('bigroot');
+    assert.ok(withRoot > withoutRoot, `Big Root deve curar mais (${withRoot} vs ${withoutRoot})`);
+    console.log('✓ Test 26d passed: Big Root amplifica a drenagem');
+  }
+
+  // 26e: whitelist de held items — itens desconhecidos são descartados na preparação
+  {
+    const ttarMoves = [ALL_MOVES.agility, ALL_MOVES.growl];
+    const rjunk = setupRoom(
+      [makeMon(149, ttarMoves, { heldItem: 'Item Hackeado dos Deuses' })],
+      [makeMon(248, ttarMoves, { ability: 'Unnerve' })],
+      0.1
+    );
+    assert.ok(!rjunk.ws1.lastRoomState()!.p1.team[0].heldItem, 'item desconhecido deve ser descartado');
+    rjunk.engine.dispose();
+    const rok = setupRoom(
+      [makeMon(149, ttarMoves, { heldItem: 'Choice Band' })],
+      [makeMon(248, ttarMoves, { ability: 'Unnerve', heldItem: 'Charizardite Y' })],
+      0.1
+    );
+    const stOk = rok.ws1.lastRoomState()!;
+    assert.equal(stOk.p1.team[0].heldItem, 'Choice Band', 'item válido deve ser preservado');
+    rok.engine.dispose();
+    console.log('✓ Test 26e passed: Whitelist de held items descarta itens desconhecidos');
+  }
+}
+
+// 27. Leech Seed: semeadura, drenagem EOT (maxHp/8) curando o lado do semeador, imunidade Planta, limpeza ao trocar
+{
+  const sendMove = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 27a: aplica a semente e drena maxHp/8 do alvo por turno, curando o semeador
+  {
+    const chan = makeMon(113, [ALL_MOVES.leechseed, ALL_MOVES.growl], { evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 0, spe: 0 } });
+    const ttar = makeMon(248, [ALL_MOVES.earthquake, ALL_MOVES.agility], { ability: 'Unnerve' });
+    const r = setupRoom([chan], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0); // turn 1: Leech Seed antes do EQ do Ttar
+    let st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].seededBySide, 'p1', 'alvo fica semeado pelo lado do usuário');
+    const drain = Math.max(1, Math.floor(st.p2.team[0].maxHp / 8));
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp - drain, 'EOT drena maxHp/8 do semeado');
+    const hp1AfterTurn1 = st.p1.team[0].hp;
+    assert.ok(hp1AfterTurn1 < st.p1.team[0].maxHp, 'Chansey levou Earthquake');
+    sendMove(r, 1, 1); sendMove(r, 2, 1); // turn 2: sem novos danos
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp - 2 * drain, 'drena todo turno');
+    assert.equal(
+      st.p1.team[0].hp,
+      hp1AfterTurn1 + Math.min(drain, st.p1.team[0].maxHp - hp1AfterTurn1),
+      'dreno cura o semeador todo turno'
+    );
+    r.engine.dispose();
+    console.log('✓ Test 27a passed: Leech Seed semeia, drena maxHp/8 e cura o semeador');
+  }
+
+  // 27b: tipo Planta é imune
+  {
+    const chan = makeMon(113, [ALL_MOVES.leechseed, ALL_MOVES.growl]);
+    const bulb = makeMon(1, [ALL_MOVES.growl, ALL_MOVES.agility]);
+    const r = setupRoom([chan], [bulb], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.ok(!st.p2.team[0].seededBySide, 'Planta não pode ser semeado');
+    assert.ok(st.logs.some((l) => l.text.includes('Planta')), 'log explica a imunidade de tipo Planta');
+    r.engine.dispose();
+    console.log('✓ Test 27b passed: tipo Planta imune ao Leech Seed');
+  }
+
+  // 27c: trocar o ALVO semeado limpa a semente e encerra a drenagem
+  {
+    const seeder = makeMon(113, [ALL_MOVES.leechseed, ALL_MOVES.growl]);
+    const ttar = makeMon(248, [ALL_MOVES.agility, ALL_MOVES.growl], { ability: 'Unnerve' });
+    const backup = makeMon(306, [ALL_MOVES.growl, ALL_MOVES.agility], { ability: 'Sturdy' });
+    const r = setupRoom([seeder], [ttar, backup], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].seededBySide, 'p1', 'semeado antes da troca');
+    r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'switch', index: 1 } }));
+    sendMove(r, 1, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.ok(!st.p2.team[0].seededBySide, 'troca do alvo limpa a semente');
+    const hpAfterSwitch = st.p2.team[1].hp;
+    sendMove(r, 1, 1); sendMove(r, 2, 0);
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[1].hp, hpAfterSwitch, 'sem semente não há mais drenagem');
+    r.engine.dispose();
+    console.log('✓ Test 27c passed: troca do alvo limpa o Leech Seed');
+  }
+
+  // 27d: não dá para semear de novo quem já está semeado
+  {
+    const chan = makeMon(113, [ALL_MOVES.leechseed, ALL_MOVES.growl]);
+    const ttar = makeMon(248, [ALL_MOVES.agility, ALL_MOVES.growl], { ability: 'Unnerve' });
+    const r = setupRoom([chan], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    sendMove(r, 1, 0); sendMove(r, 2, 1);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].seededBySide, 'p1', 'continua semeado uma única vez');
+    const drain = Math.max(1, Math.floor(st.p2.team[0].maxHp / 8));
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp - 2 * drain, 'só um dreno por turno mesmo com 2 Leech Seeds');
+    assert.ok(st.logs.some((l) => l.text.includes('já está')), 'segunda semeadura falha');
+    r.engine.dispose();
+    console.log('✓ Test 27d passed: Leech Seed não se acumula');
+  }
+
+  // 27e: a semente sobrevive à troca do SEMEADOR e continua drenando
+  {
+    const seeder = makeMon(113, [ALL_MOVES.leechseed, ALL_MOVES.growl]);
+    const backup = makeMon(149, [ALL_MOVES.agility, ALL_MOVES.growl]);
+    const ttar = makeMon(248, [ALL_MOVES.agility, ALL_MOVES.growl], { ability: 'Unnerve' });
+    const r = setupRoom([seeder, backup], [ttar], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    const drain = Math.max(1, Math.floor(st.p2.team[0].maxHp / 8));
+    r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'switch', index: 1 } }));
+    sendMove(r, 2, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].seededBySide, 'p1', 'semente sobrevive à troca do semeador');
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp - 2 * drain, 'drena para o novo ativo do lado do semeador');
+    r.engine.dispose();
+    console.log('✓ Test 27e passed: semente sobrevive à troca do semeador');
+  }
+}
+
+// 28. Rampage (Outrage/Thrash/Petal Dance): trava 2-3 turnos, força repetir, confunde ao final, Persim Berry cura
+{
+  const sendMove = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 28a: trava por 2 turnos (rng 0.1), rejeita golpe diferente e confunde ao final
+  {
+    const ttar = makeMon(248, [ALL_MOVES.outrage, ALL_MOVES.agility], { ability: 'Unnerve' });
+    const aggron = makeMon(306, [ALL_MOVES.growl, ALL_MOVES.agility], { ability: 'Sturdy' });
+    const r = setupRoom([ttar], [aggron], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0); // turn 1: Outrage
+    let st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].rampageMoveId, 'outrage', 'fúria registrada');
+    assert.equal(st.p1.team[0].rampageTurnsLeft, 1, '2 + floor(rng*2) = 2 turnos; 1 resta após o primeiro');
+    sendMove(r, 1, 1); // turn 2: tenta Agility — deve ser rejeitado
+    assert.ok(
+      r.ws1.messages.some((m) => m.type === 'error' && m.message.includes('fúria')),
+      'golpe diferente durante a fúria é rejeitado'
+    );
+    sendMove(r, 2, 0);
+    sendMove(r, 1, 0); // repete o Outrage
+    st = r.ws1.lastRoomState()!;
+    assert.ok(!st.p1.team[0].rampageMoveId, 'fúria acabou');
+    assert.equal(st.p1.team[0].confusedTurns, 2, 'confusão de 2 turnos (2 + floor(rng*4)) após a fúria');
+    r.engine.dispose();
+    console.log('✓ Test 28a passed: Outrage trava 2 turnos e confunde ao final');
+  }
+
+  // 28b: Persim Berry cura a confusão da fúria imediatamente e é consumido
+  {
+    const ttar = makeMon(248, [ALL_MOVES.outrage, ALL_MOVES.agility], { ability: 'Unnerve', heldItem: 'persimberry' });
+    const aggron = makeMon(306, [ALL_MOVES.growl, ALL_MOVES.agility], { ability: 'Sturdy' });
+    const r = setupRoom([ttar], [aggron], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.ok(!st.p1.team[0].confusedTurns, 'Persim Berry cura a confusão da fúria');
+    assert.ok(!st.p1.team[0].heldItem, 'Persim Berry é consumido');
+    assert.ok(st.logs.some((l) => l.text.includes('Persim')), 'log da cura com Persim Berry');
+    r.engine.dispose();
+    console.log('✓ Test 28b passed: Persim Berry cura a confusão de fúria');
+  }
+
+  // 28c: não dá para trocar durante a fúria
+  {
+    const ttar = makeMon(248, [ALL_MOVES.outrage, ALL_MOVES.agility], { ability: 'Unnerve' });
+    const aggron = makeMon(306, [ALL_MOVES.growl, ALL_MOVES.agility], { ability: 'Sturdy' });
+    const r = setupRoom([ttar, makeMon(149, [ALL_MOVES.agility, ALL_MOVES.growl])], [aggron], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'switch', index: 1 } }));
+    assert.ok(
+      r.ws1.messages.some((m) => m.type === 'error' && m.message.includes('fúria')),
+      'troca durante a fúria é rejeitada'
+    );
+    r.engine.dispose();
+    console.log('✓ Test 28c passed: troca bloqueada durante a fúria');
+  }
+}
+
+// 29. Assault Vest e Choice: rejeições server-side
+{
+  const sendMove = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 29a: Assault Vest bloqueia golpe de Status
+  {
+    const chan = makeMon(113, [ALL_MOVES.growl, ALL_MOVES.waterpulse], { heldItem: 'assaultvest' });
+    const aggron = makeMon(306, [ALL_MOVES.growl, ALL_MOVES.agility], { ability: 'Sturdy' });
+    const r = setupRoom([chan], [aggron], 0.1);
+    sendMove(r, 1, 0);
+    assert.ok(
+      r.ws1.messages.some((m) => m.type === 'error' && m.message.includes('Assault Vest')),
+      'golpe de Status com AV é rejeitado'
+    );
+    sendMove(r, 2, 0);
+    sendMove(r, 1, 1); // golpe de dano permitido
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].moves![0].pp, st.p1.team[0].moves![0].maxPp, 'golpe rejeitado não gasta PP');
+    assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'golpe de dano funciona com AV');
+    r.engine.dispose();
+    console.log('✓ Test 29a passed: Assault Vet bloqueia golpes de Status');
+  }
+
+  // 29b: Item Choice trava no primeiro golpe até trocar
+  {
+    const ttar = makeMon(248, [ALL_MOVES.earthquake, ALL_MOVES.stoneedge], { ability: 'Unnerve', heldItem: 'choiceband' });
+    const aggron = makeMon(306, [ALL_MOVES.growl, ALL_MOVES.agility], { ability: 'Sturdy' });
+    const r = setupRoom([ttar], [aggron], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0); // turn 1: Earthquake
+    let st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].choiceLockedMoveId, 'earthquake', 'Choice Band trava no primeiro golpe');
+    sendMove(r, 1, 1); // turn 2: tenta Stone Edge
+    assert.ok(
+      r.ws1.messages.some((m) => m.type === 'error' && m.message.includes('Choice')),
+      'golpe diferente com Choice é rejeitado'
+    );
+    sendMove(r, 2, 0);
+    sendMove(r, 1, 0); // repete Earthquake
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].moves![1].pp, st.p1.team[0].moves![1].maxPp, 'golpe travado não gasta PP do outro');
+    assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'o golpe travado continua funcionando');
+    r.engine.dispose();
+    console.log('✓ Test 29b passed: Choice trava e rejeita golpes diferentes');
+  }
 }
 
 

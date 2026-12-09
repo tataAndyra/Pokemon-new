@@ -124,6 +124,26 @@ const RESIST_BERRY_TYPES: Record<string, ElementType> = {
   chilanberry: 'Normal',
 };
 
+/** Itens de batalha válidos (chave normalizada). Mega Stones/Z-Crystals são validados por isMegaStoneItem/isZCrystalItem. */
+const KNOWN_HELD_ITEM_KEYS = new Set<string>([
+  'leftovers', 'blacksludge', 'lifeorb', 'choiceband', 'choicespecs', 'choicescarf', 'airballoon',
+  'focussash', 'assaultvest', 'expertbelt', 'rockyhelmet', 'whiteherb', 'weaknesspolicy',
+  'heavydutyboots', 'shellbell', 'flameorb', 'toxicorb', 'bigroot', 'powerherb', 'protectivepads',
+  'heatrock', 'damprock', 'smoothrock', 'terrainextender', 'metalcoat', 'eviolite',
+  'machobrace', 'powerweight', 'powerbracer', 'powerbelt', 'powerlens', 'powerband', 'poweranklet',
+  'electricseed', 'grassyseed', 'mistyseed', 'psychicseed',
+  'oranberry', 'sitrusberry', 'cheriberry', 'chestoberry', 'pechaberry', 'rawstberry', 'aspearberry',
+  'lumberry', 'persimberry', 'leppaberry', 'pomegberry', 'kelpsyberry', 'qualotberry', 'hondewberry', 'grepaberry',
+  'tamatoberry', 'starfberry', 'enigmaberry',
+  ...Object.keys(TYPE_BOOST_ITEMS),
+  ...Object.keys(RESIST_BERRY_TYPES),
+]);
+
+export function isKnownHeldItem(raw: string | undefined): boolean {
+  const key = (raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return key.length > 0 && KNOWN_HELD_ITEM_KEYS.has(key);
+}
+
 const IRON_FIST_MOVE_KEYS = new Set<string>([
   'bulletpunch',
   'cometpunch',
@@ -289,9 +309,43 @@ export function getSecondaryStatusChance(moveId: string): number {
   return SECONDARY_STATUS_CHANCE[moveId] ?? 0.1;
 }
 
-/** Chance (0..1) that a damaging move's flinch secondary triggers (Fake Out is 100%). */
+/** Chance (0..1) that a damaging move's flinch secondary triggers. */
+const FLINCH_CHANCE: Record<string, number> = {
+  fakeout: 1,
+  darkpulse: 0.2,
+  waterfall: 0.2,
+  zenheadbutt: 0.2,
+};
+
 export function getFlinchChance(moveId: string): number {
-  return moveId === 'fakeout' ? 1 : 0.3;
+  return FLINCH_CHANCE[moveId] ?? 0.3;
+}
+
+// ---------------------------------------------------------------------------
+// Confusão (volátil, Gen 5+): 33% de auto-golpe, dano físico typeless 40 BP.
+// ---------------------------------------------------------------------------
+const CONFUSION_CHANCE: Record<string, number> = {
+  dynamicpunch: 1,
+  waterpulse: 0.2,
+  rockclimb: 0.2,
+};
+
+/** Chance (0..1) que o efeito secundário de confusão de um golpe ofensivo dispara. */
+export function getConfusionChance(moveId: string): number {
+  return CONFUSION_CHANCE[moveId] ?? 0.1;
+}
+
+export const CONFUSION_SELF_HIT_CHANCE = 0.33;
+
+/** Auto-golpe da confusão: físico typeless 40 BP usando Atk/Def brutos (sem stages). */
+export function confusionSelfHitDamage(level: number, atk: number, def: number): number {
+  const safeDef = Math.max(1, def);
+  return Math.max(1, Math.floor(Math.floor((Math.floor((2 * level) / 5 + 2) * 40 * atk) / safeDef) / 50) + 2);
+}
+
+/** Duração canônica 2-5 (o Pokémon sai antes de agir no último turno). */
+export function rollConfusionTurns(rng: () => number = Math.random): number {
+  return 2 + Math.floor(rng() * 4);
 }
 
 /** Chance (0..1) that a damaging move raises the user's Atk (Meteor Mash 20%, Metal Claw 10%). */

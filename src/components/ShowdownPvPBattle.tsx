@@ -150,7 +150,7 @@ const formatStageBadges = (mon?: PvpPokemonView): { label: string; positive: boo
     { key: 'spd', label: 'SPD' },
     { key: 'spe', label: 'SPE' },
   ];
-  return keys
+  const badges = keys
     .filter(({ key }) => stages[key] !== 0)
     .map(({ key, label }) => {
       const val = stages[key];
@@ -159,6 +159,10 @@ const formatStageBadges = (mon?: PvpPokemonView): { label: string; positive: boo
         positive: val > 0,
       };
     });
+  if (mon.confusedTurns) badges.push({ label: 'CONFUSÃO', positive: false });
+  if (mon.seededBySide) badges.push({ label: 'SEMENTE', positive: false });
+  if (mon.rampageMoveId) badges.push({ label: 'FÚRIA', positive: false });
+  return badges;
 };
 
 const eventDurationMs = (ev: PvpTurnAnimationEvent, isOpening = false): number => {

@@ -52,6 +52,11 @@ const STATUS_UI_MAP: Record<Exclude<StatusCondition, 'none'>, StatusUiMeta> = {
     label: 'Envenenado',
     badgeClass: 'bg-purple-500/25 border-purple-400/80 text-purple-100',
   },
+  toxic: {
+    code: 'TXC',
+    label: 'Envenenado (grave)',
+    badgeClass: 'bg-fuchsia-600/30 border-fuchsia-400/80 text-fuchsia-100 shadow-[0_0_8px_rgba(217,70,239,0.45)]',
+  },
   sleep: {
     code: 'SLP',
     label: 'Dormindo',

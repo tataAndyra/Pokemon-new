@@ -8,7 +8,9 @@ import {
   getTwoTurnMoveConfig,
   protectsFromContactEffects,
 } from '../src/data/moves.ts';
-import { calculateShowdownDamage, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta } from '../src/utils/battleCalc.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import { calculateShowdownDamage, CONFUSION_SELF_HIT_CHANCE, confusionSelfHitDamage, getConfusionChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, isKnownHeldItem, rollConfusionTurns } from '../src/utils/battleCalc.ts';
 import {
   POKEMON_SPECIES,
   isMoveCompatibleWithZCrystal,
@@ -77,6 +79,12 @@ interface BattlePokemon extends PokemonInstance {
   flashFireBoosted?: boolean;
   unburdenActive?: boolean;
   sleepTurns?: number;
+  toxicCounter?: number;
+  confusedTurns?: number;
+  seededBySide?: 'p1' | 'p2';
+  rampageMoveId?: string;
+  rampageTurnsLeft?: number;
+  recharging?: boolean;
   focusSashUsed?: boolean;
   sitrusUsed?: boolean;
   balloonPopped?: boolean;
@@ -411,6 +419,8 @@ interface ConnectedClient {
   clientId: string;
   ws: WebSocket;
   name: string;
+  uid?: string;
+  authVerified: boolean;
   elo: number;
   pvpPoints: number;
   wins: number;
@@ -439,6 +449,18 @@ const RANDOM_POOL_IDS = [
 ];
 
 const AI_CLIENT_ID = 'ai-master';
+
+/** Habilidades de forma especiais — válidas apenas na espécie canônica (inertes fora dela). */
+const SPECIAL_FORM_ABILITIES: Record<number, string[]> = {
+  555: ['zen mode'],
+  658: ['battle bond'],
+  681: ['stance change'],
+  746: ['schooling'],
+  773: ['rks system'],
+  774: ['shields down'],
+  777: ['comatose'],
+  778: ['disguise'],
+};
 
 function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -491,9 +513,20 @@ export class PvpServerEngine {
   private vermilionLastPeriodicAnnouncement = 0;
   private schedulerInterval?: ReturnType<typeof setInterval>;
   private rng: () => number;
+  private authVerifier?: (idToken: string) => Promise<{ uid: string } | null>;
+  private persistLadderPath?: string;
+  private ladderSaveTimer?: ReturnType<typeof setTimeout>;
 
-  constructor(options?: { skipScheduler?: boolean; rng?: () => number }) {
+  constructor(options?: {
+    skipScheduler?: boolean;
+    rng?: () => number;
+    authVerifier?: (idToken: string) => Promise<{ uid: string } | null>;
+    persistLadderPath?: string;
+  }) {
     this.rng = options?.rng || Math.random;
+    this.authVerifier = options?.authVerifier;
+    this.persistLadderPath = options?.persistLadderPath;
+    if (this.persistLadderPath) this.loadPersistedLadder();
     if (!options?.skipScheduler) {
       this.startVermilionScheduler();
     }
@@ -889,6 +922,7 @@ export class PvpServerEngine {
       clientId,
       ws,
       name: `Treinador-${clientId.slice(-4)}`,
+      authVerified: false,
       elo: 1200,
       pvpPoints: 0,
       wins: 0,
@@ -963,28 +997,58 @@ export class PvpServerEngine {
     const client = this.clients.get(clientId);
     if (!client) return;
 
+    if (this.authVerifier && !client.authVerified && msg.type !== 'auth:hello' && msg.type !== 'ping') {
+      this.sendError(clientId, 'Entre na sua conta para jogar online.');
+      return;
+    }
+
     switch (msg.type) {
       case 'ping':
         this.sendToClient(clientId, { type: 'pong' });
         return;
 
       case 'auth:hello': {
-        const cleanName = (msg.name || '').trim().slice(0, 18) || client.name;
-        client.name = cleanName;
-        const existing = this.ladder.get(cleanName);
-        if (existing) {
-          client.elo = existing.elo;
-          client.pvpPoints = Math.max(existing.pvpPoints, Number(msg.pvpPoints) || 0);
-          client.wins = existing.wins;
-          client.losses = existing.losses;
-        } else {
-          client.elo = typeof msg.elo === 'number' && msg.elo >= 800 ? Math.round(msg.elo) : 1200;
-          client.pvpPoints = typeof msg.pvpPoints === 'number' && msg.pvpPoints >= 0 ? Math.round(msg.pvpPoints) : 0;
-          client.wins = typeof msg.wins === 'number' && msg.wins >= 0 ? Math.round(msg.wins) : 0;
-          client.losses = typeof msg.losses === 'number' && msg.losses >= 0 ? Math.round(msg.losses) : 0;
+        const finishHello = (verifiedUid?: string) => {
+          const cleanName = (msg.name || '').trim().slice(0, 18) || client.name;
+          client.name = cleanName;
+          if (verifiedUid) {
+            client.uid = verifiedUid;
+            client.authVerified = true;
+          }
+          // Estatísticas vêm SEMPRE da escada do servidor — nunca do cliente.
+          const existing = this.ladder.get(this.ladderKey(client));
+          if (existing) {
+            client.elo = existing.elo;
+            client.pvpPoints = existing.pvpPoints;
+            client.wins = existing.wins;
+            client.losses = existing.losses;
+          } else {
+            client.elo = 1200;
+            client.pvpPoints = 0;
+            client.wins = 0;
+            client.losses = 0;
+          }
+          if (this.isTrustedClient(client)) this.syncLadderEntry(client);
+          this.broadcastLobbyAll();
+        };
+        if (this.authVerifier && !client.authVerified) {
+          const token = typeof msg.idToken === 'string' ? msg.idToken : '';
+          if (!token) {
+            // Convidado (modo offline): sem token fica apenas no lobby até entrar na conta.
+            finishHello();
+            return;
+          }
+          void this.authVerifier(token).then((res) => {
+            if (this.clients.get(clientId) !== client) return;
+            if (!res) {
+              this.sendError(clientId, 'Autenticação inválida. Entre na sua conta para jogar partidas classificadas.');
+              return;
+            }
+            finishHello(res.uid);
+          });
+          return;
         }
-        this.syncLadderEntry(client);
-        this.broadcastLobbyAll();
+        finishHello(client.uid);
         return;
       }
 
@@ -1480,12 +1544,16 @@ export class PvpServerEngine {
       const moves = (raw.moves && raw.moves.length > 0 ? raw.moves : sp.moves)
         .slice(0, 4)
         .map(resolveCanonicalMove);
-      const ability = (
-        raw.ability ||
-        (formMeta ? (raw.isHiddenAbility ? formMeta.hiddenAbility : formMeta.ability) : raw.isHiddenAbility ? sp.hiddenAbility : sp.ability) ||
-        ''
-      ).trim();
       const megaCfg = resolveMegaFormConfig(sp, raw.heldItem);
+      const defaultAbility = (
+        formMeta ? (raw.isHiddenAbility ? formMeta.hiddenAbility : formMeta.ability) : raw.isHiddenAbility ? sp.hiddenAbility : sp.ability
+      ) || '';
+      const requestedAbility = (raw.ability || '').trim();
+      const legalAbilities = [sp.ability, sp.hiddenAbility, formMeta?.ability, formMeta?.hiddenAbility, ...(SPECIAL_FORM_ABILITIES[sp.id] || [])]
+        .filter((a): a is string => Boolean(a))
+        .map((a) => a.trim().toLowerCase());
+      const ability =
+        requestedAbility && legalAbilities.includes(requestedAbility.toLowerCase()) ? requestedAbility : defaultAbility;
 
       const battleMon: BattlePokemon = {
         uid: raw.uid || uid('pk'),
@@ -1506,7 +1574,7 @@ export class PvpServerEngine {
         isHiddenAbility: Boolean(raw.isHiddenAbility),
         shiny: Boolean(raw.shiny),
         sprite: raw.sprite || sp.sprite,
-        heldItem: raw.heldItem,
+        heldItem: isKnownHeldItem(raw.heldItem) || isMegaStoneItem(raw.heldItem) || isZCrystalItem(raw.heldItem) ? raw.heldItem : undefined,
         moves,
         status: 'none',
         ot: ownerName,
@@ -1851,6 +1919,11 @@ export class PvpServerEngine {
       return { type: 'move', moveIndex: aiMon.chargingMove.moveIndex };
     }
 
+    if (aiMon.rampageTurnsLeft && aiMon.rampageTurnsLeft > 0 && aiMon.rampageMoveId) {
+      const rampIdx = aiMon.moves.findIndex((m) => m.id === aiMon.rampageMoveId && m.pp > 0);
+      if (rampIdx !== -1) return { type: 'move', moveIndex: rampIdx };
+    }
+
     const canMega = !ai.megaUsed && !aiMon.isMega && canPokemonMegaEvolve(aiMon.speciesId, aiMon.heldItem, aiMon.moves, aiMon.megaAvailable);
     const canZ = !ai.zUsed && isZCrystalItem(aiMon.heldItem);
     const hpRatio = aiMon.stats.hp / Math.max(1, aiMon.stats.maxHp);
@@ -2012,6 +2085,10 @@ export class PvpServerEngine {
           if (active?.chargingMove) {
             return { type: 'move', moveIndex: active.chargingMove.moveIndex };
           }
+          if (active?.rampageTurnsLeft && active.rampageTurnsLeft > 0 && active.rampageMoveId) {
+            const rampIdx = active.moves.findIndex((m) => m.id === active.rampageMoveId && m.pp > 0);
+            if (rampIdx !== -1) return { type: 'move', moveIndex: rampIdx };
+          }
           if (active && hasItemKeyFn(active.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && active.choiceLockedMoveId) {
             const lockedIdx = active.moves.findIndex((m) => m.id === active.choiceLockedMoveId && m.pp > 0);
             if (lockedIdx !== -1) return { type: 'move', moveIndex: lockedIdx };
@@ -2078,6 +2155,23 @@ export class PvpServerEngine {
         if (action.type === 'move') {
           if (action.moveIndex !== active.chargingMove.moveIndex || action.zMove) {
             this.sendError(s.clientId, `${active.name} precisa finalizar ${active.chargingMove.moveName} neste turno!`);
+            return;
+          }
+        }
+      }
+      if (active?.recharging && action.type === 'switch') {
+        this.sendError(s.clientId, `${active.name} está recarregando e não pode trocar neste turno!`);
+        return;
+      }
+      if (active?.rampageTurnsLeft && active.rampageTurnsLeft > 0 && active.rampageMoveId) {
+        if (action.type === 'switch') {
+          this.sendError(s.clientId, `${active.name} está em fúria e não pode trocar de Pokémon!`);
+          return;
+        }
+        if (action.type === 'move') {
+          const rampMv = active.moves[action.moveIndex];
+          if (rampMv && rampMv.id !== active.rampageMoveId) {
+            this.sendError(s.clientId, `${active.name} está preso na fúria e precisa repetir o mesmo golpe!`);
             return;
           }
         }
@@ -2435,12 +2529,23 @@ export class PvpServerEngine {
       pechaberry: { label: 'Pecha Berry', cure: 'poison' },
       rawstberry: { label: 'Rawst Berry', cure: 'burn' },
       aspearberry: { label: 'Aspear Berry', cure: 'freeze' },
+      persimberry: { label: 'Persim Berry', cure: 'confusion' },
     };
     const berryCfg = cureBerries[itemKeyFn(mon.heldItem)];
-    if (!berryCfg || mon.status === 'none' || (berryCfg.cure !== 'all' && mon.status !== berryCfg.cure)) return false;
-    mon.status = 'none';
-    mon.sleepTurns = undefined;
-    const msg = `🍒 ${mon.name} curou o status com ${berryCfg.label}!`;
+    if (!berryCfg) return false;
+    const curesStatus = mon.status !== 'none' && (berryCfg.cure === 'all' || mon.status === berryCfg.cure || (berryCfg.cure === 'poison' && mon.status === 'toxic'));
+    const curesConfusion = (berryCfg.cure === 'all' || berryCfg.cure === 'confusion') && Boolean(mon.confusedTurns);
+    if (!curesStatus && !curesConfusion) return false;
+    if (curesStatus) {
+      mon.status = 'none';
+      mon.sleepTurns = undefined;
+      mon.toxicCounter = undefined;
+    }
+    if (curesConfusion) mon.confusedTurns = undefined;
+    mon.heldItem = undefined;
+    const msg = curesStatus
+      ? `🍒 ${mon.name} curou o status com ${berryCfg.label}!`
+      : `🍒 ${mon.name} curou a confusão com ${berryCfg.label}!`;
     this.addLog(room, msg, 'effective');
     events.push({
       kind: 'heal',
@@ -2724,7 +2829,11 @@ export class PvpServerEngine {
       prev.stages = emptyStages();
       prev.atkStage = 0;
       prev.choiceLockedMoveId = undefined;
+      prev.seededBySide = undefined;
+      prev.rampageMoveId = undefined;
+      prev.rampageTurnsLeft = undefined;
       prev.chargingMove = undefined;
+      prev.confusedTurns = undefined;
       prev.turnsActive = 0;
       prev.flashFireBoosted = false;
       prev.unburdenActive = false;
@@ -2744,6 +2853,7 @@ export class PvpServerEngine {
       if (prev.ability.trim().toLowerCase() === 'natural cure' && prev.status !== 'none') {
         prev.status = 'none';
         prev.sleepTurns = undefined;
+        prev.toxicCounter = undefined;
       }
       if (/regenerator/i.test(prev.ability) && prev.stats.hp > 0 && prev.stats.hp < prev.stats.maxHp) {
         const regen = Math.max(1, Math.floor(prev.stats.maxHp / 3));
@@ -2761,7 +2871,11 @@ export class PvpServerEngine {
     incoming.stages = emptyStages();
     incoming.atkStage = 0;
     incoming.choiceLockedMoveId = undefined;
+    incoming.seededBySide = undefined;
+    incoming.rampageMoveId = undefined;
+    incoming.rampageTurnsLeft = undefined;
     incoming.chargingMove = undefined;
+    incoming.confusedTurns = undefined;
     incoming.turnsActive = 0;
     incoming.flashFireBoosted = false;
     incoming.unburdenActive = false;
@@ -2895,8 +3009,10 @@ export class PvpServerEngine {
           label: absMsg,
         });
       } else if (!hasBoots && !incomingTypes.includes('Steel') && incoming.status === 'none') {
-        incoming.status = 'poison';
-        const toxMsg = `☠️ ${incoming.name} pisou em Toxic Spikes e foi envenenado!`;
+        const heavyToxic = s.toxicSpikes >= 2;
+        incoming.status = heavyToxic ? 'toxic' : 'poison';
+        if (heavyToxic) incoming.toxicCounter = 1;
+        const toxMsg = `☠️ ${incoming.name} pisou em Toxic Spikes e foi ${heavyToxic ? 'gravemente envenenado' : 'envenenado'}!`;
         this.addLog(room, toxMsg, 'status');
         events.push({
           kind: 'status',
@@ -2905,7 +3021,7 @@ export class PvpServerEngine {
           moveId: 'toxicspikes',
           moveType: 'Poison',
           moveName: 'Toxic Spikes',
-          statusAfter: 'poison',
+          statusAfter: heavyToxic ? 'toxic' : 'poison',
           hpAfter: incoming.stats.hp,
           maxHp: incoming.stats.maxHp,
           label: toxMsg,
@@ -3274,6 +3390,24 @@ export class PvpServerEngine {
         }
       }
 
+      // Leech Seed: drena 1/8 do HP máximo e cura o lado que semeou
+      if (pk.stats.hp > 0 && pk.seededBySide && !/magic guard/i.test(pk.ability)) {
+        const drain = Math.max(1, Math.floor(pk.stats.maxHp / 8));
+        pk.stats.hp = Math.max(0, pk.stats.hp - drain);
+        const seedMsg = `🌱 Leech Seed drenou ${drain} HP de ${pk.name}!`;
+        this.addLog(room, seedMsg, 'damage');
+        events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Grass', damage: drain, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp, label: seedMsg });
+        const receiverSide = room[pk.seededBySide];
+        const receiver = receiverSide.team[receiverSide.activeIdx];
+        if (receiver && receiver.stats.hp > 0 && receiver.stats.hp < receiver.stats.maxHp) {
+          const healed = Math.min(drain, receiver.stats.maxHp - receiver.stats.hp);
+          receiver.stats.hp += healed;
+          const healMsg = `🌱 ${receiver.name} absorveu ${healed} HP com Leech Seed!`;
+          this.addLog(room, healMsg, 'effective');
+          events.push({ kind: 'heal', side: pk.seededBySide, targetSide: pk.seededBySide, moveType: 'Grass', moveName: 'Leech Seed', hpAfter: receiver.stats.hp, maxHp: receiver.stats.maxHp, label: healMsg });
+        }
+      }
+
       // Weather EOT effects
       if (pk.stats.hp > 0 && effWeather === 'sand') {
         const types = this.getEffectiveTypes(s, pk);
@@ -3307,16 +3441,19 @@ export class PvpServerEngine {
         if (/hydration/i.test(pk.ability) && pk.status !== 'none') {
           pk.status = 'none';
           pk.sleepTurns = undefined;
+          pk.toxicCounter = undefined;
           const msg = `💧 Hydration curou o status de ${pk.name} na chuva!`;
           this.addLog(room, msg, 'effective');
           events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Water', statusAfter: 'none', label: msg });
         }
       }
 
-      if (pk.stats.hp > 0 && (pk.status === 'burn' || pk.status === 'poison') && !/magic guard/i.test(pk.ability)) {
-        const dot = Math.max(1, Math.floor(pk.stats.maxHp / (pk.status === 'burn' ? 16 : 8)));
+      if (pk.stats.hp > 0 && (pk.status === 'burn' || pk.status === 'poison' || pk.status === 'toxic') && !/magic guard/i.test(pk.ability)) {
+        const toxicStep = pk.toxicCounter || 1;
+        const dot = Math.max(1, Math.floor((pk.stats.maxHp * (pk.status === 'toxic' ? toxicStep : 1)) / (pk.status === 'poison' ? 8 : 16)));
+        if (pk.status === 'toxic') pk.toxicCounter = toxicStep + 1;
         pk.stats.hp = Math.max(0, pk.stats.hp - dot);
-        const msg = `${pk.name} sofreu ${dot} de dano por ${pk.status === 'burn' ? 'queimadura' : 'veneno'}!`;
+        const msg = `${pk.name} sofreu ${dot} de dano por ${pk.status === 'burn' ? 'queimadura' : pk.status === 'toxic' ? 'veneno grave' : 'veneno'}!`;
         this.addLog(room, msg, 'status');
         events.push({
           kind: 'status',
@@ -3331,9 +3468,28 @@ export class PvpServerEngine {
         });
       }
 
+      if (pk.stats.hp > 0 && pk.status === 'none' && hasItemKeyFn(pk.heldItem, 'flameorb', 'toxicorb')) {
+        const isToxicOrb = hasItemKeyFn(pk.heldItem, 'toxicorb');
+        pk.status = isToxicOrb ? 'toxic' : 'burn';
+        if (isToxicOrb) pk.toxicCounter = 1;
+        const msg = isToxicOrb
+          ? `🧪 ${pk.name} foi gravemente envenenado pela Toxic Orb!`
+          : `🔥 ${pk.name} foi queimado pela Flame Orb!`;
+        this.addLog(room, msg, 'status');
+        events.push({
+          kind: 'status',
+          side: sideKey,
+          targetSide: sideKey,
+          moveType: isToxicOrb ? 'Poison' : 'Fire',
+          statusAfter: pk.status,
+          label: msg,
+        });
+      }
+
       if (pk.stats.hp > 0 && pk.status !== 'none' && /shed skin/i.test(pk.ability) && this.rng() < 0.33) {
         pk.status = 'none';
         pk.sleepTurns = undefined;
+        pk.toxicCounter = undefined;
         const msg = `✨ Shed Skin curou o status de ${pk.name}!`;
         this.addLog(room, msg, 'effective');
         events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Normal', statusAfter: 'none', label: msg });
@@ -3396,7 +3552,7 @@ export class PvpServerEngine {
     room: BattleRoom,
     defender: BattlePokemon,
     defTypes: [ElementType, ElementType?],
-    status: 'burn' | 'paralyze' | 'poison' | 'sleep' | 'freeze',
+    status: 'burn' | 'paralyze' | 'poison' | 'toxic' | 'sleep' | 'freeze',
     ignoresAbility = false
   ): boolean {
     if (defender.status !== 'none') return false;
@@ -3404,12 +3560,18 @@ export class PvpServerEngine {
     if (effTerrain === 'misty' && this.isGrounded(defender, defTypes, ignoresAbility)) return false;
     if (status === 'burn' && (defTypes.includes('Fire') || (!ignoresAbility && /water veil/i.test(defender.ability)))) return false;
     if (status === 'paralyze' && (defTypes.includes('Electric') || (!ignoresAbility && /limber/i.test(defender.ability)))) return false;
-    if (status === 'poison' && (defTypes.includes('Poison') || defTypes.includes('Steel') || (!ignoresAbility && /immunity/i.test(defender.ability)))) return false;
+    if ((status === 'poison' || status === 'toxic') && (defTypes.includes('Poison') || defTypes.includes('Steel') || (!ignoresAbility && /immunity/i.test(defender.ability)))) return false;
     if (status === 'freeze' && (defTypes.includes('Ice') || this.getEffectiveWeather(room) === 'sun' || (!ignoresAbility && /magma armor/i.test(defender.ability)))) return false;
     if (status === 'sleep') {
       if (!ignoresAbility && /(vital spirit|insomnia|sweet veil|comatose)/i.test(defender.ability)) return false;
       if (effTerrain === 'electric' && this.isGrounded(defender, defTypes, ignoresAbility)) return false;
     }
+    return true;
+  }
+
+  private canInflictConfusion(defender: BattlePokemon, ignoresAbility = false): boolean {
+    if (defender.confusedTurns) return false;
+    if (!ignoresAbility && /own tempo/i.test(defender.ability)) return false;
     return true;
   }
 
@@ -3442,12 +3604,20 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    if (attacker.recharging) {
+      attacker.recharging = undefined;
+      const msg = `${attacker.name} está recarregando!`;
+      this.addLog(room, msg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Normal', statusAfter: attacker.status, label: msg });
+      return { triggeredPivot: false };
+    }
+
     if (attacker.status === 'sleep') {
       if (attacker.sleepTurns === undefined) {
-        attacker.sleepTurns = this.rng() < 0.34 ? 1 : 2;
+        attacker.sleepTurns = 1 + Math.floor(this.rng() * 3);
       }
       if (attacker.sleepTurns > 0) {
-        attacker.sleepTurns -= 1;
+        attacker.sleepTurns -= /early bird/i.test(attacker.ability) ? 2 : 1;
         attacker.chargingMove = undefined;
         const msg = `${attacker.name} está dormindo profundamente!`;
         this.addLog(room, msg, 'status');
@@ -3473,6 +3643,29 @@ export class PvpServerEngine {
         this.addLog(room, msg, 'status');
         events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Ice', statusAfter: 'freeze', label: msg });
         return { triggeredPivot: false };
+      }
+    }
+
+    if (attacker.confusedTurns) {
+      attacker.confusedTurns -= 1;
+      if (attacker.confusedTurns <= 0) {
+        attacker.confusedTurns = undefined;
+        const snapMsg = `${attacker.name} recuperou a sanidade!`;
+        this.addLog(room, snapMsg, 'status');
+        events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Psychic', statusAfter: attacker.status, label: snapMsg });
+      } else if (this.rng() < CONFUSION_SELF_HIT_CHANCE) {
+        attacker.chargingMove = undefined;
+        const confDmg = confusionSelfHitDamage(attacker.level, attacker.stats.atk, attacker.stats.def);
+        const hpAfter = Math.max(0, attacker.stats.hp - confDmg);
+        attacker.stats = { ...attacker.stats, hp: hpAfter };
+        const selfMsg = `😵 ${attacker.name} está confuso e se machucou! (-${confDmg} HP)`;
+        this.addLog(room, selfMsg, 'damage');
+        events.push({ kind: 'attack', side: atkSideKey, targetSide: atkSideKey, moveType: 'Normal', moveName: 'Confusão', damage: confDmg, eff: 1, hpAfter, maxHp: attacker.stats.maxHp, label: selfMsg });
+        return { triggeredPivot: false };
+      } else {
+        const confMsg = `${attacker.name} está confuso, mas conseguiu agir!`;
+        this.addLog(room, confMsg, 'status');
+        events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Psychic', label: confMsg });
       }
     }
 
@@ -3540,10 +3733,28 @@ export class PvpServerEngine {
         if (hasItemKeyFn(attacker.heldItem, 'choiceband', 'choicespecs', 'choicescarf')) {
           attacker.choiceLockedMoveId = chosen.id;
         }
+        if (move.effect === 'rampage') {
+          if (attacker.rampageMoveId !== chosen.id) {
+            attacker.rampageMoveId = chosen.id;
+            attacker.rampageTurnsLeft = 2 + Math.floor(this.rng() * 2);
+          }
+          attacker.rampageTurnsLeft = Math.max(0, (attacker.rampageTurnsLeft || 1) - 1);
+          if (attacker.rampageTurnsLeft <= 0) {
+            attacker.rampageMoveId = undefined;
+            attacker.rampageTurnsLeft = undefined;
+            attacker.confusedTurns = rollConfusionTurns(this.rng);
+            const rageMsg = `😵 ${attacker.name} ficou confuso após a fúria de ${move.name}!`;
+            this.addLog(room, rageMsg, 'status');
+            events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status', label: rageMsg });
+            this.tryCureWithLumBerry(room, atkSideKey, attacker, events);
+          }
+        }
         attacker.revealedMoves.add(move.name);
         this.addLog(room, `${attacker.name} de ${atkSide.name} usou ${move.name}!`, 'move');
       }
     }
+
+    if (move.recharge && !isZMove) attacker.recharging = true;
 
     // Two-turn move Charge Phase (Turn 1) unless already charging, Z-Move, weather bypass, or Power Herb
     const twoTurnCfg = !isZMove ? getTwoTurnMoveConfig(move) : null;
@@ -4003,6 +4214,25 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    // Leech Seed
+    if (move.effect === 'leech_seed') {
+      if (defTypes.includes('Grass')) {
+        const msg = `Não afetou ${defender.name} (tipo Planta é imune a Leech Seed)!`;
+        this.addLog(room, msg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: msg });
+      } else if (defender.seededBySide) {
+        const msg = `${defender.name} já está sob efeito de Leech Seed!`;
+        this.addLog(room, msg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: msg });
+      } else {
+        defender.seededBySide = atkSideKey;
+        const msg = `🌱 ${defender.name} foi semeado por Leech Seed!`;
+        this.addLog(room, msg, 'effective');
+        events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: msg });
+      }
+      return { triggeredPivot: false };
+    }
+
     // Field Weather & Terrain moves (Sunny Day, Rain Dance, Sandstorm, Electric/Psychic/Grassy/Misty Terrain)
     if (move.effect && /^(weather_(sun|rain|sand)|(electric|psychic|grassy|misty)_terrain)$/.test(move.effect)) {
       if (move.effect.startsWith('weather_')) {
@@ -4125,11 +4355,12 @@ export class PvpServerEngine {
       }
       const effStatus = move.effect;
       if (
-        (effStatus === 'burn' || effStatus === 'paralyze' || effStatus === 'poison' || effStatus === 'sleep' || effStatus === 'freeze') &&
+        (effStatus === 'burn' || effStatus === 'paralyze' || effStatus === 'poison' || effStatus === 'toxic' || effStatus === 'sleep' || effStatus === 'freeze') &&
         this.canInflictStatus(room, defender, defTypes, effStatus, ignoresAbility)
       ) {
         defender.status = effStatus;
-        if (effStatus === 'sleep') defender.sleepTurns = this.rng() < 0.34 ? 1 : 2;
+        if (effStatus === 'sleep') defender.sleepTurns = 1 + Math.floor(this.rng() * 3);
+        if (effStatus === 'toxic') defender.toxicCounter = 1;
         const statusLabel =
           effStatus === 'burn'
             ? `${defender.name} sofreu queimadura!`
@@ -4137,6 +4368,8 @@ export class PvpServerEngine {
             ? `${defender.name} ficou paralisado!`
             : effStatus === 'poison'
             ? `${defender.name} foi envenenado!`
+            : effStatus === 'toxic'
+            ? `${defender.name} foi gravemente envenenado!`
             : effStatus === 'sleep'
             ? `${defender.name} caiu no sono!`
             : `${defender.name} foi congelado!`;
@@ -4157,7 +4390,7 @@ export class PvpServerEngine {
           (defender.status as string) !== 'none' &&
           !ignoresAbility &&
           /synchronize/i.test(defender.ability) &&
-          (effStatus === 'burn' || effStatus === 'paralyze' || effStatus === 'poison') &&
+          (effStatus === 'burn' || effStatus === 'paralyze' || effStatus === 'poison' || effStatus === 'toxic') &&
           this.canInflictStatus(room, attacker, this.getEffectiveTypes(atkSide, attacker), effStatus, true)
         ) {
           attacker.status = effStatus;
@@ -4165,6 +4398,21 @@ export class PvpServerEngine {
           this.addLog(room, syncMsg, 'status');
           events.push({ kind: 'status', side: defSideKey, targetSide: atkSideKey, moveType: 'Psychic', statusAfter: effStatus, label: syncMsg });
           this.tryCureWithLumBerry(room, atkSideKey, attacker, events);
+        }
+      } else if (effStatus === 'confusion') {
+        if (this.canInflictConfusion(defender, ignoresAbility)) {
+          defender.confusedTurns = rollConfusionTurns(this.rng);
+          if (move.id === 'swagger' || move.id === 'flatter') {
+            this.adjustStage(defender, move.id === 'swagger' ? 'atk' : 'spa', 2);
+          }
+          const confLabel = `${defender.name} ficou confuso!`;
+          this.addLog(room, confLabel, 'status');
+          events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', stagesAfter: { ...defender.stages }, label: confLabel });
+          this.tryCureWithLumBerry(room, defSideKey, defender, events);
+        } else {
+          const blockMsg = `${attacker.name} usou ${move.name}, mas ${defender.name} ${defender.confusedTurns ? 'já está confuso!' : 'não pode ficar confuso!'}`;
+          this.addLog(room, blockMsg, 'system');
+          events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: blockMsg });
         }
       } else if (
         effStatus === 'drop_atk' ||
@@ -4495,7 +4743,8 @@ export class PvpServerEngine {
     // Drain healing (based on actual HP dealt, never overkill damage)
     if (move.effect === 'drain' && actualDamage > 0 && attacker.stats.hp > 0) {
       const ratio = move.id === 'oblivionwing' ? 0.75 : 0.5;
-      const drained = Math.max(1, Math.floor(actualDamage * ratio));
+      const rootMult = hasItemKeyFn(attacker.heldItem, 'bigroot') ? 1.3 : 1;
+      const drained = Math.max(1, Math.floor(actualDamage * ratio * rootMult));
       attacker.stats.hp = Math.min(attacker.stats.maxHp, attacker.stats.hp + drained);
       const drainMsg = `💚 ${attacker.name} drenou ${drained} HP!`;
       this.addLog(room, drainMsg, 'effective');
@@ -4509,6 +4758,24 @@ export class PvpServerEngine {
         hpAfter: attacker.stats.hp,
         maxHp: attacker.stats.maxHp,
         label: drainMsg,
+      });
+    }
+
+    // Shell Bell: heal 1/8 of the damage dealt by the attack
+    if (actualDamage > 0 && attacker.stats.hp > 0 && hasItemKeyFn(attacker.heldItem, 'shellbell')) {
+      const sbHeal = Math.max(1, Math.floor(actualDamage / 8));
+      attacker.stats.hp = Math.min(attacker.stats.maxHp, attacker.stats.hp + sbHeal);
+      const sbMsg = `🔔 ${attacker.name} recuperou ${sbHeal} HP com Shell Bell!`;
+      this.addLog(room, sbMsg, 'effective');
+      events.push({
+        kind: 'heal',
+        side: atkSideKey,
+        targetSide: atkSideKey,
+        moveType,
+        moveName: 'Shell Bell',
+        hpAfter: attacker.stats.hp,
+        maxHp: attacker.stats.maxHp,
+        label: sbMsg,
       });
     }
 
@@ -4614,7 +4881,7 @@ export class PvpServerEngine {
           const st: 'sleep' | 'paralyze' | 'poison' = roll < 0.34 ? 'sleep' : roll < 0.67 ? 'paralyze' : 'poison';
           if (this.canInflictStatus(room, attacker, atkNowTypes, st, true)) {
             attacker.status = st;
-            if (st === 'sleep') attacker.sleepTurns = 1;
+            if (st === 'sleep') attacker.sleepTurns = 1 + Math.floor(this.rng() * 3);
             const msg = `🍄 Effect Spore aplicou ${st} em ${attacker.name}!`;
             this.addLog(room, msg, 'status');
             events.push({ kind: 'status', side: defSideKey, targetSide: atkSideKey, moveType: 'Grass', statusAfter: st, label: msg });
@@ -4749,6 +5016,14 @@ export class PvpServerEngine {
             this.tryCureWithLumBerry(room, atkSideKey, attacker, events);
           }
         }
+      } else if (move.effect === 'confusion' && this.canInflictConfusion(defender, ignoresAbility)) {
+        if (this.rng() < getConfusionChance(move.id) * graceMult) {
+          defender.confusedTurns = rollConfusionTurns(this.rng);
+          const confSecMsg = `${defender.name} ficou confuso!`;
+          this.addLog(room, confSecMsg, 'status');
+          events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveType, label: confSecMsg });
+          this.tryCureWithLumBerry(room, defSideKey, defender, events);
+        }
       } else if (
         move.effect === 'drop_atk' ||
         move.effect === 'drop_def' ||
@@ -4872,6 +5147,8 @@ export class PvpServerEngine {
     return { triggeredPivot };
   }
 
+  private pairMatchLog = new Map<string, { count: number; windowStart: number }>();
+
   private finishMatch(room: BattleRoom, winnerSide: 'p1' | 'p2', reason: string): void {
     if (room.phase === 'finished') return;
     if (room.timer) clearTimeout(room.timer);
@@ -4882,36 +5159,54 @@ export class PvpServerEngine {
     room.winReason = reason;
 
     if (room.ranked && !room.isAiRoom) {
-      const r1 = room.p1.elo;
-      const r2 = room.p2.elo;
-      const exp1 = 1 / (1 + Math.pow(10, (r2 - r1) / 400));
-      const score1 = winnerSide === 'p1' ? 1 : 0;
-      const K = 32;
-      let p1Delta = Math.round(K * (score1 - exp1));
-      if (winnerSide === 'p1' && p1Delta < 12) p1Delta = 12;
-      if (winnerSide === 'p2' && p1Delta > -12) p1Delta = -12;
-      const p2Delta = -p1Delta;
-
-      const p1NewElo = Math.max(800, r1 + p1Delta);
-      const p2NewElo = Math.max(800, r2 + p2Delta);
-
-      room.eloChange = { p1Delta, p2Delta, p1NewElo, p2NewElo };
-      room.p1.elo = p1NewElo;
-      room.p2.elo = p2NewElo;
-
       const c1 = this.clients.get(room.p1.clientId);
       const c2 = this.clients.get(room.p2.clientId);
-      if (c1) {
+      if (c1 && c2 && this.isTrustedPair(c1, c2)) {
+        const r1 = room.p1.elo;
+        const r2 = room.p2.elo;
+        const exp1 = 1 / (1 + Math.pow(10, (r2 - r1) / 400));
+        const score1 = winnerSide === 'p1' ? 1 : 0;
+        const K = 32;
+        let p1Delta = Math.round(K * (score1 - exp1));
+        if (winnerSide === 'p1' && p1Delta < 12) p1Delta = 12;
+        if (winnerSide === 'p2' && p1Delta > -12) p1Delta = -12;
+
+        // Anti-win-trade: pares repetidos em 24h não geram ELO após a 3ª partida
+        const pairKey = [this.ladderKey(c1), this.ladderKey(c2)].sort().join('|');
+        const now = Date.now();
+        const rec = this.pairMatchLog.get(pairKey) || { count: 0, windowStart: now };
+        if (now - rec.windowStart > 24 * 60 * 60 * 1000) {
+          rec.count = 0;
+          rec.windowStart = now;
+        }
+        rec.count += 1;
+        this.pairMatchLog.set(pairKey, rec);
+        const throttled = rec.count > 3;
+        if (throttled) {
+          p1Delta = 0;
+          this.addLog(room, '⚖️ Partidas repetidas contra o mesmo oponente: ELO não alterado (anti-win-trade).', 'system');
+        }
+
+        const p2Delta = -p1Delta;
+
+        const p1NewElo = Math.max(800, r1 + p1Delta);
+        const p2NewElo = Math.max(800, r2 + p2Delta);
+
+        room.eloChange = { p1Delta, p2Delta, p1NewElo, p2NewElo };
+        room.p1.elo = p1NewElo;
+        room.p2.elo = p2NewElo;
+
         c1.elo = p1NewElo;
         if (winnerSide === 'p1') c1.wins += 1;
         else c1.losses += 1;
         this.syncLadderEntry(c1);
-      }
-      if (c2) {
+
         c2.elo = p2NewElo;
         if (winnerSide === 'p2') c2.wins += 1;
         else c2.losses += 1;
         this.syncLadderEntry(c2);
+      } else {
+        room.ranked = false;
       }
     }
 
@@ -4930,14 +5225,56 @@ export class PvpServerEngine {
     this.broadcastLobbyAll();
   }
 
+  private ladderKey(c: ConnectedClient): string {
+    return c.uid ? `uid:${c.uid}` : `name:${c.name}`;
+  }
+
+  private isTrustedClient(c: ConnectedClient): boolean {
+    return !this.authVerifier || c.authVerified;
+  }
+
+  private isTrustedPair(a: ConnectedClient, b: ConnectedClient): boolean {
+    return this.isTrustedClient(a) && this.isTrustedClient(b);
+  }
+
+  private loadPersistedLadder(): void {
+    if (!this.persistLadderPath) return;
+    try {
+      if (!fs.existsSync(this.persistLadderPath)) return;
+      const raw = JSON.parse(fs.readFileSync(this.persistLadderPath, 'utf8')) as Record<string, PvpLeaderboardEntry>;
+      for (const [key, entry] of Object.entries(raw)) {
+        if (entry && typeof entry.name === 'string' && typeof entry.elo === 'number') {
+          this.ladder.set(key, entry);
+        }
+      }
+    } catch {
+      // arquivo corrompido — recomeça do zero
+    }
+  }
+
+  private scheduleLadderSave(): void {
+    if (!this.persistLadderPath || this.ladderSaveTimer) return;
+    this.ladderSaveTimer = setTimeout(() => {
+      this.ladderSaveTimer = undefined;
+      try {
+        const target = this.persistLadderPath!;
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, JSON.stringify(Object.fromEntries(this.ladder), null, 2));
+      } catch {
+        // ignora falha de disco
+      }
+    }, 1000);
+  }
+
   private syncLadderEntry(c: ConnectedClient): void {
-    this.ladder.set(c.name, {
+    this.ladder.set(this.ladderKey(c), {
       name: c.name,
       elo: c.elo,
       pvpPoints: c.pvpPoints,
       wins: c.wins,
       losses: c.losses,
     });
+    this.scheduleLadderSave();
   }
 
   private cleanupRoomIfEmpty(room: BattleRoom): void {
@@ -5007,6 +5344,10 @@ export class PvpServerEngine {
           formId: maskIllusion ? lastAlive!.formId : pk.formId,
           formName: maskIllusion ? lastAlive!.formName : pk.formName,
           choiceLockedMoveId: revealAll ? pk.choiceLockedMoveId : undefined,
+          confusedTurns: pk.confusedTurns,
+          seededBySide: pk.seededBySide,
+          rampageMoveId: pk.rampageMoveId,
+          rampageTurnsLeft: revealAll ? pk.rampageTurnsLeft : undefined,
           chargingMoveId: revealAll ? pk.chargingMove?.moveId : undefined,
           chargingMoveName: revealAll ? pk.chargingMove?.moveName : undefined,
           chargingMoveIndex: revealAll ? pk.chargingMove?.moveIndex : undefined,

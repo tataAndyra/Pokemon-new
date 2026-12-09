@@ -17,7 +17,7 @@ import {
   TwoTurnSemiInvulnerable,
 } from '../data/moves';
 import { calculateStats, canPokemonMegaEvolve, getTypeEffectiveness, isMegaStoneItem, isZCrystalItem, TYPE_COLORS } from '../data/typeChart';
-import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage, getAtkBuffChance, getFlinchChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, hasHeldItem, heldItemKey } from '../utils/battleCalc';
+import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage, CONFUSION_SELF_HIT_CHANCE, confusionSelfHitDamage, getAtkBuffChance, getConfusionChance, getFlinchChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, hasHeldItem, heldItemKey, rollConfusionTurns } from '../utils/battleCalc';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { BERRY_MAP } from '../utils/berries';
 import { sound } from '../utils/audio';
@@ -639,6 +639,46 @@ export const BattleScreen: React.FC<Props> = ({
   const playerFlinchRef = useRef(false);
   const enemyFlinchRef = useRef(false);
 
+  interface HazardLayers {
+    rocks: boolean;
+    spikes: number;
+    toxicSpikes: number;
+    web: boolean;
+  }
+  const emptyHazards = (): HazardLayers => ({ rocks: false, spikes: 0, toxicSpikes: 0, web: false });
+  const playerHazardsRef = useRef<HazardLayers>(emptyHazards());
+  const enemyHazardsRef = useRef<HazardLayers>(emptyHazards());
+  const pivotPendingRef = useRef<'before' | 'after' | null>(null);
+  const playerRechargeRef = useRef<string | null>(null);
+  const enemyRechargeRef = useRef<string | null>(null);
+  const playerProtectCountRef = useRef(0);
+  const enemyProtectCountRef = useRef(0);
+  const sleepTurnsRef = useRef<Record<string, number>>({});
+  const toxicCountersRef = useRef<Record<string, number>>({});
+  const confusionTurnsRef = useRef<Record<string, number>>({});
+  const leechSeedRef = useRef<Record<string, 'me' | 'opp'>>({});
+  const rampageRef = useRef<Record<string, { moveId: string; turnsLeft: number }>>({});
+  const rageConfuseRef = useRef<Set<string>>(new Set());
+  const choiceLockRef = useRef<Record<string, string>>({});
+  const tryCureConfusionBerry = (side: 'me' | 'opp', uid: string) => {
+    const idx = side === 'me' ? activeIdxRef.current : enemyIdxRef.current;
+    const list = side === 'me' ? partyRef.current : enemiesRef.current;
+    const mon = list[idx];
+    if (!mon || mon.uid !== uid) return;
+    const key = heldItemKey(mon.heldItem);
+    if (key !== 'persimberry' && key !== 'lumberry') return;
+    delete confusionTurnsRef.current[uid];
+    const cleaned = list.map((m, i) => (i === idx ? { ...m, heldItem: undefined } : m));
+    if (side === 'me') {
+      partyRef.current = cleaned;
+      onUpdateParty(cleaned);
+    } else {
+      enemiesRef.current = cleaned;
+      setEnemies(cleaned);
+    }
+    pushLog(`🍒 ${mon.name} curou a confusão com ${key === 'persimberry' ? 'Persim Berry' : 'Lum Berry'}!`);
+  };
+
   const [pveWeather, setPveWeather] = useState<BattleWeatherKind>(() => restoreState?.weather.kind || 'none');
   const [pveWeatherTurns, setPveWeatherTurns] = useState(() => restoreState?.weather.turns || 0);
   const pveWeatherRef = useRef<BattleWeatherKind>(restoreState?.weather.kind || 'none');
@@ -852,9 +892,8 @@ export const BattleScreen: React.FC<Props> = ({
   const clampStage = (s: number) => Math.max(-6, Math.min(6, s));
   const isStatusImmune = (st: StatusCondition, types: [ElementType, ElementType?]): boolean => {
     if (st === 'burn') return types.includes('Fire');
-    if (st === 'poison') return types.includes('Poison') || types.includes('Steel');
+    if (st === 'poison' || st === 'toxic') return types.includes('Poison') || types.includes('Steel');
     if (st === 'paralyze') return types.includes('Electric');
-    if (st === 'freeze') return types.includes('Ice');
     return false;
   };
   const isRemovableItem = (item?: string) => Boolean(item && !isMegaStoneItem(item) && !isZCrystalItem(item));
@@ -1198,6 +1237,91 @@ export const BattleScreen: React.FC<Props> = ({
     spe: clampStage(current.spe + (deltas.spe || 0)),
   });
 
+  const resolveEntryHazards = (mon: PokemonInstance, hazards: HazardLayers) => {
+    const logs: string[] = [];
+    let hp = mon.stats.hp;
+    let status = mon.status;
+    let speDrop = false;
+    let absorbedToxicSpikes = false;
+    if (heldItemKey(mon.heldItem) === 'heavydutyboots') {
+      return { mon, logs, fainted: false, speDrop, absorbedToxicSpikes };
+    }
+    const grounded = isMonGrounded(mon, false);
+    if (hazards.rocks) {
+      const eff = getTypeEffectiveness('Rock', mon.types);
+      const dmg = Math.max(1, Math.floor((mon.stats.maxHp * eff) / 8));
+      hp = Math.max(0, hp - dmg);
+      logs.push(`🪨 Stealth Rock feriu ${mon.name}! (-${dmg} HP)`);
+    }
+    if (hp > 0 && grounded && hazards.spikes > 0) {
+      const dmg = Math.max(1, Math.floor(mon.stats.maxHp / (hazards.spikes === 1 ? 8 : hazards.spikes === 2 ? 6 : 4)));
+      hp = Math.max(0, hp - dmg);
+      logs.push(`⛰️ Spikes feriram ${mon.name}! (-${dmg} HP)`);
+    }
+    if (hp > 0 && grounded && hazards.toxicSpikes > 0) {
+      if (mon.types.includes('Steel')) {
+        absorbedToxicSpikes = true;
+        logs.push(`✨ ${mon.name} absorveu as Toxic Spikes!`);
+      } else if (status === 'none') {
+        if (hazards.toxicSpikes >= 2) {
+          status = 'toxic';
+          logs.push(`☠️ ${mon.name} foi gravemente envenenado pelas Toxic Spikes!`);
+        } else {
+          status = 'poison';
+          logs.push(`☠️ ${mon.name} foi envenenado pelas Toxic Spikes!`);
+        }
+      }
+    }
+    if (hp > 0 && grounded && hazards.web) {
+      speDrop = true;
+      logs.push(`🕸️ Sticky Web reduziu a Velocidade de ${mon.name}!`);
+    }
+    if (status === 'toxic') toxicCountersRef.current[mon.uid] = 1;
+    return { mon: { ...mon, stats: { ...mon.stats, hp }, status }, logs, fainted: hp <= 0, speDrop, absorbedToxicSpikes };
+  };
+
+  const enemyPivotRetarget = (): 'none' | 'switched' | 'fainted' => {
+    const currentIdx = enemyIdxRef.current;
+    const benchIdx = enemiesRef.current.findIndex((en, i) => i !== currentIdx && en.stats.hp > 0);
+    if (benchIdx === -1) return 'none';
+    const leaver = enemiesRef.current[currentIdx];
+    const entering = enemiesRef.current[benchIdx];
+    const entryHaz = resolveEntryHazards(entering, playerHazardsRef.current);
+    if (entryHaz.absorbedToxicSpikes) playerHazardsRef.current = { ...playerHazardsRef.current, toxicSpikes: 0 };
+    if (leaver) pushLog(`${leaver.name} recuou para trocar de Pokémon!`);
+    entryHaz.logs.forEach((line) => pushLog(line));
+    const withHazards = enemiesRef.current.map((en, i) => (i === benchIdx ? entryHaz.mon : en));
+    enemiesRef.current = withHazards;
+    setEnemies(withHazards);
+    if (entryHaz.fainted) {
+      handleEnemyFaintTransition(withHazards, benchIdx, entering.name);
+      return 'fainted';
+    }
+    setEnemyIdx(benchIdx);
+    enemyIdxRef.current = benchIdx;
+    const zeroStages = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+    enemyStagesRef.current = zeroStages;
+    setEnemyStages(zeroStages);
+    enemyFlinchRef.current = false;
+    enemyProtectCountRef.current = 0;
+    if (leaver) {
+      delete toxicCountersRef.current[leaver.uid];
+      delete sleepTurnsRef.current[leaver.uid];
+      delete confusionTurnsRef.current[leaver.uid];
+      delete leechSeedRef.current[leaver.uid];
+      delete rampageRef.current[leaver.uid];
+      delete choiceLockRef.current[leaver.uid];
+      rageConfuseRef.current.delete(leaver.uid);
+    }
+    if (entryHaz.speDrop) {
+      const ns = applyStageChange(zeroStages, { spe: -1 });
+      enemyStagesRef.current = ns;
+      setEnemyStages(ns);
+    }
+    applyEntryAbility(entryHaz.mon, false);
+    return 'switched';
+  };
+
   const handlePlayerFaintTransition = (updatedParty: PokemonInstance[], faintedName: string) => {
     setPlayerCharging(null);
     setPlayerFainting(true);
@@ -1260,13 +1384,30 @@ export const BattleScreen: React.FC<Props> = ({
         setFaintingEnemyIdx(null);
         const nextLivingIdx = updatedEnemies.findIndex((en) => en.stats.hp > 0);
         if (nextLivingIdx !== -1) {
+          const entering = updatedEnemies[nextLivingIdx];
+          const entryHaz = resolveEntryHazards(entering, playerHazardsRef.current);
+          if (entryHaz.absorbedToxicSpikes) playerHazardsRef.current = { ...playerHazardsRef.current, toxicSpikes: 0 };
+          entryHaz.logs.forEach((line) => pushLog(line));
+          const withHazards = updatedEnemies.map((en, i) => (i === nextLivingIdx ? entryHaz.mon : en));
+          enemiesRef.current = withHazards;
+          setEnemies(withHazards);
+          if (entryHaz.fainted) {
+            handleEnemyFaintTransition(withHazards, nextLivingIdx, entering.name);
+            return;
+          }
           setEnemyIdx(nextLivingIdx);
           enemyIdxRef.current = nextLivingIdx;
           const zeroStages = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
           enemyStagesRef.current = zeroStages;
           setEnemyStages(zeroStages);
           enemyFlinchRef.current = false;
-          applyEntryAbility(updatedEnemies[nextLivingIdx], false);
+          enemyProtectCountRef.current = 0;
+          if (entryHaz.speDrop) {
+            const nextSt = applyStageChange(zeroStages, { spe: -1 });
+            enemyStagesRef.current = nextSt;
+            setEnemyStages(nextSt);
+          }
+          applyEntryAbility(entryHaz.mon, false);
         }
         setBusy(false);
       }, 820);
@@ -1288,9 +1429,16 @@ export const BattleScreen: React.FC<Props> = ({
     const effWeather = getEffectiveWeather();
     const curTerrain = pveTerrainRef.current;
 
-    if (p && p.stats.hp > 0 && (p.status === 'burn' || p.status === 'poison') && !/magic guard/i.test(pAbility)) {
-      const dot = Math.max(1, Math.floor(p.stats.maxHp / (p.status === 'burn' ? 16 : 8)));
+    if (p && p.stats.hp > 0 && (p.status === 'burn' || p.status === 'poison' || p.status === 'toxic') && !/magic guard/i.test(pAbility)) {
       const dotStatus = p.status;
+      const toxicStep = toxicCountersRef.current[p.uid] || 1;
+      if (dotStatus === 'toxic') toxicCountersRef.current[p.uid] = toxicStep + 1;
+      const dot =
+        dotStatus === 'burn'
+          ? Math.max(1, Math.floor(p.stats.maxHp / 16))
+          : dotStatus === 'toxic'
+          ? Math.max(1, Math.floor((p.stats.maxHp * toxicStep) / 16))
+          : Math.max(1, Math.floor(p.stats.maxHp / 8));
       schedule(() => {
         const latestParty = partyRef.current;
         const curP = latestParty[pIdx];
@@ -1311,7 +1459,7 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => setPlayerHitFlash(false), 340);
         schedule(() => setPveVfx(null), 680);
         sound.playHit();
-        pushLog(`${curP.name} sofreu ${dot} de dano por ${dotStatus === 'burn' ? 'queimadura' : 'veneno'}!`);
+        pushLog(`${curP.name} sofreu ${dot} de dano por ${dotStatus === 'burn' ? 'queimadura' : dotStatus === 'toxic' ? 'veneno grave' : 'veneno'}!`);
         if (nextHp <= 0) {
           playerDied = true;
           handlePlayerFaintTransition(nextParty, curP.name);
@@ -1320,9 +1468,16 @@ export const BattleScreen: React.FC<Props> = ({
       delay += 760;
     }
 
-    if (e && e.stats.hp > 0 && (e.status === 'burn' || e.status === 'poison') && !/magic guard/i.test(e.ability || '')) {
-      const dot = Math.max(1, Math.floor(e.stats.maxHp / (e.status === 'burn' ? 16 : 8)));
+    if (e && e.stats.hp > 0 && (e.status === 'burn' || e.status === 'poison' || e.status === 'toxic') && !/magic guard/i.test(e.ability || '')) {
       const dotStatus = e.status;
+      const toxicStep = toxicCountersRef.current[e.uid] || 1;
+      if (dotStatus === 'toxic') toxicCountersRef.current[e.uid] = toxicStep + 1;
+      const dot =
+        dotStatus === 'burn'
+          ? Math.max(1, Math.floor(e.stats.maxHp / 16))
+          : dotStatus === 'toxic'
+          ? Math.max(1, Math.floor((e.stats.maxHp * toxicStep) / 16))
+          : Math.max(1, Math.floor(e.stats.maxHp / 8));
       schedule(() => {
         if (playerDied) return;
         const latestEnemies = enemiesRef.current;
@@ -1344,13 +1499,195 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => setEnemyHitFlash(false), 340);
         schedule(() => setPveVfx(null), 680);
         sound.playHit();
-        pushLog(`${curE.name} sofreu ${dot} de dano por ${dotStatus === 'burn' ? 'queimadura' : 'veneno'}!`);
+        pushLog(`${curE.name} sofreu ${dot} de dano por ${dotStatus === 'burn' ? 'queimadura' : dotStatus === 'toxic' ? 'veneno grave' : 'veneno'}!`);
         if (nextHp <= 0) {
           enemyDied = true;
           handleEnemyFaintTransition(nextEnemies, eIdx, curE.name);
         }
       }, delay + 120);
       delay += 760;
+    }
+
+    // Leech Seed: drena 1/8 do HP máximo e cura o lado que semeou
+    if (p && p.stats.hp > 0 && leechSeedRef.current[p.uid] && !/magic guard/i.test(pAbility)) {
+      const seedDmg = Math.max(1, Math.floor(p.stats.maxHp / 8));
+      const seeder = leechSeedRef.current[p.uid];
+      schedule(() => {
+        if (playerDied) return;
+        const latestParty = partyRef.current;
+        const curP = latestParty[pIdx];
+        if (!curP || curP.stats.hp <= 0) return;
+        const nextHp = Math.max(0, curP.stats.hp - seedDmg);
+        const nextParty = latestParty.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
+        partyRef.current = nextParty;
+        onUpdateParty(nextParty);
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'me',
+          targetSide: 'me',
+          event: { kind: 'status', side: 'p1', targetSide: 'p1', moveType: 'Grass', damage: seedDmg },
+        });
+        setPlayerHitFlash(true);
+        schedule(() => setPlayerHitFlash(false), 340);
+        schedule(() => setPveVfx(null), 680);
+        sound.playHit();
+        pushLog(`🌱 Leech Seed drenou ${seedDmg} HP de ${curP.name}!`);
+        if (seeder === 'opp') {
+          const latestEnemies = enemiesRef.current;
+          const seedE = latestEnemies[eIdx];
+          if (seedE && seedE.stats.hp > 0 && seedE.stats.hp < seedE.stats.maxHp) {
+            const healed = Math.min(seedDmg, seedE.stats.maxHp - seedE.stats.hp);
+            const healedEnemies = latestEnemies.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: en.stats.hp + healed } } : en));
+            enemiesRef.current = healedEnemies;
+            setEnemies(healedEnemies);
+            pushLog(`🌱 ${seedE.name} absorveu ${healed} HP com Leech Seed!`);
+          }
+        }
+        if (nextHp <= 0) {
+          playerDied = true;
+          handlePlayerFaintTransition(nextParty, curP.name);
+        }
+      }, delay + 120);
+      delay += 760;
+    }
+    if (e && e.stats.hp > 0 && leechSeedRef.current[e.uid] && !/magic guard/i.test(e.ability || '')) {
+      const seedDmgE = Math.max(1, Math.floor(e.stats.maxHp / 8));
+      const seederE = leechSeedRef.current[e.uid];
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const latestEnemies = enemiesRef.current;
+        const curE = latestEnemies[eIdx];
+        if (!curE || curE.stats.hp <= 0) return;
+        const nextHp = Math.max(0, curE.stats.hp - seedDmgE);
+        const nextEnemies = latestEnemies.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
+        enemiesRef.current = nextEnemies;
+        setEnemies(nextEnemies);
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'opp',
+          targetSide: 'opp',
+          event: { kind: 'status', side: 'p2', targetSide: 'p2', moveType: 'Grass', damage: seedDmgE },
+        });
+        setEnemyHitFlash(true);
+        schedule(() => setEnemyHitFlash(false), 340);
+        schedule(() => setPveVfx(null), 680);
+        sound.playHit();
+        pushLog(`🌱 Leech Seed drenou ${seedDmgE} HP de ${curE.name}!`);
+        if (seederE === 'me') {
+          const latestParty = partyRef.current;
+          const seedP = latestParty[pIdx];
+          if (seedP && seedP.stats.hp > 0 && seedP.stats.hp < seedP.stats.maxHp) {
+            const healed = Math.min(seedDmgE, seedP.stats.maxHp - seedP.stats.hp);
+            const healedParty = latestParty.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: pk.stats.hp + healed } } : pk));
+            partyRef.current = healedParty;
+            onUpdateParty(healedParty);
+            pushLog(`🌱 ${seedP.name} absorveu ${healed} HP com Leech Seed!`);
+          }
+        }
+        if (nextHp <= 0) {
+          enemyDied = true;
+          handleEnemyFaintTransition(nextEnemies, eIdx, curE.name);
+        }
+      }, delay + 120);
+      delay += 760;
+    }
+
+    // Confusão pós-fúria (Outrage/Thrash/Petal Dance)
+    if (p && p.stats.hp > 0 && rageConfuseRef.current.has(p.uid)) {
+      rageConfuseRef.current.delete(p.uid);
+      schedule(() => {
+        if (playerDied) return;
+        const cur = partyRef.current[pIdx];
+        if (!cur || cur.stats.hp <= 0 || confusionTurnsRef.current[cur.uid]) return;
+        confusionTurnsRef.current[cur.uid] = rollConfusionTurns();
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'me',
+          targetSide: 'me',
+          event: { kind: 'status', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 650);
+        pushLog(`😵 ${cur.name} ficou confuso após a fúria!`);
+        tryCureConfusionBerry('me', cur.uid);
+      }, delay + 100);
+      delay += 560;
+    }
+    if (e && e.stats.hp > 0 && rageConfuseRef.current.has(e.uid)) {
+      rageConfuseRef.current.delete(e.uid);
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const cur = enemiesRef.current[eIdx];
+        if (!cur || cur.stats.hp <= 0 || confusionTurnsRef.current[cur.uid]) return;
+        confusionTurnsRef.current[cur.uid] = rollConfusionTurns();
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'opp',
+          targetSide: 'opp',
+          event: { kind: 'status', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 650);
+        pushLog(`😵 ${cur.name} ficou confuso após a fúria!`);
+        tryCureConfusionBerry('opp', cur.uid);
+      }, delay + 100);
+      delay += 560;
+    }
+
+    // Flame Orb / Toxic Orb: aplicam status no fim do turno (se o portador não tiver status)
+    if (p && p.stats.hp > 0 && p.status === 'none') {
+      const orbKey = heldItemKey(p.heldItem);
+      if (orbKey === 'flameorb' || orbKey === 'toxicorb') {
+        const orbIsToxic = orbKey === 'toxicorb';
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = partyRef.current[pIdx];
+          if (!cur || cur.stats.hp <= 0 || cur.status !== 'none') return;
+          const nextP = partyRef.current.map((pk, i) =>
+            i === pIdx ? { ...pk, status: orbIsToxic ? ('toxic' as const) : ('burn' as const) } : pk
+          );
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          if (orbIsToxic) toxicCountersRef.current[cur.uid] = 1;
+          setPveVfx({
+            id: ++pveVfxIdRef.current,
+            attackerSide: 'me',
+            targetSide: 'me',
+            event: { kind: 'status', side: 'p1', targetSide: 'p1', moveType: orbIsToxic ? 'Poison' : 'Fire', statusAfter: orbIsToxic ? 'toxic' : 'burn' },
+          });
+          setPlayerHitFlash(true);
+          schedule(() => setPlayerHitFlash(false), 340);
+          schedule(() => setPveVfx(null), 680);
+          pushLog(orbIsToxic ? `🧪 ${cur.name} foi gravemente envenenado pela Toxic Orb!` : `🔥 ${cur.name} foi queimado pela Flame Orb!`);
+        }, delay + 80);
+        delay += 420;
+      }
+    }
+    if (e && e.stats.hp > 0 && e.status === 'none') {
+      const orbKeyE = heldItemKey(e.heldItem);
+      if (orbKeyE === 'flameorb' || orbKeyE === 'toxicorb') {
+        const orbIsToxicE = orbKeyE === 'toxicorb';
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const cur = enemiesRef.current[eIdx];
+          if (!cur || cur.stats.hp <= 0 || cur.status !== 'none') return;
+          const nextE = enemiesRef.current.map((en, i) =>
+            i === eIdx ? { ...en, status: orbIsToxicE ? ('toxic' as const) : ('burn' as const) } : en
+          );
+          enemiesRef.current = nextE;
+          setEnemies(nextE);
+          if (orbIsToxicE) toxicCountersRef.current[cur.uid] = 1;
+          setPveVfx({
+            id: ++pveVfxIdRef.current,
+            attackerSide: 'opp',
+            targetSide: 'opp',
+            event: { kind: 'status', side: 'p2', targetSide: 'p2', moveType: orbIsToxicE ? 'Poison' : 'Fire', statusAfter: orbIsToxicE ? 'toxic' : 'burn' },
+          });
+          setEnemyHitFlash(true);
+          schedule(() => setEnemyHitFlash(false), 340);
+          schedule(() => setPveVfx(null), 680);
+          pushLog(orbIsToxicE ? `🧪 ${cur.name} foi gravemente envenenado pela Toxic Orb!` : `🔥 ${cur.name} foi queimado pela Flame Orb!`);
+        }, delay + 80);
+        delay += 420;
+      }
     }
 
     // Weather & Grassy Terrain End-of-Turn effects
@@ -1664,6 +2001,13 @@ export const BattleScreen: React.FC<Props> = ({
     const atkIndex = enemiesRef.current.findIndex((item) => item.uid === attackingEnemy.uid);
     const isResolvingChargeTurn = Boolean(chargedMon);
 
+    if (enemyRechargeRef.current === attackingEnemy.uid) {
+      enemyRechargeRef.current = null;
+      pushLog(`😵 ${attackingEnemy.name} está recarregando!`);
+      onDone(true, 700);
+      return;
+    }
+
     if (enemyFlinchRef.current && (isResolvingChargeTurn || atkIndex === enemyIdxRef.current)) {
       enemyFlinchRef.current = false;
       if (isResolvingChargeTurn) setEnemyCharging(null);
@@ -1673,7 +2017,10 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     if (attackingEnemy.status === 'sleep') {
-      if (Math.random() < 0.4) {
+      const earlyBirdSleep = /early bird/i.test(getEffectiveAbility(attackingEnemy, false));
+      const turnsLeft = (sleepTurnsRef.current[attackingEnemy.uid] ?? 1) - (earlyBirdSleep ? 2 : 1);
+      if (turnsLeft <= 0) {
+        delete sleepTurnsRef.current[attackingEnemy.uid];
         const woke = enemiesRef.current.map((item) =>
           item.uid === attackingEnemy.uid ? { ...item, status: 'none' as const } : item
         );
@@ -1681,6 +2028,7 @@ export const BattleScreen: React.FC<Props> = ({
         enemiesRef.current = woke;
         pushLog(`${attackingEnemy.name} acordou!`);
       } else {
+        sleepTurnsRef.current[attackingEnemy.uid] = turnsLeft;
         if (isResolvingChargeTurn) setEnemyCharging(null);
         setPveVfx({
           id: ++pveVfxIdRef.current,
@@ -1695,7 +2043,7 @@ export const BattleScreen: React.FC<Props> = ({
       }
     }
 
-    const bestMove =
+    let bestMove =
       isResolvingChargeTurn && enemyChargingRef.current
         ? enemyChargingRef.current.move
         : pickBestEnemyMove(attackingEnemy, p);
@@ -1703,6 +2051,37 @@ export const BattleScreen: React.FC<Props> = ({
     if (!bestMove) {
       onDone(true, 0);
       return;
+    }
+
+    const rageE = rampageRef.current[attackingEnemy.uid];
+    let forcedIdE = '';
+    if (rageE && rageE.turnsLeft > 0) {
+      forcedIdE = rageE.moveId;
+    } else if (hasHeldItem(attackingEnemy.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && choiceLockRef.current[attackingEnemy.uid]) {
+      forcedIdE = choiceLockRef.current[attackingEnemy.uid];
+    }
+    if (forcedIdE && forcedIdE !== bestMove.id && ALL_MOVES[forcedIdE] && attackingEnemy.moves.some((m) => m.id === forcedIdE && m.pp > 0)) {
+      bestMove = ALL_MOVES[forcedIdE];
+      pushLog(`${rageE && rageE.turnsLeft > 0 ? `😵 ${attackingEnemy.name} está em fúria` : `🔒 ${attackingEnemy.name} está travado pelo item Choice`} e repete ${bestMove.name}!`);
+    }
+    if (hasHeldItem(attackingEnemy.heldItem, 'assaultvest') && bestMove.category === 'status') {
+      const altE = attackingEnemy.moves.find((m) => m.pp > 0 && ALL_MOVES[m.id] && ALL_MOVES[m.id].category !== 'status');
+      if (altE) bestMove = ALL_MOVES[altE.id];
+    }
+    if (bestMove.effect === 'rampage') {
+      const r = rampageRef.current[attackingEnemy.uid];
+      if (!r || r.moveId !== bestMove.id) {
+        rampageRef.current[attackingEnemy.uid] = { moveId: bestMove.id, turnsLeft: 2 + Math.floor(Math.random() * 2) };
+      }
+      const rr = rampageRef.current[attackingEnemy.uid];
+      rr.turnsLeft -= 1;
+      if (rr.turnsLeft <= 0) {
+        delete rampageRef.current[attackingEnemy.uid];
+        rageConfuseRef.current.add(attackingEnemy.uid);
+      }
+    }
+    if (hasHeldItem(attackingEnemy.heldItem, 'choiceband', 'choicespecs', 'choicescarf')) {
+      choiceLockRef.current[attackingEnemy.uid] = bestMove.id;
     }
 
     if (attackingEnemy.status === 'freeze') {
@@ -1724,6 +2103,45 @@ export const BattleScreen: React.FC<Props> = ({
         pushLog(`${attackingEnemy.name} está congelado e não pode se mover!`);
         onDone(true, 720);
         return;
+      }
+    }
+
+    if (confusionTurnsRef.current[attackingEnemy.uid]) {
+      const confLeft = confusionTurnsRef.current[attackingEnemy.uid] - 1;
+      if (confLeft <= 0) {
+        delete confusionTurnsRef.current[attackingEnemy.uid];
+        pushLog(`${attackingEnemy.name} recuperou a sanidade!`);
+      } else {
+        confusionTurnsRef.current[attackingEnemy.uid] = confLeft;
+        if (isResolvingChargeTurn) setEnemyCharging(null);
+        if (Math.random() < CONFUSION_SELF_HIT_CHANCE) {
+          const confDmg = confusionSelfHitDamage(attackingEnemy.level, attackingEnemy.stats.atk, attackingEnemy.stats.def);
+          const confHpAfter = Math.max(0, attackingEnemy.stats.hp - confDmg);
+          const confEnemies = enemiesRef.current.map((item) =>
+            item.uid === attackingEnemy.uid ? { ...item, stats: { ...item.stats, hp: confHpAfter } } : item
+          );
+          enemiesRef.current = confEnemies;
+          setEnemies(confEnemies);
+          setPveVfx({
+            id: ++pveVfxIdRef.current,
+            attackerSide: 'opp',
+            targetSide: 'opp',
+            event: { kind: 'status', side: 'p2', targetSide: 'p2', statusAfter: attackingEnemy.status, damage: confDmg },
+          });
+          setEnemyHitFlash(true);
+          schedule(() => setEnemyHitFlash(false), 320);
+          schedule(() => setPveVfx(null), 650);
+          sound.playHit();
+          pushLog(`😵 ${attackingEnemy.name} está confuso e se machucou! (-${confDmg} HP)`);
+          if (confHpAfter <= 0) {
+            handleEnemyFaintTransition(confEnemies, atkIndex, attackingEnemy.name);
+            onDone(false, 1200);
+            return;
+          }
+          onDone(true, 720);
+          return;
+        }
+        pushLog(`${attackingEnemy.name} está confuso, mas conseguiu agir!`);
       }
     }
 
@@ -1780,6 +2198,9 @@ export const BattleScreen: React.FC<Props> = ({
       }
     }
 
+    if (bestMove.recharge) enemyRechargeRef.current = attackingEnemy.uid;
+    if (bestMove.effect !== 'protect' && bestMove.effect !== 'king_shield') enemyProtectCountRef.current = 0;
+
     // Enemy Heal / Buff / Protect / Weather / Terrain
     if (bestMove.effect === 'heal') {
       sound.playHeal();
@@ -1806,6 +2227,14 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     if (bestMove.effect === 'protect' || bestMove.effect === 'king_shield') {
+      const protectOdds = Math.pow(1 / 3, enemyProtectCountRef.current);
+      if (Math.random() >= protectOdds) {
+        enemyProtectCountRef.current = 0;
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas falhou!`);
+        onDone(true, 700);
+        return;
+      }
+      enemyProtectCountRef.current += 1;
       enemyProtectRef.current = true;
       if (bestMove.effect === 'king_shield') enemyKingsShieldRef.current = true;
       setPveVfx({
@@ -1864,6 +2293,122 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    if (
+      bestMove.effect === 'stealth_rock' ||
+      bestMove.effect === 'spikes' ||
+      bestMove.effect === 'toxic_spikes' ||
+      bestMove.effect === 'sticky_web' ||
+      bestMove.effect === 'defog' ||
+      bestMove.effect === 'rapid_spin' ||
+      bestMove.effect === 'leech_seed'
+    ) {
+      if (playerProtectRef.current && !bestMove.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'me',
+          targetSide: 'me',
+          event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        onDone(true, 760);
+        return;
+      }
+      const hz = playerHazardsRef.current;
+      if (bestMove.effect === 'stealth_rock') {
+        if (hz.rocks) pushLog('Já há Stealth Rock espalhadas pelo campo!');
+        else {
+          playerHazardsRef.current = { ...hz, rocks: true };
+          pushLog(`🪨 ${workingEnemy.name} espalhou pedras afiadas pelo seu lado do campo!`);
+        }
+      } else if (bestMove.effect === 'spikes') {
+        if (hz.spikes >= 3) pushLog('Já há o máximo de camadas de Spikes!');
+        else {
+          playerHazardsRef.current = { ...hz, spikes: hz.spikes + 1 };
+          pushLog(`⛰️ ${workingEnemy.name} espalhou Spikes no seu lado! (camada ${hz.spikes + 1}/3)`);
+        }
+      } else if (bestMove.effect === 'toxic_spikes') {
+        if (hz.toxicSpikes >= 2) pushLog('Já há o máximo de Toxic Spikes!');
+        else {
+          playerHazardsRef.current = { ...hz, toxicSpikes: hz.toxicSpikes + 1 };
+          pushLog(`☠️ ${workingEnemy.name} espalhou Toxic Spikes no seu lado! (camada ${hz.toxicSpikes + 1}/2)`);
+        }
+      } else if (bestMove.effect === 'sticky_web') {
+        if (hz.web) pushLog('Já há uma Sticky Web no campo!');
+        else {
+          playerHazardsRef.current = { ...hz, web: true };
+          pushLog(`🕸️ ${workingEnemy.name} esticou uma Sticky Web no seu lado do campo!`);
+        }
+      } else if (bestMove.effect === 'defog') {
+        playerHazardsRef.current = emptyHazards();
+        enemyHazardsRef.current = emptyHazards();
+        pushLog(`💨 ${workingEnemy.name} usou ${bestMove.name}! Um vento forte levou todas as armadilhas!`);
+      } else if (bestMove.effect === 'leech_seed') {
+        if (Math.random() * 100 > bestMove.accuracy) {
+          pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas errou!`);
+        } else if ((p.types || []).includes('Grass')) {
+          pushLog(`Não afetou ${p.name} (tipo Planta é imune a Leech Seed)!`);
+        } else if (leechSeedRef.current[p.uid]) {
+          pushLog(`${p.name} já está semeado por Leech Seed!`);
+        } else {
+          leechSeedRef.current[p.uid] = 'opp';
+          pushLog(`🌱 ${p.name} foi semeado por Leech Seed!`);
+        }
+      } else {
+        const enemyHadHazards =
+          enemyHazardsRef.current.rocks ||
+          enemyHazardsRef.current.spikes > 0 ||
+          enemyHazardsRef.current.toxicSpikes > 0 ||
+          enemyHazardsRef.current.web;
+        enemyHazardsRef.current = emptyHazards();
+        pushLog(
+          enemyHadHazards
+            ? `🌀 ${workingEnemy.name} girou e removeu as armadilhas do seu lado!`
+            : `🌀 ${workingEnemy.name} usou ${bestMove.name}, mas não havia armadilhas!`
+        );
+      }
+      sound.playShiny();
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'opp',
+        targetSide: 'opp',
+        event: { kind: 'status', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
+      });
+      schedule(() => setPveVfx(null), 700);
+      onDone(true, 760);
+      return;
+    }
+
+    if (bestMove.category === 'status' && bestMove.effect === 'pivot') {
+      if (playerProtectRef.current && !bestMove.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'me',
+          targetSide: 'me',
+          event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        onDone(true, 760);
+        return;
+      }
+      if (bestMove.id === 'partingshot') {
+        const nextSt = applyStageChange(playerStagesRef.current, { atk: -1, spa: -1 });
+        playerStagesRef.current = nextSt;
+        setPlayerStages(nextSt);
+        pushLog(`🎤 ${workingEnemy.name} usou ${bestMove.name}! Ataque e Sp. Atk de ${p.name} caíram!`);
+      } else {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}!`);
+      }
+      const pivotResult = enemyPivotRetarget();
+      if (pivotResult === 'fainted') {
+        onDone(false, 1200);
+        return;
+      }
+      onDone(true, 760);
+      return;
+    }
+
     if (bestMove.category === 'status' && bestMove.effect?.startsWith('buff_')) {
       const boostMap: Record<string, Partial<{ atk: number; def: number; spa: number; spd: number; spe: number }>> = {
         buff_atk: { atk: 2 },
@@ -1891,6 +2436,134 @@ export const BattleScreen: React.FC<Props> = ({
       schedule(() => setPveVfx(null), 700);
       pushLog(`${workingEnemy.name} usou ${bestMove.name}! Atributos elevados!`);
       onDone(true, 760);
+      return;
+    }
+
+    // Enemy status moves that inflict status (Will-O-Wisp, Hypnosis, Thunder Wave...)
+    if (bestMove.category === 'status' && bestMove.effect && ['burn', 'paralyze', 'sleep', 'poison', 'toxic', 'freeze'].includes(bestMove.effect)) {
+      if (playerProtectRef.current && !bestMove.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'me',
+          targetSide: 'me',
+          event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        onDone(true, 780);
+        return;
+      }
+      const pStatusInvuln =
+        playerChargingRef.current && playerChargingRef.current.uid === p.uid
+          ? playerChargingRef.current.semiInvulnerable
+          : null;
+      if (!canHitSemiInvulnerable(bestMove, pStatusInvuln, workingEnemy.ability || '', getEffectiveAbility(p, isMegaRef.current))) {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
+        onDone(true, 760);
+        return;
+      }
+      if (typeof bestMove.accuracy === 'number' && Math.random() * 100 > bestMove.accuracy) {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
+        onDone(true, 700);
+        return;
+      }
+      const appliedStatus = bestMove.effect as StatusCondition;
+      if (p.status !== 'none') {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} já está com status alterado!`);
+        onDone(true, 700);
+        return;
+      }
+      const pStatusSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
+      const pStatusTypes = isMegaRef.current && pStatusSp?.megaTypes ? pStatusSp.megaTypes : p.types;
+      if (isStatusImmune(appliedStatus, pStatusTypes)) {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} é imune!`);
+        onDone(true, 700);
+        return;
+      }
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'opp',
+        targetSide: 'me',
+        event: { kind: 'status', side: 'p2', targetSide: 'p1', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type, moveCategory: 'status', statusAfter: appliedStatus },
+      });
+      schedule(() => {
+        sound.playHit();
+        const updatedParty = partyRef.current.map((item, i) =>
+          i === pIdx ? { ...item, status: appliedStatus } : item
+        );
+        partyRef.current = updatedParty;
+        onUpdateParty(updatedParty);
+        if (appliedStatus === 'sleep') sleepTurnsRef.current[p.uid] = 1 + Math.floor(Math.random() * 3);
+        if (appliedStatus === 'toxic') toxicCountersRef.current[p.uid] = 1;
+        const statusMsg: Record<string, string> = {
+          paralyze: `${p.name} ficou paralisado!`,
+          sleep: `${p.name} caiu no sono!`,
+          poison: `${p.name} foi envenenado!`,
+          toxic: `${p.name} foi gravemente envenenado!`,
+          burn: `${p.name} sofreu queimadura!`,
+          freeze: `${p.name} ficou congelado!`,
+        };
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}! ${statusMsg[appliedStatus] || ''}`);
+      }, 280);
+      schedule(() => setPveVfx(null), 740);
+      onDone(true, 820);
+      return;
+    }
+
+    // Enemy status moves that confuse (Confuse Ray, Supersonic, Swagger...)
+    if (bestMove.category === 'status' && bestMove.effect === 'confusion') {
+      if (playerProtectRef.current && !bestMove.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'me',
+          targetSide: 'me',
+          event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        onDone(true, 780);
+        return;
+      }
+      const pConfInvuln =
+        playerChargingRef.current && playerChargingRef.current.uid === p.uid
+          ? playerChargingRef.current.semiInvulnerable
+          : null;
+      if (!canHitSemiInvulnerable(bestMove, pConfInvuln, workingEnemy.ability || '', getEffectiveAbility(p, isMegaRef.current))) {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
+        onDone(true, 760);
+        return;
+      }
+      if (typeof bestMove.accuracy === 'number' && Math.random() * 100 > bestMove.accuracy) {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
+        onDone(true, 700);
+        return;
+      }
+      const confImmune = /own tempo/i.test(getEffectiveAbility(p, isMegaRef.current));
+      if (confusionTurnsRef.current[p.uid] || confImmune) {
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} ${confImmune ? 'não pode ficar confuso!' : 'já está confuso!'}`);
+        onDone(true, 700);
+        return;
+      }
+      if (bestMove.id === 'swagger' || bestMove.id === 'flatter') {
+        const boostStat = bestMove.id === 'swagger' ? 'atk' : 'spa';
+        const ns = applyStageChange(playerStagesRef.current, { [boostStat]: 2 });
+        playerStagesRef.current = ns;
+        setPlayerStages(ns);
+        pushLog(`${boostStat === 'atk' ? 'Ataque' : 'Sp. Ataque'} de ${p.name} subiu muito!`);
+      }
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'opp',
+        targetSide: 'me',
+        event: { kind: 'status', side: 'p2', targetSide: 'p1', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type, moveCategory: 'status' },
+      });
+      schedule(() => {
+        sound.playHit();
+        confusionTurnsRef.current[p.uid] = rollConfusionTurns(); tryCureConfusionBerry('me', p.uid);
+        pushLog(`${workingEnemy.name} usou ${bestMove.name}! ${p.name} ficou confuso!`);
+      }, 280);
+      schedule(() => setPveVfx(null), 740);
+      onDone(true, 820);
       return;
     }
 
@@ -2181,14 +2854,19 @@ export const BattleScreen: React.FC<Props> = ({
       nextHeldItem = undefined;
     }
 
-    // Focus Sash / Sturdy check on player
+    // Focus Sash / Sturdy check on player (canônico: multi-hit ativa no 1º acerto; os seguintes finalizam)
     let focusSashNote = '';
     const hasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
     const hasSash = hasHeldItem(nextHeldItem, 'focussash');
-    if (multiHitCount <= 1 && damage >= p.stats.hp && p.stats.hp === p.stats.maxHp && (hasSturdy || hasSash)) {
-      damage = Math.max(0, p.stats.hp - 1);
-      if (hasSash && !hasSturdy) nextHeldItem = undefined;
-      focusSashNote = `🛡️ ${p.name} resistiu por 1 HP graças a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
+    const firstHitKos = rawDamage >= p.stats.hp && p.stats.hp === p.stats.maxHp;
+    if (firstHitKos && (hasSturdy || hasSash)) {
+      if (multiHitCount <= 1) {
+        damage = Math.max(0, p.stats.hp - 1);
+        focusSashNote = `🛡️ ${p.name} resistiu por 1 HP graças a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
+      } else {
+        if (hasSash && !hasSturdy) nextHeldItem = undefined;
+        focusSashNote = `🛡️ ${hasSturdy ? 'Sturdy' : 'Focus Sash'} de ${p.name} ativou, mas os acertos seguintes finalizaram!`;
+      }
     }
 
     const actualDamage = Math.min(p.stats.hp, damage);
@@ -2227,15 +2905,22 @@ export const BattleScreen: React.FC<Props> = ({
           if (bestMove.effect === 'freeze' && nextStatus === 'none' && !isStatusImmune('freeze', defTypes) && Math.random() < stChance) nextStatus = 'freeze';
         }
         if (resolvedMoveType === 'Fire' && nextStatus === 'freeze') nextStatus = 'none';
+        if (bestMove.effect === 'confusion' && !confusionTurnsRef.current[p.uid] && !/own tempo/i.test(defAbility) && Math.random() < getConfusionChance(bestMove.id) * graceMult) {
+          confusionTurnsRef.current[p.uid] = rollConfusionTurns(); tryCureConfusionBerry('me', p.uid);
+          pushLog(`${p.name} ficou confuso!`);
+        }
 
         let nextMoves = pk.moves;
         if (nextHp > 0 && updatedHeld) {
           const bKey = heldItemKey(updatedHeld);
           const bDef = BERRY_MAP[bKey];
-          if (bDef?.cureStatus && nextStatus !== 'none' && (bDef.cureStatus === 'all' || bDef.cureStatus === nextStatus)) {
-            nextStatus = 'none';
+          const curesStatusP = Boolean(bDef) && nextStatus !== 'none' && (bDef!.cureStatus === 'all' || bDef!.cureStatus === nextStatus || (bDef!.cureStatus === 'poison' && nextStatus === 'toxic'));
+          const curesConfP = Boolean(bDef) && (bDef!.cureStatus === 'all' || bDef!.cureStatus === 'confusion') && Boolean(confusionTurnsRef.current[p.uid]);
+          if (bDef?.cureStatus && (curesStatusP || curesConfP)) {
+            if (curesStatusP) nextStatus = 'none';
+            if (curesConfP) delete confusionTurnsRef.current[p.uid];
             updatedHeld = undefined;
-            heldConsumedNote = `${pk.name} comeu sua ${bDef.name} e curou o status!`;
+            heldConsumedNote = `${pk.name} comeu sua ${bDef.name} e se recuperou!`;
           } else if ((bKey === 'sitrusberry' || bKey === 'oranberry') && nextHp <= Math.floor(pk.stats.maxHp * 0.5)) {
             const healAmt = bKey === 'sitrusberry' ? Math.max(20, Math.floor(pk.stats.maxHp * 0.25)) : 20;
             nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
@@ -2334,12 +3019,22 @@ export const BattleScreen: React.FC<Props> = ({
       }
 
       if (bestMove.effect === 'drain' && actualDamage > 0) {
-        const healAmt = Math.max(1, Math.floor(actualDamage * (bestMove.id === 'oblivionwing' ? 0.75 : 0.5)));
+        const rootMultE = heldItemKey(attackingEnemy.heldItem) === 'bigroot' ? 1.3 : 1;
+        const healAmt = Math.max(1, Math.floor(actualDamage * (bestMove.id === 'oblivionwing' ? 0.75 : 0.5) * rootMultE));
         const drainedE = enemiesRef.current.map((en) =>
           en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: Math.min(en.stats.maxHp, en.stats.hp + healAmt) } } : en
         );
         enemiesRef.current = drainedE;
         setEnemies(drainedE);
+      }
+      if (bestMove.category !== 'status' && actualDamage > 0 && heldItemKey(attackingEnemy.heldItem) === 'shellbell') {
+        const sbHealE = Math.max(1, Math.floor(actualDamage / 8));
+        const sbE = enemiesRef.current.map((en) =>
+          en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: Math.min(en.stats.maxHp, en.stats.hp + sbHealE) } } : en
+        );
+        enemiesRef.current = sbE;
+        setEnemies(sbE);
+        pushLog(`🔔 ${attackingEnemy.name} recuperou ${sbHealE} HP com Shell Bell!`);
       }
 
       const effNote = eff >= 2 ? ' Super efetivo!' : eff > 0 && eff < 1 ? ' Pouco efetivo.' : eff === 0 ? ' Sem efeito!' : '';
@@ -2376,6 +3071,7 @@ export const BattleScreen: React.FC<Props> = ({
             const chosen: StatusCondition = roll < 0.34 ? 'sleep' : roll < 0.67 ? 'paralyze' : 'poison';
             if (!isStatusImmune(chosen, attackingEnemy.types)) {
               eSt = chosen;
+              if (chosen === 'sleep') sleepTurnsRef.current[attackingEnemy.uid] = 1 + Math.floor(Math.random() * 3);
               pushLog(`🍄 Effect Spore aplicou ${chosen} em ${attackingEnemy.name}!`);
             }
           }
@@ -2410,7 +3106,7 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => {
           const curE = enemiesRef.current.find((en) => en.uid === attackingEnemy.uid);
           if (!curE || curE.stats.hp <= 0) return;
-          const recoilDmg = hasRecoil ? Math.max(1, Math.floor(actualDamage * (bestMove.id === 'wildcharge' ? 0.25 : 0.33))) : 0;
+          const recoilDmg = hasRecoil ? Math.max(1, Math.floor(actualDamage * 0.33)) : 0;
           const orbDmg = hasLifeOrbRecoil ? Math.max(1, Math.floor(curE.stats.maxHp / 10)) : 0;
           const totalSelf = recoilDmg + orbDmg;
           const nextEHp = Math.max(0, curE.stats.hp - totalSelf);
@@ -2443,6 +3139,16 @@ export const BattleScreen: React.FC<Props> = ({
     const totalWait = (hasRecoil || hasLifeOrbRecoil) ? 1340 : 1080;
     schedule(() => {
       const aliveAfter = (partyRef.current[pIdx]?.stats.hp || 0) > 0 && enemiesRef.current.some((en) => en.stats.hp > 0);
+      const attackerAlive = (enemiesRef.current.find((en) => en.uid === attackingEnemy.uid)?.stats.hp || 0) > 0;
+      if (aliveAfter && attackerAlive && bestMove.effect === 'pivot') {
+        const pivotResult = enemyPivotRetarget();
+        if (pivotResult === 'fainted') {
+          onDone(false, 1200);
+          return;
+        }
+        onDone(true, 0);
+        return;
+      }
       if (aliveAfter) onDone(true, 0);
     }, totalWait);
   };
@@ -2464,6 +3170,40 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    if (hasHeldItem(p.heldItem, 'assaultvest') && move.category === 'status') {
+      pushLog(`Assault Vest impede ${p.name} de usar golpes de Status!`);
+      onDone(true, 620);
+      return;
+    }
+
+    const rageP = rampageRef.current[p.uid];
+    let forcedIdP = '';
+    if (rageP && rageP.turnsLeft > 0) {
+      forcedIdP = rageP.moveId;
+    } else if (hasHeldItem(p.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && choiceLockRef.current[p.uid]) {
+      forcedIdP = choiceLockRef.current[p.uid];
+    }
+    if (forcedIdP && forcedIdP !== (baseMoveId || move.id) && ALL_MOVES[forcedIdP] && p.moves.some((m) => m.id === forcedIdP && m.pp > 0)) {
+      move = ALL_MOVES[forcedIdP];
+      baseMoveId = forcedIdP;
+      pushLog(`${rageP && rageP.turnsLeft > 0 ? `😵 ${p.name} está em fúria` : `🔒 ${p.name} está travado pelo item Choice`} e repete ${move.name}!`);
+    }
+    if (move.effect === 'rampage') {
+      const r = rampageRef.current[p.uid];
+      if (!r || r.moveId !== move.id) {
+        rampageRef.current[p.uid] = { moveId: move.id, turnsLeft: 2 + Math.floor(Math.random() * 2) };
+      }
+      const rr = rampageRef.current[p.uid];
+      rr.turnsLeft -= 1;
+      if (rr.turnsLeft <= 0) {
+        delete rampageRef.current[p.uid];
+        rageConfuseRef.current.add(p.uid);
+      }
+    }
+    if (hasHeldItem(p.heldItem, 'choiceband', 'choicespecs', 'choicescarf')) {
+      choiceLockRef.current[p.uid] = baseMoveId || move.id;
+    }
+
     const isResolvingChargeTurn = Boolean(playerChargingRef.current && playerChargingRef.current.uid === p.uid);
 
     if (playerFlinchRef.current) {
@@ -2475,13 +3215,17 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     if (p.status === 'sleep') {
-      if (Math.random() < 0.4) {
+      const earlyBirdSleep = /early bird/i.test(getEffectiveAbility(p, isMegaRef.current));
+      const turnsLeft = (sleepTurnsRef.current[p.uid] ?? 1) - (earlyBirdSleep ? 2 : 1);
+      if (turnsLeft <= 0) {
+        delete sleepTurnsRef.current[p.uid];
         const woke = curParty.map((pk, i) => (i === pIdx ? { ...pk, status: 'none' as const } : pk));
         partyRef.current = woke;
         onUpdateParty(woke);
         p = woke[pIdx];
         pushLog(`${p.name} acordou!`);
       } else {
+        sleepTurnsRef.current[p.uid] = turnsLeft;
         if (isResolvingChargeTurn) setPlayerCharging(null);
         setPveVfx({
           id: ++pveVfxIdRef.current,
@@ -2515,6 +3259,43 @@ export const BattleScreen: React.FC<Props> = ({
         pushLog(`${p.name} está congelado e não pode se mover!`);
         onDone(true, 720);
         return;
+      }
+    }
+
+    if (confusionTurnsRef.current[p.uid]) {
+      const confLeft = confusionTurnsRef.current[p.uid] - 1;
+      if (confLeft <= 0) {
+        delete confusionTurnsRef.current[p.uid];
+        pushLog(`${p.name} recuperou a sanidade!`);
+      } else {
+        confusionTurnsRef.current[p.uid] = confLeft;
+        if (isResolvingChargeTurn) setPlayerCharging(null);
+        if (Math.random() < CONFUSION_SELF_HIT_CHANCE) {
+          const confDmg = confusionSelfHitDamage(p.level, p.stats.atk, p.stats.def);
+          const confHpAfter = Math.max(0, p.stats.hp - confDmg);
+          const confParty = curParty.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: confHpAfter } } : pk));
+          partyRef.current = confParty;
+          onUpdateParty(confParty);
+          setPveVfx({
+            id: ++pveVfxIdRef.current,
+            attackerSide: 'me',
+            targetSide: 'me',
+            event: { kind: 'status', side: 'p1', targetSide: 'p1', statusAfter: p.status, damage: confDmg },
+          });
+          setPlayerHitFlash(true);
+          schedule(() => setPlayerHitFlash(false), 320);
+          schedule(() => setPveVfx(null), 650);
+          sound.playHit();
+          pushLog(`😵 ${p.name} está confuso e se machucou! (-${confDmg} HP)`);
+          if (confHpAfter <= 0) {
+            handlePlayerFaintTransition(confParty, p.name);
+            onDone(false, 1200);
+            return;
+          }
+          onDone(true, 720);
+          return;
+        }
+        pushLog(`${p.name} está confuso, mas conseguiu agir!`);
       }
     }
 
@@ -2615,6 +3396,14 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     if (move.effect === 'protect' || move.effect === 'king_shield') {
+      const protectOdds = Math.pow(1 / 3, playerProtectCountRef.current);
+      if (Math.random() >= protectOdds) {
+        playerProtectCountRef.current = 0;
+        pushLog(`${p.name} usou ${move.name}, mas falhou!`);
+        onDone(true, 700);
+        return;
+      }
+      playerProtectCountRef.current += 1;
       playerProtectRef.current = true;
       if (move.effect === 'king_shield') playerKingsShieldRef.current = true;
       setPveVfx({
@@ -2679,6 +3468,92 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    if (
+      move.effect === 'stealth_rock' ||
+      move.effect === 'spikes' ||
+      move.effect === 'toxic_spikes' ||
+      move.effect === 'sticky_web' ||
+      move.effect === 'defog' ||
+      move.effect === 'rapid_spin' ||
+      move.effect === 'leech_seed'
+    ) {
+      if (enemyProtectRef.current && !move.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'opp',
+          targetSide: 'opp',
+          event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        onDone(true, 780);
+        return;
+      }
+      const hz = enemyHazardsRef.current;
+      if (move.effect === 'stealth_rock') {
+        if (hz.rocks) pushLog('Já há Stealth Rock espalhadas pelo campo!');
+        else {
+          enemyHazardsRef.current = { ...hz, rocks: true };
+          pushLog(`🪨 ${p.name} espalhou pedras afiadas pelo campo do oponente!`);
+        }
+      } else if (move.effect === 'spikes') {
+        if (hz.spikes >= 3) pushLog('Já há o máximo de camadas de Spikes!');
+        else {
+          enemyHazardsRef.current = { ...hz, spikes: hz.spikes + 1 };
+          pushLog(`⛰️ ${p.name} espalhou Spikes! (camada ${hz.spikes + 1}/3)`);
+        }
+      } else if (move.effect === 'toxic_spikes') {
+        if (hz.toxicSpikes >= 2) pushLog('Já há o máximo de Toxic Spikes!');
+        else {
+          enemyHazardsRef.current = { ...hz, toxicSpikes: hz.toxicSpikes + 1 };
+          pushLog(`☠️ ${p.name} espalhou Toxic Spikes! (camada ${hz.toxicSpikes + 1}/2)`);
+        }
+      } else if (move.effect === 'sticky_web') {
+        if (hz.web) pushLog('Já há uma Sticky Web no campo!');
+        else {
+          enemyHazardsRef.current = { ...hz, web: true };
+          pushLog(`🕸️ ${p.name} esticou uma Sticky Web no campo do oponente!`);
+        }
+      } else if (move.effect === 'defog') {
+        playerHazardsRef.current = emptyHazards();
+        enemyHazardsRef.current = emptyHazards();
+        pushLog(`💨 ${p.name} usou ${move.name}! Um vento forte levou todas as armadilhas!`);
+      } else if (move.effect === 'leech_seed') {
+        if (Math.random() * 100 > move.accuracy) {
+          pushLog(`${p.name} usou ${move.name}, mas errou!`);
+        } else if ((e.types || []).includes('Grass')) {
+          pushLog(`Não afetou ${e.name} (tipo Planta é imune a Leech Seed)!`);
+        } else if (leechSeedRef.current[e.uid]) {
+          pushLog(`${e.name} já está semeado por Leech Seed!`);
+        } else {
+          leechSeedRef.current[e.uid] = 'me';
+          pushLog(`🌱 ${e.name} foi semeado por Leech Seed!`);
+        }
+      } else {
+        const playerHadHazards =
+          playerHazardsRef.current.rocks ||
+          playerHazardsRef.current.spikes > 0 ||
+          playerHazardsRef.current.toxicSpikes > 0 ||
+          playerHazardsRef.current.web;
+        playerHazardsRef.current = emptyHazards();
+        pushLog(
+          playerHadHazards
+            ? `🌀 ${p.name} girou e removeu as armadilhas do seu lado!`
+            : `🌀 ${p.name} usou ${move.name}, mas não havia armadilhas!`
+        );
+      }
+      sound.playShiny();
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'me',
+        targetSide: 'opp',
+        event: { kind: 'status', side: 'p1', targetSide: 'p2', moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status' },
+      });
+      schedule(() => setPveVfx(null), 700);
+      onDone(true, 780);
+      return;
+    }
+
     if (move.effect === 'heal') {
       sound.playHeal();
       setPveVfx({
@@ -2731,12 +3606,106 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    if (move.category === 'status' && move.effect === 'pivot') {
+      if (enemyProtectRef.current && !move.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'opp',
+          targetSide: 'opp',
+          event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        onDone(true, 780);
+        return;
+      }
+      if (move.id === 'partingshot') {
+        const nextSt = applyStageChange(enemyStagesRef.current, { atk: -1, spa: -1 });
+        enemyStagesRef.current = nextSt;
+        setEnemyStages(nextSt);
+        pushLog(`🎤 ${p.name} usou ${move.name}! Ataque e Sp. Atk de ${e.name} caíram!`);
+      } else {
+        pushLog(`${p.name} usou ${move.name}!`);
+      }
+      onDone(true, 780);
+      return;
+    }
+
     const curPlayerSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
     const atkTypes = isMegaRef.current && curPlayerSp?.megaTypes ? curPlayerSp.megaTypes : p.types;
     const atkAbility = getEffectiveAbility(p, isMegaRef.current);
     const graceMult = /serene grace/i.test(atkAbility) ? 2 : 1;
 
-    if (move.category === 'status' && move.effect && ['burn', 'paralyze', 'sleep', 'poison', 'freeze'].includes(move.effect)) {
+    // Player status moves that confuse (Confuse Ray, Supersonic, Swagger...)
+    if (move.category === 'status' && move.effect === 'confusion') {
+      if (enemyProtectRef.current && !move.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'opp',
+          targetSide: 'opp',
+          event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        onDone(true, 780);
+        return;
+      }
+      const targetConfInvuln =
+        enemyChargingRef.current && enemyChargingRef.current.uid === e.uid
+          ? enemyChargingRef.current.semiInvulnerable
+          : null;
+      if (!canHitSemiInvulnerable(move, targetConfInvuln, atkAbility, e.ability)) {
+        pushLog(`${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
+        onDone(true, 760);
+        return;
+      }
+      if (Math.random() * 100 > move.accuracy) {
+        pushLog(`${p.name} usou ${move.name}, mas o golpe falhou!`);
+        onDone(true, 700);
+        return;
+      }
+      const confImmune = /own tempo/i.test(e.ability);
+      if (confusionTurnsRef.current[e.uid] || confImmune) {
+        pushLog(`${p.name} usou ${move.name}, mas ${e.name} ${confImmune ? 'não pode ficar confuso!' : 'já está confuso!'}`);
+        onDone(true, 700);
+        return;
+      }
+      if (move.id === 'swagger' || move.id === 'flatter') {
+        const boostStat = move.id === 'swagger' ? 'atk' : 'spa';
+        const ns = applyStageChange(enemyStagesRef.current, { [boostStat]: 2 });
+        enemyStagesRef.current = ns;
+        setEnemyStages(ns);
+        pushLog(`${boostStat === 'atk' ? 'Ataque' : 'Sp. Ataque'} de ${e.name} subiu muito!`);
+      }
+      setPveVfx({
+        id: ++pveVfxIdRef.current,
+        attackerSide: 'me',
+        targetSide: 'opp',
+        event: { kind: 'status', side: 'p1', targetSide: 'p2', moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status' },
+      });
+      schedule(() => {
+        sound.playHit();
+        confusionTurnsRef.current[e.uid] = rollConfusionTurns(); tryCureConfusionBerry('opp', e.uid);
+        pushLog(`${p.name} usou ${move.name}! ${e.name} ficou confuso!`);
+      }, 280);
+      schedule(() => setPveVfx(null), 740);
+      onDone(true, 820);
+      return;
+    }
+
+    if (move.category === 'status' && move.effect && ['burn', 'paralyze', 'sleep', 'poison', 'toxic', 'freeze'].includes(move.effect)) {
+      if (enemyProtectRef.current && !move.isZMove) {
+        setPveVfx({
+          id: ++pveVfxIdRef.current,
+          attackerSide: 'opp',
+          targetSide: 'opp',
+          event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
+        });
+        schedule(() => setPveVfx(null), 700);
+        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        onDone(true, 780);
+        return;
+      }
       const targetInvuln =
         enemyChargingRef.current && enemyChargingRef.current.uid === e.uid
           ? enemyChargingRef.current.semiInvulnerable
@@ -2775,10 +3744,13 @@ export const BattleScreen: React.FC<Props> = ({
         );
         enemiesRef.current = updatedEnemies;
         setEnemies(updatedEnemies);
+        if (appliedStatus === 'sleep') sleepTurnsRef.current[e.uid] = 1 + Math.floor(Math.random() * 3);
+        if (appliedStatus === 'toxic') toxicCountersRef.current[e.uid] = 1;
         const statusMsg: Record<string, string> = {
           paralyze: `${e.name} ficou paralisado!`,
           sleep: `${e.name} caiu no sono!`,
           poison: `${e.name} foi envenenado!`,
+          toxic: `${e.name} foi gravemente envenenado!`,
           burn: `${e.name} sofreu queimadura!`,
           freeze: `${e.name} ficou congelado!`,
         };
@@ -3184,16 +4156,21 @@ export const BattleScreen: React.FC<Props> = ({
 
     // Golpe multi-hit canônico (ex.: Water Shuriken 2-5 acertos): soma os acertos e quebra Sturdy/Focus Sash.
     const multiHitCount = rollMultiHitCount(move, p, isMegaRef.current);
-    // Focus Sash / Sturdy check on enemy target
+    // Focus Sash / Sturdy check on enemy target (canônico: multi-hit ativa no 1º acerto; os seguintes finalizam)
     let damage = multiHitCount > 1 ? Math.max(1, rawDmg * multiHitCount) : rawDmg;
     let enemySashConsumed = false;
     let enemySashNote = '';
     const eHasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
     const eHasSash = hasHeldItem(e.heldItem, 'focussash');
-    if (multiHitCount <= 1 && damage >= e.stats.hp && e.stats.hp === e.stats.maxHp && (eHasSturdy || eHasSash)) {
-      damage = Math.max(0, e.stats.hp - 1);
-      if (eHasSash && !eHasSturdy) enemySashConsumed = true;
-      enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
+    const eFirstHitKos = rawDmg >= e.stats.hp && e.stats.hp === e.stats.maxHp;
+    if (eFirstHitKos && (eHasSturdy || eHasSash)) {
+      if (multiHitCount <= 1) {
+        damage = Math.max(0, e.stats.hp - 1);
+        enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
+      } else {
+        if (eHasSash && !eHasSturdy) enemySashConsumed = true;
+        enemySashNote = `🛡️ ${eHasSturdy ? 'Sturdy' : 'Focus Sash'} de ${e.name} ativou, mas os acertos seguintes finalizaram!`;
+      }
     }
 
     const actualDamage = Math.min(e.stats.hp, damage);
@@ -3255,16 +4232,23 @@ export const BattleScreen: React.FC<Props> = ({
             if (move.effect === 'freeze' && nextEnemyStatus === 'none' && !isStatusImmune('freeze', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'freeze';
           }
           if (resolvedMoveType === 'Fire' && nextEnemyStatus === 'freeze') nextEnemyStatus = 'none';
+          if (move.effect === 'confusion' && !confusionTurnsRef.current[e.uid] && !/own tempo/i.test(defAbility) && Math.random() < getConfusionChance(move.id) * graceMult) {
+            confusionTurnsRef.current[e.uid] = rollConfusionTurns(); tryCureConfusionBerry('opp', e.uid);
+            pushLog(`${e.name} ficou confuso!`);
+          }
           if (move.effect === 'knock_off' && isRemovableItem(nextEnemyItem)) nextEnemyItem = undefined;
         }
 
         if (nextEnemyHp > 0 && nextEnemyItem) {
           const eBKey = heldItemKey(nextEnemyItem);
           const bDefE = BERRY_MAP[eBKey];
-          if (bDefE?.cureStatus && nextEnemyStatus !== 'none' && (bDefE.cureStatus === 'all' || bDefE.cureStatus === nextEnemyStatus)) {
-            nextEnemyStatus = 'none';
+          const curesStatusE = Boolean(bDefE) && nextEnemyStatus !== 'none' && (bDefE!.cureStatus === 'all' || bDefE!.cureStatus === nextEnemyStatus || (bDefE!.cureStatus === 'poison' && nextEnemyStatus === 'toxic'));
+          const curesConfE = Boolean(bDefE) && (bDefE!.cureStatus === 'all' || bDefE!.cureStatus === 'confusion') && Boolean(confusionTurnsRef.current[e.uid]);
+          if (bDefE?.cureStatus && (curesStatusE || curesConfE)) {
+            if (curesStatusE) nextEnemyStatus = 'none';
+            if (curesConfE) delete confusionTurnsRef.current[e.uid];
             nextEnemyItem = undefined;
-            enemyBerryNote = `🍒 ${e.name} comeu ${bDefE.name} e curou o status!`;
+            enemyBerryNote = `🍒 ${e.name} comeu ${bDefE.name} e se recuperou!`;
           } else if ((eBKey === 'sitrusberry' || eBKey === 'oranberry') && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.5)) {
             const healAmt = eBKey === 'sitrusberry' ? Math.max(20, Math.floor(e.stats.maxHp * 0.25)) : 20;
             nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
@@ -3365,12 +4349,22 @@ export const BattleScreen: React.FC<Props> = ({
             setPlayerStages(ns);
           }
           if (move.effect === 'drain') {
-            const drainAmt = Math.max(1, Math.floor(actualDamage * (move.id === 'oblivionwing' ? 0.75 : 0.5)));
+            const rootMult = heldItemKey(p.heldItem) === 'bigroot' ? 1.3 : 1;
+            const drainAmt = Math.max(1, Math.floor(actualDamage * (move.id === 'oblivionwing' ? 0.75 : 0.5) * rootMult));
             const drainedParty = partyRef.current.map((pk, idx) =>
               idx === pIdx ? { ...pk, stats: { ...pk.stats, hp: Math.min(pk.stats.maxHp, pk.stats.hp + drainAmt) } } : pk
             );
             partyRef.current = drainedParty;
             onUpdateParty(drainedParty);
+          }
+          if (move.category !== 'status' && actualDamage > 0 && heldItemKey(p.heldItem) === 'shellbell') {
+            const sbHeal = Math.max(1, Math.floor(actualDamage / 8));
+            const sbParty = partyRef.current.map((pk, idx) =>
+              idx === pIdx ? { ...pk, stats: { ...pk.stats, hp: Math.min(pk.stats.maxHp, pk.stats.hp + sbHeal) } } : pk
+            );
+            partyRef.current = sbParty;
+            onUpdateParty(sbParty);
+            pushLog(`🔔 ${p.name} recuperou ${sbHeal} HP com Shell Bell!`);
           }
         }
 
@@ -3405,6 +4399,7 @@ export const BattleScreen: React.FC<Props> = ({
               const chosen: StatusCondition = roll < 0.34 ? 'sleep' : roll < 0.67 ? 'paralyze' : 'poison';
               if (!isStatusImmune(chosen, atkTypes)) {
                 pSt = chosen;
+                if (chosen === 'sleep') sleepTurnsRef.current[p.uid] = 1 + Math.floor(Math.random() * 3);
                 pushLog(`🍄 Effect Spore aplicou ${chosen} em ${p.name}!`);
               }
             }
@@ -3456,7 +4451,7 @@ export const BattleScreen: React.FC<Props> = ({
                     1,
                     move.id === 'struggle'
                       ? Math.floor(latestP.stats.maxHp / 4)
-                      : Math.floor(actualDamage * (move.id === 'wildcharge' ? 0.25 : 0.33))
+                      : Math.floor(actualDamage * 0.33)
                   )
                 : 0;
               const orbDmg = hasLifeOrbRecoil ? Math.max(1, Math.floor(latestP.stats.maxHp / 10)) : 0;
@@ -3522,22 +4517,44 @@ export const BattleScreen: React.FC<Props> = ({
     enemyKingsShieldRef.current = false;
     playerFlinchRef.current = false;
     enemyFlinchRef.current = false;
+    if (move.effect !== 'protect' && move.effect !== 'king_shield') playerProtectCountRef.current = 0;
 
     const effPlayerStats = getEffectiveStats(player, isMegaRef.current);
+    const effEnemyStats = getEffectiveStats(enemy, false);
+    const pAb = getEffectiveAbility(player, isMegaRef.current);
+    const eAb = getEffectiveAbility(enemy, false);
+    const weatherNow = getEffectiveWeather();
+    const weatherSpeedMult = (ab: string) =>
+      (/chlorophyll/i.test(ab) && weatherNow === 'sun') ||
+      (/swift swim/i.test(ab) && weatherNow === 'rain') ||
+      (/sand rush/i.test(ab) && weatherNow === 'sand')
+        ? 2
+        : 1;
+    const quickFeetOn = (mon: PokemonInstance, ab: string) => /quick feet/i.test(ab) && mon.status !== 'none';
     const pSpe = Math.floor(
       effPlayerStats.spe *
         stageMult(playerStagesRef.current.spe) *
-        (player.status === 'paralyze' ? 0.5 : 1)
+        (player.status === 'paralyze' && !quickFeetOn(player, pAb) ? 0.5 : 1) *
+        weatherSpeedMult(pAb) *
+        (quickFeetOn(player, pAb) ? 1.5 : 1)
     );
     const eSpe = Math.floor(
-      enemy.stats.spe *
+      effEnemyStats.spe *
         stageMult(enemyStagesRef.current.spe) *
-        (enemy.status === 'paralyze' ? 0.5 : 1)
+        (enemy.status === 'paralyze' && !quickFeetOn(enemy, eAb) ? 0.5 : 1) *
+        weatherSpeedMult(eAb) *
+        (quickFeetOn(enemy, eAb) ? 1.5 : 1)
     );
     const enemyBest = pickBestEnemyMove(enemy, player);
-    const pPriority = move.priority || 0;
-    const ePriority = enemyBest?.priority || 0;
-    const playerFirst = pPriority !== ePriority ? pPriority > ePriority : pSpe >= eSpe;
+    const orderPriority = (m: Move, atkAb: string, atk: PokemonInstance) => {
+      let pr = m.priority || 0;
+      if (/prankster/i.test(atkAb) && m.category === 'status') pr += 1;
+      if (/gale wings/i.test(atkAb) && m.type === 'Flying' && atk.stats.hp >= atk.stats.maxHp) pr += 1;
+      return pr;
+    };
+    const pPriority = orderPriority(move, pAb, player);
+    const ePriority = enemyBest ? orderPriority(enemyBest, eAb, enemy) : 0;
+    const playerFirst = pPriority !== ePriority ? pPriority > ePriority : pSpe !== eSpe ? pSpe > eSpe : Math.random() < 0.5;
 
     const finishTurnWithDoT = () => {
       playerTurnsOnFieldRef.current += 1;
@@ -3549,11 +4566,42 @@ export const BattleScreen: React.FC<Props> = ({
       });
     };
 
+    if (playerRechargeRef.current === player.uid) {
+      playerRechargeRef.current = null;
+      pushLog(`😵 ${player.name} está recarregando!`);
+      schedule(() => {
+        executeEnemyAttack((playerAlive, delayNext = 0) => {
+          if (!playerAlive) return;
+          schedule(finishTurnWithDoT, delayNext);
+        });
+      }, 650);
+      return;
+    }
+
+    if (move.recharge && !move.isZMove) playerRechargeRef.current = player.uid;
+
+    const tryPivotSwitch = (enemyAlreadyAttacked: boolean) => {
+      const hasBench = partyRef.current.some((pk, i) => pk.stats.hp > 0 && !pk.isEgg && i !== activeIdxRef.current);
+      if (!hasBench) return false;
+      pushLog(`${player.name} recuou para trocar de Pokémon!`);
+      pivotPendingRef.current = enemyAlreadyAttacked ? 'after' : 'before';
+      setForcedSwitch(true);
+      setShowSwitch(true);
+      setBusy(false);
+      return true;
+    };
+
     if (playerFirst) {
       executePlayerAttack(
         move,
         (enemyAlive, delayNext = 0) => {
           if (!enemyAlive) return;
+          if (move.effect === 'pivot') {
+            schedule(() => {
+              if (!tryPivotSwitch(false)) schedule(finishTurnWithDoT, 0);
+            }, delayNext);
+            return;
+          }
           schedule(() => {
             executeEnemyAttack((playerAlive, delayAfter = 0) => {
               if (!playerAlive) return;
@@ -3571,6 +4619,12 @@ export const BattleScreen: React.FC<Props> = ({
             move,
             (enemyAlive, delayAfter = 0) => {
               if (!enemyAlive) return;
+              if (move.effect === 'pivot') {
+                schedule(() => {
+                  if (!tryPivotSwitch(true)) schedule(finishTurnWithDoT, 0);
+                }, delayAfter);
+                return;
+              }
               schedule(finishTurnWithDoT, delayAfter);
             },
             baseMoveId
@@ -3749,9 +4803,13 @@ export const BattleScreen: React.FC<Props> = ({
       }
       if (def.cureStatus === 'all' && pk.status !== 'none') {
         nextStatus = 'none';
+        delete toxicCountersRef.current[pk.uid];
+        delete sleepTurnsRef.current[pk.uid];
         note += ' Status curado!';
-      } else if (def.cureStatus && pk.status === def.cureStatus) {
+      } else if (def.cureStatus && (pk.status === def.cureStatus || (def.cureStatus === 'poison' && pk.status === 'toxic'))) {
         nextStatus = 'none';
+        delete toxicCountersRef.current[pk.uid];
+        delete sleepTurnsRef.current[pk.uid];
         note += ' Status curado!';
       }
       if (def.restorePp) {
@@ -3886,11 +4944,42 @@ export const BattleScreen: React.FC<Props> = ({
     playerProtectRef.current = false;
     playerKingsShieldRef.current = false;
     playerFlinchRef.current = false;
+    playerProtectCountRef.current = 0;
+    const outgoing = party[activeIdx];
+    if (outgoing) {
+      delete toxicCountersRef.current[outgoing.uid];
+      delete sleepTurnsRef.current[outgoing.uid];
+      delete confusionTurnsRef.current[outgoing.uid];
+      delete leechSeedRef.current[outgoing.uid];
+      delete rampageRef.current[outgoing.uid];
+      delete choiceLockRef.current[outgoing.uid];
+      rageConfuseRef.current.delete(outgoing.uid);
+      if (playerRechargeRef.current === outgoing.uid) playerRechargeRef.current = null;
+    }
     setShowSwitch(false);
     if (battle.mode !== 'pvp') setCommandView('root');
     pushLog(`Vai, ${pk.name}!`);
-    applyEntryAbility(pk, false);
-    if (!forcedSwitch) {
+    const entryHaz = resolveEntryHazards(pk, enemyHazardsRef.current);
+    if (entryHaz.absorbedToxicSpikes) enemyHazardsRef.current = { ...enemyHazardsRef.current, toxicSpikes: 0 };
+    entryHaz.logs.forEach((line) => pushLog(line));
+    if (entryHaz.mon.stats.hp !== pk.stats.hp || entryHaz.mon.status !== pk.status) {
+      const hazParty = partyRef.current.map((it, i) => (i === idx ? entryHaz.mon : it));
+      partyRef.current = hazParty;
+      onUpdateParty(hazParty);
+    }
+    if (entryHaz.fainted) {
+      handlePlayerFaintTransition(partyRef.current, pk.name);
+      return;
+    }
+    if (entryHaz.speDrop) {
+      const nextSt = applyStageChange(playerStagesRef.current, { spe: -1 });
+      playerStagesRef.current = nextSt;
+      setPlayerStages(nextSt);
+    }
+    applyEntryAbility(entryHaz.mon, false);
+    const pivotBefore = pivotPendingRef.current === 'before';
+    pivotPendingRef.current = null;
+    if (!forcedSwitch || pivotBefore) {
       setBusy(true);
       schedule(() => {
         executeEnemyAttack((alive) => {
@@ -5063,6 +6152,14 @@ export const BattleScreen: React.FC<Props> = ({
                       const isZMode = Boolean(zArmed && canZMove && !isChargingTurn2);
                       const isLockedOutByCharge = Boolean(isChargingTurn2 && playerChargingState?.moveIndex !== idx);
                       const isThisTurn2Move = Boolean(isChargingTurn2 && playerChargingState?.moveIndex === idx);
+                      const rageLockUI = rampageRef.current[player.uid];
+                      const isRageLocked = Boolean(rageLockUI && rageLockUI.turnsLeft > 0 && rageLockUI.moveId !== move.id);
+                      const isChoiceLockedMove = Boolean(
+                        choiceLockRef.current[player.uid] &&
+                        choiceLockRef.current[player.uid] !== move.id &&
+                        hasHeldItem(player.heldItem, 'choiceband', 'choicespecs', 'choicescarf')
+                      );
+                      const isAvBlocked = hasHeldItem(player.heldItem, 'assaultvest') && move.category === 'status';
                       const zCompat = isZMode
                         ? isMoveCompatibleWithZCrystal(player.heldItem, move, player.moves)
                         : true;
@@ -5116,10 +6213,19 @@ export const BattleScreen: React.FC<Props> = ({
                             player.stats.hp <= 0 ||
                             (!isThisTurn2Move && move.pp <= 0) ||
                             isZIncompatible ||
-                            isLockedOutByCharge
+                            isLockedOutByCharge ||
+                            isRageLocked ||
+                            isChoiceLockedMove ||
+                            isAvBlocked
                           }
                           title={
-                            isLockedOutByCharge
+                            isRageLocked
+                              ? `${player.name} está em fúria e precisa repetir ${ALL_MOVES[rageLockUI!.moveId]?.name ?? 'o golpe'}!`
+                              : isChoiceLockedMove
+                              ? `Item Choice trava o uso em ${ALL_MOVES[choiceLockRef.current[player.uid]]?.name ?? 'o golpe escolhido'}!`
+                              : isAvBlocked
+                              ? 'Assault Vest impede o uso de golpes de Status!'
+                              : isLockedOutByCharge
                               ? `Carregando ${playerChargingState?.move.name} — selecione ele para concluir!`
                               : isZIncompatible
                               ? `Incompatível com ${player.heldItem}`

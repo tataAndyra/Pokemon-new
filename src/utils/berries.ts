@@ -9,7 +9,7 @@ export interface BerryEffectMeta {
   color: string;
   healHp?: number;
   healPct?: number;
-  cureStatus?: PokemonInstance['status'] | 'all';
+  cureStatus?: PokemonInstance['status'] | 'all' | 'confusion';
   restorePp?: number;
   evStat?: keyof StatBlock;
   evReduce?: number;
@@ -28,6 +28,7 @@ export const ALL_BERRIES: BerryEffectMeta[] = [
   { id: 'rawstberry', name: 'Rawst Berry', color: '#22c55e', cureStatus: 'burn', rarityWeight: 14 },
   { id: 'aspearberry', name: 'Aspear Berry', color: '#67e8f9', cureStatus: 'freeze', rarityWeight: 12 },
   { id: 'lumberry', name: 'Lum Berry', color: '#4ade80', cureStatus: 'all', rarityWeight: 8 },
+  { id: 'persimberry', name: 'Persim Berry', color: '#f9a8d4', cureStatus: 'confusion', rarityWeight: 12 },
   { id: 'leppaberry', name: 'Leppa Berry', color: '#f87171', restorePp: 10, rarityWeight: 9 },
   { id: 'pomegberry', name: 'Pomeg Berry', color: '#fb7185', evStat: 'hp', evReduce: 10, rarityWeight: 7 },
   { id: 'kelpsyberry', name: 'Kelpsy Berry', color: '#60a5fa', evStat: 'atk', evReduce: 10, rarityWeight: 7 },
@@ -96,7 +97,7 @@ export function applyBerryOutOfBattle(
   }
 
   if (meta.cureStatus && current.status !== 'none') {
-    if (meta.cureStatus === 'all' || meta.cureStatus === current.status) {
+    if (meta.cureStatus === 'all' || meta.cureStatus === current.status || (meta.cureStatus === 'poison' && current.status === 'toxic')) {
       current.status = 'none';
       parts.push('status curado');
       didChange = true;
