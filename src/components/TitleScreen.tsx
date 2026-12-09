@@ -481,7 +481,7 @@ export const TitleScreen: React.FC<Props> = ({
             <img
               src="/logoeevee.png"
               alt="PokeEevee"
-              className="w-80 h-80 sm:w-[26rem] sm:h-[26rem] lg:w-[30rem] lg:h-[30rem] object-contain drop-shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
+              className="w-80 h-80 sm:w-[26rem] sm:h-[26rem] lg:w-[34rem] lg:h-[34rem] object-contain drop-shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
               referrerPolicy="no-referrer"
             />
           </div>
@@ -515,7 +515,7 @@ export const TitleScreen: React.FC<Props> = ({
         </div>
 
         {/* Right: Trainer Account + Expanded Character Studio */}
-        <div className="lg:col-span-7 bg-slate-900/92 border border-slate-700/85 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3.5 backdrop-blur-md">
+        <div className="lg:col-span-6 bg-slate-900/92 border border-slate-700/85 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3.5 backdrop-blur-md">
           {/* Account Header */}
           <div className="border-b border-slate-800 pb-3.5">
             <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
