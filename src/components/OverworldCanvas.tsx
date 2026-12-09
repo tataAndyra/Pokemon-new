@@ -2845,26 +2845,26 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.fill();
             }
 
-            // Manchas orgânicas de luz/sombra da relva (tons derivados da paleta da zona)
+            // Manchas orgânicas de luz/sombra da relva (3 por tile, como no exemplo)
             if (tile === 'grass') {
-              g.fillStyle = shadeHex(z.palette.grass, -16);
-              g.globalAlpha = 0.2;
-              g.beginPath();
-              g.ellipse(px + 6 + r1 * 30, py + 8 + r2 * 26, 9 + r3 * 6, 6 + r1 * 4, r2 * 1.5, 0, Math.PI * 2);
-              g.fill();
-              g.fillStyle = shadeHex(z.palette.grass, 24);
-              g.globalAlpha = 0.16;
-              g.beginPath();
-              g.ellipse(px + 8 + r2 * 28, py + 10 + r3 * 24, 7 + r2 * 5, 5 + r3 * 3, r1 * 1.5, 0, Math.PI * 2);
-              g.fill();
+              for (let i = 0; i < 3; i++) {
+                const mx = px + tileHash(x + i * 7, y, 1900 + i) * TILE_SIZE;
+                const my = py + tileHash(x, y + i * 7, 1910 + i) * TILE_SIZE;
+                const mr = TILE_SIZE * (0.24 + tileHash(x + i, y + i, 1920 + i) * 0.22);
+                g.fillStyle = shadeHex(z.palette.grass, i % 2 === 0 ? -22 : 26);
+                g.globalAlpha = i % 2 === 0 ? 0.3 : 0.24;
+                g.beginPath();
+                g.ellipse(mx, my, mr, mr * 0.72, tileHash(x + i * 3, y, 1930 + i) * 1.2, 0, Math.PI * 2);
+                g.fill();
+              }
               g.globalAlpha = 1;
             }
 
             if (r1 > 0.2) {
               const tx = px + 7 + r1 * 27;
               const ty = py + 11 + r2 * 24;
-              g.strokeStyle = 'rgba(20, 83, 45, 0.28)';
-              g.lineWidth = 1.5;
+              g.strokeStyle = 'rgba(20, 83, 45, 0.42)';
+              g.lineWidth = 1.7;
               g.lineCap = 'round';
               g.beginPath();
               g.moveTo(tx - 3.5, ty + 2);
@@ -2892,31 +2892,26 @@ export const OverworldCanvas: React.FC<Props> = ({
                 g.fillRect(tx2 - 1, ty2 - 7.5, 2, 2);
               }
             }
-            if (r3 > 0.56 && tile === 'grass') {
-              const clx = px + 8 + r3 * 26;
-              const cly = py + 10 + r1 * 24;
-              g.fillStyle = 'rgba(21, 128, 61, 0.24)';
-              g.beginPath();
-              g.arc(clx - 2.2, cly, 2.2, 0, Math.PI * 2);
-              g.arc(clx + 2.2, cly, 2.2, 0, Math.PI * 2);
-              g.arc(clx, cly - 2.2, 2.2, 0, Math.PI * 2);
-              g.fill();
-            }
-            if (r2 > 0.72 && tile === 'grass') {
-              const cx = px + 10 + r2 * 20;
-              const cy = py + 14 + r1 * 18;
-              g.fillStyle =
-                r3 > 0.62 ? 'rgba(251, 113, 133, 0.6)' : r3 > 0.5 ? 'rgba(255, 255, 255, 0.42)' : 'rgba(254, 240, 138, 0.45)';
-              g.beginPath();
-              g.arc(cx - 2, cy, 1.8, 0, Math.PI * 2);
-              g.arc(cx + 2, cy, 1.8, 0, Math.PI * 2);
-              g.arc(cx, cy - 2, 1.8, 0, Math.PI * 2);
-              g.arc(cx, cy + 2, 1.8, 0, Math.PI * 2);
-              g.fill();
-              g.fillStyle = 'rgba(234, 179, 8, 0.6)';
-              g.beginPath();
-              g.arc(cx, cy, 1.2, 0, Math.PI * 2);
-              g.fill();
+            // Micro-flores silvestres (miudinhas, como no exemplo)
+            if (tile === 'grass' && tileHash(x, y, 1951) > 0.62) {
+              const flowerCount = 1 + Math.floor(tileHash(x, y, 1952) * 2);
+              const flowerCols = ['#fde047', '#ffffff', '#fb7185'];
+              for (let f = 0; f < flowerCount; f++) {
+                const fx = px + (0.2 + tileHash(x + f * 3, y, 1961 + f) * 0.6) * TILE_SIZE;
+                const fy = py + (0.2 + tileHash(x, y + f * 3, 1967 + f) * 0.6) * TILE_SIZE;
+                g.strokeStyle = 'rgba(21, 101, 52, 0.55)';
+                g.lineWidth = 1.1;
+                g.beginPath();
+                g.moveTo(fx, fy + 2.5);
+                g.lineTo(fx, fy + 0.5);
+                g.stroke();
+                g.fillStyle = flowerCols[(x + y + f) % flowerCols.length];
+                g.globalAlpha = 0.85;
+                g.beginPath();
+                g.arc(fx, fy, 1.4, 0, Math.PI * 2);
+                g.fill();
+                g.globalAlpha = 1;
+              }
             }
           }
         }
@@ -3043,7 +3038,7 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.fill();
             }
             // Pedrinhas ovais da trilha (sombra + brilho), tons da paleta do caminho
-            for (let p = 0; p < 4; p++) {
+            for (let p = 0; p < 3; p++) {
               const ph1 = tileHash(x + p * 3, y, 1300 + p);
               const ph2 = tileHash(x, y + p * 5, 1400 + p);
               const rx2 = px + 8 + ph1 * 28;
@@ -3053,11 +3048,11 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.beginPath();
               g.ellipse(rx2, ry2 + 1.2, rw2 * 1.1, rw2 * 0.7, 0, 0, Math.PI * 2);
               g.fill();
-              g.fillStyle = shadeHex(z.palette.path, p % 2 === 0 ? -34 : -18);
+              g.fillStyle = shadeHex(z.palette.path, p % 2 === 0 ? -20 : -10);
               g.beginPath();
               g.ellipse(rx2, ry2, rw2, rw2 * 0.68, ph2, 0, Math.PI * 2);
               g.fill();
-              g.fillStyle = 'rgba(255, 248, 235, 0.5)';
+              g.fillStyle = 'rgba(255, 248, 235, 0.35)';
               g.beginPath();
               g.ellipse(rx2 - rw2 * 0.25, ry2 - rw2 * 0.25, rw2 * 0.45, rw2 * 0.3, ph2, 0, Math.PI * 2);
               g.fill();
@@ -3071,47 +3066,61 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.fill();
             }
 
-            // Grass tufts creeping onto road edge where meadow borders road
-            if (!isRoadTile(z, x - 1, y) && z.tiles[y]?.[x - 1] === 'grass' && h1 > 0.28) {
-              g.fillStyle = z.palette.grass;
-              g.beginPath();
-              g.arc(px + 2, py + 11 + h2 * 22, 3.6, 0, Math.PI * 2);
-              g.fill();
-            }
-            if (!isRoadTile(z, x + 1, y) && z.tiles[y]?.[x + 1] === 'grass' && h2 > 0.28) {
-              g.fillStyle = z.palette.grass;
-              g.beginPath();
-              g.arc(px + TILE_SIZE - 2, py + 9 + h1 * 23, 3.6, 0, Math.PI * 2);
-              g.fill();
-            }
-            if (!isRoadTile(z, x, y - 1) && z.tiles[y - 1]?.[x] === 'grass' && h3 > 0.35) {
-              g.fillStyle = z.palette.grass;
-              g.beginPath();
-              g.arc(px + 10 + h1 * 22, py + 2, 3.3, 0, Math.PI * 2);
-              g.fill();
-            }
+            // (Borda grama→terra refeita abaixo como fileira contínua, sem bolinhas)
+          }
+        }
 
-            // Borda orgânica (autotile do exemplo): lobos de grama comendo a trilha
-            const lobeSides: { on: boolean; vertical: boolean; at: number }[] = [
-              { on: !isRoadTile(z, x - 1, y) && z.tiles[y]?.[x - 1] === 'grass', vertical: true, at: 1 },
-              { on: !isRoadTile(z, x + 1, y) && z.tiles[y]?.[x + 1] === 'grass', vertical: true, at: TILE_SIZE - 1 },
-              { on: !isRoadTile(z, x, y - 1) && z.tiles[y - 1]?.[x] === 'grass', vertical: false, at: 1 },
-              { on: !isRoadTile(z, x, y + 1) && z.tiles[y + 1]?.[x] === 'grass', vertical: false, at: TILE_SIZE - 1 },
+        // 4.5 Borda orgânica grama→terra (autotile do exemplo): fileira contínua
+        // de semicírculos sobrepostos na divisa, sem pontinhos separados.
+        for (let y = 0; y < z.height; y++) {
+          for (let x = 0; x < z.width; x++) {
+            if (getSafeTile(z, x, y) !== 'grass') continue;
+            const px = x * TILE_SIZE;
+            const py = y * TILE_SIZE;
+            const sides: { on: boolean; vertical: boolean; edge: number; intoGrass: number; seed: number }[] = [
+              { on: isRoadTile(z, x - 1, y), vertical: true, edge: px, intoGrass: 1, seed: 2101 },
+              { on: isRoadTile(z, x + 1, y), vertical: true, edge: px + TILE_SIZE, intoGrass: -1, seed: 2102 },
+              { on: isRoadTile(z, x, y - 1), vertical: false, edge: py, intoGrass: 1, seed: 2103 },
+              { on: isRoadTile(z, x, y + 1), vertical: false, edge: py + TILE_SIZE, intoGrass: -1, seed: 2104 },
             ];
-            for (const side of lobeSides) {
+            for (const side of sides) {
               if (!side.on) continue;
-              for (let k = 0; k < 3; k++) {
-                const along = 9 + k * 13 + (tileHash(x + k * 11, y + k * 7, 1500 + k) - 0.5) * 7;
-                const rad = 3.4 + tileHash(x + k * 5, y + k * 3, 1600 + k) * 2.4;
-                const lx = side.vertical ? px + side.at : px + along;
-                const ly = side.vertical ? py + along : py + side.at;
-                g.fillStyle = shadeHex(z.palette.grass, -10);
+              const lobes = 6;
+              const step = TILE_SIZE / lobes;
+              for (let k = 0; k < lobes; k++) {
+                const jitter = (tileHash(x + k * 7, y + k * 3, side.seed + k) - 0.5) * 3;
+                const along = (k + 0.5) * step + jitter;
+                const rad = step * (0.62 + tileHash(x + k, y + k, side.seed + 20 + k) * 0.18);
+                const ex = side.vertical ? side.edge : (side.edge === py ? px : px) + along;
+                const ey = side.vertical ? py + along : side.edge;
+                const cxp = side.vertical ? ex + side.intoGrass * 1.5 : ex;
+                const cyp = side.vertical ? ey : ey + side.intoGrass * 1.5;
+                // Oclusão suave na terra
+                g.fillStyle = 'rgba(92, 74, 48, 0.2)';
                 g.beginPath();
-                g.arc(lx, ly, rad, 0, Math.PI * 2);
+                g.arc(
+                  side.vertical ? ex - side.intoGrass * 2 : cxp,
+                  side.vertical ? cyp : ey - side.intoGrass * 2,
+                  rad,
+                  0,
+                  Math.PI * 2
+                );
                 g.fill();
-                g.fillStyle = shadeHex(z.palette.grass, 14);
+                // Borda verde-escura da relva
+                g.fillStyle = shadeHex(z.palette.grass, -20);
                 g.beginPath();
-                g.arc(lx, ly, rad * 0.62, 0, Math.PI * 2);
+                g.arc(cxp, cyp, rad, 0, Math.PI * 2);
+                g.fill();
+                // Preenchimento interno da grama
+                g.fillStyle = shadeHex(z.palette.grass, 4);
+                g.beginPath();
+                g.arc(
+                  side.vertical ? cxp + side.intoGrass * 1.5 : cxp,
+                  side.vertical ? cyp : cyp + side.intoGrass * 1.5,
+                  rad * 0.84,
+                  0,
+                  Math.PI * 2
+                );
                 g.fill();
               }
             }
