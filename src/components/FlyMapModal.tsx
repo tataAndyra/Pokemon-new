@@ -63,6 +63,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       { zoneId: 'kanto_cerulean', x: 356, y: 74, kind: 'gym', shortLabel: 'Cerulean', labelPos: 'top' },
       { zoneId: 'kanto_nugget_cape', x: 388, y: 38, kind: 'route', shortLabel: 'Ponte Pepita & Bill', labelPos: 'top', compact: true },
       { zoneId: 'kanto_rock_tunnel', x: 474, y: 92, kind: 'route', shortLabel: 'Túnel Rocha & Usina', labelPos: 'top', compact: true },
+      { zoneId: 'kanto_route9_10', x: 440, y: 120, kind: 'route', shortLabel: 'Rotas 9–10', labelPos: 'top', compact: true },
       { zoneId: 'kanto_route5', x: 356, y: 116, kind: 'route', shortLabel: 'Rota 5', labelPos: 'top', compact: true },
       { zoneId: 'kanto_saffron', x: 356, y: 158, kind: 'gym', shortLabel: 'Saffron', labelPos: 'top' },
       { zoneId: 'kanto_route6', x: 356, y: 198, kind: 'route', shortLabel: 'Rota 6', labelPos: 'bottom', compact: true },
@@ -79,6 +80,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       { zoneId: 'kanto_seafoam', x: 258, y: 316, kind: 'route', shortLabel: 'Seafoam (19–20)', labelPos: 'bottom', compact: true },
       // Ilhas Sevii (FRLG) — exigem o Tri-Pass (Celio, Rede de Comunicações)
       { zoneId: 'sevii_one_island', x: 452, y: 334, kind: 'route', shortLabel: 'Ilha 1 (One)', labelPos: 'top', compact: true },
+      { zoneId: 'sevii_kindle_road', x: 466, y: 322, kind: 'route', shortLabel: 'Estrada Kindle (One)', labelPos: 'top', compact: true },
       { zoneId: 'sevii_two_island', x: 502, y: 344, kind: 'route', shortLabel: 'Ilha 2 (Two)', labelPos: 'bottom', compact: true },
       { zoneId: 'sevii_three_island', x: 551, y: 332, kind: 'route', shortLabel: 'Ilha 3 (Three)', labelPos: 'top', compact: true },
       { zoneId: 'sevii_berry_forest', x: 476, y: 352, kind: 'route', shortLabel: 'Floresta de Berries', labelPos: 'bottom', compact: true },
@@ -96,9 +98,11 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
     nodes: [
       { zoneId: 'johto_route29', x: 495, y: 245, kind: 'route', shortLabel: 'New Bark & Rota 29', labelPos: 'bottom' },
       { zoneId: 'johto_violet', x: 410, y: 175, kind: 'route', shortLabel: 'Violet & Sprout', labelPos: 'top', compact: true },
+      { zoneId: 'johto_national_park', x: 330, y: 205, kind: 'route', shortLabel: 'Parque Nacional', labelPos: 'top', compact: true },
       { zoneId: 'johto_ilex', x: 345, y: 270, kind: 'route', shortLabel: 'Azalea & Ilex', labelPos: 'bottom', compact: true },
       { zoneId: 'johto_goldenrod', x: 245, y: 215, kind: 'gym', shortLabel: 'Goldenrod & Ecruteak', labelPos: 'bottom' },
       { zoneId: 'johto_olivine', x: 130, y: 175, kind: 'route', shortLabel: 'Olivine & Cianwood', labelPos: 'top', compact: true },
+      { zoneId: 'johto_cianwood', x: 150, y: 262, kind: 'route', shortLabel: 'Cianwood', labelPos: 'bottom', compact: true },
       { zoneId: 'johto_mahogany', x: 375, y: 95, kind: 'route', shortLabel: 'Mahogany & Lago Fúria', labelPos: 'top', compact: true },
       { zoneId: 'johto_blackthorn', x: 500, y: 115, kind: 'route', shortLabel: 'Blackthorn & Dragões', labelPos: 'bottom', compact: true },
       { zoneId: 'johto_silver', x: 145, y: 80, kind: 'league', shortLabel: 'Monte Silver', labelPos: 'top' },

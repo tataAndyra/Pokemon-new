@@ -3687,8 +3687,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 31, y: 10, targetZoneId: 'johto_goldenrod', targetX: 1, targetY: 10, label: 'Leste → Goldenrod City' },
       { x: 31, y: 11, targetZoneId: 'johto_goldenrod', targetX: 1, targetY: 11, label: 'Leste → Goldenrod City' },
-      { x: 15, y: 18, targetZoneId: 'johto_whirl_1f', targetX: 15, targetY: 9, label: 'Entrar → Ilhas Whirlpool (exige Surf)' },
-      { x: 16, y: 18, targetZoneId: 'johto_whirl_1f', targetX: 16, targetY: 9, label: 'Entrar → Ilhas Whirlpool (exige Surf)' },
+      { x: 15, y: 18, targetZoneId: 'johto_whirl_1f', targetX: 16, targetY: 10, label: 'Entrar → Ilhas Whirlpool (exige Surf)' },
+      { x: 16, y: 18, targetZoneId: 'johto_whirl_1f', targetX: 16, targetY: 11, label: 'Entrar → Ilhas Whirlpool (exige Surf)' },
     ],
     npcs: [
       {
@@ -7536,8 +7536,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [],
     signs: [{ x: 26, y: 17, title: 'Caverna Cerulean · 1F', text: 'Uma caverna profunda habitada por Pokémon fortíssimos. Siga os corredores rumo ao noroeste e suba ao 2F... Algo lendário descansa lá embaixo.' }],
     portals: [
-      { x: 28, y: 17, targetZoneId: 'kanto_cerulean', targetX: 2, targetY: 3, label: 'Sair → Cerulean City' },
-      { x: 27, y: 17, targetZoneId: 'kanto_cerulean', targetX: 2, targetY: 3, label: 'Sair → Cerulean City' },
+      { x: 28, y: 17, targetZoneId: 'kanto_cerulean', targetX: 4, targetY: 2, label: 'Sair → Cerulean City' },
+      { x: 27, y: 17, targetZoneId: 'kanto_cerulean', targetX: 4, targetY: 2, label: 'Sair → Cerulean City' },
       { x: 3, y: 2, targetZoneId: 'kanto_cerulean_cave_2f', targetX: 2, targetY: 2, label: 'Subir → 2F' },
     ],
     npcs: [
@@ -7910,8 +7910,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [],
     signs: [{ x: 3, y: 6, title: 'Dark Cave', text: 'A Dark Cave liga a Rota 31 (Violet) à Rota 46 (Cherrygrove). O lago central no meio do caminho só se atravessa com Surf — o desvio ao sul é mais longo.' }],
     portals: [
-      { x: 0, y: 6, targetZoneId: 'johto_violet', targetX: 3, targetY: 16, label: 'Sair → Violet City (Rota 31)' },
-      { x: 0, y: 7, targetZoneId: 'johto_violet', targetX: 3, targetY: 16, label: 'Sair → Violet City (Rota 31)' },
+      { x: 0, y: 6, targetZoneId: 'johto_violet', targetX: 2, targetY: 15, label: 'Sair → Violet City (Rota 31)' },
+      { x: 0, y: 7, targetZoneId: 'johto_violet', targetX: 2, targetY: 15, label: 'Sair → Violet City (Rota 31)' },
       { x: 20, y: 6, targetZoneId: 'johto_route29', targetX: 28, targetY: 17, label: 'Sair → Rota 46 / Cherrygrove' },
       { x: 20, y: 7, targetZoneId: 'johto_route29', targetX: 28, targetY: 17, label: 'Sair → Rota 46 / Cherrygrove' },
     ],
@@ -8182,6 +8182,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 9, y: 1, targetZoneId: 'johto_mahogany', targetX: 14, targetY: 17, label: 'Sair → Mahogany (Rota 42)' },
       { x: 10, y: 1, targetZoneId: 'johto_mahogany', targetX: 17, targetY: 17, label: 'Sair → Mahogany (Rota 42)' },
+      { x: 9, y: 11, targetZoneId: 'johto_goldenrod', targetX: 20, targetY: 1, label: 'Sair → Rota 42 / Ecruteak' },
+      { x: 10, y: 11, targetZoneId: 'johto_goldenrod', targetX: 21, targetY: 1, label: 'Sair → Rota 42 / Ecruteak' },
     ],
     npcs: [
       { id: 'mortar_hiker', name: 'Montanhista Bruce', role: 'trainer', x: 5, y: 3, dir: 'down', jacketColor: '#b45309', hairColor: '#292524', dialogue: ['O Mt. Mortar atravessa a montanha inteira! Meus Geodude conhecem cada pedra.'], team: [{ speciesId: 74, level: 22 }, { speciesId: 75, level: 23 }], rewardMoney: 2800 },
@@ -8365,8 +8367,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [],
     signs: [{ x: 7, y: 11, title: 'Esconderijo Rocket', text: 'Matriz subterrânea sob o Game Corner. Os Rockets escondem aqui a Silph Scope — e o chefe Giovanni comanda tudo da sala leste.' }],
     portals: [
-      { x: 8, y: 12, targetZoneId: 'int:kanto_celadon:cel_casino', targetX: 16, targetY: 3, label: 'Subir → Cassino (Game Corner)' },
-      { x: 9, y: 12, targetZoneId: 'int:kanto_celadon:cel_casino', targetX: 16, targetY: 3, label: 'Subir → Cassino (Game Corner)' },
+      { x: 8, y: 12, targetZoneId: 'kanto_celadon', targetX: 5, targetY: 7, label: 'Subir → Cassino (Game Corner)' },
+      { x: 9, y: 12, targetZoneId: 'kanto_celadon', targetX: 6, targetY: 7, label: 'Subir → Cassino (Game Corner)' },
     ],
     npcs: [
       { id: 'hideout_giovanni', name: 'Giovanni (disfarçado)', role: 'trainer', x: 16, y: 3, dir: 'down', jacketColor: '#0f172a', pantsColor: '#0f172a', hairColor: '#1e293b', jacketStyle: 'coat', dialogue: ['Você encontrou minha base... A Silph Scope está comigo e não sairá daqui!'], team: [{ speciesId: 53, level: 32 }, { speciesId: 115, level: 32 }, { speciesId: 112, level: 33 }], rewardMoney: 8000 },
