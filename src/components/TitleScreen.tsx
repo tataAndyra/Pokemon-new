@@ -476,16 +476,14 @@ export const TitleScreen: React.FC<Props> = ({
       <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
         {/* Left: Game Pitch & Visual Mode */}
         <div className="lg:col-span-5 flex flex-col gap-4 items-center lg:items-start text-center lg:text-left">
-          {/* LOGO GRANDE — destaque principal */}
+          {/* LOGO GRANDE — PNG transparente do usuário, sem borda, sem filtro, sem máscara */}
           <div className="relative">
             <img
-              src="/logoeevee1.jpeg"
+              src="/logoeevee.png"
               alt="PokeEevee"
-              className="w-56 h-56 sm:w-64 sm:h-64 lg:w-72 lg:h-72 rounded-3xl object-cover border-4 border-amber-400/70 shadow-[0_0_60px_rgba(251,191,36,0.35)] shadow-amber-400/30"
+              className="w-72 h-72 sm:w-96 sm:h-96 lg:w-[28rem] lg:h-[28rem] object-contain drop-shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
               referrerPolicy="no-referrer"
             />
-            {/* Brilho decorativo atrás */}
-            <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-amber-400/20 via-purple-500/10 to-sky-400/20 blur-xl -z-10 pointer-events-none" />
           </div>
 
           <div className="flex items-center gap-3 justify-center lg:justify-start">
