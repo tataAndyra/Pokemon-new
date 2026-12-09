@@ -30,6 +30,9 @@ import {
   subscribeAuth,
   subscribeGlobalMarketListings,
   subscribeUnclaimedMarketPayouts,
+  updateOnlinePresence,
+  subscribeZonePresences,
+  type OnlinePresence,
 } from './services/firebase';
 import {
   POKEMON_SPECIES,
@@ -990,6 +993,40 @@ export default function App() {
   );
   // Nome público: o dono aparece como DEV no chat/PvP/mercado (nunca o nome real).
   const publicTrainerName = isDevOwner ? 'DEV' : customization.name;
+
+  // Presença online no mapa: publica posição e vê outros jogadores na mesma zona
+  const [zonePresences, setZonePresences] = useState<OnlinePresence[]>([]);
+  const presenceThrottleRef = useRef(0);
+  useEffect(() => {
+    if (!firebaseUser || offlineGuest || !gameStarted) {
+      setZonePresences([]);
+      return;
+    }
+    const myUid = firebaseUser.uid;
+    const unsub = subscribeZonePresences(currentZoneId, (list) => {
+      setZonePresences(list.filter((p) => p.uid !== myUid && Date.now() - p.lastSeen < 25000));
+    });
+    return unsub;
+  }, [firebaseUser, offlineGuest, gameStarted, currentZoneId]);
+  useEffect(() => {
+    if (!firebaseUser || offlineGuest || !gameStarted) return;
+    const publish = () => {
+      const now = Date.now();
+      if (now - presenceThrottleRef.current < 900) return;
+      presenceThrottleRef.current = now;
+      void updateOnlinePresence(
+        firebaseUser.uid,
+        publicTrainerName,
+        playerPos.x,
+        playerPos.y,
+        currentZoneId,
+        WORLD_ZONES[currentZoneId]?.region || 'kanto'
+      ).catch(() => undefined);
+    };
+    publish();
+    const t = window.setInterval(publish, 2000);
+    return () => window.clearInterval(t);
+  }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, currentZoneId, publicTrainerName]);
   const devGrantAllBadges = () => {
     setBadges(BADGES.map((b) => b.id));
     ['bicycle', 'surfboard', 'hm01', 'hm02', 'hm03', 'hm04', 'hm05', 'hm06', 'hm07', 'hm08'].forEach((id) => {
@@ -2901,6 +2938,7 @@ export default function App() {
           party={party}
           leadPokemon={party.find((p) => !p.isEgg) || party[0]}
           badges={badges}
+          onlinePlayers={zonePresences}
           defeatedNpcs={defeatedNpcs}
           mountMode={mountMode}
           setMountMode={setMountMode}

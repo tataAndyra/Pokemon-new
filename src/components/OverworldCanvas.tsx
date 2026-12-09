@@ -62,6 +62,7 @@ interface Props {
   party: PokemonInstance[];
   leadPokemon?: PokemonInstance;
   badges: string[];
+  onlinePlayers?: { uid: string; username: string; x: number; y: number }[];
   defeatedNpcs: string[];
   mountMode: 'walk' | 'bike' | 'surf';
   setMountMode: React.Dispatch<React.SetStateAction<'walk' | 'bike' | 'surf'>>;
@@ -353,6 +354,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   party,
   leadPokemon,
   badges,
+  onlinePlayers = [],
   defeatedNpcs,
   mountMode,
   setMountMode,
@@ -451,6 +453,8 @@ export const OverworldCanvas: React.FC<Props> = ({
     };
   }, []);
   const touchSwipeRef = useRef<{ x: number; t: number } | null>(null);
+  // Posições suavizadas dos outros jogadores online (presença por zona)
+  const onlineSmoothRef = useRef<Map<string, { x: number; y: number }>>(new Map());
   const [followerUseFallback, setFollowerUseFallback] = useState(false);
   const [followerSide, setFollowerSide] = useState<'front' | 'back'>('front');
   const followerSideRef = useRef<'front' | 'back'>('front');
@@ -5595,6 +5599,55 @@ export const OverworldCanvas: React.FC<Props> = ({
             }
           },
         });
+      }
+
+      // Outros jogadores online na mesma zona (presença em tempo real)
+      {
+        const smoothMap = onlineSmoothRef.current;
+        const seenOnline = new Set<string>();
+        const jacketPalette = ['#dc2626', '#2563eb', '#059669', '#d97706', '#7c3aed', '#ec4899', '#0ea5e9'];
+        for (const op of onlinePlayers) {
+          seenOnline.add(op.uid);
+          const cur = smoothMap.get(op.uid);
+          if (!cur) {
+            smoothMap.set(op.uid, { x: op.x, y: op.y });
+          } else {
+            const k = Math.min(1, dt * 7);
+            cur.x += (op.x - cur.x) * k;
+            cur.y += (op.y - cur.y) * k;
+          }
+          const sp = smoothMap.get(op.uid)!;
+          if (sp.x < startCol - 1 || sp.x > endCol + 1 || sp.y < startRow - 1 || sp.y > endRow + 1) continue;
+          const hash = op.uid.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+          const ox = sp.x * TILE_SIZE;
+          const oy = sp.y * TILE_SIZE;
+          drawables.push({
+            sortY: (sp.y + 0.95) * TILE_SIZE,
+            draw: () => {
+              drawCharacter(
+                ctx,
+                ox,
+                oy,
+                'down',
+                0,
+                false,
+                styleFromNpc('guide', jacketPalette[hash % jacketPalette.length], '#1e293b'),
+                'walk',
+                timeSec
+              );
+              ctx.font = 'bold 9px sans-serif';
+              const tw = ctx.measureText(op.username).width + 12;
+              ctx.fillStyle = 'rgba(9,13,22,0.85)';
+              ctx.beginPath();
+              ctx.roundRect(ox + 22 - tw / 2, oy - 14, tw, 14, 5);
+              ctx.fill();
+              ctx.fillStyle = '#f8fafc';
+              ctx.textAlign = 'center';
+              ctx.fillText(op.username, ox + 22, oy - 4);
+            },
+          });
+        }
+        for (const key of [...smoothMap.keys()]) if (!seenOnline.has(key)) smoothMap.delete(key);
       }
 
       const px = s.renderX * TILE_SIZE;
