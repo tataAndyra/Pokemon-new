@@ -4191,7 +4191,7 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    // Defog: limpa armadilhas dos DOIS lados, clima e terreno, e baixa a evasão do alvo
+    // Defog: limpa armadilhas dos DOIS lados e o terreno (clima fica), e baixa a evasão do alvo
     if (move.effect === 'defog') {
       for (const sideKey of [atkSideKey, defSideKey] as const) {
         const roomSide = room[sideKey];
@@ -4200,7 +4200,6 @@ export class PvpServerEngine {
         roomSide.toxicSpikes = 0;
         roomSide.stickyWeb = false;
       }
-      room.weather = { kind: 'none', turns: 0 };
       room.terrain = { kind: 'none', turns: 0 };
       const defogIgnoresAbility =
         /(mold breaker|teravolt|turboblaze)/i.test(attacker.ability) || /sunsteelstrike|moongeistbeam/.test(move.id);
@@ -4226,7 +4225,6 @@ export class PvpServerEngine {
         moveType: 'Flying',
         moveCategory: 'status',
         clearHazardSide: 'both',
-        weatherAfter: room.weather.kind,
         terrainAfter: room.terrain.kind,
         label: msg,
       });

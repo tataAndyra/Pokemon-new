@@ -2342,7 +2342,6 @@ export const BattleScreen: React.FC<Props> = ({
       } else if (bestMove.effect === 'defog') {
         playerHazardsRef.current = emptyHazards();
         enemyHazardsRef.current = emptyHazards();
-        setWeatherState('none', 0);
         setTerrainState('none', 0);
         pushLog(`💨 ${workingEnemy.name} usou ${bestMove.name}! Um vento forte levou todas as armadilhas!`);
       } else if (bestMove.effect === 'leech_seed') {
@@ -3519,7 +3518,6 @@ export const BattleScreen: React.FC<Props> = ({
       } else if (move.effect === 'defog') {
         playerHazardsRef.current = emptyHazards();
         enemyHazardsRef.current = emptyHazards();
-        setWeatherState('none', 0);
         setTerrainState('none', 0);
         pushLog(`💨 ${p.name} usou ${move.name}! Um vento forte levou todas as armadilhas!`);
       } else if (move.effect === 'leech_seed') {

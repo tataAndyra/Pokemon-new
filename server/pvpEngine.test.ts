@@ -564,11 +564,11 @@ await runFormAndSpriteTests();
   engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
   st = ws1.lastRoomState()!;
   assert.equal(st.p1.stealthRock, false, 'Defog should also clear own-side Stealth Rock');
-  assert.equal(st.weather, 'none', 'Defog should clear weather');
+  assert.equal(st.weather, 'sun', 'Defog should NOT clear weather (field only)');
   assert.equal(st.p2.team[0].stages?.eva, -1, 'Defog should drop target evasion by 1');
 
   engine.dispose();
-  console.log('✓ Test 13b passed: Defog clears both sides, weather, and drops evasion');
+  console.log('✓ Test 13b passed: Defog clears both sides (weather stays) and drops evasion');
 }
 
 // 14. Intimidate, Clear Body, Inner Focus, Defiant, and Competitive interactions
