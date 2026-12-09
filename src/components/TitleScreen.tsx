@@ -1001,20 +1001,7 @@ export const TitleScreen: React.FC<Props> = ({
             >
               📲 Instalar no Android
             </button>
-            <a
-              href="/pokeevee-android.apk"
-              download="pokeeevee-android.apk"
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-            >
-              ⬇ Baixar Android (.apk)
-            </a>
-            <a
-              href="https://github.com/tataAndyra/Pokemon-new/releases/latest/download/pokeeevee-windows.exe"
-              download="pokeeevee-windows.exe"
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-            >
-              🪟 Baixar Windows (.exe)
-            </a>
+            <span className="text-[11px] text-slate-400">Instala como app no Android, iPhone e Windows (PWA)</span>
           </div>
           {showInstallHelp && !installPrompt && (
             <div className="rounded-xl bg-slate-950/80 border border-emerald-500/40 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-300">
@@ -1029,7 +1016,7 @@ export const TitleScreen: React.FC<Props> = ({
               <p>
                 <strong className="text-white">PC:</strong> ícone de instalação na barra de endereços.
               </p>
-              <p className="text-slate-400">Sem espaço ou fora do Chrome? Baixa o .apk acima e instala direto.</p>
+              <p className="text-slate-400">O jogo instala sozinho como app, sem precisar baixar arquivo nenhum.</p>
             </div>
           )}
         </div>

@@ -6126,9 +6126,66 @@ export const OverworldCanvas: React.FC<Props> = ({
     else simRef.current.heldKeys.delete(key);
   };
 
+  // Arrastar o dedo em qualquer lugar do mapa (fora chat/menus) anda o boneco:
+  // joystick flutuante — direção pelo arrasto, âncora recentra ao passar de 64px.
+  const touchMoveRef = useRef<{ id: number; anchorX: number; anchorY: number; key: string | null } | null>(null);
+  const setTouchDir = (key: string | null) => {
+    const t = touchMoveRef.current;
+    if (!t) return;
+    if (t.key && t.key !== key) simRef.current.heldKeys.delete(t.key);
+    if (key) simRef.current.heldKeys.add(key);
+    t.key = key;
+  };
+  const updateTouchDir = (clientX: number, clientY: number) => {
+    const t = touchMoveRef.current;
+    if (!t) return;
+    const dx = clientX - t.anchorX;
+    const dy = clientY - t.anchorY;
+    const adx = Math.abs(dx);
+    const ady = Math.abs(dy);
+    if (Math.max(adx, ady) < 16) {
+      if (t.key) setTouchDir(null);
+      return;
+    }
+    if (adx > 64 || ady > 64) {
+      t.anchorX = clientX;
+      t.anchorY = clientY;
+    }
+    setTouchDir(adx > ady ? (dx > 0 ? 'arrowright' : 'arrowleft') : dy > 0 ? 'arrowdown' : 'arrowup');
+  };
+  const onCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    if (touchMoveRef.current) return;
+    touchMoveRef.current = { id: e.pointerId, anchorX: e.clientX, anchorY: e.clientY, key: null };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* sem captura: segue sem */
+    }
+    updateTouchDir(e.clientX, e.clientY);
+  };
+  const onCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const t = touchMoveRef.current;
+    if (!t || t.id !== e.pointerId) return;
+    updateTouchDir(e.clientX, e.clientY);
+  };
+  const endTouchMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const t = touchMoveRef.current;
+    if (!t || t.id !== e.pointerId) return;
+    if (t.key) simRef.current.heldKeys.delete(t.key);
+    touchMoveRef.current = null;
+  };
+
   return (
     <div ref={containerRef} className="relative h-dvh w-screen overflow-hidden bg-slate-950 touch-none">
-      <canvas ref={canvasRef} className="block w-full h-full" />
+      <canvas
+        ref={canvasRef}
+        className="block w-full h-full"
+        onPointerDown={onCanvasPointerDown}
+        onPointerMove={onCanvasPointerMove}
+        onPointerUp={endTouchMove}
+        onPointerCancel={endTouchMove}
+      />
 
       {/* Live Animated 3D / 2D Overworld Follower Layer (GPU-synced to tile camera & ground shadow) */}
       <div
@@ -6255,7 +6312,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       </div>
 
       {/* Bottom Bar: RPG Navigation Dock (bottom-left) + Subtle Zone Name (bottom-right) */}
-      <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3 z-20">
+      <div className="pointer-events-none absolute bottom-[max(12px,env(safe-area-inset-bottom))] left-3 right-3 flex items-end justify-between gap-3 z-20">
         <div className="pointer-events-auto flex flex-col gap-2">
           {/* Controles touch recolhíveis: lingueta ▶ (toca ou desliza o dedo) */}
           {showTouchControls && (
