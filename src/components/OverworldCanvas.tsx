@@ -3164,21 +3164,7 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.arc(px + 10 + h2 * 22, py + 11 + h1 * 20, 2.8, 0, Math.PI * 2);
               g.fill();
             }
-            // Espuma na margem onde a água encosta em terra
-            g.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-            g.lineWidth = 1.7;
-            g.lineCap = 'round';
-            const isLand = (tx: number, ty: number) => {
-              const t = getSafeTile(z, tx, ty);
-              return t !== 'water' && t !== 'deep_water';
-            };
-            const foamIn = 5 + h1 * 2;
-            g.beginPath();
-            if (isLand(x, y - 1)) { g.moveTo(px + 3, py + foamIn); g.lineTo(px + TILE_SIZE - 3, py + foamIn); }
-            if (isLand(x, y + 1)) { g.moveTo(px + 3, py + TILE_SIZE - foamIn); g.lineTo(px + TILE_SIZE - 3, py + TILE_SIZE - foamIn); }
-            if (isLand(x - 1, y)) { g.moveTo(px + foamIn, py + 3); g.lineTo(px + foamIn, py + TILE_SIZE - 3); }
-            if (isLand(x + 1, y)) { g.moveTo(px + TILE_SIZE - foamIn, py + 3); g.lineTo(px + TILE_SIZE - foamIn, py + TILE_SIZE - 3); }
-            g.stroke();
+            // (Espuma da margem é animada na camada dinâmica — sem linhas retas aqui)
           }
         }
 
@@ -4008,6 +3994,19 @@ export const OverworldCanvas: React.FC<Props> = ({
             } else {
               const wave = Math.sin(timeSec * 2.2 + x * 0.85 + y * 0.65) * 4.5;
               const causticShift = (timeSec * 14 + x * 17 + y * 11) % TILE_SIZE;
+              // Tema route/cave do exemplo de água do usuário
+              const wTheme = z.isInterior ? 'cave' : 'route';
+              const wFoam = wTheme === 'cave' ? 'rgba(223, 243, 255, 0.75)' : 'rgba(238, 250, 255, 0.8)';
+              const wRipple = wTheme === 'cave' ? 'rgba(180, 232, 255, 0.5)' : 'rgba(218, 246, 255, 0.55)';
+              const wShallow = wTheme === 'cave' ? 'rgba(31, 122, 168, 0.32)' : 'rgba(47, 167, 224, 0.3)';
+              const wSparkle = wTheme === 'cave' ? 'rgba(210, 248, 255, 0.85)' : 'rgba(255, 255, 255, 0.9)';
+
+              // Faixa rasa junto à margem (contínua entre tiles)
+              ctx.fillStyle = wShallow;
+              if (!isWaterTile(z, x, y - 1)) ctx.fillRect(px, py, TILE_SIZE, 7);
+              if (!isWaterTile(z, x, y + 1)) ctx.fillRect(px, py + TILE_SIZE - 7, TILE_SIZE, 7);
+              if (!isWaterTile(z, x - 1, y)) ctx.fillRect(px, py, 7, TILE_SIZE);
+              if (!isWaterTile(z, x + 1, y)) ctx.fillRect(px + TILE_SIZE - 7, py, 7, TILE_SIZE);
 
               // Subtle drifting water caustics
               ctx.fillStyle = isDeep ? 'rgba(56, 189, 248, 0.13)' : 'rgba(224, 242, 254, 0.18)';
@@ -4023,51 +4022,70 @@ export const OverworldCanvas: React.FC<Props> = ({
               );
               ctx.fill();
 
-              // Lapping shoreline foam along non-water land borders
+              // Espuma da margem: linha ondulada contínua + bolhinhas recortadas
               const foamPulse = Math.sin(timeSec * 2.6 + x * 0.9 + y * 0.7) * 1.4;
-              ctx.strokeStyle = 'rgba(240, 249, 255, 0.55)';
-              ctx.lineWidth = 1.6;
+              ctx.strokeStyle = wFoam;
+              ctx.lineWidth = 1.7;
               ctx.lineCap = 'round';
-              if (!isWaterTile(z, x, y - 1)) {
+              const foamEdge = (vertical: boolean, at: number, inward: number) => {
                 ctx.beginPath();
-                ctx.moveTo(px + 6, py + 4 + foamPulse * 0.6);
-                ctx.quadraticCurveTo(px + 22, py + 2.5 - foamPulse * 0.6, px + TILE_SIZE - 6, py + 4 + foamPulse * 0.6);
+                for (let s = 0; s < 2; s++) {
+                  const a0 = s * (TILE_SIZE / 2);
+                  const mid = a0 + TILE_SIZE / 4;
+                  const a1 = a0 + TILE_SIZE / 2;
+                  const off = (s === 0 ? foamPulse : -foamPulse * 0.7) * 0.6;
+                  if (vertical) {
+                    if (s === 0) ctx.moveTo(px + at, py + a0);
+                    ctx.quadraticCurveTo(px + at + inward * off, py + mid, px + at, py + a1);
+                  } else {
+                    if (s === 0) ctx.moveTo(px + a0, py + at);
+                    ctx.quadraticCurveTo(px + mid, py + at + inward * off, px + a1, py + at);
+                  }
+                }
                 ctx.stroke();
-              }
-              if (!isWaterTile(z, x, y + 1)) {
-                ctx.beginPath();
-                ctx.moveTo(px + 7, py + TILE_SIZE - 4 - foamPulse * 0.5);
-                ctx.quadraticCurveTo(px + 22, py + TILE_SIZE - 2.5 + foamPulse * 0.5, px + TILE_SIZE - 7, py + TILE_SIZE - 4 - foamPulse * 0.5);
-                ctx.stroke();
-              }
-              if (!isWaterTile(z, x - 1, y)) {
-                ctx.beginPath();
-                ctx.moveTo(px + 4 + foamPulse * 0.5, py + 7);
-                ctx.quadraticCurveTo(px + 2.5 - foamPulse * 0.5, py + 22, px + 4 + foamPulse * 0.5, py + TILE_SIZE - 7);
-                ctx.stroke();
-              }
-              if (!isWaterTile(z, x + 1, y)) {
-                ctx.beginPath();
-                ctx.moveTo(px + TILE_SIZE - 4 - foamPulse * 0.5, py + 7);
-                ctx.quadraticCurveTo(px + TILE_SIZE - 2.5 + foamPulse * 0.5, py + 22, px + TILE_SIZE - 4 - foamPulse * 0.5, py + TILE_SIZE - 7);
-                ctx.stroke();
-              }
+                ctx.fillStyle = wFoam;
+                for (let b = 0; b < 4; b++) {
+                  const along = 5 + b * 11 + Math.sin(timeSec * 2.2 + x + b) * 1.2;
+                  const boff = 3.5 + foamPulse * 0.8;
+                  ctx.beginPath();
+                  ctx.arc(
+                    vertical ? px + at + inward * boff : px + along,
+                    vertical ? py + along : py + at + inward * boff,
+                    1.7,
+                    0,
+                    Math.PI * 2
+                  );
+                  ctx.fill();
+                }
+              };
+              if (!isWaterTile(z, x, y - 1)) foamEdge(false, py + 3.5, 1);
+              if (!isWaterTile(z, x, y + 1)) foamEdge(false, py + TILE_SIZE - 3.5, -1);
+              if (!isWaterTile(z, x - 1, y)) foamEdge(true, px + 3.5, 1);
+              if (!isWaterTile(z, x + 1, y)) foamEdge(true, px + TILE_SIZE - 3.5, -1);
 
-              // Curved glistening surface wave crests
-              ctx.strokeStyle = isDeep ? 'rgba(186, 230, 253, 0.34)' : 'rgba(255, 255, 255, 0.46)';
-              ctx.lineWidth = 2;
+              // Ondulações (ripples) derivando + brilho em cruz piscando
+              ctx.strokeStyle = wRipple;
+              ctx.lineWidth = 1.8;
+              ctx.lineCap = 'round';
+              const rippleShift = Math.sin(timeSec * 2.4 + x * 0.85 + y * 0.65) * (TILE_SIZE * 0.08);
               ctx.beginPath();
-              ctx.moveTo(px + 7 + wave, py + 14);
-              ctx.quadraticCurveTo(px + 15 + wave, py + 11.5, px + 23 + wave, py + 14);
-              ctx.moveTo(px + 16 - wave * 0.8, py + 30);
-              ctx.quadraticCurveTo(px + 22 - wave * 0.8, py + 28, px + 29 - wave * 0.8, py + 30);
+              ctx.moveTo(px + 8 + rippleShift, py + 15);
+              ctx.quadraticCurveTo(px + 13 + rippleShift, py + 12.5, px + 18 + rippleShift, py + 15);
+              ctx.moveTo(px + 24 - rippleShift, py + 31);
+              ctx.quadraticCurveTo(px + 28 - rippleShift, py + 29, px + 33 - rippleShift, py + 31);
               ctx.stroke();
 
-              if (Math.sin(timeSec * 3.1 + x * 2.1 + y * 1.7) > 0.8) {
-                ctx.fillStyle = 'rgba(255,255,255,0.82)';
+              if (Math.sin(timeSec * 3.1 + x * 2.1 + y * 1.7) > 0.82) {
+                const spx = px + 22 - wave * 0.4;
+                const spy = py + 21;
+                ctx.strokeStyle = wSparkle;
+                ctx.lineWidth = 1.4;
                 ctx.beginPath();
-                ctx.arc(px + 22 - wave * 0.4, py + 21, 1.8, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.moveTo(spx - 3, spy);
+                ctx.lineTo(spx + 3, spy);
+                ctx.moveTo(spx, spy - 3);
+                ctx.lineTo(spx, spy + 3);
+                ctx.stroke();
               }
             }
           } else if (tile === 'tall_grass') {
