@@ -34,6 +34,24 @@ export const GlobalChat: React.FC<Props> = ({
   inBattle = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  // Mobile (pointer coarse): chat fechado vira bolinha discreta pra não poluir a tela
+  const [coarsePointer, setCoarsePointer] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches
+      : false
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(pointer: coarse)');
+    const fn = () => setCoarsePointer(mq.matches);
+    fn();
+    mq.addEventListener?.('change', fn);
+    window.addEventListener('resize', fn);
+    return () => {
+      mq.removeEventListener?.('change', fn);
+      window.removeEventListener('resize', fn);
+    };
+  }, []);
   const [activeChannel, setActiveChannel] = useState<ChatChannelId>('global');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
@@ -172,18 +190,23 @@ export const GlobalChat: React.FC<Props> = ({
   return (
     <div
       className={`fixed z-50 flex flex-col items-end ${
-        inBattle && !isOpen ? 'bottom-1.5 right-1.5' : 'bottom-4 right-4'
+        (inBattle || coarsePointer) && !isOpen ? 'bottom-2 right-2' : 'bottom-4 right-4'
       }`}
     >
       {!isOpen &&
-        (inBattle ? (
+        (inBattle || coarsePointer ? (
           <button
             onClick={() => setIsOpen(true)}
             title="Abrir Chat Multilíngue"
             aria-label="Abrir Chat Multilíngue"
-            className="w-8 h-8 sm:w-4 sm:h-4 rounded-full bg-slate-500/20 hover:bg-sky-500/75 border border-white/15 hover:border-sky-300/80 opacity-45 sm:opacity-25 hover:opacity-95 transition-all duration-200 flex items-center justify-center cursor-pointer"
+            className="relative w-10 h-10 sm:w-4 sm:h-4 rounded-full bg-sky-600/25 hover:bg-sky-500/75 border border-sky-300/40 hover:border-sky-300/80 opacity-70 sm:opacity-25 hover:opacity-95 transition-all duration-200 flex items-center justify-center cursor-pointer touch-none"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-sky-300/75" />
+            <MessageSquare className="w-4 h-4 text-sky-200" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-red-500 text-white font-mono text-[9px] shadow-md">
+                {unreadCount}
+              </span>
+            )}
           </button>
         ) : (
           <button
