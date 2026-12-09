@@ -33,6 +33,8 @@ import {
   updateOnlinePresence,
   subscribeAllPresences,
   createTradeSession,
+  clearStaleTradesBetween,
+  declineOtherInvites,
   subscribeTradeSession,
   subscribeIncomingTrades,
   updateTradeSession,
@@ -1027,7 +1029,7 @@ export default function App() {
     if (!firebaseUser || offlineGuest || !gameStarted) return;
     const publish = () => {
       const now = Date.now();
-      if (now - presenceThrottleRef.current < 900) return;
+      if (now - presenceThrottleRef.current < 350) return;
       presenceThrottleRef.current = now;
       void updateOnlinePresence(
         firebaseUser.uid,
@@ -1070,18 +1072,23 @@ export default function App() {
     setActiveTradeId(null);
     setTradeSession(null);
   };
+  const creatingTradeRef = useRef(false);
   const startTradeWith = async (op: OnlinePresence) => {
-    if (!firebaseUser || offlineGuest) return;
+    if (!firebaseUser || offlineGuest || creatingTradeRef.current) return;
     if (!isPokecenterZoneId(effectiveZoneId) || !isPokecenterZoneId(op.zoneId)) {
       addNotification('🤝 Troca só com os dois dentro de um PokéCenter!');
       return;
     }
+    creatingTradeRef.current = true;
     sound.playClick();
     try {
+      await clearStaleTradesBetween(firebaseUser.uid, op.uid);
       const id = await createTradeSession(firebaseUser.uid, publicTrainerName, op.uid, op.username);
       openTradeSession(id);
     } catch {
       addNotification('🤝 Não consegui abrir a troca agora.');
+    } finally {
+      creatingTradeRef.current = false;
     }
   };
   useEffect(() => {
@@ -3183,6 +3190,7 @@ export default function App() {
               onClick={async () => {
                 try {
                   await updateTradeSession(incomingTrade.id, { status: 'offered' });
+                  if (firebaseUser) void declineOtherInvites(firebaseUser.uid, incomingTrade.id, incomingTrade.fromUid);
                 } catch (err) {
                   console.error('Erro ao aceitar troca:', err);
                 } finally {

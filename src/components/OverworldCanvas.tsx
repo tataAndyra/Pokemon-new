@@ -5631,6 +5631,13 @@ export const OverworldCanvas: React.FC<Props> = ({
           drawables.push({
             sortY: (sp.y + 0.95) * TILE_SIZE,
             draw: () => {
+              ctx.save();
+              ctx.strokeStyle = 'rgba(56,189,248,0.9)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.ellipse(ox + 22, oy + 40, 13, 5, 0, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
               drawCharacter(
                 ctx,
                 ox,

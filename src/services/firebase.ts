@@ -19,6 +19,7 @@ import {
   setDoc,
   updateDoc,
   getDocs,
+  deleteDoc,
   addDoc,
   runTransaction,
   onSnapshot,
@@ -553,24 +554,41 @@ export function subscribeZonePresences(zoneId: string, onPresences: (presences: 
 }
 
 export function subscribeAllPresences(onPresences: (presences: OnlinePresence[]) => void) {
-  try {
-    const q = query(collection(db, 'presences'), limit(120));
-    return onSnapshot(
-      q,
-      (snap) => {
-        const list: OnlinePresence[] = [];
-        const now = Date.now();
-        snap.forEach((d) => {
-          const data = d.data() as OnlinePresence;
-          if (now - (data.lastSeen || 0) < 25000) list.push(data);
-        });
-        onPresences(list);
-      },
-      () => onPresences([])
-    );
-  } catch {
-    return () => {};
-  }
+  let unsub: (() => void) | null = null;
+  let stopped = false;
+  let timer: number | undefined;
+  const start = () => {
+    if (stopped) return;
+    try {
+      const q = query(collection(db, 'presences'), limit(120));
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const list: OnlinePresence[] = [];
+          const now = Date.now();
+          snap.forEach((d) => {
+            const data = d.data() as OnlinePresence;
+            if (now - (data.lastSeen || 0) < 25000) list.push(data);
+          });
+          onPresences(list);
+        },
+        (err) => {
+          console.error('Presence sync error (reassinando):', err);
+          onPresences([]);
+          timer = window.setTimeout(start, 2000);
+        }
+      );
+    } catch (err) {
+      console.error('Presence subscribe error (reassinando):', err);
+      timer = window.setTimeout(start, 2000);
+    }
+  };
+  start();
+  return () => {
+    stopped = true;
+    if (timer) window.clearTimeout(timer);
+    if (unsub) unsub();
+  };
 }
 
 export interface TradeSession {
@@ -672,20 +690,69 @@ export function subscribeTradeSession(id: string, onTrade: (trade: TradeSession 
   };
 }
 
+const staleTradeCleanup = new Set<string>();
+
 export function subscribeIncomingTrades(uid: string, onTrades: (trades: TradeSession[]) => void) {
   try {
-    const q = query(collection(db, 'trades'), where('toUid', '==', uid), where('status', '==', 'invite'), limit(5));
+    // Sem orderBy no servidor (evita índice composto): filtra e ordena no cliente.
+    // O convite exibido é SEMPRE o mais recente — nunca um abandonado.
+    const q = query(collection(db, 'trades'), where('toUid', '==', uid), limit(25));
     return onSnapshot(
       q,
       (snap) => {
         const list: TradeSession[] = [];
-        snap.forEach((d) => list.push(hydrateTrade({ ...(d.data() as TradeSession), id: d.id })));
+        const now = Date.now();
+        snap.forEach((d) => {
+          const t = hydrateTrade({ ...(d.data() as TradeSession), id: d.id });
+          if (t.status !== 'invite') return;
+          if (now - (t.createdAt || 0) > 5 * 60 * 1000) {
+            // Convite abandonado: some da frente e é apagado (best-effort)
+            if (!staleTradeCleanup.has(t.id)) {
+              staleTradeCleanup.add(t.id);
+              void deleteDoc(d.ref).catch(() => undefined);
+            }
+            return;
+          }
+          list.push(t);
+        });
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         onTrades(list);
       },
       () => onTrades([])
     );
   } catch {
     return () => {};
+  }
+}
+
+export async function clearStaleTradesBetween(myUid: string, otherUid: string): Promise<void> {
+  try {
+    const q = query(collection(db, 'trades'), where('fromUid', '==', myUid), limit(10));
+    const snap = await getDocs(q);
+    await Promise.all(
+      snap.docs
+        .filter((d) => {
+          const data = d.data();
+          return data.toUid === otherUid && (data.status === 'invite' || data.status === 'offered');
+        })
+        .map((d) => deleteDoc(d.ref).catch(() => undefined))
+    );
+  } catch {
+    /* limpeza best-effort */
+  }
+}
+
+export async function declineOtherInvites(uid: string, keepId: string, fromUid: string): Promise<void> {
+  try {
+    const q = query(collection(db, 'trades'), where('toUid', '==', uid), limit(10));
+    const snap = await getDocs(q);
+    await Promise.all(
+      snap.docs
+        .filter((d) => d.id !== keepId && d.data().status === 'invite' && d.data().fromUid === fromUid)
+        .map((d) => deleteDoc(d.ref).catch(() => undefined))
+    );
+  } catch {
+    /* limpeza best-effort */
   }
 }
 

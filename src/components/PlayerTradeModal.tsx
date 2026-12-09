@@ -78,6 +78,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
             className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 cursor-pointer shrink-0"
             aria-label="Cancelar troca"
           >
+
             <X className="w-4 h-4" />
           </button>
         </div>
