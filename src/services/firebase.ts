@@ -20,6 +20,7 @@ import {
   updateDoc,
   getDocs,
   deleteDoc,
+  deleteField,
   addDoc,
   runTransaction,
   onSnapshot,
@@ -272,6 +273,13 @@ export async function saveCloudTrainerSave(
     const num = Math.max(0, Math.floor(Number(v) || 0));
     if (num > 0) cleanInventoryCounts[k.slice(0, 48)] = num;
   });
+  // Tetos das rules de save (acima disso o Firestore recusa o save inteiro)
+  for (const charm of ['shinycharm', 'huntercharm', 'rarecharm', 'greedcharm', 'luckyegg', 'catchingcharm']) {
+    if (cleanInventoryCounts[charm] > 5) cleanInventoryCounts[charm] = 5;
+  }
+  if (cleanInventoryCounts.masterball > 99) cleanInventoryCounts.masterball = 99;
+  if (cleanInventoryCounts.megastone > 12) cleanInventoryCounts.megastone = 12;
+  if (cleanInventoryCounts.zcrystal > 12) cleanInventoryCounts.zcrystal = 12;
 
   const validRegions: RegionId[] = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola'];
   const normalizeRegions = (arr?: RegionId[]): RegionId[] =>
@@ -328,7 +336,7 @@ export async function saveCloudTrainerSave(
     pokedollars: Math.max(0, Math.min(100000000, Math.floor(Number(payload.pokedollars) || 0))),
     gems: Math.max(0, Math.min(10000000, Math.floor(Number(payload.gems) || 0))),
     casinoCoins: Math.max(0, Math.min(10000000, Math.floor(Number(payload.casinoCoins) || 0))),
-    pvpElo: Math.max(0, Math.min(10000, Math.floor(Number(payload.pvpElo) || 1200))),
+    pvpElo: Math.max(0, Math.min(5000, Math.floor(Number(payload.pvpElo) || 1200))),
     pvpPoints: Math.max(0, Math.min(1000000, Math.floor(Number(payload.pvpPoints) || 0))),
     pvpWins: Math.max(0, Math.min(100000, Math.floor(Number(payload.pvpWins) || 0))),
     pvpLosses: Math.max(0, Math.min(100000, Math.floor(Number(payload.pvpLosses) || 0))),
@@ -347,7 +355,6 @@ export async function saveCloudTrainerSave(
     claimedRegionStarters: normalizedClaimedStarters,
     storyIntroSeen: Boolean(payload.storyIntroSeen),
     visitedStoryRegions: normalizedVisitedRegions.length > 0 ? normalizedVisitedRegions : (['kanto'] as RegionId[]),
-    saveVersion: CLOUD_SAVE_VERSION,
   };
 
   try {
@@ -363,6 +370,7 @@ export async function saveCloudTrainerSave(
     } else {
       await updateDoc(saveRef, {
         ...normalizedCore,
+        saveVersion: deleteField(),
         updatedAt: serverTimestamp(),
       });
     }
