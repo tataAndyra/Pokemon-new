@@ -3127,18 +3127,42 @@ export const OverworldCanvas: React.FC<Props> = ({
           }
         }
 
-        // 5. Rounded Anime Coastal Water Basins + Shoreline Depth Shelf + Deep Abyssal Reefs
-        g.fillStyle = 'rgba(146, 110, 68, 0.32)';
-        fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), -1.8, 17, 16);
-        // Base limpa até a borda do tile (sem anel claro de margem)
-        g.fillStyle = z.palette.water;
-        fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), 0, 16, 15);
-        g.fillStyle = 'rgba(3, 105, 161, 0.42)';
-        fillAutoTileRegion(g, z, (tx, ty) => isWaterTile(z, tx, ty), 9.5, 9, 8);
-        g.fillStyle = '#075985';
-        fillAutoTileRegion(g, z, (tx, ty) => z.tiles[ty]?.[tx] === 'deep_water', 1.5, 12, 10);
-        g.fillStyle = '#0c4a6e';
-        fillAutoTileRegion(g, z, (tx, ty) => z.tiles[ty]?.[tx] === 'deep_water', 6.5, 10, 8);
+        // 5. Água limpa por tile (cornerRadius 0): quadrados contíguos se
+        // encontram perfeitamente nos cantos — sem raios desencontrados,
+        // sem anel de margem. Fundo profundo só nos tiles cercados de água.
+        for (let y = 0; y < z.height; y++) {
+          for (let x = 0; x < z.width; x++) {
+            if (!isWaterTile(z, x, y)) continue;
+            const px = x * TILE_SIZE;
+            const py = y * TILE_SIZE;
+            // Sombra suave da margem (união quadrada, encontra nos cantos)
+            g.fillStyle = 'rgba(146, 110, 68, 0.25)';
+            g.fillRect(px - 2, py - 2, TILE_SIZE + 4, TILE_SIZE + 4);
+          }
+        }
+        for (let y = 0; y < z.height; y++) {
+          for (let x = 0; x < z.width; x++) {
+            const wt = getSafeTile(z, x, y);
+            if (wt !== 'water' && wt !== 'deep_water') continue;
+            const px = x * TILE_SIZE;
+            const py = y * TILE_SIZE;
+            g.fillStyle = z.palette.water;
+            g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            if (wt === 'deep_water') {
+              g.fillStyle = '#075985';
+              g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+              const surrounded =
+                getSafeTile(z, x, y - 1) === 'deep_water' &&
+                getSafeTile(z, x, y + 1) === 'deep_water' &&
+                getSafeTile(z, x - 1, y) === 'deep_water' &&
+                getSafeTile(z, x + 1, y) === 'deep_water';
+              if (surrounded) {
+                g.fillStyle = '#0c4a6e';
+                g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+              }
+            }
+          }
+        }
 
         // Submerged seabed pebbles & reef tones for organic underwater texture
         for (let y = 0; y < z.height; y++) {
@@ -3149,6 +3173,10 @@ export const OverworldCanvas: React.FC<Props> = ({
             const h2 = tileHash(x, y, 977);
             const px = x * TILE_SIZE;
             const py = y * TILE_SIZE;
+            g.save();
+            g.beginPath();
+            g.rect(px, py, TILE_SIZE, TILE_SIZE);
+            g.clip();
             if (h1 > 0.42) {
               g.fillStyle = wt === 'deep_water' ? 'rgba(2, 132, 199, 0.16)' : 'rgba(186, 230, 253, 0.22)';
               g.beginPath();
@@ -3162,6 +3190,7 @@ export const OverworldCanvas: React.FC<Props> = ({
               g.fill();
             }
             // (Espuma da margem é animada na camada dinâmica — sem linhas retas aqui)
+            g.restore();
           }
         }
 
