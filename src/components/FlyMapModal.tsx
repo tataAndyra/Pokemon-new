@@ -312,6 +312,18 @@ export const FlyMapModal: React.FC<Props> = ({
   const geo = REGION_MAPS[activeRegion];
   const accentSmooth = smoothPolylinePath(geo.accentPath);
   const seaSmooth = geo.seaPath ? smoothPolylinePath(geo.seaPath) : undefined;
+  // Relevo decorativo determinístico recortado na terra (árvores + montanhas)
+  const terrainItems = (() => {
+    let s = activeRegion.split('').reduce((a, c) => a + c.charCodeAt(0) * 31, 7) >>> 0;
+    const rnd = () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+    const items: { x: number; y: number; r: number; kind: 'tree' | 'mountain' }[] = [];
+    for (let i = 0; i < 70; i++) items.push({ x: 60 + rnd() * 520, y: 45 + rnd() * 270, r: 2 + rnd() * 2.2, kind: 'tree' });
+    for (let i = 0; i < 16; i++) items.push({ x: 70 + rnd() * 500, y: 50 + rnd() * 240, r: 4 + rnd() * 3, kind: 'mountain' });
+    return items;
+  })();
   const selectedZone =
     WORLD_ZONES[selectedZoneId]?.region === activeRegion
       ? WORLD_ZONES[selectedZoneId]
@@ -402,19 +414,55 @@ export const FlyMapModal: React.FC<Props> = ({
                   <pattern id="mapgrid" width="32" height="32" patternUnits="userSpaceOnUse">
                     <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
                   </pattern>
+                  <linearGradient id="landSheen" x1="0" y1="0" x2="0.6" y2="1">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.20" />
+                    <stop offset="55%" stopColor="#ffffff" stopOpacity="0" />
+                  </linearGradient>
+                  <linearGradient id="landShade" x1="0" y1="0" x2="0.4" y2="1">
+                    <stop offset="55%" stopColor="#000000" stopOpacity="0" />
+                    <stop offset="100%" stopColor="#000000" stopOpacity="0.26" />
+                  </linearGradient>
+                  <clipPath id="landClip">
+                    <path d={geo.landPath} />
+                  </clipPath>
+                  <filter id="nodeShadow" x="-60%" y="-60%" width="220%" height="220%">
+                    <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" floodColor="#000000" floodOpacity="0.45" />
+                  </filter>
                 </defs>
                 <rect width="640" height="360" fill="url(#mapgrid)" />
 
                 {/* Continent / Island Mass (sombra embaixo + brilho no topo) */}
                 <path d={geo.landPath} fill="#000000" fillOpacity="0.28" transform="translate(0,6)" />
+                <path d={geo.landPath} fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="7" opacity="0.5" />
                 <path
                   d={geo.landPath}
                   fill={geo.landFill}
-                  fillOpacity="0.92"
+                  fillOpacity="0.94"
                   stroke={geo.landStroke}
                   strokeWidth="3"
                   strokeLinejoin="round"
                 />
+                <path d={geo.landPath} fill="url(#landSheen)" />
+                <path d={geo.landPath} fill="url(#landShade)" />
+                {/* Relevo: matas e montanhas recortados na massa de terra */}
+                <g clipPath="url(#landClip)">
+                  {terrainItems.map((t, i) =>
+                    t.kind === 'tree' ? (
+                      <circle key={i} cx={t.x} cy={t.y} r={t.r} fill="rgba(4,32,18,0.20)" />
+                    ) : (
+                      <g key={i}>
+                        <polygon
+                          points={`${t.x - t.r - 2},${t.y + t.r} ${t.x},${t.y - t.r - 2} ${t.x + t.r + 2},${t.y + t.r}`}
+                          fill="rgba(15,23,42,0.30)"
+                        />
+                        <polygon
+                          points={`${t.x - 2},${t.y - t.r + 1} ${t.x},${t.y - t.r - 2} ${t.x + 2},${t.y - t.r + 1}`}
+                          fill="rgba(248,250,252,0.75)"
+                        />
+                      </g>
+                    )
+                  )}
+                </g>
                 <path
                   d={geo.landPath}
                   fill="none"
@@ -440,6 +488,7 @@ export const FlyMapModal: React.FC<Props> = ({
                 )}
 
                 {/* Land Route Connections (curvas sólidas com contorno escuro) */}
+                <path d={accentSmooth} fill="none" stroke="#000000" strokeWidth="7" strokeLinecap="round" opacity="0.18" transform="translate(0,2.5)" />
                 <path d={accentSmooth} fill="none" stroke="#451a03" strokeWidth="7" strokeLinecap="round" opacity="0.5" />
                 <path
                   d={accentSmooth}
@@ -477,6 +526,7 @@ export const FlyMapModal: React.FC<Props> = ({
                   return (
                     <g
                       key={node.zoneId}
+                      filter="url(#nodeShadow)"
                       transform={`translate(${node.x}, ${node.y})`}
                       onClick={() => {
                         sound.playClick();
@@ -493,6 +543,11 @@ export const FlyMapModal: React.FC<Props> = ({
                         <circle cx="0" cy="0" r={radius + 4} fill="rgba(255,255,255,0.22)" stroke="#ffffff" strokeWidth="2" />
                       )}
                       <circle cx="0" cy="0" r={radius} fill={fill} stroke="#0f172a" strokeWidth={node.compact ? 2 : 2.5} />
+                      {node.compact ? (
+                        <circle cx="0" cy="0" r="2.1" fill="#ffffff" opacity="0.9" />
+                      ) : (
+                        <circle cx="0" cy="0" r={radius - 3} fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="1.2" />
+                      )}
                       {!node.compact && (
                         <text x="0" y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="bold">
                           {!nodeUnlocked ? '🔒' : node.kind === 'league' ? '♛' : node.kind === 'gym' ? '★' : '•'}
