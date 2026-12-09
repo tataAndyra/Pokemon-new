@@ -1125,6 +1125,11 @@ export default function App() {
       await updateTradeSession(tradeSession.id, patch);
     } catch (err) {
       console.error('Erro ao enviar oferta de troca:', err);
+      if ((err as { code?: string })?.code === 'not-found') {
+        closeTradeSession();
+        addNotification('🤝 Essa troca foi encerrada — abre uma nova conversa.');
+        return;
+      }
       const msg = err instanceof Error ? err.message.slice(0, 90) : String(err).slice(0, 90);
       addNotification(`🤝 Erro ao enviar sua oferta: ${msg}`);
     }
@@ -1142,6 +1147,11 @@ export default function App() {
       await updateTradeSession(tradeSession.id, isFrom ? { fromAccept: true } : { toAccept: true });
     } catch (err) {
       console.error('Erro ao confirmar troca:', err);
+      if ((err as { code?: string })?.code === 'not-found') {
+        closeTradeSession();
+        addNotification('🤝 Essa troca foi encerrada — abre uma nova conversa.');
+        return;
+      }
       const msg = err instanceof Error ? err.message.slice(0, 90) : String(err).slice(0, 90);
       addNotification(`🤝 Erro ao confirmar a troca: ${msg}`);
     }

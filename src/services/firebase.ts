@@ -780,12 +780,14 @@ export async function updateTradeSession(id: string, patch: Partial<TradeSession
   wire.updatedAt = Date.now();
   const cleanWire = JSON.parse(JSON.stringify(wire)) as Record<string, unknown>;
   const ref = doc(db, 'trades', id);
+  // updateDoc (não setDoc merge): NUNCA ressuscita documento apagado/limpo.
+  // Se este cliente ficou numa sessão velha, a escrita falha com not-found
+  // e a tela fecha a troca em vez de gravar num documento fantasma.
   try {
-    await setDoc(ref, cleanWire, { merge: true });
+    await updateDoc(ref, cleanWire);
   } catch (err) {
-    // Uma nova tentativa (falha transitória de rede/permissão de leitura) antes de desistir.
     await new Promise((r) => setTimeout(r, 700));
-    await setDoc(ref, { ...cleanWire, updatedAt: Date.now() }, { merge: true });
+    await updateDoc(ref, { ...cleanWire, updatedAt: Date.now() });
     void err;
   }
 }
