@@ -1150,7 +1150,7 @@ export default function App() {
       if (activeTradeIdRef.current === tradeSession.id) closeTradeSession();
       return;
     }
-    if (!tradeSession.fromAccept || !tradeSession.toAccept || !tradeSession.fromOffer || !tradeSession.toOffer) return;
+    if (!tradeSession.fromAccept || !tradeSession.toAccept) return;
     if (appliedTradesRef.current.has(tradeSession.id)) return;
     const isFrom = tradeSession.fromUid === firebaseUser.uid;
     const otherUid = isFrom ? tradeSession.toUid : tradeSession.fromUid;
@@ -1170,12 +1170,20 @@ export default function App() {
       return;
     }
     appliedTradesRef.current.add(tradeSession.id);
-    const received: PokemonInstance = { ...theirOffer, ot: publicTrainerName };
-    const inParty = partyRef.current.some((p) => p.uid === myOffer.uid);
-    if (inParty) {
-      setParty((prev) => [...prev.filter((p) => p.uid !== myOffer.uid), received]);
-    } else {
-      setPcBox((prev) => prev.filter((p) => p.uid !== myOffer.uid));
+    const received: PokemonInstance | null = theirOffer ? { ...theirOffer, ot: publicTrainerName } : null;
+    if (myOffer) {
+      const inParty = partyRef.current.some((p) => p.uid === myOffer.uid);
+      if (inParty) {
+        setParty((prev) => [...prev.filter((p) => p.uid !== myOffer.uid), ...(received ? [received] : [])]);
+      } else {
+        setPcBox((prev) => prev.filter((p) => p.uid !== myOffer.uid));
+        if (received) {
+          if (partyRef.current.length < 6) setParty((prev) => [...prev, received]);
+          else setPcBox((prev) => [...prev, received]);
+        }
+      }
+    } else if (received) {
+      // Presente: nenhum Pokémon meu saiu, o recebido entra no time/box
       if (partyRef.current.length < 6) setParty((prev) => [...prev, received]);
       else setPcBox((prev) => [...prev, received]);
     }
@@ -1184,7 +1192,9 @@ export default function App() {
     setPokedollars((prev) => prev - myMoneyOffer + theirMoneyOffer);
     sound.playBadge();
     addNotification(
-      `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}: ${theirOffer.name} é seu!`
+      received
+        ? `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}: ${received.name} é seu!`
+        : `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}!`
     );
     void updateTradeSession(tradeSession.id, { status: 'done' });
   }, [tradeSession]);

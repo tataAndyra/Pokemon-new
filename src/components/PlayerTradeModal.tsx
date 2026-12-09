@@ -159,6 +159,9 @@ export const PlayerTradeModal: React.FC<Props> = ({
               className="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
             />
             {myItem && <p className="mt-1 text-[11px] text-slate-400">Item: {myItem.name} x{myItem.count}</p>}
+            <p className="mt-2 text-[10px] text-slate-500">
+              Vale presente: pode confirmar sem Pokémon (só item/dinheiro, ou nada) — ele recebe o que você ofertou.
+            </p>
           </div>
 
           {/* Oferta do outro */}
@@ -214,7 +217,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
           </button>
           <button
             type="button"
-            disabled={!myOffer || myAccept || !canTradeHere}
+            disabled={myAccept || !canTradeHere}
             onClick={onAccept}
             className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-black cursor-pointer"
             title={!canTradeHere ? 'Precisa estar dentro de um PokéCenter (os dois)' : undefined}
