@@ -892,6 +892,27 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 39, level: 12 }, { speciesId: 63, level: 13 }],
         rewardMoney: 1400,
       },
+      {
+        id: 'r4_camper_duane',
+        name: 'Escoteiro Duane',
+        role: 'trainer',
+        x: 8, y: 5, dir: 'down',
+        jacketColor: '#65a30d', hairColor: '#7c2d12', hairStyle: 'spiky', hatStyle: 'beanie', hatColor: '#166534',
+        dialogue: ['Saí do Monte Moon com areia nas botas e vontade de batalhar! Meu Sandshrew adora esta planície!'],
+        team: [{ speciesId: 27, level: 13 }, { speciesId: 21, level: 14 }],
+        rewardMoney: 1350,
+      },
+      {
+        id: 'r4_guide',
+        name: 'Viajante Faminto',
+        role: 'guide',
+        x: 25, y: 9, dir: 'left',
+        jacketColor: '#f59e0b', hairColor: '#431407', hairStyle: 'short', jacketStyle: 'hoodie',
+        dialogue: [
+          'Cerulean City está logo à leste — o Ginásio de Misty usa Pokémon Água, então leve tipos Planta ou Elétrico!',
+          'Ao norte da cidade ficam a Ponte Nugget e a casa do Bill. Dizem que ele se transforma em Pokémon... maluquice, né?',
+        ],
+      },
     ],
     wildPool: [
       { speciesId: 16, minLv: 11, maxLv: 14, weight: 25, terrain: 'grass' },
@@ -1224,6 +1245,27 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 44, level: 17 }, { speciesId: 58, level: 18 }],
         rewardMoney: 1750,
       },
+      {
+        id: 'r5_jr_trainer_mira',
+        name: 'Jovem Treinadora Mira',
+        role: 'trainer',
+        x: 7, y: 12, dir: 'up',
+        jacketColor: '#e11d48', hairColor: '#fef3c7', hairStyle: 'twin_tails', jacketStyle: 'sport',
+        dialogue: ['Treino com minhas pupilas entre a Creche e Saffron. Topa um duelo de treinadoras?'],
+        team: [{ speciesId: 29, level: 17 }, { speciesId: 17, level: 18 }],
+        rewardMoney: 1750,
+      },
+      {
+        id: 'r5_daycare_aide',
+        name: 'Ajudante da Creche',
+        role: 'guide',
+        x: 24, y: 8, dir: 'left',
+        jacketColor: '#84cc16', hairColor: '#365314', hairStyle: 'ponytail', jacketStyle: 'vest',
+        dialogue: [
+          'A Creche Pokémon logo acima cuida dos seus parceiros enquanto você viaja — eles ganham experiência sozinhos!',
+          'À sul está Saffron City: a Silph Co. e o Ginásio Psíquico de Sabrina estão esperando por você.',
+        ],
+      },
     ],
     wildPool: [
       { speciesId: 43, minLv: 15, maxLv: 18, weight: 28, terrain: 'grass' },
@@ -1379,6 +1421,27 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         dialogue: ['A brisa marinha de Vermilion chega até aqui na Rota 6! Pronto para uma batalha?'],
         team: [{ speciesId: 54, level: 17 }, { speciesId: 25, level: 18 }],
         rewardMoney: 1800,
+      },
+      {
+        id: 'r6_picnicker_bruna',
+        name: 'Picnick Bruna',
+        role: 'trainer',
+        x: 8, y: 17, dir: 'up',
+        jacketColor: '#f472b6', hairColor: '#831843', hairStyle: 'wavy', hatStyle: 'straw_hat', hatColor: '#fde047',
+        dialogue: ['Montei o piquete bem aqui na Rota 6! Depois do lanche, uma batalha ajuda a digestão. Vamos?'],
+        team: [{ speciesId: 52, level: 17 }, { speciesId: 43, level: 18 }],
+        rewardMoney: 1850,
+      },
+      {
+        id: 'r6_sailor_guide',
+        name: 'Marinheiro de Folga',
+        role: 'guide',
+        x: 25, y: 8, dir: 'left',
+        jacketColor: '#0369a1', hairColor: '#e0f2fe', hairStyle: 'short', jacketStyle: 'sailor',
+        dialogue: [
+          'O porto de Vermilion fica logo ao sul — o S.S. Anne atraca lá com os treinadores mais ricos de Kanto!',
+          'Antes do Ginásio de Lt. Surge, prepare Pokémon Terrestre: choque não funciona contra tipo Terrestre!',
+        ],
       },
     ],
     wildPool: [
@@ -1629,6 +1692,27 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         team: [{ speciesId: 37, level: 19 }, { speciesId: 44, level: 20 }],
         rewardMoney: 2050,
       },
+      {
+        id: 'r7_gambler_riko',
+        name: 'Apostador Riko',
+        role: 'trainer',
+        x: 6, y: 18, dir: 'right',
+        jacketColor: '#7c3aed', hairColor: '#fde68a', hairStyle: 'short', jacketStyle: 'coat',
+        dialogue: ['Perdi no Cassino de Celadon e vim treinar na Rota 7! Minhas fichas são meus Pokémon — literalmente!'],
+        team: [{ speciesId: 54, level: 19 }, { speciesId: 58, level: 20 }],
+        rewardMoney: 2150,
+      },
+      {
+        id: 'r7_casino_guide',
+        name: 'Turista do Cassino',
+        role: 'guide',
+        x: 24, y: 8, dir: 'left',
+        jacketColor: '#ec4899', hairColor: '#500724', hairStyle: 'buns', jacketStyle: 'sport',
+        dialogue: [
+          'A oeste fica Celadon: o Cassino tem prêmios Pokémon e a Loja Departamental vende itens raros!',
+          'O Ginásio de Erika usa tipo Planta — Fogo, Voador ou Gelo resolvem rápido. E Saffron fica logo a leste!',
+        ],
+      },
     ],
     wildPool: [
       { speciesId: 37, minLv: 18, maxLv: 21, weight: 26, terrain: 'grass' },
@@ -1841,6 +1925,27 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         dialogue: ['Meus Pokémon psíquicos e fantasmas dominam a estrada até Lavender!'],
         team: [{ speciesId: 93, level: 20 }, { speciesId: 64, level: 21 }],
         rewardMoney: 2250,
+      },
+      {
+        id: 'r8_psychic_hugo',
+        name: 'Psíquico Hugo',
+        role: 'trainer',
+        x: 7, y: 18, dir: 'right',
+        jacketColor: '#a21caf', hairColor: '#f5d0fe', hairStyle: 'long', jacketStyle: 'kimono',
+        dialogue: ['Medito nesta névoa há anos. Meus Pokémon Psíquicos sentem cada pensamento do oponente!'],
+        team: [{ speciesId: 96, level: 21 }, { speciesId: 122, level: 21 }],
+        rewardMoney: 2350,
+      },
+      {
+        id: 'r8_tower_guide',
+        name: 'Apoiador da Torre',
+        role: 'guide',
+        x: 23, y: 5, dir: 'left',
+        jacketColor: '#475569', hairColor: '#0f172a', hairStyle: 'short', jacketStyle: 'coat',
+        dialogue: [
+          'A leste está Lavender Town e a Torre Pokémon, onde treinadores honram seus parceiros que partiram.',
+          'Gastly e Haunter adoram esta névoa! Leve Pokémon Normal ou Psíquico — eles não acertam golpes Sombrios... digo, de Fantasma!',
+        ],
       },
     ],
     wildPool: [
@@ -2662,6 +2767,27 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         dialogue: ['As ilhotas da Rota 21 são perfeitas para pescar Pokémon gigantes!'],
         team: [{ speciesId: 120, level: 24 }, { speciesId: 130, level: 26 }],
         rewardMoney: 2650,
+      },
+      {
+        id: 'r21_swimmer_rita',
+        name: 'Nadadora Rita',
+        role: 'trainer',
+        x: 8, y: 15, dir: 'up',
+        jacketColor: '#06b6d4', hairColor: '#164e63', hairStyle: 'ponytail', jacketStyle: 'sport',
+        dialogue: ['Nadei de Pallet até aqui! As correntes da Rota 21 forjam treinadores de verdade. Bora?'],
+        team: [{ speciesId: 72, level: 24 }, { speciesId: 120, level: 25 }],
+        rewardMoney: 2600,
+      },
+      {
+        id: 'r21_islander_guide',
+        name: 'Mora da Ilhota',
+        role: 'guide',
+        x: 22, y: 2, dir: 'left',
+        jacketColor: '#f97316', hairColor: '#7c2d12', hairStyle: 'long', hairDecor: 'flower',
+        dialogue: [
+          'Ao sul está a Ilha Cinnabar — o Ginásio de Blaine faz perguntas difíceis e usa tipo Fogo!',
+          'Pesque com [F] nas águas abertas: Lapras, Gyarados e Starmie aparecem por aqui. Paciência é a chave!',
+        ],
       },
     ],
     wildPool: [
@@ -3546,6 +3672,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'oli_mart', kind: 'pokemart', x: 13, y: 3, w: 4, h: 3, label: 'Mercado do Porto Olivine' },
       { id: 'oli_house', kind: 'house', x: 23, y: 2, w: 5, h: 3, label: 'Farol Brilhante de Olivine' },
       { id: 'oli_ship', kind: 'ship', x: 4, y: 14, w: 6, h: 3, label: 'Navio S.S. Aqua', accentColor: '#0284c7' },
+      { id: 'oli_gym', kind: 'gym', x: 23, y: 14, w: 6, h: 3, label: 'Ginásio Olivine — Jasmine', gymTheme: 'steel', accentColor: '#64748b' },
     ],
     signs: [
       { x: 11, y: 7, title: 'Porto Olivine', text: 'O Farol Brilhante ao nordeste guia o S.S. Aqua pelo oceano! Desça pelo píer sul para embarcar.' },
@@ -3847,6 +3974,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'r104_center', kind: 'pokecenter', x: 3, y: 7, w: 4, h: 3, label: 'Centro Petalburg' },
       { id: 'r104_lab', kind: 'lab', x: 23, y: 11, w: 5, h: 3, label: 'Lab. Prof. Birch' },
+      { id: 'rust_gym', kind: 'gym', x: 2, y: 14, w: 6, h: 3, label: 'Ginásio Rustboro — Roxanne', gymTheme: 'rock', accentColor: '#b45309' },
+      { id: 'pet_gym', kind: 'gym', x: 22, y: 14, w: 6, h: 3, label: 'Ginásio Petalburg — Norman', gymTheme: 'normal', accentColor: '#d97706' },
     ],
     signs: [
       { x: 11, y: 10, title: 'Littleroot & Rota 104', text: 'Sudeste: Lab. Prof. Birch (Treecko, Torchic ou Mudkip!). Norte: Porto Slateport. Oeste: Johto.' },
@@ -3936,6 +4065,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'sla_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Estaleiro & Museu Marítimo' },
       { id: 'sla_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Feira Marítima (Mart)' },
       { id: 'sla_ss_tidal_ship', kind: 'ship', x: 4, y: 14, w: 6, h: 3, label: 'Navio S.S. Tidal', accentColor: '#0ea5e9' },
+      { id: 'dew_gym', kind: 'gym', x: 23, y: 14, w: 6, h: 3, label: 'Ginásio Dewford — Brawly', gymTheme: 'fighting', accentColor: '#ea580c' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Porto Slateport', text: 'Norte: Mauville City & Deserto Rota 111. Sul: Littleroot & Rota 104. Cais Sul: S.S. Tidal.' },
@@ -4025,6 +4155,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'mau_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Mauville' },
       { id: 'mau_mart', kind: 'pokemart', x: 12, y: 2, w: 4, h: 3, label: 'PokéMart Mauville' },
+      { id: 'mau_gym', kind: 'gym', x: 22, y: 14, w: 6, h: 3, label: 'Ginásio Mauville — Wattson', gymTheme: 'electric', accentColor: '#eab308' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Mauville & Deserto 111', text: 'Norte: Mt. Chimney & Termas de Lavaridge. Leste: Dunas & Floresta Fortree. Sul: Porto Slateport.' },
@@ -4105,6 +4236,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'chi_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Termas Lavaridge (Centro)' },
       { id: 'chi_house', kind: 'house', x: 24, y: 2, w: 4, h: 3, label: 'Observatório do Vulcão' },
+      { id: 'lav_gym', kind: 'gym', x: 22, y: 14, w: 6, h: 3, label: 'Ginásio Lavaridge — Flannery', gymTheme: 'fire', accentColor: '#ef4444' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Cratera Mt. Chimney', text: 'Fontes termais curativas de Lavaridge a oeste e o Observatório Vulcânico acima! Sul: Mauville City.' },
@@ -4200,6 +4332,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'for_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Fortree' },
       { id: 'for_house', kind: 'house', x: 24, y: 3, w: 4, h: 3, label: 'Casa na Árvore (Winona)' },
+      { id: 'for_gym', kind: 'gym', x: 22, y: 14, w: 6, h: 3, label: 'Ginásio Fortree — Winona', gymTheme: 'flying', accentColor: '#0ea5e9' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Fortree & Rio 119', text: 'As pontes suspensas cruzam o rio secreto de Feebas! Leste: Lilycove & Monte Pyre.' },
@@ -4280,6 +4413,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'lil_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Lilycove' },
       { id: 'lil_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Santuário Monte Pyre' },
       { id: 'lil_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Dept. Store Lilycove' },
+      { id: 'mos_gym', kind: 'gym', x: 21, y: 14, w: 6, h: 3, label: 'Ginásio Mossdeep — Tate & Liza', gymTheme: 'psychic', accentColor: '#a855f7' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Lilycove & Monte Pyre', text: 'Grande centro comercial e baía oriental! Norte: Sootopolis City (4º Ginásio Wallace). Oeste: Fortree.' },
@@ -4547,6 +4681,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'r209_center', kind: 'pokecenter', x: 3, y: 4, w: 4, h: 3, label: 'Centro Twinleaf' },
       { id: 'r209_lab', kind: 'lab', x: 23, y: 4, w: 5, h: 3, label: 'Lab. Prof. Rowan' },
+      { id: 'ore_gym', kind: 'gym', x: 2, y: 13, w: 6, h: 3, label: 'Ginásio Oreburgh — Roark', gymTheme: 'rock', accentColor: '#b45309' },
+      { id: 'fant_gym', kind: 'gym', x: 22, y: 13, w: 6, h: 3, label: 'Ginásio Hearthome — Fantina', gymTheme: 'ghost', accentColor: '#7c3aed' },
     ],
     signs: [
       { x: 11, y: 10, title: 'Twinleaf & Lago Valor', text: 'Leste: Lab. Prof. Rowan (Turtwig, Chimchar ou Piplup!). Sul: Ilha do Lago Valor. Norte: Floresta Eterna.' },
@@ -4634,6 +4770,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'ete_center', kind: 'pokecenter', x: 3, y: 12, w: 4, h: 3, label: 'Centro Eterna' },
       { id: 'ete_house', kind: 'house', x: 23, y: 3, w: 5, h: 3, label: 'Antiga Mansão (Rotom)' },
+      { id: 'ete_gym', kind: 'gym', x: 8, y: 14, w: 6, h: 3, label: 'Ginásio Eterna — Gardenia', gymTheme: 'grass', accentColor: '#65a30d' },
     ],
     signs: [
       { x: 13, y: 8, title: 'Rocha Musgosa de Eterna', text: 'A energia antiga deste bosque faz Eevee evoluir para Leafeon! Leste: Antiga Mansão.' },
@@ -4733,6 +4870,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'iro_center', kind: 'pokecenter', x: 3, y: 2, w: 4, h: 3, label: 'Centro Canalave' },
       { id: 'iro_house', kind: 'house', x: 22, y: 2, w: 6, h: 3, label: 'Biblioteca Canalave' },
       { id: 'iro_mart', kind: 'pokemart', x: 22, y: 6, w: 4, h: 3, label: 'Mercado Minerador' },
+      { id: 'can_gym', kind: 'gym', x: 21, y: 13, w: 6, h: 3, label: 'Ginásio Canalave — Byron', gymTheme: 'steel', accentColor: '#64748b' },
     ],
     signs: [
       { x: 9, y: 7, title: 'Canal de Canalave', text: 'Pontes levadiças ligam o porto da cidade às minas da Ilha de Ferro. Leste: Floresta Eterna.' },
@@ -4823,6 +4961,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'vei_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Veilstone' },
       { id: 'vei_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Dojo de Maylene' },
       { id: 'vei_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Dept. Store Veilstone' },
+      { id: 'may_gym', kind: 'gym', x: 6, y: 14, w: 6, h: 3, label: 'Ginásio Veilstone — Maylene', gymTheme: 'fighting', accentColor: '#ea580c' },
+      { id: 'wait_gym', kind: 'gym', x: 20, y: 14, w: 6, h: 3, label: 'Ginásio Pastoria — Crasher Wake', gymTheme: 'water', accentColor: '#0284c7' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Veilstone & Pastoria', text: 'Norte: Monte Coronet & Sunyshore (Volkner). Sul: Grande Pântano de Pastoria → Floresta Eterna.' },
@@ -4982,6 +5122,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'sno_center', kind: 'pokecenter', x: 3, y: 4, w: 4, h: 3, label: 'Centro Snowpoint' },
       { id: 'sno_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Templo Nevado (Candice)' },
       { id: 'sno_mart', kind: 'pokemart', x: 24, y: 4, w: 4, h: 3, label: 'Mercado Polar Sinnoh' },
+      { id: 'cand_gym', kind: 'gym', x: 1, y: 14, w: 6, h: 3, label: 'Ginásio Snowpoint — Candice', gymTheme: 'ice', accentColor: '#38bdf8' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Lago Acuity & Snowpoint', text: 'Norte: Hall da Liga de Sinnoh (Campeã Cynthia!). Sul: Monte Coronet.' },
@@ -5170,6 +5311,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'r4_center', kind: 'pokecenter', x: 3, y: 7, w: 4, h: 3, label: 'Centro Deserto Resort' },
       { id: 'r4_lab', kind: 'lab', x: 23, y: 6, w: 5, h: 3, label: 'Lab. Prof. Juniper' },
+      { id: 'stri_gym', kind: 'gym', x: 22, y: 13, w: 6, h: 3, label: 'Ginásio Striaton — Cilan', gymTheme: 'grass', accentColor: '#65a30d' },
     ],
     signs: [
       { x: 11, y: 10, title: 'Rota 4 — Deserto Resort', text: 'Leste: Lab. Prof. Juniper (Snivy, Tepig ou Oshawott!). Norte: Porto Castelia. Oeste: Sinnoh.' },
@@ -5253,6 +5395,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'cas_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Estúdio de Arte Castelia' },
       { id: 'cas_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Mercado Porto Castelia' },
       { id: 'cas_royal_ship', kind: 'ship', x: 3, y: 13, w: 6, h: 3, label: 'Navio Royal Unova', accentColor: '#7c3aed' },
+      { id: 'cas_gym', kind: 'gym', x: 22, y: 13, w: 6, h: 3, label: 'Ginásio Castelia — Burgh', gymTheme: 'bug', accentColor: '#84cc16' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Porto Castelia (4 Píeres)', text: 'Oeste: Floresta Pinwheel. Norte: Nimbasa Stadium (Iris). Sul: Cais Royal Unova & Deserto.' },
@@ -5345,6 +5488,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'pin_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Nacrene' },
       { id: 'pin_house', kind: 'house', x: 23, y: 3, w: 5, h: 3, label: 'Museu de Nacrene (Lenora)' },
+      { id: 'nac_gym', kind: 'gym', x: 2, y: 14, w: 6, h: 3, label: 'Ginásio Nacrene — Lenora', gymTheme: 'normal', accentColor: '#d97706' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Pedra Desafio Pinwheel', text: 'Rica em Audino para treino de EXP e Pokémon tipo Grama! Leste: Porto Castelia.' },
@@ -5439,6 +5583,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'uno_gym', kind: 'gym', x: 13, y: 1, w: 6, h: 4, label: 'Ginásio Opelucid (Iris)', accentColor: '#ec4899' },
       { id: 'uno_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Pokémon' },
       { id: 'uno_house', kind: 'house', x: 24, y: 6, w: 5, h: 3, label: 'Centro de Batalha Nimbasa' },
+      { id: 'nim_gym', kind: 'gym', x: 2, y: 13, w: 6, h: 3, label: 'Ginásio Nimbasa — Elesa', gymTheme: 'electric', accentColor: '#eab308' },
+      { id: 'clay_gym', kind: 'gym', x: 22, y: 13, w: 6, h: 3, label: 'Ginásio Driftveil — Clay', gymTheme: 'ground', accentColor: '#a16207' },
     ],
     signs: [
       { x: 10, y: 9, title: 'Esplanada Nimbasa', text: 'Oeste: Caverna Chargestone. Norte: Torre Dragonspiral → Liga Unova (12 Insígnias). Leste: Kalos!' },
@@ -5515,6 +5661,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'cha_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Mistralton' },
       { id: 'cha_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Mercado Chargestone' },
+      { id: 'sky_gym', kind: 'gym', x: 2, y: 13, w: 6, h: 3, label: 'Ginásio Mistralton — Skyla', gymTheme: 'flying', accentColor: '#0ea5e9' },
+      { id: 'bry_gym', kind: 'gym', x: 22, y: 13, w: 6, h: 3, label: 'Ginásio Icirrus — Brycen', gymTheme: 'ice', accentColor: '#38bdf8' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Caverna Chargestone', text: 'Pedras magnéticas levitam sobre os abismos azuis! Leste: retorno a Nimbasa Stadium.' },
@@ -5784,6 +5932,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'r5_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Camphrier' },
       { id: 'r5_lab', kind: 'lab', x: 23, y: 6, w: 5, h: 3, label: 'Lab. Prof. Sycamore' },
+      { id: 'gra_gym', kind: 'gym', x: 2, y: 13, w: 5, h: 3, label: 'Ginásio Cyllage — Grant', gymTheme: 'rock', accentColor: '#b45309' },
     ],
     signs: [
       { x: 11, y: 10, title: 'Jardins Parfum — Rota 5', text: 'Leste: Lab. Prof. Sycamore (Chespin, Fennekin ou Froakie!). Norte: Baía Shalour. Oeste: Unova.' },
@@ -5866,6 +6015,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'san_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Santalune' },
       { id: 'san_house', kind: 'house', x: 23, y: 3, w: 5, h: 3, label: 'Estúdio da Viola' },
+      { id: 'viol_gym', kind: 'gym', x: 1, y: 13, w: 6, h: 3, label: 'Ginásio Santalune — Viola', gymTheme: 'bug', accentColor: '#84cc16' },
     ],
     signs: [
       { x: 10, y: 6, title: 'Floresta Santalune', text: 'Riachos sinuosos e clareiras floridas! Refúgio de Fadas e Insetos. Leste: Baía Shalour.' },
@@ -5946,6 +6096,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'sha_center', kind: 'pokecenter', x: 3, y: 4, w: 4, h: 3, label: 'Centro Shalour' },
       { id: 'sha_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Torre Mastery (Korrina)' },
       { id: 'sha_mart', kind: 'pokemart', x: 24, y: 4, w: 4, h: 3, label: 'Mercado Shalour' },
+      { id: 'kor_gym', kind: 'gym', x: 2, y: 13, w: 5, h: 3, label: 'Ginásio Shalour — Korrina', gymTheme: 'fighting', accentColor: '#ea580c' },
+      { id: 'ram_gym', kind: 'gym', x: 25, y: 13, w: 5, h: 3, label: 'Ginásio Coumarine — Ramos', gymTheme: 'grass', accentColor: '#65a30d' },
     ],
     signs: [
       { x: 10, y: 10, title: 'Baía & Torre Mastery', text: 'Atravesse a passarela marítima para a Torre Mastery! Oeste: Santalune. Norte: Lumiose. Sul: Rota 5.' },
@@ -6039,6 +6191,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'kal_gym', kind: 'gym', x: 13, y: 1, w: 6, h: 4, label: 'Ginásio Anistar (Olympia)', accentColor: '#9333ea' },
       { id: 'kal_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Pokémon' },
       { id: 'kal_mart', kind: 'pokemart', x: 24, y: 6, w: 4, h: 3, label: 'Boutique Kalos' },
+      { id: 'cle_gym', kind: 'gym', x: 2, y: 13, w: 6, h: 3, label: 'Ginásio Lumiose — Clemont', gymTheme: 'electric', accentColor: '#eab308' },
     ],
     signs: [
       { x: 10, y: 9, title: 'Boulevard de Lumiose', text: 'Oeste: Laverre. Norte: Snowbelle → Câmara Radiante (13 Insígnias). Leste: Praias de Alola!' },
@@ -6120,6 +6273,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'lav_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Laverre' },
       { id: 'lav_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Casa de Bonecas (Valerie)' },
       { id: 'lav_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Fábrica PokéBall' },
+      { id: 'val_gym', kind: 'gym', x: 2, y: 13, w: 5, h: 3, label: 'Ginásio Laverre — Valerie', gymTheme: 'fairy', accentColor: '#ec4899' },
     ],
     signs: [
       { x: 10, y: 6, title: 'Canais de Laverre', text: 'Pântano místico das Fadas e Fábrica de Esferas! Leste: retorno a Lumiose City.' },
@@ -6200,6 +6354,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'snw_center', kind: 'pokecenter', x: 3, y: 4, w: 4, h: 3, label: 'Centro Snowbelle' },
       { id: 'snw_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Cabana de Wulfric' },
       { id: 'snw_mart', kind: 'pokemart', x: 24, y: 4, w: 4, h: 3, label: 'Mercado Terminus' },
+      { id: 'wul_gym', kind: 'gym', x: 2, y: 13, w: 6, h: 3, label: 'Ginásio Snowbelle — Wulfric', gymTheme: 'ice', accentColor: '#38bdf8' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Snowbelle & Caverna Terminus', text: 'Norte: Câmara Radiante (Liga de Kalos). Sul: Lumiose City.' },
@@ -6350,6 +6505,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'mel_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Hau’oli' },
       { id: 'mel_lab', kind: 'lab', x: 23, y: 6, w: 5, h: 3, label: 'Lab. Prof. Kukui' },
       { id: 'mel_mart', kind: 'pokemart', x: 23, y: 12, w: 4, h: 3, label: 'Mercado Hau’oli' },
+      { id: 'trial_ilima', kind: 'gym', x: 15, y: 15, w: 5, h: 3, label: 'Trial Verdant Valley — Ilima', gymTheme: 'normal', accentColor: '#d97706' },
+      { id: 'kahuna_hala', kind: 'gym', x: 21, y: 15, w: 5, h: 3, label: 'Grande Trial — Kahuna Hala', gymTheme: 'fighting', accentColor: '#ea580c' },
     ],
     signs: [
       { x: 11, y: 10, title: 'Marina Hau’oli — Melemele', text: 'Leste: Lab. Prof. Kukui (Rowlet, Litten ou Popplio!). Sul: Marina & Praia. Norte: Colina Brooklet.' },
@@ -6442,6 +6599,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'bro_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Paniola' },
       { id: 'bro_house', kind: 'house', x: 23, y: 3, w: 5, h: 3, label: 'Rancho Paniola' },
+      { id: 'trial_lana', kind: 'gym', x: 2, y: 13, w: 5, h: 3, label: 'Trial Brooklet Hill — Lana', gymTheme: 'water', accentColor: '#0284c7' },
+      { id: 'trial_mallow', kind: 'gym', x: 25, y: 13, w: 5, h: 3, label: 'Trial Lush Jungle — Mallow', gymTheme: 'grass', accentColor: '#65a30d' },
     ],
     signs: [
       { x: 10, y: 6, title: 'Cachoeiras Brooklet', text: 'Lagoas em degraus ricas em Toxapex e Tapu Fini raro! Norte: Konikoni. Sul: Melemele.' },
@@ -6525,6 +6684,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'kon_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Konikoni' },
       { id: 'kon_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Bazar de Joias Olivia' },
       { id: 'kon_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Mercado Konikoni' },
+      { id: 'trial_kiawe', kind: 'gym', x: 2, y: 13, w: 6, h: 3, label: 'Trial Wela Volcano — Kiawe', gymTheme: 'fire', accentColor: '#ef4444' },
+      { id: 'kahuna_olivia', kind: 'gym', x: 22, y: 13, w: 6, h: 3, label: 'Grande Trial — Kahuna Olivia', gymTheme: 'rock', accentColor: '#b45309' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Porto Konikoni & Vulcão Wela', text: 'Oeste: Píer de Akala. Leste: Trilhas vulcânicas até Ilha Ula’ula. Norte: Paraíso Aether.' },
@@ -6704,6 +6865,9 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'ula_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Malie' },
       { id: 'ula_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Observatório Hokulani (Sophocles)' },
       { id: 'ula_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Mercado Malie' },
+      { id: 'trial_sophocles', kind: 'gym', x: 2, y: 13, w: 5, h: 3, label: 'Trial Hokulani — Sophocles', gymTheme: 'electric', accentColor: '#eab308' },
+      { id: 'trial_acerola', kind: 'gym', x: 9, y: 13, w: 5, h: 3, label: 'Trial Thrifty Megamart — Acerola', gymTheme: 'ghost', accentColor: '#7c3aed' },
+      { id: 'kahuna_nanu', kind: 'gym', x: 25, y: 13, w: 6, h: 3, label: 'Grande Trial — Kahuna Nanu', gymTheme: 'dark', accentColor: '#57534e' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Jardim Malie & Mt. Hokulani', text: 'Norte: Ilha Poni (Cânion Poni). Oeste: Konikoni (Akala).' },
@@ -6786,6 +6950,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'pon_center', kind: 'pokecenter', x: 3, y: 3, w: 4, h: 3, label: 'Centro Seafolk' },
       { id: 'pon_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Altar Sol & Lua (Hapu)' },
       { id: 'pon_mart', kind: 'pokemart', x: 24, y: 3, w: 4, h: 3, label: 'Mercado Seafolk' },
+      { id: 'trial_mina', kind: 'gym', x: 2, y: 13, w: 6, h: 3, label: 'Trial Poni Grove — Mina', gymTheme: 'fairy', accentColor: '#ec4899' },
+      { id: 'kahuna_hapu', kind: 'gym', x: 22, y: 13, w: 6, h: 3, label: 'Grande Trial — Kahuna Hapu', gymTheme: 'ground', accentColor: '#a16207' },
     ],
     signs: [
       { x: 10, y: 6, title: 'Cânion Poni & Vila Seafolk', text: 'Norte: Monte Lanakila (Liga Mundial de Alola & Campeão Supremo Red). Sul: Ilha Ula’ula.' },

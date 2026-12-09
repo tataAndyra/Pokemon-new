@@ -2656,12 +2656,9 @@ export default function App() {
         addNotification(`💽 HM Desbloqueada: ${unlockedLabels.join(', ')} (Mochila → TMs & HMs)!`);
       }
     } else if (battle.mode === 'pvp') {
-      const greedElo = hasItem('greedcharm') ? 1.1 : 1;
-      const delta = Math.round((battle.pvpEloDelta || 25) * greedElo);
-      setPvpElo((e) => e + delta);
-      setPvpWins((w) => w + 1);
+      // ELO/vitórias são registrados somente pelo servidor (pvpSocket.room) — cliente não calcula ELO
       setCasinoCoins((c) => c + 120);
-      addNotification(`Vitória PvP! +${delta} ELO e +120 Fichas!`);
+      addNotification('Vitória PvP! +120 Fichas!');
     } else if (battle.mode === 'boss' && battle.eventId) {
       const ev = events.find((e) => e.id === battle.eventId);
       if (ev) {

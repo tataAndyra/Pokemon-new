@@ -25,6 +25,94 @@ function parseIntTiles(rows: string[], w: number): TileType[][] {
 }
 
 // Outdoor zone + building ID -> specific NPCs inside that building
+/** Arquétipos de residentes para casas genéricas — 2 são escolhidos de forma determinística por casa. */
+const HOUSE_NPC_POOL: Omit<MapNpc, 'id' | 'x' | 'y' | 'dir'>[] = [
+  {
+    name: 'Cozinheira Aposentada', role: 'guide', jacketColor: '#f97316', hairColor: '#fef3c7', hairStyle: 'buns', jacketStyle: 'vest',
+    dialogue: [
+      'Acabei de preparar um bolo de Oran Berry! Infelizmente ele é só para humanos — seus Pokémon preferem as berries do quintal.',
+      'Dica de mestre de cozinha: berries colhidas no mapa curam status! Sempre guarde algumas para as rotas longas.',
+    ],
+  },
+  {
+    name: 'Ex-Treinador', role: 'guide', jacketColor: '#334155', hairColor: '#475569', hairStyle: 'short', jacketStyle: 'denim',
+    dialogue: [
+      'Já bati em 8 Ginásios na minha juventude. A lição que ficou: nunca subestime um tipo Planta com Leech Seed.',
+      'Antes de enfrentar um Líder, cheque as fraquezas da equipe dele. Um bom time vence com estratégia, não só com força!',
+    ],
+  },
+  {
+    name: 'Criança Curiosa', role: 'guide', jacketColor: '#eab308', hairColor: '#7c2d12', hairStyle: 'spiky',
+    dialogue: [
+      'Você sabia que dá para pescar apertando [F] perto da água? Eu pesquei um Magikarp gigante ontem!',
+      'Minha mãe não deixa eu sair sozinho nas rotas, mas eu sei tudo sobre os Pokémon selvagens daqui!',
+    ],
+  },
+  {
+    name: 'Jardineiro', role: 'guide', jacketColor: '#16a34a', hairColor: '#14532d', hairStyle: 'curly', jacketStyle: 'coat',
+    dialogue: [
+      'As flores desta região lembram as de Johto! Plantei até umas berries no canteiro do fundo.',
+      'Sabia que Starf e Enigma Berry são raríssimas? Se achar uma, pense duas vezes antes de usar!',
+    ],
+  },
+  {
+    name: 'Pescador Aposentado', role: 'guide', jacketColor: '#0ea5e9', hairColor: '#94a3b8', hairStyle: 'long', jacketStyle: 'sailor',
+    dialogue: [
+      'Passei a vida inteira no mar. Barcos partem dos portos para as outras regiões — fale com os marinheiros!',
+      'Paciência é tudo na pesca. Aquele movimento do flutuador? É um Gyarados no fundo, com certeza.',
+    ],
+  },
+  {
+    name: 'Estudante de História', role: 'guide', jacketColor: '#7c3aed', hairColor: '#1e1b4b', hairStyle: 'ponytail',
+    dialogue: [
+      'Estudo as lendas das 7 regiões. Dizem que Pokémon lendários aparecem em rotas específicas em noites especiais...',
+      'A Liga Pokémon reúne os maiores treinadores de cada região. Sonho em ver a Elite Four de Kanto ao vivo!',
+    ],
+  },
+  {
+    name: 'Enfermeira em Folga', role: 'guide', jacketColor: '#f43f5e', hairColor: '#fecdd3', hairStyle: 'bob', jacketStyle: 'coat',
+    dialogue: [
+      'Descanse sempre que puder! Centros Pokémon são gratuitos e as camas deste tapete também recuperam a equipe.',
+      'Queimadura e veneno drenam HP a cada turno. Cura de status é tão importante quanto Poções!',
+    ],
+  },
+  {
+    name: 'Colecionador', role: 'guide', jacketColor: '#a855f7', hairColor: '#3b0764', hairStyle: 'wavy', jacketStyle: 'sport',
+    dialogue: [
+      'Estou montando uma Pokédex completa — 809 espécies! Já vi até Pokémon shiny, que brilham diferente.',
+      'Trocas e compras no Mercado entre jogadores são ótimas para completar a coleção. Fique de olho nos negócios!',
+    ],
+  },
+  {
+    name: 'Professor Aposentado', role: 'guide', jacketColor: '#f8fafc', hairColor: '#e2e8f0', hairStyle: 'short', jacketStyle: 'coat',
+    dialogue: [
+      'Naturezas e EVs decidem batalhas de alto nível. Um Gengar tímido e um corajoso são Pokémon completamente diferentes!',
+      'Evoluções por nível, pedra, amizade... cada espécie tem seu jeito. Paciência com o seu parceiro!',
+    ],
+  },
+  {
+    name: 'Viajante do Mundo', role: 'guide', jacketColor: '#0d9488', hairColor: '#134e4a', hairStyle: 'braids', jacketStyle: 'kimono',
+    dialogue: [
+      'Já andei de trem entre Kanto e Johto e de barco até Hoenn! A malha de viagem liga todas as regiões.',
+      'Cada região tem seu charme: as montanhas de Sinnoh, as cidades de Unova... e as praias de Alola são o paraíso!',
+    ],
+  },
+  {
+    name: 'Guarda-Livros', role: 'guide', jacketColor: '#b45309', hairColor: '#78350f', hairStyle: 'buns', jacketStyle: 'vest',
+    dialogue: [
+      'O segredo de um bom treinador é economizar. Venda itens encontrados nas rotas e fique de olho no Gold Rush!',
+      'Já li tudo sobre a Equipe do Mal e as lendas regionais. Se precisar de um mapa, aperte [M]!',
+    ],
+  },
+  {
+    name: 'Monge Viajante', role: 'guide', jacketColor: '#f59e0b', hairColor: '#292524', hairStyle: 'long', jacketStyle: 'kimono',
+    dialogue: [
+      'O equilíbrio entre treinador e Pokémon é tudo. Batalhas sábias evitam golpes arriscados sem necessidade.',
+      'Medito ao amanhecer e treino com a equipe ao entardecer. Disciplina supera talento bruto!',
+    ],
+  },
+];
+
 const BUILDING_NPCS: Record<string, MapNpc[]> = {
   // === KANTO ===
   'kanto_pallet:pal_home': [
@@ -639,6 +727,24 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
     },
   ],
 
+  'sevii_three_island:three_house': [
+    {
+      id: 'three_house_keeper', name: 'Guardião da Vila', role: 'guide', x: 7, y: 3, dir: 'down',
+      jacketColor: '#0284c7', hairColor: '#0f172a', hairStyle: 'short', jacketStyle: 'coat',
+      dialogue: [
+        'As Ilhas Sevii vivem em paz há anos... mas a Equipe dos Foguetes tem roubado berries na Floresta a oeste.',
+        'A pequena Lostelle saiu para colher frutas e não voltou. Se encontrar ela na Floresta de Berries, traga-a de volta!',
+      ],
+    },
+    {
+      id: 'three_house_sailor', name: 'Navegador Ancião', role: 'guide', x: 11, y: 6, dir: 'left',
+      jacketColor: '#0369a1', hairColor: '#e2e8f0', hairStyle: 'long', jacketStyle: 'sailor',
+      dialogue: [
+        'O Seagallop Hi-Speed 7 conecta a Ilha 3 a Vermilion. Sem o Tri-Pass, porém, nenhum ferry te deixa embarcar.',
+        'Dizem que o técnico Celio da Ilha 1 consegue ligar as ilhas ao sistema de trocas de Kanto. Visite-o!',
+      ],
+    },
+  ],
   // === JOHTO ===
   'johto_goldenrod:joh_gym': [
     {
@@ -855,6 +961,42 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
     },
   ],
 
+  'johto_olivine:oli_house': [
+    {
+      id: 'oli_house_keeper', name: 'Faroleiro', role: 'guide', x: 7, y: 3, dir: 'down',
+      jacketColor: '#f59e0b', hairColor: '#44403c', hairStyle: 'short', jacketStyle: 'coat',
+      dialogue: [
+        'Este farol guia todos os navios de Olivine. A luz vem do Ampharos da Líder Jasmine — o Amphy!',
+        'Mas o Amphy está doente e não acende mais a luz. A Jasmine precisa de uma Poção Secreta da farmácia de Cianwood.',
+      ],
+    },
+    {
+      id: 'oli_house_sailor', name: 'Marinheiro Visitante', role: 'guide', x: 11, y: 6, dir: 'left',
+      jacketColor: '#0ea5e9', hairColor: '#f8fafc', hairStyle: 'wavy', jacketStyle: 'sailor',
+      dialogue: [
+        'Sem a luz do farol, nossos barcos ficam presos no porto. A poesia de ver o Amphy iluminar a baía não tem preço.',
+        'Se você for até Cianwood, volte pela estrada costeira — e treine antes, o Ginásio de Lutador de lá não perdoa!',
+      ],
+    },
+  ],
+  'johto_cianwood:cia_house': [
+    {
+      id: 'cia_house_fisherman', name: 'Pescador Marejado', role: 'guide', x: 7, y: 3, dir: 'down',
+      jacketColor: '#2563eb', hairColor: '#1e3a8a', hairStyle: 'curly', jacketStyle: 'sailor',
+      dialogue: [
+        'Aqui eu pesquei tudo: Magikarp, Tentacruel... e um dia jurei ver algo GRANDE emergindo perto das Ilhas Remoinho!',
+        'Dizem que um Pokémon lendário dorme sob as correntezas das Ilhas Remoinho, ao norte. Lugar perigoso, mas magnífico.',
+      ],
+    },
+    {
+      id: 'cia_house_pharmacist_wife', name: 'Herbalista', role: 'guide', x: 11, y: 6, dir: 'left',
+      jacketColor: '#16a34a', hairColor: '#052e16', hairStyle: 'buns', jacketStyle: 'vest',
+      dialogue: [
+        'Minha farmácia prepara a famosa Poção Secreta — é ela que cura o Ampharos doente do Farol de Olivine!',
+        'Leve uma Poção Secreta até a Jasmine em Olivine e o farol voltará a brilhar. O mar agradece, e os navios também.',
+      ],
+    },
+  ],
   // === HOENN ===
   'hoenn_sootopolis:hoe_gym': [
     {
@@ -1840,6 +1982,486 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 5400,
     },
   ],
+  'johto_olivine:oli_gym': [
+    {
+      id: 'johto_jasmine', name: 'Líder Jasmine', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#94a3b8', hairColor: '#e2e8f0', hairStyle: 'long', jacketStyle: 'vest', badgeId: 'mineral',
+      dialogue: [
+        'Meu aço foi forjado com carinho pelos meus Pokémon — Magnemite e Steelix não recuam!',
+        'Prove que sua determinação é mais dura que o aço e leve a Insígnia Mineral!',
+      ],
+      team: [{ speciesId: 81, level: 30 }, { speciesId: 208, level: 35 }],
+      rewardMoney: 4500, rewardGems: 35,
+    },
+  ],
+  'hoenn_route101:rust_gym': [
+    {
+      id: 'hoenn_roxanne', name: 'Líder Roxanne', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#78350f', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'stone',
+      dialogue: [
+        'Sou a Roxanne, a estudante honorária da Academia de Rustboro! Minhas rochas são afiadas como o conhecimento!',
+        'Derrote meus Pokémon de pedra e conquiste a Insígnia da Pedra!',
+      ],
+      team: [{ speciesId: 74, level: 12 }, { speciesId: 299, level: 15 }],
+      rewardMoney: 2500, rewardGems: 25,
+    },
+  ],
+  'hoenn_route101:pet_gym': [
+    {
+      id: 'hoenn_norman', name: 'Líder Norman', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#d97706', hairColor: '#292524', jacketStyle: 'vest', badgeId: 'balance',
+      dialogue: [
+        'Eu sou Norman, o pai de seu rival. Fora do ginásio, sou só um pai orgulhoso — dentro dele, sou seu maior teste!',
+        'Supere o equilíbrio entre força e controle e ganhe a Insígnia do Equilíbrio!',
+      ],
+      team: [{ speciesId: 327, level: 28 }, { speciesId: 288, level: 30 }, { speciesId: 289, level: 33 }],
+      rewardMoney: 5000, rewardGems: 35,
+    },
+  ],
+  'hoenn_slateport:dew_gym': [
+    {
+      id: 'hoenn_brawly', name: 'Líder Brawly', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#ea580c', hairColor: '#1c1917', hatStyle: 'bandana', hatColor: '#f97316', badgeId: 'knuckle',
+      dialogue: [
+        'O som das ondas de Dewford treina meu corpo e minha alma! Meus golpes vêm como maré alta!',
+        'Aguente o impacto e a Insígnia do Punho será sua!',
+      ],
+      team: [{ speciesId: 66, level: 16 }, { speciesId: 296, level: 19 }],
+      rewardMoney: 3000, rewardGems: 25,
+    },
+  ],
+  'hoenn_mauville:mau_gym': [
+    {
+      id: 'hoenn_wattson', name: 'Líder Wattson', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#eab308', hairColor: '#a16207', hairStyle: 'long', badgeId: 'dynamo',
+      dialogue: [
+        'Hahahah! Eu sou Wattson! A energia de Mauville corre nas minhas veias e nos meus Pokémon elétricos!',
+        'Se não tomar um choque de realidade, leva a Insígnia Dynamo para casa!',
+      ],
+      team: [{ speciesId: 81, level: 20 }, { speciesId: 100, level: 22 }, { speciesId: 310, level: 25 }],
+      rewardMoney: 3500, rewardGems: 30,
+    },
+  ],
+  'hoenn_chimney:lav_gym': [
+    {
+      id: 'hoenn_flannery', name: 'Líder Flannery', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#ef4444', hairColor: '#f97316', hairStyle: 'long', badgeId: 'heat',
+      dialogue: [
+        'As termas de Lavaridge aqueceram meu coração! Meu fogo é jovem, mas queima forte!',
+        'Sinta o calor da minha paixão e conquiste a Insígnia do Calor!',
+      ],
+      team: [{ speciesId: 218, level: 26 }, { speciesId: 324, level: 28 }, { speciesId: 323, level: 29 }],
+      rewardMoney: 4000, rewardGems: 30,
+    },
+  ],
+  'hoenn_fortree:for_gym': [
+    {
+      id: 'hoenn_winona', name: 'Líder Winona', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#0ea5e9', hairColor: '#0c4a6e', hairStyle: 'long', badgeId: 'feather',
+      dialogue: [
+        'Eu sou Winona, a guardiã dos céus de Fortree! Meus Pokémon voam com a graça do vento.',
+        'Alce o voo, vença meu esquadrão e a Insígnia da Pena será sua!',
+      ],
+      team: [{ speciesId: 333, level: 31 }, { speciesId: 279, level: 31 }, { speciesId: 227, level: 33 }, { speciesId: 334, level: 36 }],
+      rewardMoney: 5500, rewardGems: 40,
+    },
+  ],
+  'hoenn_lilycove:mos_gym': [
+    {
+      id: 'hoenn_tate_liza', name: 'Líderes Tate & Liza', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#a855f7', hairColor: '#fef08a', badgeId: 'mind',
+      dialogue: [
+        'Nós somos Tate e Liza! Gêmeos psíquicos que pensam como um só — não há brecha na nossa sintonia!',
+        'Se sua mente resistir à nossa, a Insígnia da Mente é sua!',
+      ],
+      team: [{ speciesId: 337, level: 41 }, { speciesId: 338, level: 41 }, { speciesId: 344, level: 43 }],
+      rewardMoney: 7000, rewardGems: 50,
+    },
+  ],
+  'sinnoh_route209:ore_gym': [
+    {
+      id: 'sinnoh_roark', name: 'Líder Roark', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#b45309', hairColor: '#1c1917', hatStyle: 'bandana', hatColor: '#78350f', badgeId: 'coal',
+      dialogue: [
+        'Sou Roark, minerador de Oreburgh! Fóssis e rochas contam a história de Sinnoh nas minhas mãos!',
+        'Escave fundo o bastante e a Insígnia do Carvão será sua!',
+      ],
+      team: [{ speciesId: 74, level: 12 }, { speciesId: 95, level: 12 }, { speciesId: 408, level: 15 }],
+      rewardMoney: 2500, rewardGems: 25,
+    },
+  ],
+  'sinnoh_route209:fant_gym': [
+    {
+      id: 'sinnoh_fantina', name: 'Líder Fantina', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#7c3aed', hairColor: '#581c87', hairStyle: 'long', badgeId: 'relic',
+      dialogue: [
+        'Bonjour~! Eu sou Fantina, a atriz do teatro de Hearthome! Meus fantasmas são minhas estrelas!',
+        'Encare o mistério do palco e a Insígnia da Relíquia brilhará para você!',
+      ],
+      team: [{ speciesId: 355, level: 30 }, { speciesId: 93, level: 32 }, { speciesId: 429, level: 34 }],
+      rewardMoney: 5000, rewardGems: 35,
+    },
+  ],
+  'sinnoh_eterna_forest:ete_gym': [
+    {
+      id: 'sinnoh_gardenia', name: 'Líder Gardenia', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#65a30d', hairColor: '#3f6212', hairStyle: 'long', badgeId: 'forest',
+      dialogue: [
+        'Eu sou Gardenia! Minha paixão pelas plantas de Eterna Forest é tão forte quanto meu Roserade!',
+        'Mostre que você floresce sob pressão e leve a Insígnia da Floresta!',
+      ],
+      team: [{ speciesId: 406, level: 19 }, { speciesId: 420, level: 20 }, { speciesId: 407, level: 22 }],
+      rewardMoney: 3000, rewardGems: 25,
+    },
+  ],
+  'sinnoh_veilstone:may_gym': [
+    {
+      id: 'sinnoh_maylene', name: 'Líder Maylene', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#ea580c', hairColor: '#7c2d12', hairStyle: 'long', badgeId: 'cobble',
+      dialogue: [
+        'Eu sou Maylene! Meu corpo é forjado no dojo de Veilstone — e meu Lucaro não perdoa hesitação!',
+        'Lute com coração de lutador e ganhe a Insígnia do Paralelepípedo!',
+      ],
+      team: [{ speciesId: 307, level: 27 }, { speciesId: 67, level: 28 }, { speciesId: 448, level: 30 }],
+      rewardMoney: 4000, rewardGems: 30,
+    },
+  ],
+  'sinnoh_veilstone:wait_gym': [
+    {
+      id: 'sinnoh_wake', name: 'Líder Crasher Wake', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#0284c7', hairColor: '#0c4a6e', jacketStyle: 'vest', badgeId: 'fen',
+      dialogue: [
+        'CRASH! Eu sou o mascarado Crasher Wake! A maré de Pastoria é minha arena!',
+        'Não afogue na minha onda e a Insígnia do Charco é sua!',
+      ],
+      team: [{ speciesId: 130, level: 29 }, { speciesId: 195, level: 30 }, { speciesId: 419, level: 33 }],
+      rewardMoney: 4500, rewardGems: 35,
+    },
+  ],
+  'sinnoh_iron_island:can_gym': [
+    {
+      id: 'sinnoh_byron', name: 'Líder Byron', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#64748b', hairColor: '#292524', hairStyle: 'long', badgeId: 'mine',
+      dialogue: [
+        'Sou Byron, o pai de Roark! O aço de Canalave foi lapidado em três gerações de mineradores!',
+        'Quebre minha defesa de aço e a Insígnia da Mina é sua!',
+      ],
+      team: [{ speciesId: 436, level: 36 }, { speciesId: 208, level: 38 }, { speciesId: 411, level: 41 }],
+      rewardMoney: 6500, rewardGems: 45,
+    },
+  ],
+  'sinnoh_snowpoint:cand_gym': [
+    {
+      id: 'sinnoh_candice', name: 'Líder Candice', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#38bdf8', hairColor: '#0c4a6e', hairStyle: 'long', badgeId: 'icicle',
+      dialogue: [
+        'Eu sou Candice! O frio de Snowpoint esculpe campeões — e meu gelo não derrete fácil!',
+        'Aguente a nevasca e a Insígnia do Sicelo é sua!',
+      ],
+      team: [{ speciesId: 459, level: 38 }, { speciesId: 215, level: 40 }, { speciesId: 460, level: 42 }],
+      rewardMoney: 7000, rewardGems: 50,
+    },
+  ],
+  'unova_route4:stri_gym': [
+    {
+      id: 'unova_cilan', name: 'Líder Cilan', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#65a30d', hairColor: '#3f6212', hairStyle: 'short', badgeId: 'trio',
+      dialogue: [
+        'Olá! Eu sou Cilan, sommelier de batalhas do Striaton Gym! Sei exatamente qual golpo harmoniza com cada momento!',
+        'Deixe-me degustar sua estratégia — se estiver completa, a Insígnia do Trio é sua!',
+      ],
+      team: [{ speciesId: 511, level: 13 }, { speciesId: 512, level: 15 }],
+      rewardMoney: 2500, rewardGems: 25,
+    },
+  ],
+  'unova_pinwheel:nac_gym': [
+    {
+      id: 'unova_lenora', name: 'Líder Lenora', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#d97706', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'basic',
+      dialogue: [
+        'Eu sou Lenora, diretora do Museu de Nacrene! Estudo ossos antigos — e minhas batalhas são igualmente intensas!',
+        'Prove seu valor diante da história viva e leve a Insígnia Básica!',
+      ],
+      team: [{ speciesId: 507, level: 20 }, { speciesId: 505, level: 22 }],
+      rewardMoney: 3000, rewardGems: 25,
+    },
+  ],
+  'unova_castelia:cas_gym': [
+    {
+      id: 'unova_burgh', name: 'Líder Burgh', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#84cc16', hairColor: '#ca8a04', hairStyle: 'long', badgeId: 'insect',
+      dialogue: [
+        'Eu sou Burgh, o artista de Castelia! Minha galeria é viva — cada inseto é uma obra-prima da natureza!',
+        'Inspire-se na minha arte e conquiste a Insígnia do Inseto!',
+      ],
+      team: [{ speciesId: 557, level: 24 }, { speciesId: 544, level: 24 }, { speciesId: 542, level: 27 }],
+      rewardMoney: 3500, rewardGems: 30,
+    },
+  ],
+  'unova_nimbasa:nim_gym': [
+    {
+      id: 'unova_elesa', name: 'Líder Elesa', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#eab308', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'bolt',
+      dialogue: [
+        'Eu sou Elesa, a modelo-top de Nimbasa! Minhas batalhas são shows de eletricidade pura!',
+        'Brilhe no meu palco e a Insígnia do Raio é sua, querido!',
+      ],
+      team: [{ speciesId: 587, level: 30 }, { speciesId: 522, level: 30 }, { speciesId: 523, level: 33 }],
+      rewardMoney: 4500, rewardGems: 35,
+    },
+  ],
+  'unova_nimbasa:clay_gym': [
+    {
+      id: 'unova_clay', name: 'Líder Clay', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#a16207', hairColor: '#1c1917', hatStyle: 'bandana', hatColor: '#78350f', badgeId: 'quake',
+      dialogue: [
+        'Sou Clay, o magnata das minas de Driftveil! Terra firme, negócios firmes — e batalhas firmes!',
+        'Segure o terremoto e a Insígnia do Terremoto é sua!',
+      ],
+      team: [{ speciesId: 552, level: 33 }, { speciesId: 536, level: 34 }, { speciesId: 530, level: 37 }],
+      rewardMoney: 5000, rewardGems: 40,
+    },
+  ],
+  'unova_chargestone:sky_gym': [
+    {
+      id: 'unova_skyla', name: 'Líder Skyla', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#0ea5e9', hairColor: '#f97316', hairStyle: 'long', badgeId: 'jet',
+      dialogue: [
+        'Eu sou Skyla, piloto de Mistralton! No céu não há freio — só velocidade e coragem!',
+        'Suba aos céus comigo e a Insígnia a Jato é sua!',
+      ],
+      team: [{ speciesId: 528, level: 37 }, { speciesId: 581, level: 37 }, { speciesId: 521, level: 40 }],
+      rewardMoney: 6000, rewardGems: 45,
+    },
+  ],
+  'unova_chargestone:bry_gym': [
+    {
+      id: 'unova_brycen', name: 'Líder Brycen', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#38bdf8', hairColor: '#e2e8f0', badgeId: 'freeze',
+      dialogue: [
+        'Eu sou Brycen, o ator do gelo! Meu dojo em Icirrus só aceita quem não teme o frio extremo!',
+        'Congele seus medos e a Insígnia da Geada é sua!',
+      ],
+      team: [{ speciesId: 582, level: 40 }, { speciesId: 583, level: 42 }, { speciesId: 614, level: 45 }],
+      rewardMoney: 7000, rewardGems: 50,
+    },
+  ],
+  'kalos_santalune:viol_gym': [
+    {
+      id: 'kalos_viola', name: 'Líder Viola', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#84cc16', hairColor: '#713f12', hairStyle: 'long', badgeId: 'bug',
+      dialogue: [
+        'Bonjour! Eu sou Viola, fotógrafa da Floresta Santalune! Cada detalhe da natureza merece ser eternizado!',
+        'Seja digno do meu retrato de vitória e leve a Insígnia do Besouro!',
+      ],
+      team: [{ speciesId: 283, level: 12 }, { speciesId: 666, level: 14 }],
+      rewardMoney: 2500, rewardGems: 25,
+    },
+  ],
+  'kalos_route5:gra_gym': [
+    {
+      id: 'kalos_grant', name: 'Líder Grant', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#b45309', hairColor: '#1c1917', badgeId: 'cliff',
+      dialogue: [
+        'Eu sou Grant, o escalador de Cyllage! Fósseis antigos despertam nas minhas mãos — Tyrunt e Amaura!',
+        'Escale o penhasco comigo e a Insígnia do Penhasco é sua!',
+      ],
+      team: [{ speciesId: 696, level: 25 }, { speciesId: 698, level: 25 }],
+      rewardMoney: 3500, rewardGems: 30,
+    },
+  ],
+  'kalos_shalour:kor_gym': [
+    {
+      id: 'kalos_korrina', name: 'Líder Korrina', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#ea580c', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'rumble',
+      dialogue: [
+        'Eu sou Korrina, a mestra da Mega Evolução de Shalour! Meu Hawlucha dança no ringue como ninguém!',
+        'Sinta o ritmo da batalha e a Insígnia do Tumulto é sua!',
+      ],
+      team: [{ speciesId: 619, level: 29 }, { speciesId: 67, level: 29 }, { speciesId: 701, level: 32 }],
+      rewardMoney: 4500, rewardGems: 35,
+    },
+  ],
+  'kalos_shalour:ram_gym': [
+    {
+      id: 'kalos_ramos', name: 'Líder Ramos', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#65a30d', hairColor: '#a16207', hairStyle: 'long', jacketStyle: 'vest', badgeId: 'plant',
+      dialogue: [
+        'Hohoho! Eu sou Ramos, o jardineiro de Coumarine! Plantei cada árvore desta cidade com minhas mãos.',
+        'A raiz forte sobrevive à tempestade — mostre a sua e leve a Insígnia da Planta!',
+      ],
+      team: [{ speciesId: 189, level: 33 }, { speciesId: 70, level: 33 }, { speciesId: 673, level: 36 }],
+      rewardMoney: 5500, rewardGems: 40,
+    },
+  ],
+  'kalos_lumiose:cle_gym': [
+    {
+      id: 'kalos_clemont', name: 'Líder Clemont', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#eab308', hairColor: '#fde68a', hatStyle: 'visor', hatColor: '#f97316', badgeId: 'voltage',
+      dialogue: [
+        'Eu sou Clemont, inventor e líder do ginásio de Lumiose! Minhas invenções são... quase perfeitas!',
+        'Recarregue sua coragem e a Insígnia da Voltagem é sua!',
+      ],
+      team: [{ speciesId: 81, level: 35 }, { speciesId: 587, level: 35 }, { speciesId: 695, level: 38 }],
+      rewardMoney: 6000, rewardGems: 45,
+    },
+  ],
+  'kalos_laverre:val_gym': [
+    {
+      id: 'kalos_valerie', name: 'Líder Valerie', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#ec4899', hairColor: '#be185d', hairStyle: 'long', badgeId: 'fairy',
+      dialogue: [
+        'Eu sou Valerie, a estilista de Laverre! Acredito que as Fadas guardam a elegância do mundo.',
+        'Dance com a luz da lua e a Insígnia das Fadas é sua!',
+      ],
+      team: [{ speciesId: 303, level: 38 }, { speciesId: 122, level: 38 }, { speciesId: 700, level: 42 }],
+      rewardMoney: 7000, rewardGems: 50,
+    },
+  ],
+  'kalos_snowbelle:wul_gym': [
+    {
+      id: 'kalos_wulfric', name: 'Líder Wulfric', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#38bdf8', hairColor: '#e2e8f0', hairStyle: 'long', jacketStyle: 'vest', badgeId: 'iceberg',
+      dialogue: [
+        'Eu sou Wulfric, o guardião das Winding Woods! O inverno de Snowbelle revela a verdadeira força!',
+        'Derreta minha defesa glacial e a Insígnia do Iceberg é sua!',
+      ],
+      team: [{ speciesId: 460, level: 44 }, { speciesId: 615, level: 45 }, { speciesId: 713, level: 48 }],
+      rewardMoney: 8500, rewardGems: 60,
+    },
+  ],
+  'alola_melemele:trial_ilima': [
+    {
+      id: 'alola_ilima', name: 'Capitão Ilima', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#d97706', hairColor: '#fef08a', badgeId: 'trial_normal',
+      dialogue: [
+        'Aloha! Eu sou Ilima, capitão da Trial Verdant Valley. A tradição de Melemele corre nas minhas veias!',
+        'Honre a ilha com sua batalha e o Cristal Z Normal será seu!',
+      ],
+      team: [{ speciesId: 734, level: 16 }, { speciesId: 735, level: 18 }],
+      rewardMoney: 2500, rewardGems: 25,
+    },
+  ],
+  'alola_melemele:kahuna_hala': [
+    {
+      id: 'alola_hala', name: 'Kahuna Hala', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#ea580c', hairColor: '#e7e5e4', hairStyle: 'long', jacketStyle: 'vest', badgeId: 'z_fighting',
+      dialogue: [
+        'Eu sou Hala, o Kahuna de Melemele! A ilha me escolheu para testar os dignos — e eu não decepciono Tapu Koko!',
+        'Lute com o espírito de Alola e ganhe meu Cristal Z Lutador!',
+      ],
+      team: [{ speciesId: 297, level: 25 }, { speciesId: 740, level: 27 }],
+      rewardMoney: 4000, rewardGems: 35,
+    },
+  ],
+  'alola_brooklet:trial_lana': [
+    {
+      id: 'alola_lana', name: 'Capitã Lana', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#0284c7', hairColor: '#0c4a6e', hairStyle: 'long', badgeId: 'trial_water',
+      dialogue: [
+        'Aloha! Eu sou Lana, capitã de Brooklet Hill. As águas de Melemele guardam segredos profundos!',
+        'Nade contra a minha maré e o Cristal Z Água será seu!',
+      ],
+      team: [{ speciesId: 751, level: 22 }, { speciesId: 752, level: 24 }],
+      rewardMoney: 3500, rewardGems: 30,
+    },
+  ],
+  'alola_brooklet:trial_mallow': [
+    {
+      id: 'alola_mallow', name: 'Capitã Mallow', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#65a30d', hairColor: '#3f6212', hairStyle: 'long', badgeId: 'trial_grass',
+      dialogue: [
+        'Aloha! Eu sou Mallow, capitã da Lush Jungle! Meu tempero secreto é a paixão das ervas de Akala!',
+        'Prove que é um ingrediente de primeira e o Cristal Z Planta é seu!',
+      ],
+      team: [{ speciesId: 762, level: 22 }, { speciesId: 763, level: 24 }],
+      rewardMoney: 3500, rewardGems: 30,
+    },
+  ],
+  'alola_konikoni:trial_kiawe': [
+    {
+      id: 'alola_kiawe', name: 'Capitão Kiawe', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#ef4444', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'trial_fire',
+      dialogue: [
+        'Aloha! Eu sou Kiawe, capitão da Wela Volcano Park! A dança do fogo de Akala queima na minha alma!',
+        'Sobreviva ao meu calor e o Cristal Z Fogo é seu!',
+      ],
+      team: [{ speciesId: 105, level: 26 }, { speciesId: 776, level: 28 }],
+      rewardMoney: 4000, rewardGems: 35,
+    },
+  ],
+  'alola_konikoni:kahuna_olivia': [
+    {
+      id: 'alola_olivia', name: 'Kahuna Olivia', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#b45309', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'z_rock',
+      dialogue: [
+        'Eu sou Olivia, o Kahuna de Akala! Mineralogista por paixão, guerreira por destino!',
+        'Brilhe como pedra preciosa e o Cristal Z Pedra é seu!',
+      ],
+      team: [{ speciesId: 703, level: 33 }, { speciesId: 745, level: 35 }],
+      rewardMoney: 5500, rewardGems: 45,
+    },
+  ],
+  'alola_ulaula:trial_sophocles': [
+    {
+      id: 'alola_sophocles', name: 'Capitão Sophocles', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#eab308', hairColor: '#b45309', badgeId: 'trial_electric',
+      dialogue: [
+        'Aloha! Eu sou Sophocles, capitão da Hokulani Observatory! Minhas invenções são movidas a energia pura!',
+        'Recarregue sua coragem e o Cristal Z Elétrico é seu!',
+      ],
+      team: [{ speciesId: 738, level: 34 }, { speciesId: 777, level: 36 }],
+      rewardMoney: 5500, rewardGems: 45,
+    },
+  ],
+  'alola_ulaula:trial_acerola': [
+    {
+      id: 'alola_acerola', name: 'Capitã Acerola', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#7c3aed', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'trial_ghost',
+      dialogue: [
+        'Aloha! Eu sou Acerola, capitã do Thrifty Megamart... ou do que restou dele! Hehe, os fantasmas aqui adoram visitas!',
+        'Encare o sobrenatural e o Cristal Z Fantasma é seu!',
+      ],
+      team: [{ speciesId: 426, level: 35 }, { speciesId: 781, level: 37 }],
+      rewardMoney: 6000, rewardGems: 50,
+    },
+  ],
+  'alola_ulaula:kahuna_nanu': [
+    {
+      id: 'alola_nanu', name: 'Kahuna Nanu', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#57534e', hairColor: '#1c1917', badgeId: 'z_dark',
+      dialogue: [
+        'Sou Nanu, o Kahuna de Ula\'ula... Se é que isso ainda impressiona alguém. Não gosto de cerimônias.',
+        'Vai, me surpreenda. Se conseguir, o Cristal Z Sombrio é seu.',
+      ],
+      team: [{ speciesId: 302, level: 45 }, { speciesId: 53, level: 47 }],
+      rewardMoney: 9000, rewardGems: 70,
+    },
+  ],
+  'alola_poni:trial_mina': [
+    {
+      id: 'alola_mina', name: 'Capitã Mina', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#ec4899', hairColor: '#f9a8d4', hairStyle: 'long', badgeId: 'trial_fairy',
+      dialogue: [
+        'Aloha... Eu sou Mina, capitã do Poni Grove. Sou pintora — cada batalha é uma obra de arte para o meu quadro.',
+        'Posicione-se bem... pronto. O Cristal Z Fada é seu.',
+      ],
+      team: [{ speciesId: 743, level: 46 }, { speciesId: 210, level: 48 }],
+      rewardMoney: 9500, rewardGems: 75,
+    },
+  ],
+  'alola_poni:kahuna_hapu': [
+    {
+      id: 'alola_hapu', name: 'Kahuna Hapu', role: 'gym_leader', x: 8, y: 2, dir: 'down',
+      jacketColor: '#a16207', hairColor: '#1c1917', hatStyle: 'bandana', hatColor: '#a16207', badgeId: 'z_ground',
+      dialogue: [
+        'Eu sou Hapu, o Kahuna de Poni! Esta terra antiga me escolheu — e testa cada visitante com o peso do solo.',
+        'Respeite a terra de Poni e o Cristal Z Terrestre é seu!',
+      ],
+      team: [{ speciesId: 750, level: 48 }, { speciesId: 423, level: 50 }],
+      rewardMoney: 10000, rewardGems: 80,
+    },
+  ],
 };
 
 export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding): {
@@ -2081,21 +2703,17 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
       '#......==......#',
       '#######RR#######',
     ], w);
-    const defaultHouseNpcs: MapNpc[] = [
-      {
-        id: `${key}:host`, name: 'Anfitrião da Casa', role: 'guide', x: 7, y: 3, dir: 'down',
-        jacketColor: '#d97706', hairColor: '#78350f',
-        dialogue: [
-          `Seja bem-vindo à ${b.label || 'nossa casa'}! Sinta-se à vontade para descansar e trocar histórias de jornada.`,
-          'Se seus Pokémon estiverem cansados, o tapete de descanso (+) no canto esquerdo restaura o fôlego da equipe!',
-        ],
-      },
-      {
-        id: `${key}:resident`, name: 'Treinadora Residente', role: 'guide', x: 11, y: 6, dir: 'left',
-        jacketColor: '#ec4899', hairColor: '#1e293b', hairStyle: 'long',
-        dialogue: ['Adoramos receber viajantes de outras regiões! Já visitou o Cassino em Celadon ou pescou nas rotas costeiras?'],
-      },
-    ];
+    const poolHash = [...key].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    const firstIdx = poolHash % HOUSE_NPC_POOL.length;
+    const secondIdx = (firstIdx + 1 + (poolHash % (HOUSE_NPC_POOL.length - 1))) % HOUSE_NPC_POOL.length;
+    const chosen = [HOUSE_NPC_POOL[firstIdx], HOUSE_NPC_POOL[secondIdx]];
+    const defaultHouseNpcs: MapNpc[] = chosen.map((arch, i) => ({
+      ...arch,
+      id: `${key}:${i === 0 ? 'host' : 'resident'}`,
+      x: i === 0 ? 7 : 11,
+      y: i === 0 ? 3 : 6,
+      dir: i === 0 ? 'down' : 'left',
+    }));
     return {
       zone: {
         id: `int:${key}`,
@@ -2631,6 +3249,199 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
       border: '#fb7185',
       badgeAdvice: 'Fada, Gelo e Dragão são essenciais contra os dragões de Unova!',
     },
+    steel: {
+      rows: [
+        '##################',
+        '##################',
+        '#T.....====.....T#',
+        '#.DDDD.====.DDDD.#',
+        '#......====......#',
+        '#.OOOO......OOOO.#',
+        '#......====......#',
+        '#.DD...====...DD.#',
+        '#......====......#',
+        '#.OOOO......OOOO.#',
+        '#......====......#',
+        '#.DD...====...DD.#',
+        '#......====......#',
+        '#......====......#',
+        '########RR########',
+      ],
+      floor: '#1e293b',
+      floorAlt: '#334155',
+      path: '#64748b',
+      border: '#cbd5e1',
+      badgeAdvice: 'Fogo e Lutador derretem o aço — também vale Golpe Terrestre contra Magneton e Steelix!',
+    },
+    ice: {
+      rows: [
+        '##################',
+        '##################',
+        '#T.WW..====..WW.T#',
+        '#.WWWW.====.WWWW.#',
+        '#.W~~W======W~~W.#',
+        '#.WWWW.BBBB.WWWW.#',
+        '#......====......#',
+        '#.OO...====...OO.#',
+        '#......====......#',
+        '#.WWWW.BBBB.WWWW.#',
+        '#.W~~W======W~~W.#',
+        '#.WWWW.====.WWWW.#',
+        '#......====......#',
+        '#......====......#',
+        '########RR########',
+      ],
+      floor: '#e0f2fe',
+      floorAlt: '#bae6fd',
+      path: '#0284c7',
+      border: '#7dd3fc',
+      water: '#38bdf8',
+      badgeAdvice: 'Atravesse as pontes de gelo! Fogo, Lutador, Pedra e Aço derretem os Pokémon de Gelo!',
+    },
+    bug: {
+      rows: [
+        '##################',
+        '##################',
+        '#T.FF..====..FF.T#',
+        '#.FFFF.====.FFFF.#',
+        '#......====......#',
+        '#.OOOO......OOOO.#',
+        '#......====......#',
+        '#.FF...====...FF.#',
+        '#......====......#',
+        '#.OOOO......OOOO.#',
+        '#......====......#',
+        '#.FF...====...FF.#',
+        '#......====......#',
+        '#......====......#',
+        '########RR########',
+      ],
+      floor: '#f7fee7',
+      floorAlt: '#ecfccb',
+      path: '#4d7c0f',
+      border: '#a3e635',
+      badgeAdvice: 'Insetos odeiam Fogo, Voador, Pedra, Veneno e Aço — traga golpes desses tipos!',
+    },
+    flying: {
+      rows: [
+        '##################',
+        '##################',
+        '#T.....====.....T#',
+        '#..T...====...T..#',
+        '#......====......#',
+        '#.OOOO......OOOO.#',
+        '#......====......#',
+        '#..T...====...T..#',
+        '#......====......#',
+        '#.OOOO......OOOO.#',
+        '#......====......#',
+        '#..T...====...T..#',
+        '#......====......#',
+        '#......====......#',
+        '########RR########',
+      ],
+      floor: '#f0f9ff',
+      floorAlt: '#e0f2fe',
+      path: '#0284c7',
+      border: '#38bdf8',
+      badgeAdvice: 'Voadores caem para Elétrico, Gelo e Pedra — e Golpes tipo Pedra têm precisão total!',
+    },
+    normal: {
+      rows: [
+        '##################',
+        '##################',
+        '#T.....====.....T#',
+        '#.TT...====...TT.#',
+        '#......====......#',
+        '#......====......#',
+        '#.TT..........TT.#',
+        '#......====......#',
+        '#.TT...====...TT.#',
+        '#......====......#',
+        '#.TT..........TT.#',
+        '#......====......#',
+        '#......====......#',
+        '#......====......#',
+        '########RR########',
+      ],
+      floor: '#fef9c3',
+      floorAlt: '#fde68a',
+      path: '#a16207',
+      border: '#fbbf24',
+      badgeAdvice: 'Só Lutador é super eficaz contra Normais — mas Psíquico e Fantasma também conectam bem!',
+    },
+    fighting: {
+      rows: [
+        '##################',
+        '##################',
+        '#T.OO..====..OO.T#',
+        '#.OOOO.====.OOOO.#',
+        '#......====......#',
+        '#.TT..........TT.#',
+        '#......====......#',
+        '#.OO...====...OO.#',
+        '#......====......#',
+        '#.TT..........TT.#',
+        '#......====......#',
+        '#.OO...====...OO.#',
+        '#......====......#',
+        '#......====......#',
+        '########RR########',
+      ],
+      floor: '#44403c',
+      floorAlt: '#57534e',
+      path: '#9a3412',
+      border: '#ea580c',
+      badgeAdvice: 'Lutadores temem Voador, Psíquico e Fada — e nunca acertam Fantasmas!',
+    },
+    dark: {
+      rows: [
+        '##################',
+        '##################',
+        '#T.....====.....T#',
+        '#.TTTT.====.TTTT.#',
+        '#......====......#',
+        '#.OO..........OO.#',
+        '#......====......#',
+        '#.TT...====...TT.#',
+        '#......====......#',
+        '#.OO..........OO.#',
+        '#......====......#',
+        '#.TTTT.====.TTTT.#',
+        '#......====......#',
+        '#......====......#',
+        '########RR########',
+      ],
+      floor: '#1c1917',
+      floorAlt: '#292524',
+      path: '#44403c',
+      border: '#78716c',
+      badgeAdvice: 'Sombrios sangram para Lutador, Inseto e Fada — mas anulam golpes Psíquicos!',
+    },
+    fairy: {
+      rows: [
+        '##################',
+        '##################',
+        '#T.FF..====..FF.T#',
+        '#.FFFF.====.FFFF.#',
+        '#.FF...====...FF.#',
+        '#......====......#',
+        '#.FF..........FF.#',
+        '#......====......#',
+        '#.FF...====...FF.#',
+        '#......====......#',
+        '#.FF..........FF.#',
+        '#.FFFF.====.FFFF.#',
+        '#......====......#',
+        '#......====......#',
+        '########RR########',
+      ],
+      floor: '#fdf2f8',
+      floorAlt: '#fce7f3',
+      path: '#be185d',
+      border: '#f9a8d4',
+      badgeAdvice: 'Fadas derretem para Veneno e Aço — e Dragões não conseguem nem arranhá-las!',
+    },
     tournament: {
       rows: [
         '##################',
@@ -2661,6 +3472,29 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
   const w = 18;
   const h = 15;
   const tiles = parseIntTiles(layout.rows, w);
+  // Efeito ambiental por tema (partículas no ar do ginásio)
+  const GYM_AMBIENT: Record<GymThemeId, 'leaves' | 'autumn' | 'mist' | 'snow' | 'sparks' | 'petals' | 'sunlight'> = {
+    rock: 'autumn',
+    water: 'mist',
+    electric: 'sparks',
+    grass: 'leaves',
+    poison: 'mist',
+    psychic: 'petals',
+    fire: 'sparks',
+    ground: 'autumn',
+    ghost: 'mist',
+    dragon: 'sparks',
+    steel: 'sparks',
+    ice: 'snow',
+    bug: 'leaves',
+    flying: 'leaves',
+    normal: 'sunlight',
+    fighting: 'sunlight',
+    dark: 'mist',
+    fairy: 'petals',
+    tournament: 'sunlight',
+    league: 'sparks',
+  };
   const gymGuide: MapNpc = {
     id: `${key}:gym_guide`,
     name: 'Guia do Ginásio',
@@ -2711,6 +3545,7 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
         grass: layout.floor,
         grassAlt: layout.floorAlt,
         water: layout.water || outdoorZone.palette.water,
+        ambient: GYM_AMBIENT[gymTheme],
       },
     },
     spawnX: 8,

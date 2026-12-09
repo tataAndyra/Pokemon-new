@@ -9,7 +9,7 @@ export type ElementType =
   | 'Fighting' | 'Poison' | 'Ground' | 'Flying' | 'Psychic' | 'Bug'
   | 'Rock' | 'Ghost' | 'Dragon' | 'Dark' | 'Steel' | 'Fairy';
 
-export type StatusCondition = 'none' | 'burn' | 'paralyze' | 'poison' | 'sleep' | 'freeze';
+export type StatusCondition = 'none' | 'burn' | 'paralyze' | 'poison' | 'toxic' | 'sleep' | 'freeze';
 
 export type PokemonRarity =
   | 'common'
@@ -100,7 +100,9 @@ export interface Move {
     | 'paralyze'
     | 'sleep'
     | 'poison'
+    | 'toxic'
     | 'freeze'
+    | 'confusion'
     | 'heal'
     | 'buff_atk'
     | 'buff_def'
@@ -141,7 +143,9 @@ export interface Move {
     | 'misty_terrain'
     | 'weather_sun'
     | 'weather_rain'
-    | 'weather_sand';
+    | 'weather_sand'
+    | 'leech_seed'
+    | 'rampage';
   isZMove?: boolean;
   isSpread?: boolean;
   highCrit?: boolean;
@@ -149,6 +153,8 @@ export interface Move {
   priority?: number;
   /** Golpe multi-hit (ex.: Water Shuriken 2-5 acertos). Distribuição canônica Gen 7. */
   multiHit?: { min: number; max: number };
+  /** Exige turno de recarga após o uso (Hyper Beam, Frenzy Plant...). */
+  recharge?: boolean;
 }
 
 export interface StatBlock {
@@ -382,6 +388,14 @@ export type GymThemeId =
   | 'ground'
   | 'ghost'
   | 'dragon'
+  | 'steel'
+  | 'ice'
+  | 'bug'
+  | 'flying'
+  | 'normal'
+  | 'fighting'
+  | 'dark'
+  | 'fairy'
   | 'tournament'
   | 'league';
 
@@ -554,7 +568,6 @@ export interface BattleContext {
   eventId?: string;
   isHordeOutbreak?: boolean;
   pvpOpponentName?: string;
-  pvpEloDelta?: number;
   isDouble?: boolean;
   /** Boss especial: não pode ser capturado (ex.: Mewtwo do altar). */
   noCatch?: boolean;
