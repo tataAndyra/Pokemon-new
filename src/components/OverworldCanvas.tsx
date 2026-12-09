@@ -3351,49 +3351,66 @@ export const OverworldCanvas: React.FC<Props> = ({
       }
     };
 
+    // Zubat pequenininho e discreto (poses do ciclo de 4 quadros do usuário,
+    // reduzidas pra silhueta de ~20px: sem contorno/boca, alpha baixo).
     const drawBatShape = (
       ctx: CanvasRenderingContext2D,
       cx: number,
       cy: number,
-      size: number,
-      flap: number,
+      scale: number,
+      frame: number,
+      flipX: boolean,
       alpha: number
     ) => {
+      const f = ((Math.floor(frame) % 4) + 4) % 4;
+      const poses = [
+        { bodyY: 4, tipX: 28, tipY: -34, midX: 18, midY: -24, botY: -6, tail: 5 },
+        { bodyY: 0, tipX: 44, tipY: -8, midX: 24, midY: -12, botY: 12, tail: 8 },
+        { bodyY: -5, tipX: 30, tipY: 28, midX: 20, midY: 8, botY: 24, tail: 10 },
+        { bodyY: 0, tipX: 36, tipY: -16, midX: 20, midY: -14, botY: 6, tail: 6 },
+      ][f];
       ctx.save();
-      ctx.translate(cx, cy);
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = '#1e1b4b';
-      // Corpo
-      ctx.beginPath();
-      ctx.ellipse(0, 0, size * 0.24, size * 0.38, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.translate(cx, cy + poses.bodyY * scale);
+      ctx.scale(scale * (flipX ? -1 : 1), scale);
+      // Caudinhas finas
+      ctx.fillStyle = '#4a6fa5';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 4, 12);
+        ctx.quadraticCurveTo(side * (poses.tail + 3), 24, side * (poses.tail + 6), 34);
+        ctx.quadraticCurveTo(side * (poses.tail - 1), 25, side * 1, 13);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Asas (membrana roxa)
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.fillStyle = '#7c5cbf';
+        ctx.beginPath();
+        ctx.moveTo(10, -2);
+        ctx.quadraticCurveTo(poses.midX, poses.midY, poses.tipX, poses.tipY);
+        ctx.quadraticCurveTo(poses.tipX * 0.72, poses.botY + 4, poses.midX * 0.85, poses.botY - 3);
+        ctx.quadraticCurveTo(14, poses.botY + 2, 9, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
       // Orelhinhas
+      ctx.fillStyle = '#4a6fa5';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 4, -12);
+        ctx.quadraticCurveTo(side * 12, -24, side * 15, -28);
+        ctx.quadraticCurveTo(side * 16, -18, side * 12, -8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Corpo
+      ctx.fillStyle = '#54749f';
       ctx.beginPath();
-      ctx.moveTo(-size * 0.2, -size * 0.28);
-      ctx.lineTo(-size * 0.34, -size * 0.62);
-      ctx.lineTo(-size * 0.05, -size * 0.36);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(size * 0.2, -size * 0.28);
-      ctx.lineTo(size * 0.34, -size * 0.62);
-      ctx.lineTo(size * 0.05, -size * 0.36);
-      ctx.closePath();
-      ctx.fill();
-      // Asas batendo
-      const w = 0.15 + flap * 0.55;
-      ctx.fillStyle = '#312e81';
-      ctx.beginPath();
-      ctx.moveTo(-size * 0.18, -size * 0.08);
-      ctx.quadraticCurveTo(-size * 1.15, -size * (0.7 * w), -size * 1.42, size * 0.16);
-      ctx.quadraticCurveTo(-size * 0.72, size * 0.03, -size * 0.18, size * 0.18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(size * 0.18, -size * 0.08);
-      ctx.quadraticCurveTo(size * 1.15, -size * (0.7 * w), size * 1.42, size * 0.16);
-      ctx.quadraticCurveTo(size * 0.72, size * 0.03, size * 0.18, size * 0.18);
-      ctx.closePath();
+      ctx.ellipse(0, 0, 13.5, 15, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     };
@@ -3409,15 +3426,16 @@ export const OverworldCanvas: React.FC<Props> = ({
     ) => {
       if (!isBatCave(z)) return;
       const fract = (v: number) => v - Math.floor(v);
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 4; i++) {
         const seed = i * 1.37 + 0.31;
-        const baseX = camX + viewW * (0.08 + 0.84 * fract(seed * 2.3));
-        const baseY = camY + viewH * (0.16 + 0.56 * fract(seed * 3.7));
-        const cx = baseX + Math.sin(timeSec * 0.55 + i * 2.1) * viewW * 0.16;
-        const cy = baseY + Math.cos(timeSec * 0.72 + i * 1.3) * viewH * 0.09;
-        const size = 7.5 + (i % 3) * 2.1;
-        const flap = Math.sin(timeSec * 13 + i * 1.9);
-        drawBatShape(ctx, cx, cy, size, flap, 0.55 + (i % 2) * 0.2);
+        const baseX = camX + viewW * (0.1 + 0.8 * fract(seed * 2.3));
+        const baseY = camY + viewH * (0.2 + 0.5 * fract(seed * 3.7));
+        const cx = baseX + Math.sin(timeSec * 0.4 + i * 2.1) * viewW * 0.12;
+        const cy = baseY + Math.cos(timeSec * 0.55 + i * 1.3) * viewH * 0.06;
+        const scale = 0.18 + (i % 3) * 0.04;
+        const frame = Math.floor(timeSec * 8 + i * 1.7) % 4;
+        const flipX = Math.cos(timeSec * 0.4 + i * 2.1) < 0;
+        drawBatShape(ctx, cx, cy, scale, frame, flipX, 0.34 + (i % 3) * 0.12);
       }
     };
 
