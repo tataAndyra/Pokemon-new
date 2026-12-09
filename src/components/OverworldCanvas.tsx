@@ -35,6 +35,7 @@ import { WORLD_ZONES } from '../data/worldMaps';
 import {
   Backpack,
   Users,
+  Globe,
   BookOpen,
   Swords,
   Flame,
@@ -63,6 +64,8 @@ interface Props {
   leadPokemon?: PokemonInstance;
   badges: string[];
   onlinePlayers?: { uid: string; username: string; x: number; y: number }[];
+  onPlayerClick?: (op: { uid: string; username: string; x: number; y: number }) => void;
+  onOpenSocialPanel?: () => void;
   defeatedNpcs: string[];
   mountMode: 'walk' | 'bike' | 'surf';
   setMountMode: React.Dispatch<React.SetStateAction<'walk' | 'bike' | 'surf'>>;
@@ -355,6 +358,8 @@ export const OverworldCanvas: React.FC<Props> = ({
   leadPokemon,
   badges,
   onlinePlayers = [],
+  onPlayerClick,
+  onOpenSocialPanel,
   defeatedNpcs,
   mountMode,
   setMountMode,
@@ -6234,6 +6239,21 @@ export const OverworldCanvas: React.FC<Props> = ({
       <canvas
         ref={canvasRef}
         className="block w-full h-full"
+        onClick={(e) => {
+          // Toque/clique no boneco de um amigo online abre a troca
+          const canvas = canvasRef.current;
+          if (!canvas || !onPlayerClick) return;
+          const rect = canvas.getBoundingClientRect();
+          const dpr = window.devicePixelRatio || 1;
+          const viewW = canvas.width / dpr / WORLD_ZOOM;
+          const viewH = canvas.height / dpr / WORLD_ZOOM;
+          const wx = simRef.current.camX + ((e.clientX - rect.left) / rect.width) * viewW;
+          const wy = simRef.current.camY + ((e.clientY - rect.top) / rect.height) * viewH;
+          const tx = Math.floor(wx / TILE_SIZE);
+          const ty = Math.floor(wy / TILE_SIZE);
+          const op = onlinePlayers.find((p) => Math.round(p.x) === tx && Math.round(p.y) === ty);
+          if (op) onPlayerClick(op);
+        }}
         onPointerDown={onCanvasPointerDown}
         onPointerMove={onCanvasPointerMove}
         onPointerUp={endTouchMove}
@@ -6486,6 +6506,13 @@ export const OverworldCanvas: React.FC<Props> = ({
               className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <Users className="w-3.5 h-3.5 text-amber-400" /> <span className="hidden xl:inline">Equipe</span>
+            </button>
+            <button
+              onClick={() => { sound.playClick(); onOpenSocialPanel?.(); }}
+              title="Social: jogadores online e amigos (Trading)"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-emerald-400" /> <span className="hidden xl:inline">Social</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('bag'); }}

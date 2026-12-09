@@ -552,6 +552,126 @@ export function subscribeZonePresences(zoneId: string, onPresences: (presences: 
   }
 }
 
+export function subscribeAllPresences(onPresences: (presences: OnlinePresence[]) => void) {
+  try {
+    const q = query(collection(db, 'presences'), limit(120));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list: OnlinePresence[] = [];
+        const now = Date.now();
+        snap.forEach((d) => {
+          const data = d.data() as OnlinePresence;
+          if (now - (data.lastSeen || 0) < 25000) list.push(data);
+        });
+        onPresences(list);
+      },
+      () => onPresences([])
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export interface TradeSession {
+  id: string;
+  fromUid: string;
+  fromName: string;
+  toUid: string;
+  toName: string;
+  status: 'invite' | 'offered' | 'confirmed' | 'done' | 'declined';
+  fromOffer: PokemonInstance | null;
+  toOffer: PokemonInstance | null;
+  fromItem: { id: string; name: string; count: number } | null;
+  toItem: { id: string; name: string; count: number } | null;
+  fromMoney: number;
+  toMoney: number;
+  fromAccept: boolean;
+  toAccept: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export async function createTradeSession(
+  fromUid: string,
+  fromName: string,
+  toUid: string,
+  toName: string
+): Promise<string> {
+  const ref = doc(collection(db, 'trades'));
+  await setDoc(ref, {
+    id: ref.id,
+    fromUid,
+    fromName: fromName.slice(0, 32),
+    toUid,
+    toName: toName.slice(0, 32),
+    status: 'invite',
+    fromOffer: null,
+    toOffer: null,
+    fromItem: null,
+    toItem: null,
+    fromMoney: 0,
+    toMoney: 0,
+    fromAccept: false,
+    toAccept: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  });
+  return ref.id;
+}
+
+export function subscribeTradeSession(id: string, onTrade: (trade: TradeSession | null) => void) {
+  try {
+    return onSnapshot(
+      doc(db, 'trades', id),
+      (snap) => {
+        if (!snap.exists()) {
+          onTrade(null);
+          return;
+        }
+        onTrade({ ...(snap.data() as TradeSession), id: snap.id });
+      },
+      () => onTrade(null)
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export function subscribeIncomingTrades(uid: string, onTrades: (trades: TradeSession[]) => void) {
+  try {
+    const q = query(collection(db, 'trades'), where('toUid', '==', uid), where('status', '==', 'invite'), limit(5));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list: TradeSession[] = [];
+        snap.forEach((d) => list.push({ ...(d.data() as TradeSession), id: d.id }));
+        onTrades(list);
+      },
+      () => onTrades([])
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export async function updateTradeSession(id: string, patch: Partial<TradeSession>): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'trades', id), { ...patch, updatedAt: Date.now() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `trades/${id}`);
+  }
+}
+
+export async function deleteTradeSession(id: string): Promise<void> {
+  try {
+    const { deleteDoc } = await import('firebase/firestore');
+    await deleteDoc(doc(db, 'trades', id));
+  } catch {
+    /* ignora */
+  }
+}
+
 export function subscribeGlobalMarketListings(
   onListings: (listings: MarketplaceListing[]) => void
 ) {

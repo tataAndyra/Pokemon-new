@@ -236,6 +236,22 @@ service cloud.firestore {
       allow delete: if isOwner(uid) && isValidId(uid);
     }
 
+    match /trades/{tradeId} {
+      allow get: if isSignedIn() && isValidId(tradeId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(tradeId)
+        && incoming().fromUid == request.auth.uid
+        && incoming().toUid is string && incoming().toUid.size() <= 128
+        && incoming().status == 'invite';
+      allow update: if isSignedIn() && isValidId(tradeId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid)
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid;
+      allow delete: if isSignedIn() && isValidId(tradeId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+    }
+
     match /market_listings/{listingId} {
       allow get: if isSignedIn() && isValidId(listingId);
       allow list: if isSignedIn()

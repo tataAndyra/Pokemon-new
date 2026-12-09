@@ -32,7 +32,14 @@ import {
   subscribeUnclaimedMarketPayouts,
   updateOnlinePresence,
   subscribeZonePresences,
+  subscribeAllPresences,
+  createTradeSession,
+  subscribeTradeSession,
+  subscribeIncomingTrades,
+  updateTradeSession,
+  deleteTradeSession,
   type OnlinePresence,
+  type TradeSession,
 } from './services/firebase';
 import {
   POKEMON_SPECIES,
@@ -67,6 +74,7 @@ import {
 } from './utils/fieldAbilities';
 import { TitleScreen } from './components/TitleScreen';
 import { OverworldCanvas } from './components/OverworldCanvas';
+import { PlayerTradeModal } from './components/PlayerTradeModal';
 import { BattleScreen, BattleVictorySummary, BattleSnapshot } from './components/BattleScreen';
 import { MapEditor, applyMapOverrides } from './components/MapEditor';
 
@@ -996,18 +1004,32 @@ export default function App() {
 
   // Presença online no mapa: publica posição e vê outros jogadores na mesma zona
   const [zonePresences, setZonePresences] = useState<OnlinePresence[]>([]);
+  const [allPresences, setAllPresences] = useState<OnlinePresence[]>([]);
+  const [showSocialPanel, setShowSocialPanel] = useState(false);
   const presenceThrottleRef = useRef(0);
+  const effectiveZoneId = activeInteriorZone?.id || currentZoneId;
   useEffect(() => {
     if (!firebaseUser || offlineGuest || !gameStarted) {
       setZonePresences([]);
       return;
     }
     const myUid = firebaseUser.uid;
-    const unsub = subscribeZonePresences(currentZoneId, (list) => {
+    const unsub = subscribeZonePresences(effectiveZoneId, (list) => {
       setZonePresences(list.filter((p) => p.uid !== myUid && Date.now() - p.lastSeen < 25000));
     });
     return unsub;
-  }, [firebaseUser, offlineGuest, gameStarted, currentZoneId]);
+  }, [firebaseUser, offlineGuest, gameStarted, effectiveZoneId]);
+  useEffect(() => {
+    if (!firebaseUser || offlineGuest || !gameStarted) {
+      setAllPresences([]);
+      return;
+    }
+    const myUid = firebaseUser.uid;
+    const unsub = subscribeAllPresences((list) => {
+      setAllPresences(list.filter((p) => p.uid !== myUid));
+    });
+    return unsub;
+  }, [firebaseUser, offlineGuest, gameStarted]);
   useEffect(() => {
     if (!firebaseUser || offlineGuest || !gameStarted) return;
     const publish = () => {
@@ -1019,14 +1041,164 @@ export default function App() {
         publicTrainerName,
         playerPos.x,
         playerPos.y,
-        currentZoneId,
-        WORLD_ZONES[currentZoneId]?.region || 'kanto'
+        effectiveZoneId,
+        (activeInteriorZone || WORLD_ZONES[currentZoneId])?.region || 'kanto'
       ).catch(() => undefined);
     };
     publish();
     const t = window.setInterval(publish, 2000);
     return () => window.clearInterval(t);
-  }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, currentZoneId, publicTrainerName]);
+  }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, effectiveZoneId, currentZoneId, publicTrainerName]);
+
+  // Troca entre jogadores: os dois dentro de um PokéCenter (qualquer região)
+  const isPokecenterZoneId = (zoneId: string) => /center/i.test(zoneId);
+  const presenceLocLabel = (zoneId: string) => {
+    const z = WORLD_ZONES[zoneId];
+    if (z) return z.name;
+    if (zoneId.startsWith('int:')) {
+      const parent = zoneId.split(':')[1];
+      return `${WORLD_ZONES[parent]?.name || parent} (interior)`;
+    }
+    return zoneId;
+  };
+  const [activeTradeId, setActiveTradeId] = useState<string | null>(null);
+  const activeTradeIdRef = useRef<string | null>(null);
+  const [tradeSession, setTradeSession] = useState<TradeSession | null>(null);
+  const [incomingTrade, setIncomingTrade] = useState<TradeSession | null>(null);
+  const appliedTradesRef = useRef<Set<string>>(new Set());
+  const openTradeSession = (id: string) => {
+    activeTradeIdRef.current = id;
+    setActiveTradeId(id);
+    setIncomingTrade(null);
+  };
+  const closeTradeSession = () => {
+    activeTradeIdRef.current = null;
+    setActiveTradeId(null);
+    setTradeSession(null);
+  };
+  const startTradeWith = async (op: OnlinePresence) => {
+    if (!firebaseUser || offlineGuest) return;
+    if (!isPokecenterZoneId(effectiveZoneId) || !isPokecenterZoneId(op.zoneId)) {
+      addNotification('🤝 Troca só com os dois dentro de um PokéCenter!');
+      return;
+    }
+    sound.playClick();
+    try {
+      const id = await createTradeSession(firebaseUser.uid, publicTrainerName, op.uid, op.username);
+      openTradeSession(id);
+    } catch {
+      addNotification('🤝 Não consegui abrir a troca agora.');
+    }
+  };
+  useEffect(() => {
+    if (!firebaseUser || offlineGuest) return;
+    const unsub = subscribeIncomingTrades(firebaseUser.uid, (list) => {
+      const t = list.find((x) => x.id !== activeTradeIdRef.current) || null;
+      setIncomingTrade(t);
+    });
+    return unsub;
+  }, [firebaseUser, offlineGuest]);
+  useEffect(() => {
+    if (!activeTradeId) {
+      setTradeSession(null);
+      return;
+    }
+    const unsub = subscribeTradeSession(activeTradeId, (t) => {
+      setTradeSession(t);
+      if (!t) closeTradeSession();
+    });
+    return unsub;
+  }, [activeTradeId]);
+  const handleSetMyOffer = async (
+    mon: PokemonInstance | null,
+    item: { id: string; name: string; count: number } | null,
+    money: number
+  ) => {
+    if (!tradeSession || !firebaseUser) return;
+    const cleanMon = mon ? (JSON.parse(JSON.stringify(mon)) as PokemonInstance) : null;
+    const isFrom = tradeSession.fromUid === firebaseUser.uid;
+    const patch = isFrom
+      ? { fromOffer: cleanMon, fromItem: item, fromMoney: money, fromAccept: false, status: 'offered' as const }
+      : { toOffer: cleanMon, toItem: item, toMoney: money, toAccept: false, status: 'offered' as const };
+    await updateTradeSession(tradeSession.id, patch);
+  };
+  const handleTradeAccept = async () => {
+    if (!tradeSession || !firebaseUser) return;
+    const isFrom = tradeSession.fromUid === firebaseUser.uid;
+    const myMoneyOffer = (isFrom ? tradeSession.fromMoney : tradeSession.toMoney) || 0;
+    if (myMoneyOffer > pokedollars) {
+      addNotification('💰 PokéDollars insuficientes para essa oferta!');
+      return;
+    }
+    sound.playClick();
+    await updateTradeSession(tradeSession.id, isFrom ? { fromAccept: true } : { toAccept: true });
+  };
+  const handleTradeCancel = async () => {
+    if (tradeSession) {
+      await updateTradeSession(tradeSession.id, { status: 'declined' });
+      await deleteTradeSession(tradeSession.id).catch(() => undefined);
+    }
+    closeTradeSession();
+  };
+  useEffect(() => {
+    if (!tradeSession || !firebaseUser) return;
+    if (tradeSession.status === 'declined') {
+      if (activeTradeIdRef.current === tradeSession.id) closeTradeSession();
+      return;
+    }
+    if (tradeSession.status === 'done') {
+      if (activeTradeIdRef.current === tradeSession.id) closeTradeSession();
+      return;
+    }
+    if (!tradeSession.fromAccept || !tradeSession.toAccept || !tradeSession.fromOffer || !tradeSession.toOffer) return;
+    if (appliedTradesRef.current.has(tradeSession.id)) return;
+    const isFrom = tradeSession.fromUid === firebaseUser.uid;
+    const otherUid = isFrom ? tradeSession.toUid : tradeSession.fromUid;
+    const otherPresence = zonePresences.find((p) => p.uid === otherUid);
+    if (!isPokecenterZoneId(effectiveZoneId) || !otherPresence || !isPokecenterZoneId(otherPresence.zoneId)) {
+      addNotification('🤝 A troca precisa dos dois dentro de um PokéCenter!');
+      return;
+    }
+    const myOffer = isFrom ? tradeSession.fromOffer : tradeSession.toOffer;
+    const theirOffer = isFrom ? tradeSession.toOffer : tradeSession.fromOffer;
+    const myMoneyOffer = (isFrom ? tradeSession.fromMoney : tradeSession.toMoney) || 0;
+    const theirMoneyOffer = (isFrom ? tradeSession.toMoney : tradeSession.fromMoney) || 0;
+    const myItemOffer = isFrom ? tradeSession.fromItem : tradeSession.toItem;
+    const theirItemOffer = isFrom ? tradeSession.toItem : tradeSession.fromItem;
+    if (pokedollars < myMoneyOffer) {
+      addNotification('💰 PokéDollars insuficientes para concluir a troca!');
+      return;
+    }
+    appliedTradesRef.current.add(tradeSession.id);
+    const received: PokemonInstance = { ...theirOffer, ot: publicTrainerName };
+    const inParty = partyRef.current.some((p) => p.uid === myOffer.uid);
+    if (inParty) {
+      setParty((prev) => [...prev.filter((p) => p.uid !== myOffer.uid), received]);
+    } else {
+      setPcBox((prev) => prev.filter((p) => p.uid !== myOffer.uid));
+      if (partyRef.current.length < 6) setParty((prev) => [...prev, received]);
+      else setPcBox((prev) => [...prev, received]);
+    }
+    if (myItemOffer) consumeItem(myItemOffer.id, myItemOffer.count || 1);
+    if (theirItemOffer) grantItem(theirItemOffer.id, theirItemOffer.count || 1);
+    setPokedollars((prev) => prev - myMoneyOffer + theirMoneyOffer);
+    sound.playBadge();
+    addNotification(
+      `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}: ${theirOffer.name} é seu!`
+    );
+    void updateTradeSession(tradeSession.id, { status: 'done' });
+  }, [tradeSession]);
+  const tradeOtherPresence = tradeSession
+    ? zonePresences.find(
+        (p) => p.uid === (tradeSession.fromUid === firebaseUser?.uid ? tradeSession.toUid : tradeSession.fromUid)
+      )
+    : undefined;
+  const tradeCanComplete =
+    !!tradeSession &&
+    isPokecenterZoneId(effectiveZoneId) &&
+    !!tradeOtherPresence &&
+    isPokecenterZoneId(tradeOtherPresence.zoneId);
+
   const devGrantAllBadges = () => {
     setBadges(BADGES.map((b) => b.id));
     ['bicycle', 'surfboard', 'hm01', 'hm02', 'hm03', 'hm04', 'hm05', 'hm06', 'hm07', 'hm08'].forEach((id) => {
@@ -2891,6 +3063,147 @@ export default function App() {
         </div>
       )}
 
+      {/* Jogadores online nesta zona: chip com botão Trading (os dois no PokéCenter) */}
+      {gameStarted && zonePresences.length > 0 && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 flex flex-wrap justify-center gap-1.5 max-w-[92vw]">
+          {zonePresences.map((op) => {
+            const canTrade = isPokecenterZoneId(effectiveZoneId) && isPokecenterZoneId(op.zoneId);
+            return (
+              <span
+                key={op.uid}
+                className="flex items-center gap-1.5 rounded-full bg-slate-950/85 border border-slate-700/80 px-2.5 py-1 text-[11px] shadow-lg backdrop-blur-md"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                <span className="font-bold text-slate-100 max-w-[120px] truncate">{op.username}</span>
+                <button
+                  type="button"
+                  disabled={!canTrade}
+                  title={canTrade ? 'Trocar com este jogador' : 'Troca só com os dois dentro de um PokéCenter'}
+                  onClick={() => void startTradeWith(op)}
+                  className="px-2 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 disabled:cursor-not-allowed text-slate-950 text-[10px] font-black cursor-pointer"
+                >
+                  Trading
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Painel Social: todos os jogadores online (qualquer região) */}
+      {showSocialPanel && (
+        <div className="fixed inset-0 z-[85] flex items-center justify-center p-3 bg-slate-950/70 backdrop-blur-sm" onClick={() => setShowSocialPanel(false)}>
+          <div
+            className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl text-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 sticky top-0 bg-slate-900">
+              <h3 className="font-display font-bold text-sm">🌐 Social — Jogadores Online ({allPresences.length})</h3>
+              <button
+                type="button"
+                onClick={() => setShowSocialPanel(false)}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+            <p className="px-4 pt-2 text-[11px] text-slate-400">
+              Trading: os dois dentro de um PokéCenter (qualquer região). Verde = aqui com você.
+            </p>
+            <div className="p-3 flex flex-col gap-1.5">
+              {allPresences.length === 0 && (
+                <p className="text-xs text-slate-500 px-1 py-3">Ninguém online agora além de você. Convide um amigo pra jogar junto!</p>
+              )}
+              {[...allPresences]
+                .sort((a, b) => {
+                  const aHere = a.zoneId === effectiveZoneId ? 0 : 1;
+                  const bHere = b.zoneId === effectiveZoneId ? 0 : 1;
+                  return aHere - bHere || a.username.localeCompare(b.username);
+                })
+                .map((op) => {
+                  const here = op.zoneId === effectiveZoneId;
+                  const canTrade = isPokecenterZoneId(effectiveZoneId) && isPokecenterZoneId(op.zoneId);
+                  return (
+                    <div
+                      key={op.uid}
+                      className="flex items-center gap-2 rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2"
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${here ? 'bg-emerald-400' : 'bg-sky-400'}`} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-bold truncate">
+                          {op.username} {here && <span className="text-emerald-400 font-semibold">· aqui</span>}
+                        </span>
+                        <span className="block text-[10px] text-slate-500 truncate">{presenceLocLabel(op.zoneId)}</span>
+                      </span>
+                      <button
+                        type="button"
+                        disabled={!canTrade}
+                        title={canTrade ? 'Abrir troca com este jogador' : 'Troca só com os dois dentro de um PokéCenter'}
+                        onClick={() => {
+                          setShowSocialPanel(false);
+                          void startTradeWith(op);
+                        }}
+                        className="px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 disabled:cursor-not-allowed text-slate-950 text-[10px] font-black cursor-pointer shrink-0"
+                      >
+                        Trading
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Convite de troca recebido */}
+      {incomingTrade && !tradeSession && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] w-[min(92vw,360px)] rounded-2xl bg-slate-900 border border-emerald-500/40 shadow-2xl px-4 py-3">
+          <p className="text-xs text-slate-200">
+            🤝 <strong>{incomingTrade.fromName}</strong> quer trocar com você
+          </p>
+          <div className="mt-2 flex gap-2 justify-end">
+            <button
+              type="button"
+              onClick={async () => {
+                await updateTradeSession(incomingTrade.id, { status: 'offered' });
+                openTradeSession(incomingTrade.id);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black cursor-pointer"
+            >
+              Aceitar e ver oferta
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await updateTradeSession(incomingTrade.id, { status: 'declined' });
+                await deleteTradeSession(incomingTrade.id).catch(() => undefined);
+                setIncomingTrade(null);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer"
+            >
+              Recusar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Caixinha de troca entre jogadores */}
+      {tradeSession && firebaseUser && (
+        <PlayerTradeModal
+          trade={tradeSession}
+          myUid={firebaseUser.uid}
+          myName={publicTrainerName}
+          myParty={party}
+          myBox={pcBox}
+          myInventory={inventory.filter((i) => i.count > 0).map((i) => ({ id: i.id, name: i.name, count: i.count, icon: i.icon }))}
+          myMoney={pokedollars}
+          canTradeHere={tradeCanComplete}
+          onSetMyOffer={(mon, item, money) => void handleSetMyOffer(mon, item, money)}
+          onAccept={() => void handleTradeAccept()}
+          onCancel={() => void handleTradeCancel()}
+        />
+      )}
+
       {pvpSocket.room ? (
         <ShowdownPvPBattle
           room={pvpSocket.room}
@@ -2939,6 +3252,11 @@ export default function App() {
           leadPokemon={party.find((p) => !p.isEgg) || party[0]}
           badges={badges}
           onlinePlayers={zonePresences}
+          onPlayerClick={(op) => {
+            const full = zonePresences.find((p) => p.uid === op.uid);
+            if (full) void startTradeWith(full);
+          }}
+          onOpenSocialPanel={() => setShowSocialPanel(true)}
           defeatedNpcs={defeatedNpcs}
           mountMode={mountMode}
           setMountMode={setMountMode}
