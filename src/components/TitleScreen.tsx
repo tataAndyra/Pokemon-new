@@ -314,6 +314,33 @@ export const TitleScreen: React.FC<Props> = ({
     sound.playClick();
   };
 
+  // Instalação PWA (Android/PC): guarda o prompt do navegador quando disponível.
+  const [installPrompt, setInstallPrompt] = useState<{ prompt: () => void; userChoice: Promise<{ outcome: string }> } | null>(null);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as unknown as { prompt: () => void; userChoice: Promise<{ outcome: string }> });
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+  const handleInstallClick = async () => {
+    sound.playClick();
+    if (installPrompt) {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice.catch(() => null);
+      if (choice?.outcome === 'accepted') setInstallPrompt(null);
+    } else {
+      setShowInstallHelp((v) => !v);
+    }
+  };
+
   useEffect(() => {
     if (firebaseUser?.displayName && trainerName === 'Red') {
       setTrainerName(firebaseUser.displayName.slice(0, 16));
@@ -508,7 +535,7 @@ export const TitleScreen: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
+      <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 sm:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
         {/* Left: Game Pitch & Visual Mode */}
         <div className="lg:col-span-6 flex flex-col gap-3 items-center lg:items-start text-center lg:text-left">
           {/* LOGO GRANDE — PNG transparente do usuário, sem borda, sem filtro, sem máscara */}
@@ -964,13 +991,54 @@ export const TitleScreen: React.FC<Props> = ({
               </>
             )}
           </div>
+
+          {/* Instalar / Baixar Android */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleInstallClick}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-slate-950 font-display font-black text-xs flex items-center gap-1.5 shadow-lg cursor-pointer"
+            >
+              📲 Instalar no Android
+            </button>
+            <a
+              href="https://github.com/tataAndyra/Pokemon-new/releases/latest/download/pokeeevee-android.apk"
+              download="pokeeevee-android.apk"
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              ⬇ Baixar Android (.apk)
+            </a>
+            <a
+              href="https://github.com/tataAndyra/Pokemon-new/releases/latest/download/pokeeevee-windows.exe"
+              download="pokeeevee-windows.exe"
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              🪟 Baixar Windows (.exe)
+            </a>
+          </div>
+          {showInstallHelp && !installPrompt && (
+            <div className="rounded-xl bg-slate-950/80 border border-emerald-500/40 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-300">
+              <p className="font-bold text-emerald-300">Como instalar o PokeEevee:</p>
+              <p>
+                <strong className="text-white">Android (Chrome):</strong> toque em ⋮ → “Instalar app” (ou “Adicionar à
+                tela inicial”).
+              </p>
+              <p>
+                <strong className="text-white">iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”.
+              </p>
+              <p>
+                <strong className="text-white">PC:</strong> ícone de instalação na barra de endereços.
+              </p>
+              <p className="text-slate-400">Sem espaço ou fora do Chrome? Baixa o .apk acima e instala direto.</p>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Banner de consentimento de cookies (LGPD) */}
       {showCookieBanner && (
-        <div className="fixed bottom-16 inset-x-0 z-50 px-3 pointer-events-none">
-          <div className="pointer-events-auto mx-auto max-w-3xl rounded-2xl border border-amber-500/45 bg-slate-950/95 backdrop-blur-md shadow-2xl shadow-black/60 px-4 py-3.5">
+        <div className="fixed inset-x-0 top-14 bottom-auto sm:top-auto sm:bottom-16 z-50 px-3 pointer-events-none">
+          <div className="pointer-events-auto mx-auto max-w-3xl max-h-[55vh] overflow-y-auto rounded-2xl border border-amber-500/45 bg-slate-950/95 backdrop-blur-md shadow-2xl shadow-black/60 px-4 py-3.5">
             <p className="text-xs font-black text-amber-300 tracking-wide">🍪 Cookies &amp; Privacidade (LGPD)</p>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
               Usamos cookies e armazenamento local para manter seu login e progresso salvos (essenciais). Cookies de
@@ -1057,11 +1125,15 @@ export const TitleScreen: React.FC<Props> = ({
       {/* Rodapé legal fixo — visível logo no início do jogo */}
       <footer className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-slate-950/90 backdrop-blur-md px-3 py-2">
         <p className="mx-auto max-w-5xl text-center text-[10px] leading-relaxed text-slate-400">
-          <span className="font-bold text-amber-300">Fan game não comercial:</span> sem lucro e sem venda de conteúdo —
-          apenas doações voluntárias para o servidor. Pokémon © seus respectivos donos (Nintendo / Game Freak / The Pokémon
-          Company). Projeto de fã, sem afiliação ou endosso oficial; todos os direitos pertencem aos donos originais.
+          <span className="font-bold text-amber-300">Fan game não comercial:</span>{' '}
+          <span className="hidden sm:inline">
+            sem lucro e sem venda de conteúdo — apenas doações voluntárias para o servidor. Pokémon © seus respectivos
+            donos (Nintendo / Game Freak / The Pokémon Company). Projeto de fã, sem afiliação ou endosso oficial; todos os
+            direitos pertencem aos donos originais.
+          </span>
+          <span className="sm:hidden">sem fins lucrativos — todos os direitos pertencem aos donos originais.</span>
         </p>
-        <div className="mt-1 text-center">
+        <div className="mt-0.5 sm:mt-1 text-center">
           <button
             type="button"
             onClick={openCookiePrefs}

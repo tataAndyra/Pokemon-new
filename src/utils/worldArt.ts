@@ -499,7 +499,7 @@ export function drawCharacter(
   // Long/Twin/Bob/Braids hair back silhouette (properly oriented for front vs side profile!)
   const headY = py + 11 - bob + yOff;
 
-  if ((hairStyle === 'long' || hairStyle === 'bob' || hairStyle === 'buns' || hairStyle === 'side_ponytail' || hairStyle === 'wavy') && dir !== 'up') {
+  if ((hairStyle === 'long' || hairStyle === 'bob' || hairStyle === 'buns' || hairStyle === 'wavy') && dir !== 'up') {
     ctx.fillStyle = style.hair;
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.4;
@@ -567,30 +567,51 @@ export function drawCharacter(
 
   // Legs & Custom Shoes
   if (mountMode === 'walk') {
-    const leftLegY = py + 30 + stride * 3;
-    const rightLegY = py + 30 - stride * 3;
-    // Left leg
-    ctx.fillStyle = style.pants;
-    ctx.beginPath();
-    ctx.roundRect(cx - 6, leftLegY, 5, 8, 2);
-    ctx.fill();
-    ctx.fillStyle = shoeCol;
-    ctx.beginPath();
-    ctx.roundRect(cx - 6.5, leftLegY + 5.5, 6, 4.2, 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    ctx.fillRect(cx - 5.5, leftLegY + 8.3, 4, 1);
-    // Right leg
-    ctx.fillStyle = style.pants;
-    ctx.beginPath();
-    ctx.roundRect(cx + 1, rightLegY, 5, 8, 2);
-    ctx.fill();
-    ctx.fillStyle = shoeCol;
-    ctx.beginPath();
-    ctx.roundRect(cx + 0.5, rightLegY + 5.5, 6, 4.2, 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    ctx.fillRect(cx + 1.5, rightLegY + 8.3, 4, 1);
+    if (isSide) {
+      // Perfil: pernas viradas pro lado do rosto (longe escura atrás, perto na frente)
+      const stepX = stride * 4;
+      const lift = Math.abs(stride) * 1.5;
+      const drawSideLeg = (footX: number, footY: number, pantsCol: string, shoe: string) => {
+        ctx.fillStyle = pantsCol;
+        ctx.beginPath();
+        ctx.roundRect(footX - 2.2, footY, 4.4, 8, 2);
+        ctx.fill();
+        ctx.fillStyle = shoe;
+        ctx.beginPath();
+        // Sapato apontando para o lado do rosto
+        ctx.roundRect(facing > 0 ? footX - 2.4 : footX - 4.4, footY + 5.5, 6.6, 4, 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillRect(facing > 0 ? footX - 1.4 : footX - 3.4, footY + 8.3, 4, 1);
+      };
+      drawSideLeg(cx - facing * stepX - 1.5, py + 30 - lift, shade(style.pants, -30), shade(shoeCol, -25));
+      drawSideLeg(cx + facing * stepX + 0.5, py + 30 - lift, style.pants, shoeCol);
+    } else {
+      const leftLegY = py + 30 + stride * 3;
+      const rightLegY = py + 30 - stride * 3;
+      // Left leg
+      ctx.fillStyle = style.pants;
+      ctx.beginPath();
+      ctx.roundRect(cx - 6, leftLegY, 5, 8, 2);
+      ctx.fill();
+      ctx.fillStyle = shoeCol;
+      ctx.beginPath();
+      ctx.roundRect(cx - 6.5, leftLegY + 5.5, 6, 4.2, 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillRect(cx - 5.5, leftLegY + 8.3, 4, 1);
+      // Right leg
+      ctx.fillStyle = style.pants;
+      ctx.beginPath();
+      ctx.roundRect(cx + 1, rightLegY, 5, 8, 2);
+      ctx.fill();
+      ctx.fillStyle = shoeCol;
+      ctx.beginPath();
+      ctx.roundRect(cx + 0.5, rightLegY + 5.5, 6, 4.2, 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillRect(cx + 1.5, rightLegY + 8.3, 4, 1);
+    }
   } else if (mountMode === 'bike') {
     if (isSide) {
       // Rider's near leg pedaling the crank
@@ -1026,11 +1047,11 @@ export function drawCharacter(
       }
     } else if (hairStyle === 'side_ponytail') {
       ctx.beginPath();
-      ctx.ellipse(cx + 10, headY + 8, 3.8, 8, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(cx + 8.2, headY + 5, 3.4, 7.6, 0.22, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#facc15';
-      ctx.fillRect(cx + 7, headY, 5, 2.2);
+      ctx.fillRect(cx + 5.4, headY - 1, 3.6, 2);
     } else if (hairStyle === 'ponytail') {
       ctx.beginPath();
       ctx.ellipse(cx, headY + 7, 4.2, 8.5, 0, 0, Math.PI * 2);
@@ -1179,11 +1200,11 @@ export function drawCharacter(
 
     if (hairStyle === 'side_ponytail') {
       ctx.beginPath();
-      ctx.ellipse(cx + backDir * 8.6, headY + 5, 3.4, 7.6, backDir * -0.3, 0, Math.PI * 2);
+      ctx.ellipse(cx + backDir * 7.8, headY + 4.5, 3.4, 7.6, backDir * -0.24, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(cx + backDir * 6.8 - 1.5, headY - 1.5, 3, 2.2);
+      ctx.fillRect(cx + backDir * 6.2 - 1.5, headY - 1.8, 3, 2.2);
       ctx.fillStyle = style.hair;
     }
 
@@ -1267,11 +1288,11 @@ export function drawCharacter(
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
-      ctx.ellipse(cx + 11, headY + 7, 3.8, 8.5, 0.32, 0, Math.PI * 2);
+      ctx.ellipse(cx + 8.6, headY + 4.5, 3.4, 8, 0.18, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(cx + 7.5, headY - 1.5, 5, 2.4);
+      ctx.fillRect(cx + 5.6, headY - 2.2, 3.6, 2.2);
       ctx.fillStyle = style.hair;
     } else {
       ctx.beginPath();

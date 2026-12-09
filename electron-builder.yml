@@ -1,0 +1,17 @@
+appId: com.nopokebr.zenithchronicles
+productName: PokeEevee
+copyright: Fan game não comercial — todos os direitos pertencentes aos respectivos donos
+directories:
+  output: release
+files:
+  - electron/main.cjs
+  - dist/**
+win:
+  target:
+    - target: portable
+      arch:
+        - x64
+  icon: electron/icon.ico
+portable:
+  artifactName: pokeeevee-windows.exe
+asar: true

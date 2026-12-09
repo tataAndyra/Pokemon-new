@@ -408,6 +408,9 @@ export const OverworldCanvas: React.FC<Props> = ({
   } | null>(null);
 
   const [contextHint, setContextHint] = useState<string | null>(null);
+  // Controles touch recolhíveis (mobile): lingueta ▶ abre, ◀ fecha.
+  const [touchUiOpen, setTouchUiOpen] = useState(false);
+  const touchSwipeRef = useRef<{ x: number; t: number } | null>(null);
   const [followerUseFallback, setFollowerUseFallback] = useState(false);
   const [followerSide, setFollowerSide] = useState<'front' | 'back'>('front');
   const followerSideRef = useRef<'front' | 'back'>('front');
@@ -6134,18 +6137,105 @@ export const OverworldCanvas: React.FC<Props> = ({
       {/* Bottom Bar: RPG Navigation Dock (bottom-left) + Subtle Zone Name (bottom-right) */}
       <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3 z-20">
         <div className="pointer-events-auto flex flex-col gap-2">
-          <div className="flex sm:hidden items-center gap-2">
-            <div className="grid grid-cols-3 gap-1 w-28">
-              <div />
-              <button onPointerDown={() => holdDpad('arrowup', true)} onPointerUp={() => holdDpad('arrowup', false)} onPointerLeave={() => holdDpad('arrowup', false)} className="h-9 bg-slate-900/90 border border-slate-700 rounded-lg text-xs font-bold">▲</button>
-              <div />
-              <button onPointerDown={() => holdDpad('arrowleft', true)} onPointerUp={() => holdDpad('arrowleft', false)} onPointerLeave={() => holdDpad('arrowleft', false)} className="h-9 bg-slate-900/90 border border-slate-700 rounded-lg text-xs font-bold">◀</button>
-              <button onPointerDown={() => holdDpad('arrowdown', true)} onPointerUp={() => holdDpad('arrowdown', false)} onPointerLeave={() => holdDpad('arrowdown', false)} className="h-9 bg-slate-900/90 border border-slate-700 rounded-lg text-xs font-bold">▼</button>
-              <button onPointerDown={() => holdDpad('arrowright', true)} onPointerUp={() => holdDpad('arrowright', false)} onPointerLeave={() => holdDpad('arrowright', false)} className="h-9 bg-slate-900/90 border border-slate-700 rounded-lg text-xs font-bold">▶</button>
-            </div>
-            <button onClick={handleActionPress} className="px-4 py-3 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs">
-              Ação
-            </button>
+          {/* Controles touch recolhíveis: lingueta ▶ (toca ou desliza o dedo) */}
+          <div className="sm:hidden pointer-events-auto">
+            {touchUiOpen ? (
+              <div className="flex items-end gap-2 rounded-2xl bg-slate-950/75 border border-slate-700/70 p-2 backdrop-blur-md shadow-xl">
+                <div className="grid grid-cols-3 gap-1.5 w-36 touch-none select-none">
+                  <div />
+                  <button
+                    onPointerDown={() => holdDpad('arrowup', true)}
+                    onPointerUp={() => holdDpad('arrowup', false)}
+                    onPointerLeave={() => holdDpad('arrowup', false)}
+                    onPointerCancel={() => holdDpad('arrowup', false)}
+                    className="h-11 bg-slate-900/90 active:bg-slate-700 border border-slate-600 rounded-xl text-base font-bold touch-none"
+                  >
+                    ▲
+                  </button>
+                  <div />
+                  <button
+                    onPointerDown={() => holdDpad('arrowleft', true)}
+                    onPointerUp={() => holdDpad('arrowleft', false)}
+                    onPointerLeave={() => holdDpad('arrowleft', false)}
+                    onPointerCancel={() => holdDpad('arrowleft', false)}
+                    className="h-11 bg-slate-900/90 active:bg-slate-700 border border-slate-600 rounded-xl text-base font-bold touch-none"
+                  >
+                    ◀
+                  </button>
+                  <button
+                    onPointerDown={() => holdDpad('arrowdown', true)}
+                    onPointerUp={() => holdDpad('arrowdown', false)}
+                    onPointerLeave={() => holdDpad('arrowdown', false)}
+                    onPointerCancel={() => holdDpad('arrowdown', false)}
+                    className="h-11 bg-slate-900/90 active:bg-slate-700 border border-slate-600 rounded-xl text-base font-bold touch-none"
+                  >
+                    ▼
+                  </button>
+                  <button
+                    onPointerDown={() => holdDpad('arrowright', true)}
+                    onPointerUp={() => holdDpad('arrowright', false)}
+                    onPointerLeave={() => holdDpad('arrowright', false)}
+                    onPointerCancel={() => holdDpad('arrowright', false)}
+                    className="h-11 bg-slate-900/90 active:bg-slate-700 border border-slate-600 rounded-xl text-base font-bold touch-none"
+                  >
+                    ▶
+                  </button>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <button onClick={handleActionPress} className="px-4 py-3 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs">
+                    Ação
+                  </button>
+                  {hasBike && !zone.isInterior && (
+                    <button
+                      onClick={() => {
+                        sound.playClick();
+                        setMountMode((prev) => (prev === 'bike' ? 'walk' : 'bike'));
+                      }}
+                      className="px-4 py-2.5 bg-slate-800 border border-slate-600 text-slate-100 font-bold rounded-xl text-xs"
+                    >
+                      🚲 Bike
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      holdDpad('arrowup', false);
+                      holdDpad('arrowdown', false);
+                      holdDpad('arrowleft', false);
+                      holdDpad('arrowright', false);
+                      setTouchUiOpen(false);
+                    }}
+                    className="px-3 py-2 bg-slate-900/90 border border-slate-600 text-slate-300 font-bold rounded-xl text-xs"
+                    aria-label="Recolher controles"
+                  >
+                    ▶◀ Recolher
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => {
+                  // Deslize (arrastar o dedo) já abriu: ignora o clique em seguida
+                  const sw = touchSwipeRef.current;
+                  if (sw && Date.now() - sw.t < 350) return;
+                  setTouchUiOpen(true);
+                }}
+                onPointerDown={(e) => {
+                  touchSwipeRef.current = { x: e.clientX, t: Date.now() };
+                }}
+                onPointerUp={(e) => {
+                  const sw = touchSwipeRef.current;
+                  if (sw && e.clientX - sw.x > 24) {
+                    setTouchUiOpen(true);
+                    touchSwipeRef.current = { x: e.clientX, t: Date.now() };
+                  }
+                }}
+                className="h-12 w-9 rounded-r-2xl bg-slate-950/85 border border-l-0 border-slate-600/80 text-amber-300 font-black shadow-xl backdrop-blur-md active:bg-slate-800 touch-none select-none"
+                aria-label="Mostrar controles touch"
+                title="Controles touch — toque ou deslize"
+              >
+                ▶
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-1 bg-slate-950/92 border border-slate-700/80 rounded-xl p-1.5 shadow-xl flex-wrap">
