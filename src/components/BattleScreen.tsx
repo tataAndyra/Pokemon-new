@@ -6521,8 +6521,8 @@ export const BattleScreen: React.FC<Props> = ({
 
       {/* Switch Modal */}
       {showSwitch && (
-        <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-lg w-full shadow-2xl flex flex-col gap-4">
+        <div className="fixed inset-0 bg-slate-950/85 z-[90] flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-6 max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl flex flex-col gap-3 sm:gap-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display font-bold text-lg text-white">Escolher Pokémon da Equipe</h3>
               <span className="text-[10px] font-mono text-slate-400">
@@ -6541,13 +6541,13 @@ export const BattleScreen: React.FC<Props> = ({
                     key={pk.uid}
                     disabled={pk.isEgg || pk.stats.hp <= 0 || idx === activeIdx}
                     onClick={() => handleSwitchToIndex(idx)}
-                    className={`p-3 rounded-xl flex items-center gap-3 text-left cursor-pointer border transition disabled:opacity-40 ${
+                    className={`p-2.5 sm:p-3 rounded-xl flex items-center gap-2.5 sm:gap-3 text-left cursor-pointer border transition disabled:opacity-40 ${
                       isCursor
                         ? 'bg-slate-700/90 border-amber-400 ring-1 ring-amber-400/50'
                         : 'bg-slate-800 hover:bg-slate-700 border-transparent'
                     }`}
                   >
-                    <img src={pk.sprite} alt={pk.name} referrerPolicy="no-referrer" className="w-12 h-12 object-contain shrink-0" />
+                    <img src={pk.sprite} alt={pk.name} referrerPolicy="no-referrer" className="w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-white truncate">
                         {pk.isEgg ? `🥚 ${pk.name} (chocando…)` : `${pk.name} (Nv.${pk.level})`} {idx === activeIdx ? '· Em campo' : ''}
