@@ -153,7 +153,7 @@ const formatStageBadges = (mon?: PvpPokemonView): { label: string; positive: boo
   const badges = keys
     .filter(({ key }) => stages[key] !== 0)
     .map(({ key, label }) => {
-      const val = stages[key];
+      const val = stages[key] || 0;
       return {
         label: `${val > 0 ? `+${val}` : val} ${label}`,
         positive: val > 0,

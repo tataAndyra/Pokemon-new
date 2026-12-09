@@ -540,6 +540,37 @@ await runFormAndSpriteTests();
   console.log('✓ Test 13 passed: Spikes, Toxic Spikes, Sticky Web, Poison absorption, and Defog clear');
 }
 
+// 13b. Defog clears BOTH sides + weather, and drops target evasion
+{
+  const defogger = makeMon(468, [ALL_MOVES.defog, ALL_MOVES.airslash], { ability: 'Serene Grace' });
+  const setter = makeMon(248, [ALL_MOVES.stealthrock, ALL_MOVES.sunnyday, ALL_MOVES.crunch], { ability: 'Unnerve' });
+  const filler = makeMon(94, [ALL_MOVES.shadowball], { ability: 'Cursed Body' });
+  const { engine, ws1, c1, c2, roomId } = setupRoom([defogger], [setter, filler]);
+
+  // Turn 1: P2 sets Sunny Day; P1 attacks
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  let st = ws1.lastRoomState()!;
+  assert.equal(st.weather, 'sun', 'Sunny Day should be active');
+
+  // Turn 2: P2 sets Stealth Rock (on P1 side); P1 attacks
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.stealthRock, true, 'Stealth Rock should be up on P1 side before Defog');
+
+  // Turn 3: P1 Defogs (clears both sides + weather); P2 Crunches
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 2 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = ws1.lastRoomState()!;
+  assert.equal(st.p1.stealthRock, false, 'Defog should also clear own-side Stealth Rock');
+  assert.equal(st.weather, 'none', 'Defog should clear weather');
+  assert.equal(st.p2.team[0].stages?.eva, -1, 'Defog should drop target evasion by 1');
+
+  engine.dispose();
+  console.log('✓ Test 13b passed: Defog clears both sides, weather, and drops evasion');
+}
+
 // 14. Intimidate, Clear Body, Inner Focus, Defiant, and Competitive interactions
 {
   const gyarados = makeMon(130, [ALL_MOVES.waterfall], { ability: 'Intimidate' });

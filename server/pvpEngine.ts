@@ -2461,7 +2461,7 @@ export class PvpServerEngine {
   }
 
   private adjustStage(pk: BattlePokemon, stat: keyof PvpStatStages, delta: number): number {
-    const before = pk.stages[stat];
+    const before = pk.stages[stat] || 0;
     const after = clamp(before + delta, -6, 6);
     pk.stages[stat] = after;
     if (stat === 'atk') pk.atkStage = after;
@@ -3767,7 +3767,7 @@ export class PvpServerEngine {
       const applyChargeBoost = (boost: NonNullable<typeof twoTurnCfg.chargeBoost>, prefix: string) => {
         const parts: string[] = [];
         (Object.keys(boost) as (keyof PvpStatStages)[]).forEach((stat) => {
-          const d = boost[stat] || 0;
+          const d = (boost as unknown as Record<string, number | undefined>)[stat] || 0;
           const applied = this.adjustStage(attacker, stat, d);
           if (applied !== 0) parts.push(`${applied > 0 ? `+${applied}` : applied} ${stat.toUpperCase()}`);
         });
@@ -4191,14 +4191,31 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    // Defog
+    // Defog: limpa armadilhas dos DOIS lados, clima e terreno, e baixa a evasão do alvo
     if (move.effect === 'defog') {
-      const defRoomSide = room[defSideKey];
-      defRoomSide.stealthRock = false;
-      defRoomSide.spikes = 0;
-      defRoomSide.toxicSpikes = 0;
-      defRoomSide.stickyWeb = false;
-      const msg = `${attacker.name} dissipou as armadilhas do lado adversário com Defog!`;
+      for (const sideKey of [atkSideKey, defSideKey] as const) {
+        const roomSide = room[sideKey];
+        roomSide.stealthRock = false;
+        roomSide.spikes = 0;
+        roomSide.toxicSpikes = 0;
+        roomSide.stickyWeb = false;
+      }
+      room.weather = { kind: 'none', turns: 0 };
+      room.terrain = { kind: 'none', turns: 0 };
+      const defogIgnoresAbility =
+        /(mold breaker|teravolt|turboblaze)/i.test(attacker.ability) || /sunsteelstrike|moongeistbeam/.test(move.id);
+      this.applyOpponentStatDrop(
+        room,
+        atkSideKey,
+        defSideKey,
+        defender,
+        'eva',
+        -1,
+        defogIgnoresAbility,
+        events,
+        `${defender.name} teve a evasão reduzida (-1 EVA) com Defog!`
+      );
+      const msg = `${attacker.name} dissipou todas as armadilhas do campo com Defog!`;
       this.addLog(room, msg, 'effective');
       events.push({
         kind: 'buff',
@@ -4208,7 +4225,9 @@ export class PvpServerEngine {
         moveName: move.name,
         moveType: 'Flying',
         moveCategory: 'status',
-        clearHazardSide: defSideKey,
+        clearHazardSide: 'both',
+        weatherAfter: room.weather.kind,
+        terrainAfter: room.terrain.kind,
         label: msg,
       });
       return { triggeredPivot: false };
@@ -4455,7 +4474,12 @@ export class PvpServerEngine {
     }
     const accBoost = /compound eyes/i.test(attacker.ability) ? 1.3 : 1;
     const hustlePenalty = /hustle/i.test(attacker.ability) && move.category === 'physical' ? 0.8 : 1;
-    const effectiveAcc = noGuard || isZMove || baseAcc >= 100 ? 100 : Math.min(100, baseAcc * accBoost * hustlePenalty);
+    const evaStage = defender.stages?.eva || 0;
+    const evaMult = evaStage >= 0 ? (2 + evaStage) / 2 : 2 / (2 - evaStage);
+    const effectiveAcc =
+      noGuard || isZMove || baseAcc >= 100
+        ? 100
+        : Math.min(100, (baseAcc * accBoost * hustlePenalty) / evaMult);
     if (this.rng() * 100 > effectiveAcc) {
       const missMsg = `${attacker.name} usou ${move.name}, mas errou o alvo!`;
       this.addLog(room, missMsg, 'system');
