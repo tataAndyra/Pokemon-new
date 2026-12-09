@@ -223,7 +223,7 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
     landFill: '#4c1d95',
     landStroke: '#c4b5fd',
     accentPath:
-      'M220,250 L200,268 L175,262 L145,205 L165,135 L150,160 L115,150 L100,185 L185,195 L315,165 L345,150 L265,95 L385,170 L430,195 L505,115',
+      'M220,250 L200,268 L175,262 L145,205 L165,135 L150,160 L122,150 L128,192 L185,195 L315,165 L345,150 L265,95 L385,170 L430,195 L505,115',
     seaPath: 'M145,205 Q125,165 165,135',
     nodes: [
       { zoneId: 'kalos_route5', x: 220, y: 250, kind: 'route', shortLabel: 'Vaniville & Rota 5', labelPos: 'bottom' },
@@ -237,8 +237,8 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
       { zoneId: 'kalos_aquacorde', x: 175, y: 262, kind: 'route', shortLabel: 'Aquacorde', labelPos: 'top', compact: true },
       { zoneId: 'kalos_route15', x: 345, y: 150, kind: 'route', shortLabel: 'Rota 15', labelPos: 'top', compact: true },
       { zoneId: 'kalos_coumarine', x: 150, y: 160, kind: 'gym', shortLabel: 'Coumarine', labelPos: 'bottom', compact: true },
-      { zoneId: 'kalos_cyllage', x: 115, y: 150, kind: 'gym', shortLabel: 'Cyllage', labelPos: 'top', compact: true },
-      { zoneId: 'kalos_ambrette', x: 100, y: 185, kind: 'route', shortLabel: 'Ambrette', labelPos: 'bottom', compact: true },
+      { zoneId: 'kalos_cyllage', x: 122, y: 150, kind: 'gym', shortLabel: 'Cyllage', labelPos: 'top', compact: true },
+      { zoneId: 'kalos_ambrette', x: 128, y: 192, kind: 'route', shortLabel: 'Ambrette', labelPos: 'bottom', compact: true },
       { zoneId: 'kalos_camphrier', x: 185, y: 195, kind: 'route', shortLabel: 'Camphrier', labelPos: 'top', compact: true },
       { zoneId: 'kalos_anistar', x: 385, y: 170, kind: 'gym', shortLabel: 'Anistar', labelPos: 'top', compact: true },
     ],
@@ -275,6 +275,27 @@ const REGION_MAPS: Record<RegionId, RegionGeoConfig> = {
   },
 };
 
+/** Suaviza polilinhas M/L em curvas Q pelos pontos do meio (rotas do mapa). */
+function smoothPolylinePath(d: string): string {
+  const subs = d.split('M').filter((s) => s.trim().length > 0);
+  return subs
+    .map((sub) => {
+      const nums = (sub.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+      const pts: [number, number][] = [];
+      for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+      if (pts.length < 3) return 'M' + sub.trim();
+      const mid = (a: [number, number], b: [number, number]) =>
+        `${((a[0] + b[0]) / 2).toFixed(1)},${((a[1] + b[1]) / 2).toFixed(1)}`;
+      let out = `M${pts[0][0]},${pts[0][1]}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        out += ` Q${pts[i][0]},${pts[i][1]} ${mid(pts[i], pts[i + 1])}`;
+      }
+      out += ` L${pts[pts.length - 1][0]},${pts[pts.length - 1][1]}`;
+      return out;
+    })
+    .join(' ');
+}
+
 export const FlyMapModal: React.FC<Props> = ({
   currentZoneId,
   badges,
@@ -289,6 +310,8 @@ export const FlyMapModal: React.FC<Props> = ({
   const [hoveredZoneId, setHoveredZoneId] = useState<string | null>(null);
 
   const geo = REGION_MAPS[activeRegion];
+  const accentSmooth = smoothPolylinePath(geo.accentPath);
+  const seaSmooth = geo.seaPath ? smoothPolylinePath(geo.seaPath) : undefined;
   const selectedZone =
     WORLD_ZONES[selectedZoneId]?.region === activeRegion
       ? WORLD_ZONES[selectedZoneId]
@@ -382,38 +405,49 @@ export const FlyMapModal: React.FC<Props> = ({
                 </defs>
                 <rect width="640" height="360" fill="url(#mapgrid)" />
 
-                {/* Continent / Island Mass */}
+                {/* Continent / Island Mass (sombra embaixo + brilho no topo) */}
+                <path d={geo.landPath} fill="#000000" fillOpacity="0.28" transform="translate(0,6)" />
                 <path
                   d={geo.landPath}
                   fill={geo.landFill}
-                  fillOpacity="0.88"
+                  fillOpacity="0.92"
                   stroke={geo.landStroke}
                   strokeWidth="3"
                   strokeLinejoin="round"
                 />
+                <path
+                  d={geo.landPath}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.16)"
+                  strokeWidth="1.5"
+                  transform="translate(0,-2)"
+                />
 
-                {/* Sea Routes */}
-                {geo.seaPath && (
-                  <path
-                    d={geo.seaPath}
-                    fill="none"
-                    stroke="#38bdf8"
-                    strokeWidth="3.5"
-                    strokeDasharray="6 6"
-                    strokeLinecap="round"
-                    opacity="0.78"
-                  />
+                {/* Sea Routes (curvas suaves com contorno) */}
+                {geo.seaPath && seaSmooth && (
+                  <>
+                    <path d={seaSmooth} fill="none" stroke="#082f49" strokeWidth="6.5" strokeLinecap="round" opacity="0.45" />
+                    <path
+                      d={seaSmooth}
+                      fill="none"
+                      stroke="#38bdf8"
+                      strokeWidth="3"
+                      strokeDasharray="7 6"
+                      strokeLinecap="round"
+                      opacity="0.85"
+                    />
+                  </>
                 )}
 
-                {/* Land Route Connections */}
+                {/* Land Route Connections (curvas sólidas com contorno escuro) */}
+                <path d={accentSmooth} fill="none" stroke="#451a03" strokeWidth="7" strokeLinecap="round" opacity="0.5" />
                 <path
-                  d={geo.accentPath}
+                  d={accentSmooth}
                   fill="none"
-                  stroke="#facc15"
-                  strokeWidth="3.5"
-                  strokeDasharray="7 5"
+                  stroke="#fbbf24"
+                  strokeWidth="3.2"
                   strokeLinecap="round"
-                  opacity="0.8"
+                  opacity="0.95"
                 />
 
                 {/* Compass Watermark */}
