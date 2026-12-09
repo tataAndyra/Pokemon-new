@@ -282,6 +282,38 @@ export const TitleScreen: React.FC<Props> = ({
   const settings = useGameSettings();
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  // Consentimento de cookies (LGPD): salvo no navegador; essencial sempre ativo.
+  const [cookieConsent, setCookieConsent] = useState<{ analytics: boolean; marketing: boolean } | null>(() => {
+    try {
+      const raw = localStorage.getItem('pkm_cookie_consent_v1');
+      return raw ? (JSON.parse(raw) as { analytics: boolean; marketing: boolean }) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [showCookiePrefs, setShowCookiePrefs] = useState(false);
+  const [cookieAnalytics, setCookieAnalytics] = useState(false);
+  const [cookieMarketing, setCookieMarketing] = useState(false);
+  const showCookieBanner = !cookieConsent || showCookiePrefs;
+  const saveCookieConsent = (analytics: boolean, marketing: boolean) => {
+    try {
+      localStorage.setItem(
+        'pkm_cookie_consent_v1',
+        JSON.stringify({ essential: true, analytics, marketing, at: new Date().toISOString() })
+      );
+    } catch {
+      /* armazenamento indisponível: vale só nesta visita */
+    }
+    setCookieConsent({ analytics, marketing });
+    setShowCookiePrefs(false);
+  };
+  const openCookiePrefs = () => {
+    setCookieAnalytics(cookieConsent?.analytics ?? false);
+    setCookieMarketing(cookieConsent?.marketing ?? false);
+    setShowCookiePrefs(true);
+    sound.playClick();
+  };
+
   useEffect(() => {
     if (firebaseUser?.displayName && trainerName === 'Red') {
       setTrainerName(firebaseUser.displayName.slice(0, 16));
@@ -473,7 +505,7 @@ export const TitleScreen: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
+      <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
         {/* Left: Game Pitch & Visual Mode */}
         <div className="lg:col-span-6 flex flex-col gap-3 items-center lg:items-start text-center lg:text-left">
           {/* LOGO GRANDE — PNG transparente do usuário, sem borda, sem filtro, sem máscara */}
@@ -512,6 +544,24 @@ export const TitleScreen: React.FC<Props> = ({
           <p className="text-xs font-mono text-slate-300/90 tracking-tight">
             WASD/Setas Mover · Espaço/{formatKeyLabel(settings.overworldHotkeys.interact)} Interagir · {formatKeyLabel(settings.overworldHotkeys.bike)} Bike · {formatKeyLabel(settings.overworldHotkeys.fish)} Pescar · Esc Menu
           </p>
+
+          {/* Aviso legal — fan game sem fins lucrativos */}
+          <div
+            role="note"
+            className="mt-1 max-w-md rounded-xl bg-slate-950/80 border border-amber-500/40 px-3.5 py-2.5 text-left shadow-lg backdrop-blur-md"
+          >
+            <p className="text-[11px] font-black tracking-wide text-amber-300 uppercase">
+              ⚖️ Aviso — Fan Game sem fins lucrativos
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+              PokeEevee é um <strong className="text-white">fan game gratuito</strong>, feito por fãs e sem qualquer lucro:
+              não vendemos o jogo nem conteúdo dele. Eventuais <strong className="text-white">doações são voluntárias</strong>,
+              apenas para ajudar a manter o servidor no ar. Não somos afiliados nem endossados pela Nintendo, Game Freak,
+              Creatures Inc. ou The Pokémon Company. Pokémon e todos os nomes, personagens e conteúdos relacionados são
+              marcas e obras de seus <strong className="text-white">respectivos donos — todos os direitos pertencem a eles,
+              nenhum direito é reivindicado por nós</strong>.
+            </p>
+          </div>
         </div>
 
         {/* Right: Trainer Account + Expanded Character Studio */}
@@ -913,6 +963,111 @@ export const TitleScreen: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      {/* Banner de consentimento de cookies (LGPD) */}
+      {showCookieBanner && (
+        <div className="fixed bottom-16 inset-x-0 z-50 px-3 pointer-events-none">
+          <div className="pointer-events-auto mx-auto max-w-3xl rounded-2xl border border-amber-500/45 bg-slate-950/95 backdrop-blur-md shadow-2xl shadow-black/60 px-4 py-3.5">
+            <p className="text-xs font-black text-amber-300 tracking-wide">🍪 Cookies &amp; Privacidade (LGPD)</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+              Usamos cookies e armazenamento local para manter seu login e progresso salvos (essenciais). Cookies de
+              análise só entram <strong className="text-white">com a sua permissão</strong>, para melhorar o jogo —
+              nada é vendido. Você pode aceitar tudo, ficar só com os essenciais ou personalizar. Dá pra mudar depois em{' '}
+              <strong className="text-white">“Cookies / Privacidade”</strong> no rodapé.
+            </p>
+            {showCookiePrefs ? (
+              <div className="mt-2.5 flex flex-col gap-2">
+                <label className="flex items-center justify-between gap-3 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-[11px] text-slate-300">
+                  <span>
+                    <strong className="text-white">Essenciais</strong> — login e progresso salvo
+                  </span>
+                  <input type="checkbox" checked disabled className="w-4 h-4 accent-amber-500" />
+                </label>
+                <label className="flex items-center justify-between gap-3 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-[11px] text-slate-300 cursor-pointer">
+                  <span>
+                    <strong className="text-white">Análise</strong> — estatísticas anônimas de uso
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={cookieAnalytics}
+                    onChange={(e) => setCookieAnalytics(e.target.checked)}
+                    className="w-4 h-4 accent-amber-500 cursor-pointer"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-3 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-[11px] text-slate-300 cursor-pointer">
+                  <span>
+                    <strong className="text-white">Marketing</strong> — lembretes e novidades
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={cookieMarketing}
+                    onChange={(e) => setCookieMarketing(e.target.checked)}
+                    className="w-4 h-4 accent-amber-500 cursor-pointer"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => saveCookieConsent(false, false)}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer"
+                  >
+                    Somente essenciais
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => saveCookieConsent(cookieAnalytics, cookieMarketing)}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer"
+                  >
+                    Salvar escolhas
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2.5 flex flex-wrap gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={() => saveCookieConsent(false, false)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer"
+                >
+                  Somente essenciais
+                </button>
+                <button
+                  type="button"
+                  onClick={openCookiePrefs}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer"
+                >
+                  Personalizar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveCookieConsent(true, true)}
+                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer"
+                >
+                  Aceitar tudo
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Rodapé legal fixo — visível logo no início do jogo */}
+      <footer className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-slate-950/90 backdrop-blur-md px-3 py-2">
+        <p className="mx-auto max-w-5xl text-center text-[10px] leading-relaxed text-slate-400">
+          <span className="font-bold text-amber-300">Fan game não comercial:</span> sem lucro e sem venda de conteúdo —
+          apenas doações voluntárias para o servidor. Pokémon © seus respectivos donos (Nintendo / Game Freak / The Pokémon
+          Company). Projeto de fã, sem afiliação ou endosso oficial; todos os direitos pertencem aos donos originais.
+        </p>
+        <div className="mt-1 text-center">
+          <button
+            type="button"
+            onClick={openCookiePrefs}
+            className="text-[10px] font-bold text-amber-300 underline underline-offset-2 hover:text-amber-200 cursor-pointer"
+          >
+            Cookies / Privacidade (LGPD)
+          </button>
+        </div>
+      </footer>
 
       {optionsOpen && <OptionsModal onClose={() => setOptionsOpen(false)} />}
     </div>

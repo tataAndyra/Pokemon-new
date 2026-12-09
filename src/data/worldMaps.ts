@@ -3975,7 +3975,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'r104_center', kind: 'pokecenter', x: 3, y: 7, w: 4, h: 3, label: 'Centro Petalburg' },
       { id: 'r104_lab', kind: 'lab', x: 23, y: 11, w: 5, h: 3, label: 'Lab. Prof. Birch' },
       { id: 'rust_gym', kind: 'gym', x: 2, y: 14, w: 6, h: 3, label: 'Ginásio Rustboro — Roxanne', gymTheme: 'rock', accentColor: '#b45309' },
-      { id: 'pet_gym', kind: 'gym', x: 22, y: 14, w: 6, h: 3, label: 'Ginásio Petalburg — Norman', gymTheme: 'normal', accentColor: '#d97706' },
+      { id: 'pet_gym', kind: 'gym', x: 22, y: 15, w: 6, h: 3, label: 'Ginásio Petalburg — Norman', gymTheme: 'normal', accentColor: '#d97706' },
     ],
     signs: [
       { x: 11, y: 10, title: 'Littleroot & Rota 104', text: 'Sudeste: Lab. Prof. Birch (Treecko, Torchic ou Mudkip!). Norte: Porto Slateport. Oeste: Johto.' },
@@ -6504,7 +6504,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [
       { id: 'mel_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Hau’oli' },
       { id: 'mel_lab', kind: 'lab', x: 23, y: 6, w: 5, h: 3, label: 'Lab. Prof. Kukui' },
-      { id: 'mel_mart', kind: 'pokemart', x: 23, y: 12, w: 4, h: 3, label: 'Mercado Hau’oli' },
+      { id: 'mel_mart', kind: 'pokemart', x: 23, y: 11, w: 4, h: 3, label: 'Mercado Hau’oli' },
       { id: 'trial_ilima', kind: 'gym', x: 15, y: 15, w: 5, h: 3, label: 'Trial Verdant Valley — Ilima', gymTheme: 'normal', accentColor: '#d97706' },
       { id: 'kahuna_hala', kind: 'gym', x: 21, y: 15, w: 5, h: 3, label: 'Grande Trial — Kahuna Hala', gymTheme: 'fighting', accentColor: '#ea580c' },
     ],
