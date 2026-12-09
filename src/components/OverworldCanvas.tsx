@@ -5607,6 +5607,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       }
 
       // Outros jogadores online na mesma zona (presença em tempo real)
+      const onlineTagsTop: { name: string; x: number; y: number }[] = [];
       {
         const smoothMap = onlineSmoothRef.current;
         const seenOnline = new Set<string>();
@@ -5626,6 +5627,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           const hash = op.uid.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
           const ox = sp.x * TILE_SIZE;
           const oy = sp.y * TILE_SIZE;
+          onlineTagsTop.push({ name: op.username, x: ox + 22, y: oy });
           drawables.push({
             sortY: (sp.y + 0.95) * TILE_SIZE,
             draw: () => {
@@ -5640,15 +5642,6 @@ export const OverworldCanvas: React.FC<Props> = ({
                 'walk',
                 timeSec
               );
-              ctx.font = 'bold 9px sans-serif';
-              const tw = ctx.measureText(op.username).width + 12;
-              ctx.fillStyle = 'rgba(9,13,22,0.85)';
-              ctx.beginPath();
-              ctx.roundRect(ox + 22 - tw / 2, oy - 14, tw, 14, 5);
-              ctx.fill();
-              ctx.fillStyle = '#f8fafc';
-              ctx.textAlign = 'center';
-              ctx.fillText(op.username, ox + 22, oy - 4);
             },
           });
         }
@@ -5686,6 +5679,18 @@ export const OverworldCanvas: React.FC<Props> = ({
       drawables.sort((a, b) => a.sortY - b.sortY);
       for (const item of drawables) {
         item.draw();
+      }
+      // Nomes dos jogadores online por cima de tudo (nunca atrás do balcão/props)
+      for (const tag of onlineTagsTop) {
+        ctx.font = 'bold 9px sans-serif';
+        const tw = ctx.measureText(tag.name).width + 12;
+        ctx.fillStyle = 'rgba(9,13,22,0.85)';
+        ctx.beginPath();
+        ctx.roundRect(tag.x - tw / 2, tag.y - 14, tw, 14, 5);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.fillText(tag.name, tag.x, tag.y - 4);
       }
 
       // Zubat/morcegos voando nas cavernas (silhueta com asas batendo)

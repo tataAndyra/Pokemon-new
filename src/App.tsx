@@ -1205,7 +1205,7 @@ export default function App() {
     void updateTradeSession(tradeSession.id, { status: 'done' });
   }, [tradeSession]);
   const tradeOtherPresence = tradeSession
-    ? zonePresences.find(
+    ? allPresences.find(
         (p) => p.uid === (tradeSession.fromUid === firebaseUser?.uid ? tradeSession.toUid : tradeSession.fromUid)
       )
     : undefined;
