@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { MessageSquare, Send, X, Languages, Lock, Megaphone, RefreshCw } from 'lucide-react';
-import { ChatMessage, sendGlobalChatMessage, subscribeGlobalChat } from '../services/firebase';
+import { sendRealtimeChat, useRealtime } from '../utils/realtime';
 import type { PvpGlobalAnnouncement } from '../types/pvp';
 import { sound } from '../utils/audio';
 import {
@@ -19,7 +19,6 @@ import {
 } from '../utils/chatTranslation';
 
 interface Props {
-  trainerName: string;
   uid: string;
   isAuthenticated: boolean;
   announcements?: PvpGlobalAnnouncement[];
@@ -27,7 +26,6 @@ interface Props {
 }
 
 export const GlobalChat: React.FC<Props> = ({
-  trainerName,
   uid,
   isAuthenticated,
   announcements = [],
@@ -53,7 +51,6 @@ export const GlobalChat: React.FC<Props> = ({
     };
   }, []);
   const [activeChannel, setActiveChannel] = useState<ChatChannelId>('global');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -62,6 +59,7 @@ export const GlobalChat: React.FC<Props> = ({
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const isOpenRef = useRef(isOpen);
   const lastAnnCountRef = useRef(0);
+  const lastChatCountRef = useRef(0);
 
   const settings = useGameSettings();
 
@@ -75,19 +73,23 @@ export const GlobalChat: React.FC<Props> = ({
     }
   }, [inBattle]);
 
+  // Chat em tempo real via servidor próprio (/ws/realtime): SEM Firestore,
+  // SEM cota. O histórico vem no `chat:history` e mensagens novas chegam por
+  // broadcast enquanto a conexão está viva.
+  const realtime = useRealtime();
+  const chatMessages = isAuthenticated ? realtime.chat : [];
+  const chatCount = chatMessages.length;
   useEffect(() => {
     if (!isAuthenticated) {
-      setMessages([]);
+      setUnreadCount(0);
+      lastChatCountRef.current = 0;
       return;
     }
-    const unsubscribe = subscribeGlobalChat((msgs) => {
-      setMessages(msgs);
-      if (!isOpenRef.current && msgs.length > 0) {
-        setUnreadCount((c) => c + 1);
-      }
-    });
-    return () => unsubscribe();
-  }, [isAuthenticated]);
+    if (!isOpenRef.current && chatCount > lastChatCountRef.current) {
+      setUnreadCount((c) => c + 1);
+    }
+    lastChatCountRef.current = chatCount;
+  }, [isAuthenticated, chatCount]);
 
   useEffect(() => {
     if (announcements.length > lastAnnCountRef.current) {
@@ -112,11 +114,11 @@ export const GlobalChat: React.FC<Props> = ({
         isAnnouncement: true,
       }));
 
-    const chatItems = messages
+    const chatItems = chatMessages
       .map((m) => {
         const parsed = parseChannelMessage(m.text);
         return {
-          id: m.id || `${m.uid}-${m.createdAt}`,
+          id: `rt_${m.id}`,
           senderName: m.senderName,
           cleanText: parsed.cleanText,
           channel: parsed.channel,
@@ -128,7 +130,7 @@ export const GlobalChat: React.FC<Props> = ({
       .filter((item) => item.channel === activeChannel);
 
     return [...chatItems, ...annItems].sort((a, b) => a.createdAt - b.createdAt).slice(-60);
-  }, [messages, announcements, activeChannel]);
+  }, [chatMessages, announcements, activeChannel]);
 
   const textsToTranslate = useMemo(
     () => combinedFeed.map((m) => m.cleanText),
@@ -153,15 +155,15 @@ export const GlobalChat: React.FC<Props> = ({
     if (!isAuthenticated) return;
     const encoded = encodeChannelMessage(activeChannel, inputText);
     if (!encoded) return;
-    setInputText('');
     setSendError(null);
     sound.playClick();
-    try {
-      await sendGlobalChatMessage(trainerName || 'Treinador', encoded, uid);
-    } catch (err) {
-      console.error('Erro ao enviar mensagem:', err);
-      setSendError('Não foi possível enviar a mensagem agora.');
+    // Rate limit local (900ms) + servidor (1.2s): se bloqueado, devolve o
+    // texto ao campo para o jogador não perder o que digitou.
+    if (!sendRealtimeChat(encoded)) {
+      setSendError('Mandou rápido demais — espera um instante.');
+      return;
     }
+    setInputText('');
   };
 
   const handleTranslateDraft = async () => {

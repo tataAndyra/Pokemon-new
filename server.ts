@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'path';
 import { WebSocketServer } from 'ws';
 import { PvpServerEngine } from './server/pvpEngine.ts';
+import { RealtimeHub } from './server/realtimeHub.ts';
 import { createFirebaseIdTokenVerifier } from './server/firebaseAuth.ts';
 import { isSupportedChatLanguage, translateChatBatch } from './server/chatTranslator.ts';
 
@@ -33,6 +34,11 @@ async function startServer() {
     authVerifier: projectId ? createFirebaseIdTokenVerifier(projectId) : undefined,
     persistLadderPath: path.resolve(process.cwd(), 'server', 'ladder.json'),
   });
+  // Presença do mapa + chat global: memória do processo, SEM cota do Firestore.
+  const realtimeHub = new RealtimeHub({
+    authVerifier: projectId ? createFirebaseIdTokenVerifier(projectId) : undefined,
+  });
+  realtimeHub.startPeriodicSnapshots();
   const translateRateBuckets = new Map<string, { count: number; resetAt: number }>();
 
   app.get('/api/health', (_req, res) => {
@@ -131,6 +137,25 @@ async function startServer() {
 
     ws.on('error', () => {
       pvpEngine.handleDisconnect(clientId);
+    });
+  });
+
+  // Endpoint de presença/chat do mundo (separado do PvP de propósito).
+  const realtimeWss = new WebSocketServer({ server, path: '/ws/realtime' });
+
+  realtimeWss.on('connection', (ws) => {
+    const clientId = realtimeHub.registerConnection(ws);
+
+    ws.on('message', (data) => {
+      realtimeHub.handleMessage(clientId, data.toString());
+    });
+
+    ws.on('close', () => {
+      realtimeHub.handleDisconnect(clientId);
+    });
+
+    ws.on('error', () => {
+      realtimeHub.handleDisconnect(clientId);
     });
   });
 

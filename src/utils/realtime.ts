@@ -1,0 +1,309 @@
+import { useSyncExternalStore } from 'react';
+import { auth } from '../services/firebase';
+import type {
+  RealtimeChatMessage,
+  RealtimeClientMessage,
+  RealtimePresence,
+  RealtimeServerMessage,
+} from '../types/realtime';
+
+/**
+ * Cliente do servidor em tempo real próprio (/ws/realtime): presença do mapa,
+ * lista Social e chat global SEM passar pelo Firestore (sem cota).
+ *
+ * Singleton de módulo (não um hook com estado interno) porque várias partes do
+ * jogo precisam falar com ele (App publica posição, GlobalChat envia texto) e
+ * a conexão deve sobreviver a montar/desmontar componentes.
+ *
+ * Comportamento:
+ *  - reconexão com backoff (1s → 15s) enquanto `active`;
+ *  - ping a cada 15s (o servidor varre quem fica 45s mudo);
+ *  - presença com throttle "trailing" de 500ms: anda rápido, envia no máx.
+ *    2×/s e SEMPRE a última posição (nunca fica para trás);
+ *  - chat com rate limit local de 900ms por envio;
+ *  - queda transitória limpa só as presenças (ninguém aparece online);
+ *    `stopRealtime()` limpa presenças E histórico.
+ */
+
+export interface RealtimeState {
+  connected: boolean;
+  authed: boolean;
+  presences: RealtimePresence[];
+  chat: RealtimeChatMessage[];
+  lastError: string | null;
+}
+
+const MAX_CHAT_MESSAGES = 60;
+const PRESENCE_MIN_INTERVAL_MS = 500;
+const CHAT_MIN_INTERVAL_MS = 900;
+const PING_INTERVAL_MS = 15_000;
+const BASE_BACKOFF_MS = 1000;
+const MAX_BACKOFF_MS = 15_000;
+
+const initialState: RealtimeState = {
+  connected: false,
+  authed: false,
+  presences: [],
+  chat: [],
+  lastError: null,
+};
+
+let state: RealtimeState = initialState;
+const listeners = new Set<() => void>();
+
+let ws: WebSocket | null = null;
+let active = false;
+let wantName = '';
+let wantPresence: { x: number; y: number; zoneId: string; region: string } | null = null;
+let lastPresenceSentAt = 0;
+let presenceTimeout: number | null = null;
+let lastChatSentAt = 0;
+let reconnectTimeout: number | null = null;
+let pingInterval: number | null = null;
+let backoffMs = BASE_BACKOFF_MS;
+/** true depois da 1ª conexão: reconexões forçam refresh do token. */
+let reconnected = false;
+
+function setState(patch: Partial<RealtimeState>): void {
+  state = { ...state, ...patch };
+  for (const listener of listeners) listener();
+}
+
+function clearTimer(id: number | null): void {
+  if (id !== null) window.clearTimeout(id);
+}
+
+function send(message: RealtimeClientMessage): boolean {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+  try {
+    ws.send(JSON.stringify(message));
+    return true;
+  } catch (err) {
+    console.error('[realtime] send failed:', err);
+    return false;
+  }
+}
+
+function scheduleReconnect(): void {
+  if (!active || reconnectTimeout !== null) return;
+  const delay = backoffMs;
+  backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
+  reconnectTimeout = window.setTimeout(() => {
+    reconnectTimeout = null;
+    connect();
+  }, delay);
+}
+
+function teardownSocket(): void {
+  if (pingInterval !== null) {
+    window.clearInterval(pingInterval);
+    pingInterval = null;
+  }
+  if (ws) {
+    const old = ws;
+    ws = null;
+    old.onopen = null;
+    old.onmessage = null;
+    old.onclose = null;
+    old.onerror = null;
+    try {
+      old.close();
+    } catch {
+      // já fechado
+    }
+  }
+}
+
+async function connect(): Promise<void> {
+  if (!active || ws) return;
+  let url: string;
+  try {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    url = `${proto}//${window.location.host}/ws/realtime`;
+  } catch {
+    scheduleReconnect();
+    return;
+  }
+
+  let socket: WebSocket;
+  try {
+    socket = new WebSocket(url);
+  } catch {
+    scheduleReconnect();
+    return;
+  }
+  ws = socket;
+
+  socket.onopen = () => {
+    if (ws !== socket) return;
+    backoffMs = BASE_BACKOFF_MS;
+    setState({ connected: true, lastError: null });
+    // Após queda/reconexão o token pode ter expirado: força refresh.
+    void sendHello(reconnected);
+    reconnected = true;
+    if (pingInterval === null) {
+      pingInterval = window.setInterval(() => send({ type: 'ping' }), PING_INTERVAL_MS);
+    }
+    // Reconectou: reposiciona de imediato no mapa dos outros.
+    if (wantPresence) flushPresence(true);
+  };
+
+  socket.onmessage = (event) => {
+    if (ws !== socket) return;
+    let msg: RealtimeServerMessage;
+    try {
+      msg = JSON.parse(String(event.data)) as RealtimeServerMessage;
+    } catch {
+      return;
+    }
+    handleMessage(msg);
+  };
+
+  socket.onclose = () => {
+    if (ws !== socket) return;
+    teardownSocket();
+    // Queda transitória: sem presenças (ninguém deve parecer online), mas o
+    // histórico do chat permanece para não zerar a conversa na reconexão.
+    setState({ connected: false, authed: false, presences: [] });
+    scheduleReconnect();
+  };
+
+  socket.onerror = () => {
+    // `onclose` sempre dispara depois e cuida da reconexão.
+  };
+}
+
+async function sendHello(forceRefresh = false): Promise<void> {
+  let idToken: string | undefined;
+  try {
+    idToken = await auth.currentUser?.getIdToken(forceRefresh);
+  } catch (err) {
+    console.error('[realtime] getIdToken failed:', err);
+  }
+  if (!active || !ws || ws.readyState !== WebSocket.OPEN) return;
+  send({ type: 'auth:hello', name: wantName || 'Treinador', idToken });
+}
+
+function handleMessage(msg: RealtimeServerMessage): void {
+  switch (msg.type) {
+    case 'pong':
+      return;
+    case 'presence:snapshot':
+      setState({ authed: true, presences: msg.presences, lastError: null });
+      return;
+    case 'chat:history':
+      setState({ authed: true, chat: msg.messages.slice(-MAX_CHAT_MESSAGES), lastError: null });
+      return;
+    case 'chat:message':
+      setState({ chat: [...state.chat, msg.message].slice(-MAX_CHAT_MESSAGES) });
+      return;
+    case 'error':
+      if (msg.code === 'unauthorized') {
+        // Token expirado/inválido: tenta de novo com refresh do token.
+        setState({ authed: false, lastError: msg.message });
+        void sendHello(true);
+      } else {
+        setState({ lastError: msg.message });
+      }
+      return;
+    default:
+      return;
+  }
+}
+
+function flushPresence(force: boolean): void {
+  if (!wantPresence) return;
+  const now = Date.now();
+  if (!force && now - lastPresenceSentAt < PRESENCE_MIN_INTERVAL_MS) return;
+  lastPresenceSentAt = now;
+  if (presenceTimeout !== null) {
+    window.clearTimeout(presenceTimeout);
+    presenceTimeout = null;
+  }
+  send({ type: 'presence:update', ...wantPresence });
+}
+
+function schedulePresenceFlush(): void {
+  if (presenceTimeout !== null) return;
+  const wait = Math.max(0, PRESENCE_MIN_INTERVAL_MS - (Date.now() - lastPresenceSentAt));
+  presenceTimeout = window.setTimeout(() => {
+    presenceTimeout = null;
+    flushPresence(false);
+  }, wait);
+}
+
+/** Abre (ou mantém) a conexão e autentica com o nome público do treinador. */
+export function startRealtime(name: string): void {
+  wantName = name.trim() ? name.slice(0, 24) : 'Treinador';
+  if (active) {
+    // Nome pode ter mudado (renomeou): reenvia o hello.
+    if (ws && ws.readyState === WebSocket.OPEN) void sendHello();
+    return;
+  }
+  active = true;
+  backoffMs = BASE_BACKOFF_MS;
+  reconnected = false;
+  void connect();
+}
+
+/** Desliga a conexão e limpa presenças + histórico (usado no logout). */
+export function stopRealtime(): void {
+  active = false;
+  wantPresence = null;
+  lastPresenceSentAt = 0;
+  lastChatSentAt = 0;
+  reconnected = false;
+  backoffMs = BASE_BACKOFF_MS;
+  clearTimer(reconnectTimeout);
+  reconnectTimeout = null;
+  clearTimer(presenceTimeout);
+  presenceTimeout = null;
+  teardownSocket();
+  setState({ ...initialState });
+}
+
+/**
+ * Publica sua posição. Throttle trailing: chamadas em rajada (andar) viram
+ * no máximo ~2 envios/s e a ÚLTIMA posição sempre sai (nunca fica velha).
+ */
+export function sendRealtimePresence(
+  x: number,
+  y: number,
+  zoneId: string,
+  region: string
+): void {
+  if (!active) return;
+  wantPresence = { x, y, zoneId, region };
+  const now = Date.now();
+  if (now - lastPresenceSentAt >= PRESENCE_MIN_INTERVAL_MS) {
+    flushPresence(true);
+  } else {
+    schedulePresenceFlush();
+  }
+}
+
+/** Envia um texto no chat. Retorna false se o rate limit local bloqueou. */
+export function sendRealtimeChat(text: string): boolean {
+  const clean = text.trim().slice(0, 200);
+  if (!clean) return false;
+  const now = Date.now();
+  if (now - lastChatSentAt < CHAT_MIN_INTERVAL_MS) return false;
+  lastChatSentAt = now;
+  return send({ type: 'chat:send', text: clean });
+}
+
+export function subscribeRealtime(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getRealtimeState(): RealtimeState {
+  return state;
+}
+
+/** Hook React: estado do tempo real (presenças, chat, conexão). */
+export function useRealtime(): RealtimeState {
+  return useSyncExternalStore(subscribeRealtime, getRealtimeState, getRealtimeState);
+}

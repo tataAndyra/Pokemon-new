@@ -30,9 +30,6 @@ import {
   subscribeAuth,
   subscribeGlobalMarketListings,
   subscribeUnclaimedMarketPayouts,
-  updateOnlinePresence,
-  removeOnlinePresence,
-  subscribeAllPresences,
   createTradeSession,
   clearStaleTradesBetween,
   declineOtherInvites,
@@ -125,6 +122,7 @@ import { TrainerProfile } from './components/TrainerProfile';
 import { FlyMapModal } from './components/FlyMapModal';
 import { HordeRadarModal } from './components/HordeRadarModal';
 import { GlobalChat } from './components/GlobalChat';
+import { sendRealtimePresence, startRealtime, stopRealtime, useRealtime } from './utils/realtime';
 import { StoryCutsceneModal, RegionalStarterModal } from './components/StoryModals';
 import { OptionsModal } from './components/OptionsModal';
 import TrainerCustomizer from './components/TrainerCustomizer';
@@ -1006,78 +1004,55 @@ export default function App() {
   // Nome público: o dono aparece como DEV no chat/PvP/mercado (nunca o nome real).
   const publicTrainerName = isDevOwner ? 'DEV' : customization.name;
 
-  // Presença online no mapa: publica posição e vê outros jogadores na mesma zona
-  const [allPresences, setAllPresences] = useState<OnlinePresence[]>([]);
+  // Presença online no mapa: publica posição e vê outros jogadores na mesma
+  // zona — via servidor próprio /ws/realtime (SEM cota do Firestore; antes o
+  // heartbeat queimava a cota diária e derrubava chat/save/troca junto).
+  const realtime = useRealtime();
   const [showSocialPanel, setShowSocialPanel] = useState(false);
-  const presenceThrottleRef = useRef(0);
   const effectiveZoneId = activeInteriorZone?.id || currentZoneId;
-  // Mesma assinatura da lista Social (já comprovada), filtrada pela sua zona:
-  // garante que quem aparece no Social na mesma zona também aparece no mapa.
+  const effectiveRegion = (activeInteriorZone || WORLD_ZONES[currentZoneId])?.region || 'kanto';
+  // Lista dos OUTROS (o snapshot do servidor inclui a minha presença).
+  const allPresences = useMemo(
+    () => realtime.presences.filter((p) => p.uid !== firebaseUser?.uid),
+    [realtime.presences, firebaseUser?.uid]
+  );
   const zonePresences = useMemo(
     () => allPresences.filter((p) => p.zoneId === effectiveZoneId),
     [allPresences, effectiveZoneId]
   );
+
+  // Conexão: ligada enquanto logado e jogando; derrubada no logout (aí o
+  // servidor remove minha presença sozinho — sem escrita manual).
   useEffect(() => {
     if (!firebaseUser || offlineGuest || !gameStarted) {
-      setAllPresences([]);
+      stopRealtime();
       return;
     }
-    const myUid = firebaseUser.uid;
-    const unsub = subscribeAllPresences((list) => {
-      setAllPresences(list.filter((p) => p.uid !== myUid));
-    });
-    return unsub;
-  }, [firebaseUser, offlineGuest, gameStarted]);
+    startRealtime(publicTrainerName);
+  }, [firebaseUser, offlineGuest, gameStarted, publicTrainerName]);
+
+  const publishPresence = useCallback(() => {
+    if (!firebaseUser || offlineGuest || !gameStarted) return;
+    sendRealtimePresence(playerPos.x, playerPos.y, effectiveZoneId, effectiveRegion);
+  }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, effectiveZoneId, effectiveRegion]);
+
+  // Heartbeat de 15s + publicação ao focar/visibilidade; ao andar, o próprio
+  // throttle "trailing" do cliente já publica (máx. 2×/s, última posição).
   useEffect(() => {
     if (!firebaseUser || offlineGuest || !gameStarted) return;
-    const publish = () => {
-      const now = Date.now();
-      if (now - presenceThrottleRef.current < 1500) return;
-      presenceThrottleRef.current = now;
-      void updateOnlinePresence(
-        firebaseUser.uid,
-        publicTrainerName,
-        playerPos.x,
-        playerPos.y,
-        effectiveZoneId,
-        (activeInteriorZone || WORLD_ZONES[currentZoneId])?.region || 'kanto'
-      ).catch((err) => console.error('Presence update failed:', err));
-    };
-    publish();
-    // Heartbeat 30s (não 2s): a cota diária do Firestore é 20K escritas e o
-    // heartbeat de 2s sozinho queimava isso em ~11h por jogador — quando a
-    // cota estoura, chat/save/presença/troca MORREM JUNTOS (resource-exhausted).
-    const t = window.setInterval(publish, 30000);
-    const poke = () => {
-      presenceThrottleRef.current = 0;
-      publish();
-    };
+    publishPresence();
+    const t = window.setInterval(publishPresence, 15000);
     const onVis = () => {
-      if (!document.hidden) poke();
+      if (!document.hidden) publishPresence();
     };
     document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('focus', poke);
+    window.addEventListener('focus', publishPresence);
     return () => {
       window.clearInterval(t);
       document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('focus', poke);
+      window.removeEventListener('focus', publishPresence);
     };
-  }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, effectiveZoneId, currentZoneId, publicTrainerName]);
-  useEffect(() => {
-    if (!firebaseUser || offlineGuest || !gameStarted) return;
-    const uid = firebaseUser.uid;
-    let removed = false;
-    const removePresence = () => {
-      if (removed) return;
-      removed = true;
-      void removeOnlinePresence(uid).catch((err) => console.error('Presence removal failed:', err));
-    };
-    window.addEventListener('pagehide', removePresence);
-    return () => {
-      window.removeEventListener('pagehide', removePresence);
-      removePresence();
-    };
-  }, [firebaseUser?.uid, offlineGuest, gameStarted]);
+  }, [firebaseUser, offlineGuest, gameStarted, publishPresence]);
 
   // Troca entre jogadores: os dois no mesmo interior de PokéCenter
   const isPokecenterZoneId = (zoneId: string) => /center/i.test(zoneId);
@@ -4319,7 +4294,6 @@ export default function App() {
       })()}
 
       <GlobalChat
-        trainerName={publicTrainerName}
         uid={firebaseUser?.uid || 'offline'}
         isAuthenticated={Boolean(firebaseUser) && !offlineGuest}
         announcements={pvpSocket.announcements}

@@ -42,11 +42,8 @@ import type {
   TrainerCustomization,
 } from '../types/game';
 import {
-  areAtSamePokecenter,
   cleanTradeOffer,
   getTradeCompletionClaim,
-  isPresenceFresh,
-  PRESENCE_SWEEP_INTERVAL_MS,
 } from '../utils/multiplayer';
 
 const app = initializeApp(firebaseConfig);
@@ -241,19 +238,8 @@ export async function registerWithEmailPassword(
 }
 
 export async function logoutFirebase(): Promise<void> {
-  const uid = auth.currentUser?.uid;
-  if (uid) {
-    try {
-      // Remoção é best-effort e NUNCA pode prender o logout: uma escrita
-      // pendente (aba fechada/sem rede) ficaria esperando ack para sempre.
-      await Promise.race([
-        removeOnlinePresence(uid),
-        new Promise((resolve) => setTimeout(resolve, 3000)),
-      ]);
-    } catch (err) {
-      console.error('Presence removal during logout failed:', err);
-    }
-  }
+  // Presença some sozinho no servidor quando o socket fecha (nada de escrita
+  // manual no Firestore). O logout só desloga — e nunca trava o botão.
   try {
     await signOut(auth);
   } catch (err) {
@@ -448,82 +434,10 @@ export interface ChatMessage {
   createdAt: number;
 }
 
-export async function sendGlobalChatMessage(senderName: string, text: string, uid: string): Promise<void> {
-  const path = 'global_chat';
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    throw new Error('Autenticação necessária para enviar mensagens no Chat Global.');
-  }
-  // Preserva o nome exatamente como no save (validado pelas regras Firestore)
-  const cleanSender = senderName.trim() ? senderName.slice(0, 24) : 'Treinador';
-  const cleanText = text.trim().slice(0, 200);
-  if (!cleanText) return;
-  const authorUid = uid && uid === currentUser.uid ? uid : currentUser.uid;
-  try {
-    await addDoc(collection(db, path), {
-      senderName: cleanSender,
-      text: cleanText,
-      uid: authorUid,
-      createdAt: serverTimestamp(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
-}
-
-export function subscribeGlobalChat(onMessages: (msgs: ChatMessage[]) => void) {
-  const path = 'global_chat';
-  if (!auth.currentUser) {
-    return () => {};
-  }
-  try {
-    const q = query(
-      collection(db, path),
-      where('createdAt', '>=', Timestamp.fromDate(new Date('2020-01-01T00:00:00Z'))),
-      orderBy('createdAt', 'desc'),
-      limit(50)
-    );
-    return onSnapshot(
-      q,
-      (snapshot) => {
-        const list: ChatMessage[] = [];
-        snapshot.forEach((docSnap) => {
-          const raw = docSnap.data() as {
-            senderName?: unknown;
-            text?: unknown;
-            uid?: unknown;
-            createdAt?: unknown;
-          };
-          let ts = Date.now();
-          if (typeof raw.createdAt === 'number') {
-            ts = raw.createdAt;
-          } else if (
-            raw.createdAt &&
-            typeof raw.createdAt === 'object' &&
-            'toMillis' in raw.createdAt &&
-            typeof (raw.createdAt as { toMillis: () => number }).toMillis === 'function'
-          ) {
-            ts = (raw.createdAt as { toMillis: () => number }).toMillis();
-          }
-          list.push({
-            id: docSnap.id,
-            senderName: String(raw.senderName || 'Treinador'),
-            text: String(raw.text || ''),
-            uid: String(raw.uid || ''),
-            createdAt: ts,
-          });
-        });
-        onMessages(list.reverse());
-      },
-      (err) => {
-        handleFirestoreError(err, OperationType.LIST, path);
-      }
-    );
-  } catch (err) {
-    console.error('Failed to subscribe to global chat:', err);
-    return () => {};
-  }
-}
+// Chat global e presença de jogadores NÃO vivem mais no Firestore: foram para
+// o servidor próprio (/ws/realtime) para não gastar a cota diária (20K
+// escritas/dia no plano grátis) — quando estourava, chat/save/troca morriam
+// juntos. Mantidos aqui apenas os tipos usados por trade/mercado.
 
 export interface OnlinePresence {
   uid: string;
@@ -535,110 +449,9 @@ export interface OnlinePresence {
   lastSeen: number;
 }
 
-export async function updateOnlinePresence(
-  uid: string,
-  username: string,
-  x: number,
-  y: number,
-  zoneId: string,
-  region: string
-): Promise<void> {
-  const path = `presences/${uid}`;
-  if (auth.currentUser?.uid !== uid) return;
-  try {
-    await setDoc(doc(db, 'presences', uid), {
-      uid,
-      username: username.slice(0, 32),
-      // Rules aceitam 0..250: acima disso o documento INTEIRO é recusado e a
-      // presença para de atualizar (some do Social e quebra a troca).
-      x: Math.max(0, Math.min(250, Math.round(Number(x) || 0))),
-      y: Math.max(0, Math.min(250, Math.round(Number(y) || 0))),
-      zoneId: String(zoneId).slice(0, 64),
-      region: String(region).slice(0, 32),
-      lastSeen: Date.now(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
-}
-
-export async function removeOnlinePresence(uid: string): Promise<void> {
-  const path = `presences/${uid}`;
-  if (auth.currentUser?.uid !== uid) return;
-  try {
-    await deleteDoc(doc(db, 'presences', uid));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, path);
-  }
-}
-
-export function subscribeZonePresences(zoneId: string, onPresences: (presences: OnlinePresence[]) => void) {
-  const path = 'presences';
-  try {
-    const q = query(collection(db, path), where('zoneId', '==', zoneId));
-    let latest: OnlinePresence[] = [];
-    const publishFresh = () => onPresences(latest.filter((p) => isPresenceFresh(p)));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        latest = snap.docs.map((d) => d.data() as OnlinePresence);
-        publishFresh();
-      },
-      (err) => {
-        console.error('Presence sync error:', err);
-      }
-    );
-    const expiryTimer = window.setInterval(publishFresh, PRESENCE_SWEEP_INTERVAL_MS);
-    return () => {
-      window.clearInterval(expiryTimer);
-      unsub();
-    };
-  } catch (err) {
-    console.error('Failed to subscribe presences:', err);
-    return () => {};
-  }
-}
-
-export function subscribeAllPresences(onPresences: (presences: OnlinePresence[]) => void) {
-  let unsub: (() => void) | null = null;
-  let stopped = false;
-  let retryTimer: number | undefined;
-  let expiryTimer: number | undefined;
-  let latest: OnlinePresence[] = [];
-  const publishFresh = () => onPresences(latest.filter((p) => isPresenceFresh(p)));
-  const start = () => {
-    if (stopped) return;
-    try {
-      // Limitado aos 100 docs mais recentes: docs zumbis de builds antigas
-      // senão entram na leitura inicial de todo cliente (cota de leituras).
-      const q = query(collection(db, 'presences'), orderBy('lastSeen', 'desc'), limit(100));
-      unsub = onSnapshot(
-        q,
-        (snap) => {
-          latest = snap.docs.map((d) => d.data() as OnlinePresence);
-          publishFresh();
-        },
-        (err) => {
-          console.error('Presence sync error (reassinando):', err);
-          latest = [];
-          onPresences([]);
-          retryTimer = window.setTimeout(start, 2000);
-        }
-      );
-    } catch (err) {
-      console.error('Presence subscribe error (reassinando):', err);
-      retryTimer = window.setTimeout(start, 2000);
-    }
-  };
-  start();
-  expiryTimer = window.setInterval(publishFresh, PRESENCE_SWEEP_INTERVAL_MS);
-  return () => {
-    stopped = true;
-    if (retryTimer) window.clearTimeout(retryTimer);
-    if (expiryTimer) window.clearInterval(expiryTimer);
-    if (unsub) unsub();
-  };
-}
+// updateOnlinePresence/removeOnlinePresence/subscribeZonePresences/
+// subscribeAllPresences: removidos — presença agora é broadcast do servidor
+// próprio (/ws/realtime), sem escrita por heartbeat e sem cota.
 
 export interface TradeSession {
   id: string;
@@ -819,6 +632,11 @@ export async function updateTradeSession(id: string, patch: Partial<TradeSession
 }
 
 export async function claimTradeCompletion(id: string, participantUid: string): Promise<boolean> {
+  // Sem leitura de `presences` aqui: esses documentos não existem mais
+  // (presença é do servidor /ws/realtime). A validação "os dois no mesmo
+  // PokéCenter e online" acontece no App, antes de chamar esta transação,
+  // usando a presença vinda do snapshot do socket — mantém a regra sem
+  // leitura/escrita extra no Firestore (a cota é só do save).
   const tradeRef = doc(db, 'trades', id);
   return runTransaction(db, async (tx) => {
     const tradeSnap = await tx.get(tradeRef);
@@ -826,15 +644,6 @@ export async function claimTradeCompletion(id: string, participantUid: string): 
     const trade = tradeSnap.data() as TradeSession;
     const claim = getTradeCompletionClaim(trade, participantUid);
     if (!claim) return false;
-
-    const fromPresenceRef = doc(db, 'presences', trade.fromUid);
-    const toPresenceRef = doc(db, 'presences', trade.toUid);
-    const fromPresenceSnap = await tx.get(fromPresenceRef);
-    const toPresenceSnap = await tx.get(toPresenceRef);
-    if (!fromPresenceSnap.exists() || !toPresenceSnap.exists()) return false;
-    const fromPresence = fromPresenceSnap.data() as OnlinePresence;
-    const toPresence = toPresenceSnap.data() as OnlinePresence;
-    if (!areAtSamePokecenter(fromPresence, toPresence)) return false;
 
     tx.update(tradeRef, {
       [claim.appliedField]: true,
