@@ -40,6 +40,8 @@ import {
   deleteTradeSession,
   devFindGiftTarget,
   devSendPokemonToUser,
+  ensureDevRaltsListing,
+  DEV_RALTS_LISTING_PRICE,
   type OnlinePresence,
   type TradeSession,
 } from './services/firebase';
@@ -1576,6 +1578,63 @@ export default function App() {
       setDevGiftBusy(false);
     }
   };
+  // DEV: anuncia o Ralts Timid shiny Nv.50 por 500 no Marketplace Global —
+  // a jogadora compra direto no market (vai pra party/box dela na compra).
+  // ID fixo: chamar de novo não duplica; depois de vendido não recria.
+  const [devRaltsBusy, setDevRaltsBusy] = useState(false);
+  const devRaltsSeededRef = useRef(false);
+  const devListRalts = async (silent = false): Promise<boolean> => {
+    if (devRaltsBusy) return false;
+    const sp =
+      POKEMON_SPECIES.find((x) => x.name.toLowerCase() === 'ralts') ||
+      POKEMON_SPECIES.find((x) => x.id === 280);
+    if (!sp) {
+      if (!silent) addNotification('🛠️ DEV: espécie Ralts não encontrada nos dados.');
+      return false;
+    }
+    setDevRaltsBusy(true);
+    try {
+      const mon = createPokemonInstance(sp, 50, {
+        shiny: true,
+        hiddenAbility: false,
+        perfectIvs: true,
+        nature: 'Timid',
+        ot: 'DEV',
+      });
+      const result = await ensureDevRaltsListing(publicTrainerName || 'DEV', mon);
+      if (!silent) {
+        addNotification(
+          result === 'created'
+            ? `🛒 DEV: Ralts ✨ shiny Timid Nv.50 anunciado por ${DEV_RALTS_LISTING_PRICE} PokéDollars — é só comprar no Marketplace!`
+            : '🛒 DEV: o anúncio do Ralts já existe (ativo ou já vendido) — nada duplicado.'
+        );
+      }
+      return true;
+    } catch (err) {
+      console.error('DEV: falha ao anunciar o Ralts', err);
+      if (!silent) {
+        const raw = err instanceof Error ? err.message : String(err);
+        let msg = raw.slice(0, 120);
+        if (/permission/i.test(raw)) msg = 'permissão negada — publique as novas regras do Firestore';
+        else if (/resource-exhausted|quota/i.test(raw)) msg = 'cota do Firebase estourada — volta às 5h da manhã';
+        else if (/offline|network/i.test(raw)) msg = 'sem conexão';
+        addNotification(`🛒 DEV: não consegui anunciar o Ralts (${msg}).`);
+      }
+      return false;
+    } finally {
+      setDevRaltsBusy(false);
+    }
+  };
+  // Auto-seed: logou com a conta DEV → garante o anúncio do Ralts uma vez
+  // por sessão (se a cota estiver estourada, o botão do painel refaz assim
+  // que resetar).
+  useEffect(() => {
+    if (!firebaseUser || offlineGuest || devRaltsSeededRef.current) return;
+    if (!DEV_OWNER_EMAILS.includes((firebaseUser.email || '').toLowerCase())) return;
+    devRaltsSeededRef.current = true;
+    void devListRalts(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseUser, offlineGuest]);
   // Equipa Red Orb/Blue Orb no Groudon/Kyogre da party e do PC (troca o item atual, ex.: Leftovers).
   const devEquipPrimalOrbs = () => {
     grantItem('redorb', 1);
@@ -4634,6 +4693,20 @@ export default function App() {
               className="w-full rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
             >
               {devGiftBusy ? '⏳ ENVIANDO…' : '🎁 ENVIAR PRESENTE (NICK OU ID)'}
+            </button>
+            <div className="text-[10px] text-slate-500 mt-3 mb-1.5">
+              Ou anuncia o <b className="text-slate-300">Ralts ✨ shiny Timid Nv.50</b> no
+              Marketplace Global por <b className="text-amber-300">{DEV_RALTS_LISTING_PRICE}</b> —
+              a pessoa compra lá e ele entra direto na party/box dela. (Logar na conta DEV
+              já anuncia sozinho, 1 vez.)
+            </div>
+            <button
+              type="button"
+              disabled={devRaltsBusy}
+              onClick={() => void devListRalts(false)}
+              className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
+            >
+              {devRaltsBusy ? '⏳ ANUNCIANDO…' : `🛒 ANUNCIAR RALTS TIMID SHINY NV.50 — ${DEV_RALTS_LISTING_PRICE}`}
             </button>
           </div>
         </div>

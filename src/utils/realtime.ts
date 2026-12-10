@@ -18,8 +18,8 @@ import type {
  * Comportamento:
  *  - reconexão com backoff (1s → 15s) enquanto `active`;
  *  - ping a cada 15s (o servidor varre quem fica 45s mudo);
- *  - presença com throttle "trailing" de 500ms: anda rápido, envia no máx.
- *    2×/s e SEMPRE a última posição (nunca fica para trás);
+ *  - presença com throttle "trailing" de 100ms: anda rápido, envia no máx.
+ *    10×/s (servidor próprio, sem cota) e SEMPRE a última posição;
  *  - chat com rate limit local de 900ms por envio;
  *  - queda transitória limpa só as presenças (ninguém aparece online);
  *    `stopRealtime()` limpa presenças E histórico.
@@ -34,7 +34,10 @@ export interface RealtimeState {
 }
 
 const MAX_CHAT_MESSAGES = 60;
-const PRESENCE_MIN_INTERVAL_MS = 500;
+// 100ms (máx. 10×/s): presença vai pro servidor PRÓPRIO (sem cota), então dá
+// pra publicar seguido. Com 500ms o outro via o boneco "pular" de 3 em 3
+// tiles e perseguir atrasado — o visual tosco/lento relatado.
+const PRESENCE_MIN_INTERVAL_MS = 100;
 /** Acima do rate do servidor (1.200ms): o servidor nunca rejeita por taxa. */
 const CHAT_MIN_INTERVAL_MS = 1300;
 const PING_INTERVAL_MS = 15_000;

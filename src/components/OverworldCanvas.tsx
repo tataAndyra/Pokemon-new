@@ -460,7 +460,11 @@ export const OverworldCanvas: React.FC<Props> = ({
   }, []);
   const touchSwipeRef = useRef<{ x: number; t: number } | null>(null);
   // Posições suavizadas dos outros jogadores online (presença por zona)
-  const onlineSmoothRef = useRef<Map<string, { x: number; y: number }>>(new Map());
+  // Estado visual dos outros jogadores online: posição suavizada + direção
+  // e fase de passos (o boneco ANDA de verdade, não desliza parado).
+  const onlineSmoothRef = useRef<
+    Map<string, { x: number; y: number; walkPhase: number; dir: Direction; moving: boolean }>
+  >(new Map());
   // O loop de desenho vive em useEffect(..., []) e capturava a prop
   // onlinePlayers do PRIMEIRO render (ainda vazia — a presença chega depois):
   // por isso o chip DOM aparecia mas o sprite/nome nunca desenhavam. Ref
@@ -5623,15 +5627,39 @@ export const OverworldCanvas: React.FC<Props> = ({
         const jacketPalette = ['#dc2626', '#2563eb', '#059669', '#d97706', '#7c3aed', '#ec4899', '#0ea5e9'];
         for (const op of onlinePlayersRef.current) {
           seenOnline.add(op.uid);
-          const cur = smoothMap.get(op.uid);
-          if (!cur) {
-            smoothMap.set(op.uid, { x: op.x, y: op.y });
+          let sp = smoothMap.get(op.uid);
+          if (!sp) {
+            sp = { x: op.x, y: op.y, walkPhase: 0, dir: 'down' as Direction, moving: false };
+            smoothMap.set(op.uid, sp);
           } else {
-            const k = Math.min(1, dt * 7);
-            cur.x += (op.x - cur.x) * k;
-            cur.y += (op.y - cur.y) * k;
+            const dx = op.x - sp.x;
+            const dy = op.y - sp.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 4) {
+              // Teleporte/troca de zona: não atravessa o mapa deslizando.
+              sp.x = op.x;
+              sp.y = op.y;
+              sp.moving = false;
+            } else {
+              // Perseguição exponencial (independe do framerate):
+              // suaviza os updates de 100ms sem o soluço de antes.
+              const k = 1 - Math.exp(-dt * 10);
+              const mx = dx * k;
+              const my = dy * k;
+              sp.x += mx;
+              sp.y += my;
+              const moved = Math.hypot(mx, my);
+              const speed = dt > 0 ? moved / dt : 0; // tiles/s
+              sp.moving = speed > 0.35;
+              if (sp.moving) {
+                // Mesma cadência do jogador local: fase avança pela
+                // DISTÂNCIA percorrida — perninha mexe na velocidade certa.
+                sp.walkPhase += moved * Math.PI;
+                if (Math.abs(mx) > Math.abs(my)) sp.dir = mx > 0 ? 'right' : 'left';
+                else sp.dir = my > 0 ? 'down' : 'up';
+              }
+            }
           }
-          const sp = smoothMap.get(op.uid)!;
           if (sp.x < startCol - 1 || sp.x > endCol + 1 || sp.y < startRow - 1 || sp.y > endRow + 1) continue;
           const hash = op.uid.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
           const ox = sp.x * TILE_SIZE;
@@ -5653,6 +5681,9 @@ export const OverworldCanvas: React.FC<Props> = ({
                   ['#1e293b', '#0f172a', '#78350f', '#3f3f46'][hash % 4]
                 ),
               };
+          const opDir = sp.dir;
+          const opWalkPhase = sp.walkPhase;
+          const opMoving = sp.moving;
           drawables.push({
             sortY: (sp.y + 0.95) * TILE_SIZE,
             draw: () => {
@@ -5667,9 +5698,9 @@ export const OverworldCanvas: React.FC<Props> = ({
                 ctx,
                 ox,
                 oy,
-                'down',
-                0,
-                false,
+                opDir,
+                opWalkPhase,
+                opMoving,
                 opStyle,
                 'walk',
                 timeSec

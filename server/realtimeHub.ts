@@ -77,8 +77,13 @@ function sanitizePresenceStyle(raw: unknown): Record<string, string> | undefined
 // ANTES do parse, a presença era descartada e o chat nunca autenticava
 // (o PvP ia porque pvpEngine.ts não tem limite de payload).
 const MAX_PAYLOAD_CHARS = 8192;
-/** Broadcast de presença no máximo a cada 800ms por padrão (coalesce). */
-const SNAPSHOT_COALESCE_MS = 800;
+/**
+ * Broadcast de presença: coalesce de 120ms (o cliente publica a cada 100ms).
+ * Com 800ms o boneco dos outros andava em soluços (delayzao relatado);
+ * 120ms mantém movimento fluido gastando quase nada (payloads pequenos,
+ * servidor próprio, sem Firestore).
+ */
+const SNAPSHOT_COALESCE_MS = 120;
 const SNAPSHOT_PERIOD_MS = 20_000;
 const SWEEP_INTERVAL_MS = 15_000;
 const SWEEP_SILENCE_MS = 45_000;
@@ -234,8 +239,10 @@ export class RealtimeHub {
       this.send(client, { type: 'error', code: 'unauthorized', message: 'Autentique-se primeiro.' });
       return;
     }
-    const x = Math.round(Number(msg.x));
-    const y = Math.round(Number(msg.y));
+    // 1 casa decimal: posição fracionária (render liso) não vira escada de
+    // inteiros no servidor — o canvas do outro interpola entre atualizações.
+    const x = Math.round(Number(msg.x) * 10) / 10;
+    const y = Math.round(Number(msg.y) * 10) / 10;
     const zoneId = typeof msg.zoneId === 'string' ? msg.zoneId.trim().slice(0, 64) : '';
     const region = typeof msg.region === 'string' ? msg.region.trim().slice(0, 32) : 'kanto';
     if (!zoneId || !Number.isFinite(x) || !Number.isFinite(y)) return;

@@ -961,6 +961,46 @@ export async function createGlobalMarketListing(input: {
   }
 }
 
+/**
+ * Anúncio fixo do DEV: Ralts Timid shiny Nv.50 por 500 PokéDollars no
+ * Marketplace Global (presente de teste pra um jogador específico comprar).
+ * ID determinístico: se o doc já existe (ativo, vendido ou cancelado) NÃO
+ * recria — o anúncio é único e some do market quando comprado.
+ * Retorna 'created' se anunciou agora, 'exists' se já estava lá.
+ */
+export const DEV_RALTS_LISTING_ID = 'dev_ralts_timid_shiny_50';
+export const DEV_RALTS_LISTING_PRICE = 500;
+
+export async function ensureDevRaltsListing(
+  sellerName: string,
+  pokemon: PokemonInstance
+): Promise<'created' | 'exists'> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('Faça login na conta DEV para anunciar o Ralts.');
+  }
+  const listingId = DEV_RALTS_LISTING_ID;
+  const listingRef = doc(db, 'market_listings', listingId);
+  const snap = await getDoc(listingRef);
+  if (snap.exists()) return 'exists';
+
+  const now = Date.now();
+  const payload: MarketplaceListing = {
+    id: listingId,
+    sellerUid: user.uid,
+    sellerName: sellerName.trim().slice(0, 32) || 'DEV',
+    type: 'pokemon',
+    pokemon: sanitizePokemonForCloud(pokemon),
+    price: DEV_RALTS_LISTING_PRICE,
+    currency: 'pokedollars',
+    status: 'active',
+    createdAt: now,
+    updatedAt: now,
+  };
+  await setDoc(listingRef, payload);
+  return 'created';
+}
+
 export async function cancelGlobalMarketListing(listingId: string): Promise<void> {
   const user = auth.currentUser;
   if (!user) {
