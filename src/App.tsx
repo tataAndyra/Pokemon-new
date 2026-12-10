@@ -1786,12 +1786,17 @@ export default function App() {
     return () => clearTimeout(t);
   }, [gameStarted, buildCloudPayload, saveLocalCheckpoint]);
 
-  // Debounced automatic Cloud Save whenever key progression updates
+  // Debounced automatic Cloud Save whenever key progression updates.
+  // 60s (não 15s): cada save são 2 escritas (saves + trainers) e o plano
+  // grátis tem 20K escritas/DIA pro projeto INTEIRO — a cada 15s um jogador
+  // testando queimava ~480 escritas/hora e estourava a cota de madrugada
+  // (todo mundo ficava sem save/presente/troca até as 5h). O save MANUAL
+  // (botão) e o checkpoint local continuam como antes.
   useEffect(() => {
     if (!gameStarted || !firebaseUser || offlineGuest) return;
     const t = window.setTimeout(() => {
       saveProgressToCloud(false);
-    }, 15000);
+    }, 60000);
     return () => clearTimeout(t);
   }, [
     gameStarted,
