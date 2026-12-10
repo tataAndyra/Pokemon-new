@@ -31,6 +31,7 @@ import {
   subscribeGlobalMarketListings,
   subscribeUnclaimedMarketPayouts,
   updateOnlinePresence,
+  removeOnlinePresence,
   subscribeAllPresences,
   createTradeSession,
   clearStaleTradesBetween,
@@ -38,6 +39,7 @@ import {
   subscribeTradeSession,
   subscribeIncomingTrades,
   updateTradeSession,
+  claimTradeCompletion,
   deleteTradeSession,
   type OnlinePresence,
   type TradeSession,
@@ -1038,7 +1040,7 @@ export default function App() {
         playerPos.y,
         effectiveZoneId,
         (activeInteriorZone || WORLD_ZONES[currentZoneId])?.region || 'kanto'
-      ).catch(() => undefined);
+      ).catch((err) => console.error('Presence update failed:', err));
     };
     publish();
     const t = window.setInterval(publish, 2000);
@@ -1057,8 +1059,23 @@ export default function App() {
       window.removeEventListener('focus', poke);
     };
   }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, effectiveZoneId, currentZoneId, publicTrainerName]);
+  useEffect(() => {
+    if (!firebaseUser || offlineGuest || !gameStarted) return;
+    const uid = firebaseUser.uid;
+    let removed = false;
+    const removePresence = () => {
+      if (removed) return;
+      removed = true;
+      void removeOnlinePresence(uid).catch((err) => console.error('Presence removal failed:', err));
+    };
+    window.addEventListener('pagehide', removePresence);
+    return () => {
+      window.removeEventListener('pagehide', removePresence);
+      removePresence();
+    };
+  }, [firebaseUser?.uid, offlineGuest, gameStarted]);
 
-  // Troca entre jogadores: os dois dentro de um PokéCenter (qualquer região)
+  // Troca entre jogadores: os dois no mesmo interior de PokéCenter
   const isPokecenterZoneId = (zoneId: string) => /center/i.test(zoneId);
   const presenceLocLabel = (zoneId: string) => {
     const z = WORLD_ZONES[zoneId];
@@ -1074,6 +1091,8 @@ export default function App() {
   const [tradeSession, setTradeSession] = useState<TradeSession | null>(null);
   const [incomingTrade, setIncomingTrade] = useState<TradeSession | null>(null);
   const appliedTradesRef = useRef<Set<string>>(new Set());
+  const processingTradesRef = useRef<Set<string>>(new Set());
+  const claimFailedNotifiedRef = useRef<Set<string>>(new Set());
   const openTradeSession = (id: string) => {
     activeTradeIdRef.current = id;
     setActiveTradeId(id);
@@ -1087,8 +1106,8 @@ export default function App() {
   const creatingTradeRef = useRef(false);
   const startTradeWith = async (op: OnlinePresence) => {
     if (!firebaseUser || offlineGuest || creatingTradeRef.current) return;
-    if (!isPokecenterZoneId(effectiveZoneId) || !isPokecenterZoneId(op.zoneId)) {
-      addNotification('🤝 Troca só com os dois dentro de um PokéCenter!');
+    if (!isPokecenterZoneId(effectiveZoneId) || op.zoneId !== effectiveZoneId) {
+      addNotification('🤝 Os dois precisam estar no mesmo PokéCenter para trocar.');
       return;
     }
     creatingTradeRef.current = true;
@@ -1129,11 +1148,10 @@ export default function App() {
   ) => {
     if (!tradeSession || !firebaseUser) return;
     try {
-      const cleanMon = mon ? (JSON.parse(JSON.stringify(mon)) as PokemonInstance) : null;
       const isFrom = tradeSession.fromUid === firebaseUser.uid;
       const patch = isFrom
-        ? { fromOffer: cleanMon, fromItem: item, fromMoney: money, fromAccept: false, status: 'offered' as const }
-        : { toOffer: cleanMon, toItem: item, toMoney: money, toAccept: false, status: 'offered' as const };
+        ? { fromOffer: mon, fromItem: item, fromMoney: money, fromAccept: false, status: 'offered' as const }
+        : { toOffer: mon, toItem: item, toMoney: money, toAccept: false, status: 'offered' as const };
       await updateTradeSession(tradeSession.id, patch);
     } catch (err) {
       console.error('Erro ao enviar oferta de troca:', err);
@@ -1148,6 +1166,10 @@ export default function App() {
   };
   const handleTradeAccept = async () => {
     if (!tradeSession || !firebaseUser) return;
+    if (!tradeCanComplete) {
+      addNotification('🤝 Os dois precisam estar no mesmo PokéCenter para confirmar.');
+      return;
+    }
     const isFrom = tradeSession.fromUid === firebaseUser.uid;
     const myMoneyOffer = (isFrom ? tradeSession.fromMoney : tradeSession.toMoney) || 0;
     if (myMoneyOffer > pokedollars) {
@@ -1156,7 +1178,12 @@ export default function App() {
     }
     sound.playClick();
     try {
-      await updateTradeSession(tradeSession.id, isFrom ? { fromAccept: true } : { toAccept: true });
+      await updateTradeSession(
+        tradeSession.id,
+        isFrom
+          ? { fromAccept: true, status: 'confirmed' }
+          : { toAccept: true, status: 'confirmed' }
+      );
     } catch (err) {
       console.error('Erro ao confirmar troca:', err);
       if ((err as { code?: string })?.code === 'not-found') {
@@ -1187,13 +1214,15 @@ export default function App() {
     }
     if (!tradeSession.fromAccept || !tradeSession.toAccept) return;
     if (appliedTradesRef.current.has(tradeSession.id)) return;
+    if (processingTradesRef.current.has(tradeSession.id)) return;
     const isFrom = tradeSession.fromUid === firebaseUser.uid;
     const otherUid = isFrom ? tradeSession.toUid : tradeSession.fromUid;
     const otherPresence = allPresences.find((p) => p.uid === otherUid);
-    if (!isPokecenterZoneId(effectiveZoneId) || !otherPresence || !isPokecenterZoneId(otherPresence.zoneId)) {
-      addNotification('🤝 A troca precisa dos dois dentro de um PokéCenter!');
-      return;
-    }
+    if (
+      !isPokecenterZoneId(effectiveZoneId) ||
+      !otherPresence ||
+      otherPresence.zoneId !== effectiveZoneId
+    ) return;
     const myOffer = isFrom ? tradeSession.fromOffer : tradeSession.toOffer;
     const theirOffer = isFrom ? tradeSession.toOffer : tradeSession.fromOffer;
     const myMoneyOffer = (isFrom ? tradeSession.fromMoney : tradeSession.toMoney) || 0;
@@ -1204,35 +1233,55 @@ export default function App() {
       addNotification('💰 PokéDollars insuficientes para concluir a troca!');
       return;
     }
-    appliedTradesRef.current.add(tradeSession.id);
-    const received: PokemonInstance | null = theirOffer ? { ...theirOffer, ot: publicTrainerName } : null;
-    if (myOffer) {
-      const inParty = partyRef.current.some((p) => p.uid === myOffer.uid);
-      if (inParty) {
-        setParty((prev) => [...prev.filter((p) => p.uid !== myOffer.uid), ...(received ? [received] : [])]);
-      } else {
-        setPcBox((prev) => prev.filter((p) => p.uid !== myOffer.uid));
-        if (received) {
+    processingTradesRef.current.add(tradeSession.id);
+    void (async () => {
+      try {
+        const claimed = await claimTradeCompletion(tradeSession.id, firebaseUser.uid);
+        if (!claimed) {
+          // Não é silencioso: avisa uma vez por troca (a tentativa sozinha
+          // renova quando a presença do outro voltar a ficar fresca).
+          if (!claimFailedNotifiedRef.current.has(tradeSession.id)) {
+            claimFailedNotifiedRef.current.add(tradeSession.id);
+            addNotification(
+              '🤝 A troca ainda não pode ser concluída: os dois precisam estar no mesmo PokéCenter e online. Assim que os dois confirmarem, ela executa.'
+            );
+          }
+          return;
+        }
+        appliedTradesRef.current.add(tradeSession.id);
+        const received: PokemonInstance | null = theirOffer ? { ...theirOffer, ot: publicTrainerName } : null;
+        if (myOffer) {
+          const inParty = partyRef.current.some((p) => p.uid === myOffer.uid);
+          if (inParty) {
+            setParty((prev) => [...prev.filter((p) => p.uid !== myOffer.uid), ...(received ? [received] : [])]);
+          } else {
+            setPcBox((prev) => prev.filter((p) => p.uid !== myOffer.uid));
+            if (received) {
+              if (partyRef.current.length < 6) setParty((prev) => [...prev, received]);
+              else setPcBox((prev) => [...prev, received]);
+            }
+          }
+        } else if (received) {
           if (partyRef.current.length < 6) setParty((prev) => [...prev, received]);
           else setPcBox((prev) => [...prev, received]);
         }
+        if (myItemOffer) consumeItem(myItemOffer.id, myItemOffer.count || 1);
+        if (theirItemOffer) grantItem(theirItemOffer.id, theirItemOffer.count || 1);
+        setPokedollars((prev) => prev - myMoneyOffer + theirMoneyOffer);
+        sound.playBadge();
+        addNotification(
+          received
+            ? `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}: ${received.name} é seu!`
+            : `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}!`
+        );
+      } catch (err) {
+        console.error('Erro ao concluir troca:', err);
+        addNotification('🤝 Não foi possível concluir a troca. Tente novamente.');
+      } finally {
+        processingTradesRef.current.delete(tradeSession.id);
       }
-    } else if (received) {
-      // Presente: nenhum Pokémon meu saiu, o recebido entra no time/box
-      if (partyRef.current.length < 6) setParty((prev) => [...prev, received]);
-      else setPcBox((prev) => [...prev, received]);
-    }
-    if (myItemOffer) consumeItem(myItemOffer.id, myItemOffer.count || 1);
-    if (theirItemOffer) grantItem(theirItemOffer.id, theirItemOffer.count || 1);
-    setPokedollars((prev) => prev - myMoneyOffer + theirMoneyOffer);
-    sound.playBadge();
-    addNotification(
-      received
-        ? `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}: ${received.name} é seu!`
-        : `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}!`
-    );
-    void updateTradeSession(tradeSession.id, { status: 'done' });
-  }, [tradeSession]);
+    })();
+  }, [tradeSession, firebaseUser, allPresences, effectiveZoneId, pokedollars]);
   const tradeOtherPresence = tradeSession
     ? allPresences.find(
         (p) => p.uid === (tradeSession.fromUid === firebaseUser?.uid ? tradeSession.toUid : tradeSession.fromUid)
@@ -1242,7 +1291,7 @@ export default function App() {
     !!tradeSession &&
     isPokecenterZoneId(effectiveZoneId) &&
     !!tradeOtherPresence &&
-    isPokecenterZoneId(tradeOtherPresence.zoneId);
+    tradeOtherPresence.zoneId === effectiveZoneId;
 
   const devGrantAllBadges = () => {
     setBadges(BADGES.map((b) => b.id));
@@ -1585,7 +1634,20 @@ export default function App() {
       const payload = buildCloudPayload();
       setCloudSaving(true);
       try {
-        await saveCloudTrainerSave(firebaseUser.uid, payload);
+        // Escrita do Firestore fica PENDENTE para sempre se a rede cai no
+        // meio (o SDK fila a escrita). Sem este guard, o botão ficava
+        // "Salvando..." pra sempre e Sair/Desconectar paravam de funcionar.
+        const timeout = new Promise<'timeout'>((resolve) =>
+          window.setTimeout(() => resolve('timeout'), 10000)
+        );
+        const outcome = await Promise.race([
+          saveCloudTrainerSave(firebaseUser.uid, payload).then(() => 'ok' as const),
+          timeout,
+        ]);
+        if (outcome === 'timeout') {
+          addNotification('⏳ Servidor sem resposta — save segue na fila em segundo plano.');
+          return;
+        }
         setCloudSave({ ...payload, ownerUid: firebaseUser.uid });
         if (notifySuccess) {
           addNotification('☁️ Progresso salvo na nuvem com sucesso!');
@@ -3112,7 +3174,7 @@ export default function App() {
       {gameStarted && zonePresences.length > 0 && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 flex flex-wrap justify-center gap-1.5 max-w-[92vw]">
           {zonePresences.map((op) => {
-            const canTrade = isPokecenterZoneId(effectiveZoneId) && isPokecenterZoneId(op.zoneId);
+            const canTrade = isPokecenterZoneId(effectiveZoneId) && op.zoneId === effectiveZoneId;
             return (
               <span
                 key={op.uid}
@@ -3123,7 +3185,7 @@ export default function App() {
                 <button
                   type="button"
                   disabled={!canTrade}
-                  title={canTrade ? 'Trocar com este jogador' : 'Troca só com os dois dentro de um PokéCenter'}
+                  title={canTrade ? 'Trocar com este jogador' : 'Troca só no mesmo PokéCenter (os dois juntos)'}
                   onClick={() => void startTradeWith(op)}
                   className="px-2 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 disabled:cursor-not-allowed text-slate-950 text-[10px] font-black cursor-pointer"
                 >
@@ -3153,7 +3215,7 @@ export default function App() {
               </button>
             </div>
             <p className="px-4 pt-2 text-[11px] text-slate-400">
-              Trading: os dois dentro de um PokéCenter (qualquer região). Verde = aqui com você.
+              Trading: os dois no mesmo PokéCenter. Verde = aqui com você.
             </p>
             <div className="p-3 flex flex-col gap-1.5">
               {allPresences.length === 0 && (
@@ -3167,7 +3229,7 @@ export default function App() {
                 })
                 .map((op) => {
                   const here = op.zoneId === effectiveZoneId;
-                  const canTrade = isPokecenterZoneId(effectiveZoneId) && isPokecenterZoneId(op.zoneId);
+                  const canTrade = isPokecenterZoneId(effectiveZoneId) && op.zoneId === effectiveZoneId;
                   return (
                     <div
                       key={op.uid}
@@ -3213,10 +3275,10 @@ export default function App() {
                 try {
                   await updateTradeSession(incomingTrade.id, { status: 'offered' });
                   if (firebaseUser) void declineOtherInvites(firebaseUser.uid, incomingTrade.id, incomingTrade.fromUid);
+                  openTradeSession(incomingTrade.id);
                 } catch (err) {
                   console.error('Erro ao aceitar troca:', err);
-                } finally {
-                  openTradeSession(incomingTrade.id);
+                  addNotification('🤝 Não foi possível aceitar o convite agora.');
                 }
               }}
               className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black cursor-pointer"

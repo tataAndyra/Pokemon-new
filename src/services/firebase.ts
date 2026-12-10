@@ -41,6 +41,13 @@ import type {
   SpriteMode,
   TrainerCustomization,
 } from '../types/game';
+import {
+  areAtSamePokecenter,
+  cleanTradeOffer,
+  getTradeCompletionClaim,
+  isPresenceFresh,
+  PRESENCE_SWEEP_INTERVAL_MS,
+} from '../utils/multiplayer';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -234,7 +241,26 @@ export async function registerWithEmailPassword(
 }
 
 export async function logoutFirebase(): Promise<void> {
-  await signOut(auth);
+  const uid = auth.currentUser?.uid;
+  if (uid) {
+    try {
+      // Remoção é best-effort e NUNCA pode prender o logout: uma escrita
+      // pendente (aba fechada/sem rede) ficaria esperando ack para sempre.
+      await Promise.race([
+        removeOnlinePresence(uid),
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]);
+    } catch (err) {
+      console.error('Presence removal during logout failed:', err);
+    }
+  }
+  try {
+    await signOut(auth);
+  } catch (err) {
+    // Sign-out local quase nunca falha; se falhar, segue o fluxo do jogo
+    // (o botão de desconectar não pode ficar travado esperando).
+    console.error('signOut failed:', err);
+  }
 }
 
 export const CLOUD_SAVE_VERSION = 2;
@@ -518,15 +544,17 @@ export async function updateOnlinePresence(
   region: string
 ): Promise<void> {
   const path = `presences/${uid}`;
-  if (!auth.currentUser) return;
+  if (auth.currentUser?.uid !== uid) return;
   try {
     await setDoc(doc(db, 'presences', uid), {
       uid,
       username: username.slice(0, 32),
-      x: Number(x) || 0,
-      y: Number(y) || 0,
-      zoneId: String(zoneId),
-      region: String(region),
+      // Rules aceitam 0..250: acima disso o documento INTEIRO é recusado e a
+      // presença para de atualizar (some do Social e quebra a troca).
+      x: Math.max(0, Math.min(250, Math.round(Number(x) || 0))),
+      y: Math.max(0, Math.min(250, Math.round(Number(y) || 0))),
+      zoneId: String(zoneId).slice(0, 64),
+      region: String(region).slice(0, 32),
       lastSeen: Date.now(),
     });
   } catch (err) {
@@ -534,27 +562,37 @@ export async function updateOnlinePresence(
   }
 }
 
+export async function removeOnlinePresence(uid: string): Promise<void> {
+  const path = `presences/${uid}`;
+  if (auth.currentUser?.uid !== uid) return;
+  try {
+    await deleteDoc(doc(db, 'presences', uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
 export function subscribeZonePresences(zoneId: string, onPresences: (presences: OnlinePresence[]) => void) {
   const path = 'presences';
   try {
     const q = query(collection(db, path), where('zoneId', '==', zoneId));
-    return onSnapshot(
+    let latest: OnlinePresence[] = [];
+    const publishFresh = () => onPresences(latest.filter((p) => isPresenceFresh(p)));
+    const unsub = onSnapshot(
       q,
       (snap) => {
-        const list: OnlinePresence[] = [];
-        const now = Date.now();
-        snap.forEach((d) => {
-          const data = d.data() as OnlinePresence;
-          if (now - (data.lastSeen || 0) < 45000) {
-            list.push(data);
-          }
-        });
-        onPresences(list);
+        latest = snap.docs.map((d) => d.data() as OnlinePresence);
+        publishFresh();
       },
       (err) => {
         console.error('Presence sync error:', err);
       }
     );
+    const expiryTimer = window.setInterval(publishFresh, PRESENCE_SWEEP_INTERVAL_MS);
+    return () => {
+      window.clearInterval(expiryTimer);
+      unsub();
+    };
   } catch (err) {
     console.error('Failed to subscribe presences:', err);
     return () => {};
@@ -564,37 +602,38 @@ export function subscribeZonePresences(zoneId: string, onPresences: (presences: 
 export function subscribeAllPresences(onPresences: (presences: OnlinePresence[]) => void) {
   let unsub: (() => void) | null = null;
   let stopped = false;
-  let timer: number | undefined;
+  let retryTimer: number | undefined;
+  let expiryTimer: number | undefined;
+  let latest: OnlinePresence[] = [];
+  const publishFresh = () => onPresences(latest.filter((p) => isPresenceFresh(p)));
   const start = () => {
     if (stopped) return;
     try {
-      const q = query(collection(db, 'presences'), limit(120));
+      const q = query(collection(db, 'presences'));
       unsub = onSnapshot(
         q,
         (snap) => {
-          const list: OnlinePresence[] = [];
-          const now = Date.now();
-          snap.forEach((d) => {
-            const data = d.data() as OnlinePresence;
-            if (now - (data.lastSeen || 0) < 120000) list.push(data);
-          });
-          onPresences(list);
+          latest = snap.docs.map((d) => d.data() as OnlinePresence);
+          publishFresh();
         },
         (err) => {
           console.error('Presence sync error (reassinando):', err);
+          latest = [];
           onPresences([]);
-          timer = window.setTimeout(start, 2000);
+          retryTimer = window.setTimeout(start, 2000);
         }
       );
     } catch (err) {
       console.error('Presence subscribe error (reassinando):', err);
-      timer = window.setTimeout(start, 2000);
+      retryTimer = window.setTimeout(start, 2000);
     }
   };
   start();
+  expiryTimer = window.setInterval(publishFresh, PRESENCE_SWEEP_INTERVAL_MS);
   return () => {
     stopped = true;
-    if (timer) window.clearTimeout(timer);
+    if (retryTimer) window.clearTimeout(retryTimer);
+    if (expiryTimer) window.clearInterval(expiryTimer);
     if (unsub) unsub();
   };
 }
@@ -608,14 +647,14 @@ export interface TradeSession {
   status: 'invite' | 'offered' | 'confirmed' | 'done' | 'declined';
   fromOffer: PokemonInstance | null;
   toOffer: PokemonInstance | null;
-  fromOfferJson?: string | null;
-  toOfferJson?: string | null;
   fromItem: { id: string; name: string; count: number } | null;
   toItem: { id: string; name: string; count: number } | null;
   fromMoney: number;
   toMoney: number;
   fromAccept: boolean;
   toAccept: boolean;
+  fromApplied?: boolean;
+  toApplied?: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -636,31 +675,18 @@ export async function createTradeSession(
     status: 'invite',
     fromOffer: null,
     toOffer: null,
-    fromOfferJson: null,
-    toOfferJson: null,
     fromItem: null,
     toItem: null,
     fromMoney: 0,
     toMoney: 0,
     fromAccept: false,
     toAccept: false,
+    fromApplied: false,
+    toApplied: false,
     createdAt: Date.now(),
     updatedAt: Date.now(),
   });
   return ref.id;
-}
-
-function hydrateTrade(data: TradeSession): TradeSession {
-  const t = { ...data };
-  try {
-    if (typeof t.fromOfferJson === 'string' && t.fromOfferJson) t.fromOffer = JSON.parse(t.fromOfferJson) as PokemonInstance;
-    else if (t.fromOfferJson === null) t.fromOffer = null;
-  } catch { /* mantém fromOffer cru */ }
-  try {
-    if (typeof t.toOfferJson === 'string' && t.toOfferJson) t.toOffer = JSON.parse(t.toOfferJson) as PokemonInstance;
-    else if (t.toOfferJson === null) t.toOffer = null;
-  } catch { /* mantém toOffer cru */ }
-  return t;
 }
 
 export function subscribeTradeSession(id: string, onTrade: (trade: TradeSession | null) => void) {
@@ -677,7 +703,7 @@ export function subscribeTradeSession(id: string, onTrade: (trade: TradeSession 
             onTrade(null);
             return;
           }
-          onTrade(hydrateTrade({ ...(snap.data() as TradeSession), id: snap.id }));
+          onTrade({ ...(snap.data() as TradeSession), id: snap.id });
         },
         (err) => {
           // Listener caiu: reassina em 2s em vez de congelar a caixinha
@@ -711,7 +737,7 @@ export function subscribeIncomingTrades(uid: string, onTrades: (trades: TradeSes
         const list: TradeSession[] = [];
         const now = Date.now();
         snap.forEach((d) => {
-          const t = hydrateTrade({ ...(d.data() as TradeSession), id: d.id });
+          const t = { ...(d.data() as TradeSession), id: d.id };
           if (t.status !== 'invite') return;
           if (now - (t.createdAt || 0) > 5 * 60 * 1000) {
             // Convite abandonado: some da frente e é apagado (best-effort)
@@ -741,7 +767,10 @@ export async function clearStaleTradesBetween(myUid: string, otherUid: string): 
       snap.docs
         .filter((d) => {
           const data = d.data();
-          return data.toUid === otherUid && (data.status === 'invite' || data.status === 'offered');
+          return (
+            data.toUid === otherUid &&
+            (data.status === 'invite' || data.status === 'offered' || data.status === 'confirmed')
+          );
         })
         .map((d) => deleteDoc(d.ref).catch(() => undefined))
     );
@@ -765,19 +794,15 @@ export async function declineOtherInvites(uid: string, keepId: string, fromUid: 
 }
 
 export async function updateTradeSession(id: string, patch: Partial<TradeSession>): Promise<void> {
-  // Oferta vai como STRING JSON: elimina qualquer rejeição do Firestore por
-  // valor aninhado (undefined/NaN/array em objeto do Pokémon).
   const wire: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined) continue;
     wire[k] = v;
   }
-  if ('fromOffer' in wire) {
-    wire.fromOfferJson = wire.fromOffer ? JSON.stringify(wire.fromOffer) : null;
-  }
-  if ('toOffer' in wire) {
-    wire.toOfferJson = wire.toOffer ? JSON.stringify(wire.toOffer) : null;
-  }
+  if ('fromOffer' in wire) wire.fromOffer = cleanTradeOffer(wire.fromOffer as PokemonInstance | null);
+  if ('toOffer' in wire) wire.toOffer = cleanTradeOffer(wire.toOffer as PokemonInstance | null);
+  delete wire.fromOfferJson;
+  delete wire.toOfferJson;
   for (const k of ['fromItem', 'toItem'] as const) {
     const it = wire[k] as { id?: unknown; name?: unknown; count?: unknown } | null;
     if (it) wire[k] = { id: String(it.id || ''), name: String(it.name || ''), count: Math.max(1, Math.floor(Number(it.count) || 1)) };
@@ -788,16 +813,34 @@ export async function updateTradeSession(id: string, patch: Partial<TradeSession
   wire.updatedAt = Date.now();
   const cleanWire = JSON.parse(JSON.stringify(wire)) as Record<string, unknown>;
   const ref = doc(db, 'trades', id);
-  // updateDoc (não setDoc merge): NUNCA ressuscita documento apagado/limpo.
-  // Se este cliente ficou numa sessão velha, a escrita falha com not-found
-  // e a tela fecha a troca em vez de gravar num documento fantasma.
-  try {
-    await updateDoc(ref, cleanWire);
-  } catch (err) {
-    await new Promise((r) => setTimeout(r, 700));
-    await updateDoc(ref, { ...cleanWire, updatedAt: Date.now() });
-    void err;
-  }
+  await updateDoc(ref, cleanWire);
+}
+
+export async function claimTradeCompletion(id: string, participantUid: string): Promise<boolean> {
+  const tradeRef = doc(db, 'trades', id);
+  return runTransaction(db, async (tx) => {
+    const tradeSnap = await tx.get(tradeRef);
+    if (!tradeSnap.exists()) return false;
+    const trade = tradeSnap.data() as TradeSession;
+    const claim = getTradeCompletionClaim(trade, participantUid);
+    if (!claim) return false;
+
+    const fromPresenceRef = doc(db, 'presences', trade.fromUid);
+    const toPresenceRef = doc(db, 'presences', trade.toUid);
+    const fromPresenceSnap = await tx.get(fromPresenceRef);
+    const toPresenceSnap = await tx.get(toPresenceRef);
+    if (!fromPresenceSnap.exists() || !toPresenceSnap.exists()) return false;
+    const fromPresence = fromPresenceSnap.data() as OnlinePresence;
+    const toPresence = toPresenceSnap.data() as OnlinePresence;
+    if (!areAtSamePokecenter(fromPresence, toPresence)) return false;
+
+    tx.update(tradeRef, {
+      [claim.appliedField]: true,
+      status: claim.status,
+      updatedAt: Date.now(),
+    });
+    return true;
+  });
 }
 
 export async function deleteTradeSession(id: string): Promise<void> {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X, Check, Coins, Package, Repeat } from 'lucide-react';
 import type { PokemonInstance } from '../types/game';
 import type { TradeSession } from '../services/firebase';
@@ -49,6 +49,9 @@ export const PlayerTradeModal: React.FC<Props> = ({
   const theirAccept = isFrom ? trade.toAccept : trade.fromAccept;
 
   const [moneyInput, setMoneyInput] = useState<string>(String(myMoneyOffer || ''));
+  useEffect(() => {
+    setMoneyInput(String(myMoneyOffer || ''));
+  }, [myMoneyOffer]);
 
   const myMons = useMemo(
     () => [
@@ -85,7 +88,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
 
         {!canTradeHere && (
           <p className="mx-4 mt-3 rounded-xl bg-amber-950/60 border border-amber-500/40 text-amber-200 text-[11px] px-3 py-2">
-            ⚠️ Troca só com os dois **dentro de um PokéCenter** (vale qualquer região — cada um no seu).
+            ⚠️ Os dois precisam estar no mesmo PokéCenter para confirmar a troca.
           </p>
         )}
 
@@ -187,15 +190,17 @@ export const PlayerTradeModal: React.FC<Props> = ({
                     {theirOffer.name}
                   </p>
                   <p className="text-[11px] text-slate-400">Nv.{theirOffer.level} · OT {theirOffer.ot || otherName}</p>
-                  {theirItem && <p className="text-[11px] text-slate-300">🎁 {theirItem.name} x{theirItem.count}</p>}
-                  {theirMoneyOffer > 0 && <p className="text-[11px] text-amber-300">💰 P$ {theirMoneyOffer.toLocaleString()}</p>}
                 </div>
               </div>
             ) : (
               <p className="text-[11px] text-slate-500 rounded-lg bg-slate-900 border border-slate-800 px-3 py-3">
-                Aguardando {otherName} escolher o Pokémon…
+                {theirItem || theirMoneyOffer > 0
+                  ? 'Nenhum Pokémon nesta oferta.'
+                  : `Aguardando ${otherName} definir a oferta…`}
               </p>
             )}
+            {theirItem && <p className="mt-2 text-[11px] text-slate-300">🎁 {theirItem.name} x{theirItem.count}</p>}
+            {theirMoneyOffer > 0 && <p className="mt-1 text-[11px] text-amber-300">💰 P$ {theirMoneyOffer.toLocaleString()}</p>}
             <div className="mt-3 text-[11px] text-slate-400 flex flex-col gap-1">
               <p>
                 Você: <strong className={myOffer ? 'text-emerald-300' : 'text-slate-500'}>{myOffer ? `${myOffer.name} ${myAccept ? '(confirmado ✓)' : ''}` : 'nenhum Pokémon ainda'}</strong>
@@ -211,7 +216,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
         </div>
 
         <p className="px-4 pb-1 text-[10px] text-slate-600">
-          sync {new Date(trade.updatedAt || trade.createdAt).toLocaleTimeString('pt-BR')} • {trade.status} • eu {myAccept ? '✓' : '—'} ele {theirAccept ? '✓' : '—'} • oferta dele: {(theirOffer?.name || '—')} • json {(isFrom ? trade.toOfferJson : trade.fromOfferJson)?.length ?? 0}
+          sync {new Date(trade.updatedAt || trade.createdAt).toLocaleTimeString('pt-BR')} • {trade.status} • eu {myAccept ? '✓' : '—'} ele {theirAccept ? '✓' : '—'} • oferta dele: {(theirOffer?.name || '—')}
         </p>
 
         {/* Footer */}
