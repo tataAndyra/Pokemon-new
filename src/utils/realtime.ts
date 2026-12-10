@@ -35,7 +35,8 @@ export interface RealtimeState {
 
 const MAX_CHAT_MESSAGES = 60;
 const PRESENCE_MIN_INTERVAL_MS = 500;
-const CHAT_MIN_INTERVAL_MS = 900;
+/** Acima do rate do servidor (1.200ms): o servidor nunca rejeita por taxa. */
+const CHAT_MIN_INTERVAL_MS = 1300;
 const PING_INTERVAL_MS = 15_000;
 const BASE_BACKOFF_MS = 1000;
 const MAX_BACKOFF_MS = 15_000;
@@ -92,6 +93,17 @@ function scheduleReconnect(): void {
     reconnectTimeout = null;
     connect();
   }, delay);
+}
+
+/** Reconecta já (sem esperar o backoff) — usado quando mandam chat sem conexão. */
+function nudgeReconnect(): void {
+  if (!active) return;
+  if (ws && ws.readyState <= WebSocket.OPEN) return; // CONNECTING ou OPEN
+  if (reconnectTimeout !== null) {
+    window.clearTimeout(reconnectTimeout);
+    reconnectTimeout = null;
+  }
+  void connect();
 }
 
 function teardownSocket(): void {
@@ -282,14 +294,28 @@ export function sendRealtimePresence(
   }
 }
 
-/** Envia um texto no chat. Retorna false se o rate limit local bloqueou. */
-export function sendRealtimeChat(text: string): boolean {
+export type ChatSendResult = 'sent' | 'rate_limited' | 'offline';
+
+/**
+ * Envia um texto no chat. Resultado tri-state para a UI nunca culpar o
+ * jogador por um problema de conexão: 'rate_limited' é o único caso em que
+ * "espera um instante" está certo; 'offline' dispara reconexão imediata.
+ */
+export function sendRealtimeChat(text: string): ChatSendResult {
   const clean = text.trim().slice(0, 200);
-  if (!clean) return false;
+  if (!clean) return 'sent';
+  if (!ws || ws.readyState !== WebSocket.OPEN || !state.authed) {
+    nudgeReconnect();
+    return 'offline';
+  }
   const now = Date.now();
-  if (now - lastChatSentAt < CHAT_MIN_INTERVAL_MS) return false;
+  if (now - lastChatSentAt < CHAT_MIN_INTERVAL_MS) return 'rate_limited';
+  if (!send({ type: 'chat:send', text: clean })) {
+    nudgeReconnect();
+    return 'offline';
+  }
   lastChatSentAt = now;
-  return send({ type: 'chat:send', text: clean });
+  return 'sent';
 }
 
 export function subscribeRealtime(listener: () => void): () => void {

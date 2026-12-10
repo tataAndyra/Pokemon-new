@@ -150,6 +150,7 @@ export const GlobalChat: React.FC<Props> = ({
     }
   }, [isOpen, combinedFeed.length, activeChannel]);
 
+  const CHAT_OFFLINE_MSG = 'Conectando ao servidor… tenta de novo em instantes.';
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated) return;
@@ -157,14 +158,24 @@ export const GlobalChat: React.FC<Props> = ({
     if (!encoded) return;
     setSendError(null);
     sound.playClick();
-    // Rate limit local (900ms) + servidor (1.2s): se bloqueado, devolve o
-    // texto ao campo para o jogador não perder o que digitou.
-    if (!sendRealtimeChat(encoded)) {
+    // Resultado tri-state: só 'rate_limited' justifica "espera um instante";
+    // 'offline' (servidor dormindo/reconectando) reconecta e avisa certo.
+    const result = sendRealtimeChat(encoded);
+    if (result === 'sent') {
+      setInputText('');
+      return;
+    }
+    if (result === 'rate_limited') {
       setSendError('Mandou rápido demais — espera um instante.');
       return;
     }
-    setInputText('');
+    setSendError(CHAT_OFFLINE_MSG);
   };
+
+  // Voltou a conexão: some o aviso de "conectando" (senão fica defasado).
+  useEffect(() => {
+    if (realtime.authed && sendError === CHAT_OFFLINE_MSG) setSendError(null);
+  }, [realtime.authed, sendError]);
 
   const handleTranslateDraft = async () => {
     const raw = inputText.trim();

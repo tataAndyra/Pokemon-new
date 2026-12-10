@@ -122,7 +122,27 @@ async function startServer() {
   }
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws/pvp' });
+
+  // Um ÚNICO handler de upgrade, roteando por path. Dois WebSocketServer com
+  // `server` + `path` disputam o MESMO evento 'upgrade' e o `ws` chama
+  // abortHandshake(400) em toda requisição que não case com o SEU path —
+  // destruindo o socket do outro endpoint antes de ele responder. Por isso
+  // /ws/realtime falhava o handshake (chat e presença mortos no cliente)
+  // enquanto /ws/pvp funcionava.
+  const wss = new WebSocketServer({ noServer: true });
+  const realtimeWss = new WebSocketServer({ noServer: true });
+
+  server.on('upgrade', (req, socket, head) => {
+    const pathname = (req.url || '').split('?')[0];
+    if (pathname === '/ws/pvp') {
+      wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+    } else if (pathname === '/ws/realtime') {
+      realtimeWss.handleUpgrade(req, socket, head, (ws) => realtimeWss.emit('connection', ws, req));
+    } else {
+      // Sem listener de 'upgrade' o Node destruiria o socket; aqui é explícito.
+      socket.destroy();
+    }
+  });
 
   wss.on('connection', (ws) => {
     const clientId = pvpEngine.registerConnection(ws);
@@ -141,8 +161,6 @@ async function startServer() {
   });
 
   // Endpoint de presença/chat do mundo (separado do PvP de propósito).
-  const realtimeWss = new WebSocketServer({ server, path: '/ws/realtime' });
-
   realtimeWss.on('connection', (ws) => {
     const clientId = realtimeHub.registerConnection(ws);
 
