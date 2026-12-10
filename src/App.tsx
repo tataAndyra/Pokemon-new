@@ -1009,6 +1009,13 @@ export default function App() {
   // heartbeat queimava a cota diária e derrubava chat/save/troca junto).
   const realtime = useRealtime();
   const [showSocialPanel, setShowSocialPanel] = useState(false);
+  // Flash do Synchronize: "S" branco no centro quando sincroniza natureza.
+  const [syncFlash, setSyncFlash] = useState(0);
+  useEffect(() => {
+    if (!syncFlash) return;
+    const t = window.setTimeout(() => setSyncFlash(0), 1500);
+    return () => window.clearTimeout(t);
+  }, [syncFlash]);
   const effectiveZoneId = activeInteriorZone?.id || currentZoneId;
   const effectiveRegion = (activeInteriorZone || WORLD_ZONES[currentZoneId])?.region || 'kanto';
   // Lista dos OUTROS (o snapshot do servidor inclui a minha presença).
@@ -2115,6 +2122,8 @@ export default function App() {
       });
       enemies.push(wildHeld ? { ...inst, heldItem: wildHeld } : inst);
     }
+    // Synchronize sincronizou: mostra o "S" branco no centro da tela.
+    if (syncedAny && fieldFx.synchronizeNature) setSyncFlash((k) => k + 1);
 
     const huntEncExp = getHuntingEncounterExp(enemies, {
       isHorde: count > 1,
@@ -3162,6 +3171,18 @@ export default function App() {
         </div>
       )}
 
+      {/* Synchronize: "S" branco no centro quando sincroniza a natureza */}
+      {syncFlash > 0 && (
+        <div
+          key={syncFlash}
+          className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center"
+        >
+          <span className="sync-flash font-display font-black text-white text-7xl sm:text-9xl drop-shadow-[0_0_24px_rgba(255,255,255,0.95)] select-none">
+            S
+          </span>
+        </div>
+      )}
+
       {/* Jogadores online nesta zona: chip com botão Trading (os dois no PokéCenter) */}
       {gameStarted && zonePresences.length > 0 && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 flex flex-wrap justify-center gap-1.5 max-w-[92vw]">
@@ -3434,6 +3455,7 @@ export default function App() {
                 fieldFx.synchronizeNature && Math.random() < fieldFx.synchronizeChance
                   ? fieldFx.synchronizeNature
                   : undefined;
+              if (syncNature) setSyncFlash((k) => k + 1);
               const wildHeld = rollWildHeldItem(sp, fieldFx.wildHeldItemChance);
               const fishedMon = createPokemonInstance(sp, lv, {
                 shiny: Math.random() < 0.012 + rod.shinyFlatBonus + fieldFx.shinyFlatBonus,
