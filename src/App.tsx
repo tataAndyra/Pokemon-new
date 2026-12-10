@@ -1039,10 +1039,30 @@ export default function App() {
     startRealtime(publicTrainerName);
   }, [firebaseUser, offlineGuest, gameStarted, publicTrainerName]);
 
+  // Visual do treinador que viaja na presença: o outro canvas desenha o
+  // sprite IGUAL ao seu personagem (sem isso todo mundo vira o mesmo NPC).
+  const presenceStyle = useMemo(() => {
+    const c = customization;
+    return {
+      skin: c.skinColor,
+      hair: c.hairColor,
+      jacket: c.jacketColor,
+      pants: c.pantsColor || '#1e293b',
+      shoes: c.shoeColor || '#1e293b',
+      eyeColor: c.eyeColor || '#0f172a',
+      hairStyle: c.hairStyle || 'spiky',
+      jacketStyle: c.jacketStyle || 'sport',
+      faceAccessory: c.faceAccessory || 'none',
+      hairDecor: c.hairDecor || 'none',
+      hatStyle: c.hatStyle || 'none',
+      hatColor: c.hatColor || c.jacketColor,
+    } satisfies Record<string, string>;
+  }, [customization]);
+
   const publishPresence = useCallback(() => {
     if (!firebaseUser || offlineGuest || !gameStarted) return;
-    sendRealtimePresence(playerPos.x, playerPos.y, effectiveZoneId, effectiveRegion);
-  }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, effectiveZoneId, effectiveRegion]);
+    sendRealtimePresence(playerPos.x, playerPos.y, effectiveZoneId, effectiveRegion, presenceStyle);
+  }, [firebaseUser, offlineGuest, gameStarted, playerPos.x, playerPos.y, effectiveZoneId, effectiveRegion, presenceStyle]);
 
   // Heartbeat de 15s + publicação ao focar/visibilidade; ao andar, o próprio
   // throttle "trailing" do cliente já publica (máx. 2×/s, última posição).
@@ -1516,10 +1536,19 @@ export default function App() {
     });
     setDevGiftBusy(true);
     try {
-      const target = await devFindGiftTarget(nick);
+      // 0) Se bate com alguém ONLINE (nick exato ou uid), usa a presença
+      //    direto: cobre quem ainda NUNCA salvou na nuvem (sem save/card em
+      //    Firestore, a busca por nick não acha nada — e é o caso comum de
+      //    quem só acaba de logar). O envio cria o save dela se não existir.
+      const online = allPresences.find(
+        (p) => p.uid === nick || p.username.toLowerCase() === nick.toLowerCase()
+      );
+      const target = online
+        ? { uid: online.uid, trainerName: online.username }
+        : await devFindGiftTarget(nick);
       if (!target) {
         addNotification(
-          `🛠️ DEV: não achei ninguém com nick ou ID "${nick}" — a pessoa precisa já ter salvo na nuvem uma vez.`
+          `🛠️ DEV: não achei ninguém online com nick ou ID "${nick}" — a pessoa precisa estar ONLINE agora ou já ter salvo na nuvem uma vez.`
         );
         return;
       }

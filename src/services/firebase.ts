@@ -661,6 +661,8 @@ export interface OnlinePresence {
   zoneId: string;
   region: string;
   lastSeen: number;
+  /** Visual compacto do treinador (mesmo campo do protocolo realtime). */
+  style?: Record<string, string>;
 }
 
 // updateOnlinePresence/removeOnlinePresence/subscribeZonePresences/

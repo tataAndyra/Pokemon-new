@@ -15,6 +15,12 @@ export interface RealtimePresence {
   region: string;
   /** Epoch ms da última atualização de posição recebida pelo servidor. */
   lastSeen: number;
+  /**
+   * Visual compacto do treinador (subconjunto da customização, strings
+   * curtas) para o canvas desenhar o sprite IGUAL ao da pessoa — sem isso
+   * todo mundo vira o mesmo NPC genérico. Ausente = visual de fallback.
+   */
+  style?: Record<string, string>;
 }
 
 export interface RealtimeChatMessage {
@@ -32,7 +38,7 @@ export interface RealtimeChatMessage {
 export type RealtimeClientMessage =
   | { type: 'auth:hello'; name: string; idToken?: string }
   | { type: 'ping' }
-  | { type: 'presence:update'; x: number; y: number; zoneId: string; region: string }
+  | { type: 'presence:update'; x: number; y: number; zoneId: string; region: string; style?: Record<string, string> }
   | { type: 'chat:send'; text: string };
 
 /** Mensagens enviadas pelo servidor para /ws/realtime. */

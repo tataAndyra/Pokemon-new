@@ -22,6 +22,7 @@ import {
   styleFromNpc,
   drawBuilding,
   resolveGymTheme,
+  type CharacterRenderStyle,
 } from '../utils/worldArt';
 import {
   getCachedSpriteMetrics,
@@ -63,7 +64,7 @@ interface Props {
   party: PokemonInstance[];
   leadPokemon?: PokemonInstance;
   badges: string[];
-  onlinePlayers?: { uid: string; username: string; x: number; y: number }[];
+  onlinePlayers?: { uid: string; username: string; x: number; y: number; style?: Record<string, string> }[];
   onPlayerClick?: (op: { uid: string; username: string; x: number; y: number }) => void;
   onOpenSocialPanel?: () => void;
   defeatedNpcs: string[];
@@ -464,7 +465,9 @@ export const OverworldCanvas: React.FC<Props> = ({
   // onlinePlayers do PRIMEIRO render (ainda vazia — a presença chega depois):
   // por isso o chip DOM aparecia mas o sprite/nome nunca desenhavam. Ref
   // atualizado a cada render, mesmo padrão de simRef/callbacksRef.
-  const onlinePlayersRef = useRef<{ uid: string; username: string; x: number; y: number }[]>([]);
+  const onlinePlayersRef = useRef<
+    { uid: string; username: string; x: number; y: number; style?: Record<string, string> }[]
+  >([]);
   onlinePlayersRef.current = onlinePlayers;
   const [followerUseFallback, setFollowerUseFallback] = useState(false);
   const [followerSide, setFollowerSide] = useState<'front' | 'back'>('front');
@@ -5634,6 +5637,22 @@ export const OverworldCanvas: React.FC<Props> = ({
           const ox = sp.x * TILE_SIZE;
           const oy = sp.y * TILE_SIZE;
           onlineTagsTop.push({ name: op.username, x: ox + 22, y: oy });
+          // Visual: usa a customização REAL que veio na presença (a pessoa
+          // desenhada igual o personagem dela). Sem style (cliente antigo),
+          // cai no fallback de cor sorteada por uid.
+          const opStyle: CharacterRenderStyle = op.style
+            ? {
+                ...styleFromNpc('guide', '#2563eb', '#1e293b'),
+                ...op.style,
+                role: undefined,
+              }
+            : {
+                ...styleFromNpc(
+                  'guide',
+                  jacketPalette[hash % jacketPalette.length],
+                  ['#1e293b', '#0f172a', '#78350f', '#3f3f46'][hash % 4]
+                ),
+              };
           drawables.push({
             sortY: (sp.y + 0.95) * TILE_SIZE,
             draw: () => {
@@ -5651,7 +5670,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                 'down',
                 0,
                 false,
-                styleFromNpc('guide', jacketPalette[hash % jacketPalette.length], '#1e293b'),
+                opStyle,
                 'walk',
                 timeSec
               );

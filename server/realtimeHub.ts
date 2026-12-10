@@ -53,6 +53,25 @@ const CHAT_HISTORY_LIMIT = 100;
 const CHAT_RATE_MS = 1200;
 const CHAT_MAX_CHARS = 200;
 const NAME_MAX_CHARS = 24;
+// Chaves aceitas no "style" da presença (visual do treinador no canvas).
+// Whitelist rígida + strings curtas: o payload vem do cliente e nunca é
+// confiado — nada de objetos aninhados ou tamanhos livres.
+const PRESENCE_STYLE_KEYS = [
+  'skin', 'hair', 'jacket', 'pants', 'shoes', 'eyeColor',
+  'hairStyle', 'jacketStyle', 'faceAccessory', 'hairDecor',
+  'hatStyle', 'hatColor',
+] as const;
+
+function sanitizePresenceStyle(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const src = raw as Record<string, unknown>;
+  const out: Record<string, string> = {};
+  for (const key of PRESENCE_STYLE_KEYS) {
+    const v = src[key];
+    if (typeof v === 'string' && v.length > 0 && v.length <= 32) out[key] = v;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 // ID token Firebase real (JWT RS256 com name/picture/email/identities) roda
 // ~1000–1400 chars — com o limite antigo de 1000 o auth:hello era recusado
 // ANTES do parse, a presença era descartada e o chat nunca autenticava
@@ -202,7 +221,14 @@ export class RealtimeHub {
 
   private handlePresenceUpdate(
     client: RealtimeClientState,
-    msg: { type: 'presence:update'; x?: unknown; y?: unknown; zoneId?: unknown; region?: unknown }
+    msg: {
+      type: 'presence:update';
+      x?: unknown;
+      y?: unknown;
+      zoneId?: unknown;
+      region?: unknown;
+      style?: unknown;
+    }
   ): void {
     if (!client.authed || !client.uid) {
       this.send(client, { type: 'error', code: 'unauthorized', message: 'Autentique-se primeiro.' });
@@ -214,6 +240,7 @@ export class RealtimeHub {
     const region = typeof msg.region === 'string' ? msg.region.trim().slice(0, 32) : 'kanto';
     if (!zoneId || !Number.isFinite(x) || !Number.isFinite(y)) return;
 
+    const style = sanitizePresenceStyle(msg.style);
     client.presence = {
       uid: client.uid,
       username: client.name.slice(0, 32),
@@ -222,6 +249,7 @@ export class RealtimeHub {
       zoneId,
       region,
       lastSeen: this.now(),
+      ...(style ? { style } : {}),
     };
     this.scheduleSnapshot();
   }

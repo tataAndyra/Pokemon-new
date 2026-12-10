@@ -55,7 +55,14 @@ const listeners = new Set<() => void>();
 let ws: WebSocket | null = null;
 let active = false;
 let wantName = '';
-let wantPresence: { x: number; y: number; zoneId: string; region: string } | null = null;
+let wantPresence: {
+  x: number;
+  y: number;
+  zoneId: string;
+  region: string;
+  /** Visual do treinador (subconjunto da customização) — vira o sprite do outro. */
+  style?: Record<string, string>;
+} | null = null;
 let lastPresenceSentAt = 0;
 let presenceTimeout: number | null = null;
 let lastChatSentAt = 0;
@@ -310,10 +317,11 @@ export function sendRealtimePresence(
   x: number,
   y: number,
   zoneId: string,
-  region: string
+  region: string,
+  style?: Record<string, string>
 ): void {
   if (!active) return;
-  wantPresence = { x, y, zoneId, region };
+  wantPresence = { x, y, zoneId, region, ...(style ? { style } : {}) };
   const now = Date.now();
   if (now - lastPresenceSentAt >= PRESENCE_MIN_INTERVAL_MS) {
     flushPresence(true);
