@@ -44,7 +44,8 @@ export function getOverworldFieldEffects(lead?: PokemonInstance): OverworldField
       return {
         ...base,
         synchronizeNature: lead.nature,
-        synchronizeChance: 0.65,
+        // 50% canônico (main series) em encontros selvagens.
+        synchronizeChance: 0.5,
       };
     case 'static':
     case 'lightning rod':

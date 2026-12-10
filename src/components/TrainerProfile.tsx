@@ -12,6 +12,9 @@ import { User, Lock, CheckCircle2, Trophy, X, Pickaxe, Fish, Target, Coins, Spar
 
 interface Props {
   customization: TrainerCustomization;
+  /** ID público do jogador (uid Firebase) — aparece no perfil pra trocar
+   *  figurinha/mandar presente por ID. Vazio em modo offline. */
+  uid?: string;
   badges: string[];
   championsDefeated: number;
   pokedollars: number;
@@ -47,6 +50,7 @@ interface SkillCardData {
 
 export const TrainerProfile: React.FC<Props> = ({
   customization,
+  uid,
   badges,
   championsDefeated,
   pokedollars,
@@ -66,6 +70,17 @@ export const TrainerProfile: React.FC<Props> = ({
 }) => {
   const avatarCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [idCopied, setIdCopied] = useState(false);
+  const copyId = async () => {
+    if (!uid) return;
+    try {
+      await navigator.clipboard.writeText(uid);
+      setIdCopied(true);
+      window.setTimeout(() => setIdCopied(false), 1500);
+    } catch {
+      // Sem clipboard (contexto não-seguro): o código fica select-all pra copiar na mão.
+    }
+  };
 
   useEffect(() => {
     const t = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -174,6 +189,29 @@ export const TrainerProfile: React.FC<Props> = ({
                 <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-xs">
                   Lv. {trainerLevel} Conta
                 </span>
+              </div>
+              {/* ID do jogador: serve pra achar a pessoa no presente e trocar
+                  figurinha — o perfil é onde cada um copia o próprio ID. */}
+              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">ID</span>
+                {uid ? (
+                  <>
+                    <code className="text-[11px] font-mono text-slate-300 bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded select-all max-w-[240px] truncate">
+                      {uid}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void copyId()}
+                      className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-slate-200 cursor-pointer transition"
+                      title="Copiar ID"
+                    >
+                      {idCopied ? '✓ Copiado' : '📋 Copiar'}
+                    </button>
+                    <span className="text-[10px] text-slate-500">outros usam seu nick ou ID pra te achar</span>
+                  </>
+                ) : (
+                  <span className="text-[10px] text-slate-500">offline — sem conta conectada</span>
+                )}
               </div>
               <div className="text-xs text-amber-400 font-semibold mt-0.5 flex items-center gap-2 flex-wrap">
                 <span>

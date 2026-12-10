@@ -64,6 +64,11 @@ let pingInterval: number | null = null;
 let backoffMs = BASE_BACKOFF_MS;
 /** true depois da 1ª conexão: reconexões forçam refresh do token. */
 let reconnected = false;
+// Retry do auth:hello quando o servidor responde "unauthorized" — backoff
+// exponencial com teto para não loopar nem estourar o rate de refresh.
+let unauthorizedRetries = 0;
+let unauthorizedTimeout: number | null = null;
+const MAX_UNAUTHORIZED_RETRIES = 4;
 
 function setState(patch: Partial<RealtimeState>): void {
   state = { ...state, ...patch };
@@ -92,6 +97,19 @@ function scheduleReconnect(): void {
   reconnectTimeout = window.setTimeout(() => {
     reconnectTimeout = null;
     connect();
+  }, delay);
+}
+
+/** Retry do auth:hello com backoff (1s/2s/4s/8s, teto de 4 tentativas). */
+function scheduleUnauthorizedRetry(): void {
+  if (unauthorizedRetries >= MAX_UNAUTHORIZED_RETRIES) return;
+  unauthorizedRetries += 1;
+  const delay = 1000 * 2 ** (unauthorizedRetries - 1);
+  clearTimer(unauthorizedTimeout);
+  unauthorizedTimeout = window.setTimeout(() => {
+    unauthorizedTimeout = null;
+    if (!active || !ws || ws.readyState !== WebSocket.OPEN) return;
+    void sendHello(true);
   }, delay);
 }
 
@@ -149,6 +167,7 @@ async function connect(): Promise<void> {
   socket.onopen = () => {
     if (ws !== socket) return;
     backoffMs = BASE_BACKOFF_MS;
+    unauthorizedRetries = 0;
     setState({ connected: true, lastError: null });
     // Após queda/reconexão o token pode ter expirado: força refresh.
     void sendHello(reconnected);
@@ -202,6 +221,11 @@ function handleMessage(msg: RealtimeServerMessage): void {
       return;
     case 'presence:snapshot':
       setState({ authed: true, presences: msg.presences, lastError: null });
+      unauthorizedRetries = 0;
+      // O presence:update que saiu ANTES do auth:hello ser aceito foi
+      // descartado pelo servidor ("Autentique-se primeiro") — reenvia já
+      // autenticado, senão o jogador fica invisível até o heartbeat de 15s.
+      flushPresence(true);
       return;
     case 'chat:history':
       setState({ authed: true, chat: msg.messages.slice(-MAX_CHAT_MESSAGES), lastError: null });
@@ -211,9 +235,10 @@ function handleMessage(msg: RealtimeServerMessage): void {
       return;
     case 'error':
       if (msg.code === 'unauthorized') {
-        // Token expirado/inválido: tenta de novo com refresh do token.
+        // Token expirado/inválido: tenta de novo com refresh, com backoff
+        // (nunca em loop apertado — cada volta força getIdToken(true)).
         setState({ authed: false, lastError: msg.message });
-        void sendHello(true);
+        scheduleUnauthorizedRetry();
       } else {
         setState({ lastError: msg.message });
       }
@@ -266,6 +291,9 @@ export function stopRealtime(): void {
   lastChatSentAt = 0;
   reconnected = false;
   backoffMs = BASE_BACKOFF_MS;
+  unauthorizedRetries = 0;
+  clearTimer(unauthorizedTimeout);
+  unauthorizedTimeout = null;
   clearTimer(reconnectTimeout);
   reconnectTimeout = null;
   clearTimer(presenceTimeout);

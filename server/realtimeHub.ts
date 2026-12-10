@@ -53,7 +53,11 @@ const CHAT_HISTORY_LIMIT = 100;
 const CHAT_RATE_MS = 1200;
 const CHAT_MAX_CHARS = 200;
 const NAME_MAX_CHARS = 24;
-const MAX_PAYLOAD_CHARS = 1000;
+// ID token Firebase real (JWT RS256 com name/picture/email/identities) roda
+// ~1000–1400 chars — com o limite antigo de 1000 o auth:hello era recusado
+// ANTES do parse, a presença era descartada e o chat nunca autenticava
+// (o PvP ia porque pvpEngine.ts não tem limite de payload).
+const MAX_PAYLOAD_CHARS = 8192;
 /** Broadcast de presença no máximo a cada 800ms por padrão (coalesce). */
 const SNAPSHOT_COALESCE_MS = 800;
 const SNAPSHOT_PERIOD_MS = 20_000;
@@ -110,6 +114,7 @@ export class RealtimeHub {
     const client = this.clients.get(clientId);
     if (!client) return;
     if (raw.length > MAX_PAYLOAD_CHARS) {
+      console.warn(`[realtime] payload recusado: ${raw.length} > ${MAX_PAYLOAD_CHARS} chars (início: ${raw.slice(0, 48)})`);
       this.send(client, { type: 'error', code: 'bad_message', message: 'Mensagem grande demais.' });
       return;
     }

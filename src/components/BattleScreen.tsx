@@ -5491,7 +5491,7 @@ export const BattleScreen: React.FC<Props> = ({
                       >
                         <div className="flex items-center justify-between gap-1 mb-0.5">
                           <span className="font-display font-bold text-[10px] text-white truncate flex items-center">
-                            {isSelected && !isDead ? '🎯' : ''}{eItem.shiny ? <span className="text-amber-300 font-black mr-0.5">S</span> : ''}{eItem.name}
+                            {isSelected && !isDead ? '🎯' : ''}{eItem.shiny ? <span className="text-amber-300 font-black mr-0.5">S</span> : ''}{eItem.natureSynced ? <span title="Synchronize: natureza sincronizada neste encontro" className="text-white font-black mr-0.5">S</span> : ''}{eItem.name}
                           </span>
                           <span className="text-[8px] font-mono font-bold text-rose-200 shrink-0 tabular-nums">
                             Nv.{eItem.level}
@@ -5533,7 +5533,7 @@ export const BattleScreen: React.FC<Props> = ({
                     <div key={eItem.uid} className="flex flex-col gap-1">
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="font-display font-bold text-xs text-white truncate flex items-center gap-1.5">
-                          <span className="truncate flex items-center">{eItem.shiny ? <span className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">S</span> : ''}{eItem.name}</span>
+                          <span className="truncate flex items-center">{eItem.shiny ? <span className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">S</span> : ''}{eItem.natureSynced ? <span title="Synchronize: natureza sincronizada neste encontro" className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-white bg-white/15 border border-white/50 rounded mr-1">S</span> : ''}{eItem.name}</span>
                           {eStatusUi && (
                             <span
                               title={eStatusUi.label}

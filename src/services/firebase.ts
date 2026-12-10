@@ -437,44 +437,6 @@ export interface DevGiftTarget {
   trainerName: string;
 }
 
-/** Lista os jogadores registrados (trainers + saves) para o DEV escolher. */
-export async function devFetchGiftTargets(): Promise<DevGiftTarget[]> {
-  const byUid = new Map<string, DevGiftTarget>();
-  // 1) trainers (leve; qualquer assinante lê) — best-effort.
-  try {
-    const snap = await getDocs(
-      query(collection(db, 'trainers'), orderBy('trainerName'), limit(200))
-    );
-    snap.docs.forEach((d) => {
-      const t = d.data() as Partial<PublicTrainerCard>;
-      if (t.uid) {
-        byUid.set(String(t.uid), {
-          uid: String(t.uid),
-          trainerName: String(t.trainerName || 'Treinador').slice(0, 24),
-        });
-      }
-    });
-  } catch (err) {
-    console.error('DEV: falha ao listar trainers', err);
-  }
-  // 2) saves (cobre quem tem save mas ainda não tem card público) —
-  //    exige a regra de list do DEV: falhar aqui = regras antigas no ar.
-  const snap = await getDocs(
-    query(collection(db, 'saves'), orderBy('trainerName'), limit(200))
-  );
-  snap.docs.forEach((d) => {
-    const s = d.data();
-    const uid = String(s.ownerUid || d.id);
-    if (!byUid.has(uid)) {
-      byUid.set(uid, {
-        uid,
-        trainerName: String(s.trainerName || 'Treinador').slice(0, 24),
-      });
-    }
-  });
-  return [...byUid.values()].sort((a, b) => a.trainerName.localeCompare(b.trainerName));
-}
-
 /** Save novo (padrão do jogo) para alvo que ainda nunca salvou na nuvem. */
 function buildDefaultGiftSave(ownerUid: string, trainerName: string) {
   return {
@@ -524,64 +486,158 @@ function buildDefaultGiftSave(ownerUid: string, trainerName: string) {
 }
 
 /**
- * Entrega um presente (Pokémon) no save de OUTRO jogador.
- * Party se couber (senão PC Box); se o alvo ainda não tem save, cria um
- * novo já com o presente dentro. Retorna onde o Pokémon entrou.
+ * Acha o jogador pelo NICK (nome do treinador) — exato primeiro, depois
+ * case-insensitive. Não importa se a pessoa está online: o presente é
+ * gravado no save dela. Retorna null só se TUDO rodou e nada foi achado;
+ * se qualquer busca falhar (cota/regras), lança o erro para o chamador
+ * traduzir na notificação.
+ */
+export async function devFindGiftTarget(nick: string): Promise<DevGiftTarget | null> {
+  const clean = nick.trim().slice(0, 24);
+  if (!clean) return null;
+  // Sem sessão as queries são negadas pelas regras (trainers exige login,
+  // saves exige isDev) — avisa ANTES, com mensagem que faz sentido.
+  if (!auth.currentUser) {
+    throw new Error('Faça login na sua conta antes de enviar o presente.');
+  }
+  let lastError: unknown = null;
+
+  // 0) ID direto (doc id == uid em saves/ e trainers/): o perfil mostra o ID,
+  //    então dá pra colar ele no lugar do nick. Erros aqui são só logados —
+  //    não estragam a busca por nick que vem depois.
+  if (/^[a-zA-Z0-9_-]{6,128}$/.test(clean)) {
+    try {
+      const [saveSnap, trainerSnap] = await Promise.all([
+        getDoc(doc(db, 'saves', clean)),
+        getDoc(doc(db, 'trainers', clean)),
+      ]);
+      if (saveSnap.exists()) {
+        const s = saveSnap.data();
+        return { uid: clean, trainerName: String(s.trainerName || clean).slice(0, 24) };
+      }
+      if (trainerSnap.exists()) {
+        const t = trainerSnap.data() as Partial<PublicTrainerCard>;
+        return { uid: clean, trainerName: String(t.trainerName || clean).slice(0, 24) };
+      }
+    } catch (err) {
+      console.error('DEV: busca por ID falhou (seguindo para nick)', err);
+    }
+  }
+
+  // 1) exato em trainers (a regra antiga já permite ler essa coleção)
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'trainers'), where('trainerName', '==', clean), limit(1))
+    );
+    const hit = snap.docs[0];
+    if (hit) {
+      const t = hit.data() as Partial<PublicTrainerCard>;
+      if (t.uid) return { uid: String(t.uid), trainerName: clean };
+    }
+  } catch (err) {
+    lastError = err;
+    console.error('DEV: busca por nick (trainers) falhou', err);
+  }
+
+  // 2) case-insensitive varrendo os cards públicos
+  try {
+    const snap = await getDocs(query(collection(db, 'trainers'), limit(200)));
+    const lower = clean.toLowerCase();
+    for (const d of snap.docs) {
+      const t = d.data() as Partial<PublicTrainerCard>;
+      if (t.uid && String(t.trainerName || '').toLowerCase() === lower) {
+        return { uid: String(t.uid), trainerName: String(t.trainerName).slice(0, 24) };
+      }
+    }
+  } catch (err) {
+    lastError = err;
+    console.error('DEV: varredura de nick (trainers) falhou', err);
+  }
+
+  // 3) saves (cobre quem tem save mas nunca publicou card — regra do dev)
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'saves'), where('trainerName', '==', clean), limit(1))
+    );
+    const hit = snap.docs[0];
+    if (hit) {
+      const s = hit.data();
+      return {
+        uid: String(s.ownerUid || hit.id),
+        trainerName: String(s.trainerName || clean).slice(0, 24),
+      };
+    }
+  } catch (err) {
+    lastError = err;
+    console.error('DEV: busca por nick (saves) falhou', err);
+  }
+
+  if (lastError) throw lastError;
+  return null;
+}
+
+/**
+ * Entrega um presente (Pokémon) no save de OUTRO jogador — funciona com a
+ * pessoa OFFLINE (grava direto no save dela). Prioridade: se a party dela
+ * está vazia, entra na party (senão ela fica sem time); senão vai pro PC
+ * Box; se o box estourar, volta pra party se ainda couber.
+ * Se o alvo ainda não tem save, cria um novo já com o presente.
+ * Retorna onde o Pokémon entrou.
  */
 export async function devSendPokemonToUser(
   targetUid: string,
   targetName: string,
-  mon: PokemonInstance,
-  opts?: { toPc?: boolean }
+  mon: PokemonInstance
 ): Promise<'party' | 'pc'> {
   const ref = doc(db, 'saves', targetUid);
-  const snap = await getDoc(ref);
   const clean = sanitizePokemonForCloud(mon);
-  const toPc = Boolean(opts?.toPc);
-
-  if (snap.exists()) {
-    const data = snap.data() as CloudSaveData;
-    const party = (data.party || []).slice(0, 6);
-    const pcBox = (data.pcBox || []).slice(0, 300);
-    let slot: 'party' | 'pc';
-    if (!toPc && party.length < 6) {
-      party.push(clean);
-      slot = 'party';
-    } else if (pcBox.length < 300) {
-      pcBox.push(clean);
-      slot = 'pc';
-    } else {
-      throw new Error('Sem espaço: a party (6) e o PC Box (300) do alvo estão cheios.');
+  // Transação: se a pessoa salvar (ou outro presente chegar) entre a leitura
+  // e a escrita, NADA é perdido — antes, o getDoc→setDoc cego podia apagar
+  // o save inteiro do alvo.
+  let slot: 'party' | 'pc' = 'pc';
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists()) {
+      const data = snap.data() as CloudSaveData;
+      const party = (data.party || []).slice(0, 6);
+      const pcBox = (data.pcBox || []).slice(0, 300);
+      if (party.length === 0) {
+        party.push(clean);
+        slot = 'party';
+      } else if (pcBox.length < 300) {
+        pcBox.push(clean);
+        slot = 'pc';
+      } else if (party.length < 6) {
+        party.push(clean);
+        slot = 'party';
+      } else {
+        throw new Error('Sem espaço: a party (6) e o PC Box (300) do alvo estão cheios.');
+      }
+      const caught: number[] = data.caughtSpeciesIds || [];
+      tx.update(ref, {
+        party,
+        pcBox,
+        caughtSpeciesIds: caught.includes(clean.speciesId) ? caught : [...caught, clean.speciesId],
+        // Campo legado, se existir: remove junto (as regras do dono permitem).
+        saveVersion: deleteField(),
+        updatedAt: serverTimestamp(),
+      });
+      return;
     }
-    const caught: number[] = data.caughtSpeciesIds || [];
-    const caughtOut = caught.includes(clean.speciesId)
-      ? caught
-      : [...caught, clean.speciesId];
-    await updateDoc(ref, {
-      party,
-      pcBox,
-      caughtSpeciesIds: caughtOut,
-      // Campo legado, se existir: remove junto (as regras do dono permitem).
-      saveVersion: deleteField(),
+
+    // Alvo registrado mas sem save na nuvem: cria um novo já com o presente
+    // na party (save novo sem time deixaria a pessoa travada no jogo).
+    const base = buildDefaultGiftSave(targetUid, targetName.slice(0, 24) || 'Treinador');
+    base.party = [clean];
+    base.caughtSpeciesIds = [clean.speciesId];
+    slot = 'party';
+    tx.set(ref, {
+      ...base,
+      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    return slot;
-  }
-
-  // Alvo registrado mas sem save na nuvem: cria um novo já com o presente.
-  const base = buildDefaultGiftSave(targetUid, targetName.slice(0, 24) || 'Treinador');
-  if (toPc) {
-    base.pcBox = [clean];
-  } else {
-    base.party = [clean];
-  }
-  base.caughtSpeciesIds = [clean.speciesId];
-  await setDoc(ref, {
-    ...base,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
   });
-  return toPc ? 'pc' : 'party';
+  return slot;
 }
 
 export interface ChatMessage {

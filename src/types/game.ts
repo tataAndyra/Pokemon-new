@@ -229,6 +229,9 @@ export interface PokemonInstance {
   ability: string;
   isHiddenAbility: boolean;
   shiny: boolean;
+  /** Transiente (SÓ durante o encontro): natureza veio do Synchronize —
+      vira o selo "S" branco ao lado do nome na batalha. Removido na captura. */
+  natureSynced?: boolean;
   sprite: string;
   heldItem?: string;
   moves: Move[];

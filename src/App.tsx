@@ -38,9 +38,8 @@ import {
   updateTradeSession,
   claimTradeCompletion,
   deleteTradeSession,
-  devFetchGiftTargets,
+  devFindGiftTarget,
   devSendPokemonToUser,
-  type DevGiftTarget,
   type OnlinePresence,
   type TradeSession,
 } from './services/firebase';
@@ -512,7 +511,8 @@ export default function App() {
       if (remaining > 0) return { ...p, eggStepsRemaining: remaining };
       const sp = POKEMON_SPECIES.find((s) => s.id === (p.eggHatchSpeciesId ?? p.speciesId));
       if (!sp) return p;
-      const baby = createPokemonInstance(sp, 5, { ot: 'Ovo' });
+      // Chance de shiny também no choco (0.4% = mesma base dos selvagens).
+      const baby = createPokemonInstance(sp, 5, { ot: 'Ovo', shiny: Math.random() < 0.004 });
       hatched.push(baby);
       return baby;
     });
@@ -998,9 +998,8 @@ export default function App() {
   const [devMonLevel, setDevMonLevel] = useState(100);
   const [devMonShiny, setDevMonShiny] = useState(false);
   const [devMonToPc, setDevMonToPc] = useState(false);
-  // DEV: presente — enviar qualquer Pokémon para QUALQUER jogador registrado.
-  const [devGiftTargets, setDevGiftTargets] = useState<DevGiftTarget[]>([]);
-  const [devGiftTarget, setDevGiftTarget] = useState('');
+  // DEV: presente — enviar qualquer Pokémon para QUALQUER jogador, pelo nick.
+  const [devGiftNick, setDevGiftNick] = useState('');
   const [devGiftNature, setDevGiftNature] = useState('');
   const [devGiftHa, setDevGiftHa] = useState(false);
   const [devGiftBusy, setDevGiftBusy] = useState(false);
@@ -1018,13 +1017,6 @@ export default function App() {
   // heartbeat queimava a cota diária e derrubava chat/save/troca junto).
   const realtime = useRealtime();
   const [showSocialPanel, setShowSocialPanel] = useState(false);
-  // Flash do Synchronize: "S" branco no centro quando sincroniza natureza.
-  const [syncFlash, setSyncFlash] = useState(0);
-  useEffect(() => {
-    if (!syncFlash) return;
-    const t = window.setTimeout(() => setSyncFlash(0), 1500);
-    return () => window.clearTimeout(t);
-  }, [syncFlash]);
   const effectiveZoneId = activeInteriorZone?.id || currentZoneId;
   const effectiveRegion = (activeInteriorZone || WORLD_ZONES[currentZoneId])?.region || 'kanto';
   // Lista dos OUTROS (o snapshot do servidor inclui a minha presença).
@@ -1493,24 +1485,16 @@ export default function App() {
       `🛠️ DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl} adicionado ${toPc ? 'ao PC Box' : 'à party'} (${mon.moves.length} golpes).`
     );
   };
-  // DEV: carrega a lista de jogadores registrados (para o presente).
-  const loadDevGiftTargets = async (force = false) => {
-    if (!force && devGiftTargets.length > 0) return;
-    try {
-      const list = await devFetchGiftTargets();
-      setDevGiftTargets(list);
-    } catch (err) {
-      console.error('DEV: falha ao listar jogadores', err);
-      addNotification(
-        '🛠️ DEV: lista de jogadores falhou — publique as novas regras do Firestore e tente de novo.'
-      );
-    }
-  };
-  // DEV: envia o Pokémon escolhido (bloco de cima) para o jogador escolhido.
+  // DEV: envia o Pokémon escolhido (bloco de cima) para o NICK digitado —
+  // funciona com a pessoa OFFLINE; o presente vai direto pro save dela.
   const devGiftPokemon = async () => {
     const sp = POKEMON_SPECIES.find((x) => x.id === Number(devSpeciesPick));
-    const target = devGiftTargets.find((t) => t.uid === devGiftTarget);
-    if (!sp || !target || devGiftBusy) return;
+    if (!sp || devGiftBusy) return;
+    const nick = devGiftNick.trim();
+    if (!nick) {
+      addNotification('🛠️ DEV: digite o nick ou o ID da pessoa.');
+      return;
+    }
     const lvl = Math.max(1, Math.min(100, Math.floor(Number(devMonLevel) || 100)));
     const mon = createPokemonInstance(sp, lvl, {
       shiny: devMonShiny,
@@ -1521,15 +1505,20 @@ export default function App() {
     });
     setDevGiftBusy(true);
     try {
-      const slot = await devSendPokemonToUser(target.uid, target.trainerName, mon, {
-        toPc: devMonToPc,
-      });
+      const target = await devFindGiftTarget(nick);
+      if (!target) {
+        addNotification(
+          `🛠️ DEV: não achei ninguém com nick ou ID "${nick}" — a pessoa precisa já ter salvo na nuvem uma vez.`
+        );
+        return;
+      }
+      const slot = await devSendPokemonToUser(target.uid, target.trainerName, mon);
       sound.playShiny();
       addNotification(
         `🎁 DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl}` +
           `${devGiftNature ? ` nature ${devGiftNature}` : ''}` +
           `${devGiftHa ? ' (hab. oculta)' : ''} enviado para ${target.trainerName}` +
-          ` (${slot === 'party' ? 'party' : 'PC Box'})!`
+          ` (${slot === 'party' ? 'party' : 'PC Box'}) — funciona com a pessoa OFFLINE!`
       );
     } catch (err) {
       console.error('DEV: falha ao enviar presente', err);
@@ -1542,7 +1531,7 @@ export default function App() {
       } else if (/offline|network/i.test(raw)) {
         msg = 'sem conexão';
       }
-      addNotification(`🛠️ DEV: não consegui enviar para ${target.trainerName} (${msg}).`);
+      addNotification(`🛠️ DEV: não consegui enviar para "${nick}" (${msg}).`);
     } finally {
       setDevGiftBusy(false);
     }
@@ -2183,10 +2172,10 @@ export default function App() {
         hiddenAbility: isHA,
         nature: syncNature,
       });
+      // Transiente: só neste encontro — vira o selo "S" branco ao lado do nome.
+      if (syncNature) inst.natureSynced = true;
       enemies.push(wildHeld ? { ...inst, heldItem: wildHeld } : inst);
     }
-    // Synchronize sincronizou: mostra o "S" branco no centro da tela.
-    if (syncedAny && fieldFx.synchronizeNature) setSyncFlash((k) => k + 1);
 
     const huntEncExp = getHuntingEncounterExp(enemies, {
       isHorde: count > 1,
@@ -2934,6 +2923,8 @@ export default function App() {
       uid: `caught-${enemy.speciesId}-${Date.now()}`,
       ot: customization.name,
     };
+    // Só no encontro: o selo "S" do Synchronize não viaja com o capturado.
+    delete caught.natureSynced;
     const expTargets = [enemy, ...defeatedOthers];
     const result = applyExpAndEvsToParty(partyRef.current, expTargets, {
       isHorde: defeatedOthers.length > 0,
@@ -3234,18 +3225,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Synchronize: "S" branco no centro quando sincroniza a natureza */}
-      {syncFlash > 0 && (
-        <div
-          key={syncFlash}
-          className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center"
-        >
-          <span className="sync-flash font-display font-black text-white text-7xl sm:text-9xl drop-shadow-[0_0_24px_rgba(255,255,255,0.95)] select-none">
-            S
-          </span>
-        </div>
-      )}
-
       {/* Jogadores online nesta zona: chip com botão Trading (os dois no PokéCenter) */}
       {gameStarted && zonePresences.length > 0 && (
         <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 flex flex-wrap justify-center gap-1.5 max-w-[92vw]">
@@ -3502,13 +3481,21 @@ export default function App() {
             const fieldFx = getOverworldFieldEffects(partyRef.current[0]);
             const rareFishRollChance =
               rod.rareFishChance + Math.min(0.18, fishingLevel * 0.012) + fieldFx.rareFishBonus;
-            if (rareFishRollChance > 0 && Math.random() < rareFishRollChance) {
-              const rareWaterIds =
-                rod.tier >= 4
-                  ? [147, 131, 350, 130, 656, 230, 748, 788]
-                  : rod.tier >= 3
-                  ? [147, 131, 350, 130, 656, 230]
-                  : [131, 130, 656, 147];
+            // Raros SÓ da água do mapa atual: a lista era global e Froakie/
+            // Lapras/Dratini/Primarina fisgavam em qualquer zona (fora do lugar).
+            const zoneWaterIds = new Set(
+              (WORLD_ZONES[currentZoneId]?.wildPool || [])
+                .filter((w) => w.terrain === 'water')
+                .map((w) => w.speciesId)
+            );
+            const rareWaterIds = (
+              rod.tier >= 4
+                ? [147, 131, 350, 130, 656, 230, 748, 788]
+                : rod.tier >= 3
+                ? [147, 131, 350, 130, 656, 230]
+                : [131, 130, 656, 147]
+            ).filter((id) => zoneWaterIds.has(id));
+            if (rareFishRollChance > 0 && rareWaterIds.length > 0 && Math.random() < rareFishRollChance) {
               const pickId = rareWaterIds[Math.floor(Math.random() * rareWaterIds.length)];
               const sp = POKEMON_SPECIES.find((s) => s.id === pickId) || POKEMON_SPECIES[0];
               const minFishLv = 12 + badges.length * 4 + rod.levelBonus + Math.floor(fishingLevel / 5);
@@ -3518,13 +3505,14 @@ export default function App() {
                 fieldFx.synchronizeNature && Math.random() < fieldFx.synchronizeChance
                   ? fieldFx.synchronizeNature
                   : undefined;
-              if (syncNature) setSyncFlash((k) => k + 1);
               const wildHeld = rollWildHeldItem(sp, fieldFx.wildHeldItemChance);
               const fishedMon = createPokemonInstance(sp, lv, {
                 shiny: Math.random() < 0.012 + rod.shinyFlatBonus + fieldFx.shinyFlatBonus,
                 nature: syncNature,
                 perfectIvs: rod.tier >= 4 && Math.random() < 0.25,
               });
+              // Transiente: só neste encontro — selo "S" branco ao lado do nome.
+              if (syncNature) fishedMon.natureSynced = true;
               const finalMon = wildHeld ? { ...fishedMon, heldItem: wildHeld } : fishedMon;
               const fishHookExp = getFishingHookExp([finalMon], rod.tier);
               const huntEncExp = getHuntingEncounterExp([finalMon]);
@@ -3994,6 +3982,7 @@ export default function App() {
       {activeModal === 'profile' && (
         <TrainerProfile
           customization={customization}
+          uid={firebaseUser?.uid}
           badges={badges}
           championsDefeated={defeatedNpcs.filter((id) => id.startsWith('champ_')).length}
           pokedollars={pokedollars}
@@ -4390,11 +4379,7 @@ export default function App() {
         <>
       <button
         type="button"
-        onClick={() => {
-          const next = !showDevPanel;
-          setShowDevPanel(next);
-          if (next) void loadDevGiftTargets();
-        }}
+        onClick={() => setShowDevPanel((s) => !s)}
         className="fixed bottom-24 right-4 z-[80] rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
         title="Modo DEV: insígnias, teleporte e recursos"
       >
@@ -4557,37 +4542,17 @@ export default function App() {
             </button>
           </div>
 
-          {/* DEV: ENVIAR o Pokémon escolhido para OUTRO jogador (presente) */}
+          {/* DEV: ENVIAR o Pokémon escolhido para OUTRO jogador, pelo nick */}
           <div className="mt-3 pt-3 border-t border-slate-700">
             <label className="block text-[11px] font-bold text-slate-300 mb-1">
-              🎁 Enviar Pokémon para um jogador:
+              🎁 Enviar Pokémon para um jogador (nick ou ID — copie no perfil dele):
             </label>
-            <div className="flex gap-1.5 mb-2">
-              <select
-                value={devGiftTarget}
-                onChange={(e) => setDevGiftTarget(e.target.value)}
-                className="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 cursor-pointer"
-              >
-                <option value="">
-                  {devGiftTargets.length > 0
-                    ? `— escolha o jogador (${devGiftTargets.length}) —`
-                    : '— nenhum jogador encontrado —'}
-                </option>
-                {devGiftTargets.map((t) => (
-                  <option key={t.uid} value={t.uid}>
-                    {t.trainerName}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => void loadDevGiftTargets(true)}
-                title="Atualizar lista de jogadores"
-                className="rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs px-2.5 py-2 cursor-pointer"
-              >
-                🔄
-              </button>
-            </div>
+            <input
+              value={devGiftNick}
+              onChange={(e) => setDevGiftNick(e.target.value)}
+              placeholder="nick ou ID da pessoa..."
+              className="w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 mb-2 text-slate-100"
+            />
             <div className="grid grid-cols-2 gap-2 mb-2">
               <label className="flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1.5 text-[11px] font-bold text-slate-200 col-span-2">
                 Natureza:
@@ -4613,17 +4578,17 @@ export default function App() {
               </label>
             </div>
             <div className="text-[10px] text-slate-500 mb-2">
-              Usa o Pokémon/nível/✨shiny/PC escolhidos acima. Vai pra party se
-              couber, senão pro PC. <b className="text-amber-300">Mande com o jogo do alvo FECHADO</b> —
-              se ele estiver jogando, pode sobrescrever depois.
+              Usa o Pokémon/nível/✨shiny escolhidos acima. Funciona com a pessoa
+              <b className="text-amber-300"> OFFLINE</b>: vai direto pro PC Box
+              dela (se a equipe dela estiver vazia, entra na party).
             </div>
             <button
               type="button"
-              disabled={!devSpeciesPick || !devGiftTarget || devGiftBusy}
+              disabled={!devSpeciesPick || !devGiftNick.trim() || devGiftBusy}
               onClick={() => void devGiftPokemon()}
               className="w-full rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
             >
-              {devGiftBusy ? '⏳ ENVIANDO…' : '🎁 ENVIAR PARA ESTE JOGADOR'}
+              {devGiftBusy ? '⏳ ENVIANDO…' : '🎁 ENVIAR PRESENTE (NICK OU ID)'}
             </button>
           </div>
         </div>

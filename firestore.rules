@@ -209,10 +209,14 @@ service cloud.firestore {
               'claimedRegionStarters', 'storyIntroSeen', 'visitedStoryRegions', 'updatedAt'
             ]))
           || (isDev()
-            && isValidTrainerSave(incoming())
-            && incoming().ownerUid == existing().ownerUid
-            && incoming().createdAt == existing().createdAt
+            // Presente: valida SÓ o que o dev escreve (party/pcBox/caught).
+            // Não roda isValidTrainerSave no doc inteiro — save legado com
+            // campo extra (ex.: saveVersion) era negado com mensagem errada.
+            && incoming().party is list && incoming().party.size() <= 6
+            && incoming().pcBox is list && incoming().pcBox.size() <= 300
+            && incoming().caughtSpeciesIds is list && incoming().caughtSpeciesIds.size() <= 850
             && incoming().updatedAt == request.time
+            // ownerUid/createdAt NÃO estão na lista: não podem ser alterados.
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'party', 'pcBox', 'caughtSpeciesIds', 'saveVersion', 'updatedAt'
             ]))
