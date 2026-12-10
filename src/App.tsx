@@ -38,6 +38,9 @@ import {
   updateTradeSession,
   claimTradeCompletion,
   deleteTradeSession,
+  devFetchGiftTargets,
+  devSendPokemonToUser,
+  type DevGiftTarget,
   type OnlinePresence,
   type TradeSession,
 } from './services/firebase';
@@ -51,7 +54,7 @@ import { WORLD_ZONES } from './data/worldMaps';
 import { createBuildingInterior } from './data/interiors';
 import { ALL_MOVES } from './data/moves';
 import type { Move, StatBlock } from './types/game';
-import { createPokemonInstance, createEggInstance, calculateStats } from './data/typeChart';
+import { createPokemonInstance, createEggInstance, calculateStats, NATURE_LIST } from './data/typeChart';
 import { createFactoryTeam } from './data/factoryTeams';
 import {
   REGION_STORY_CHAPTERS,
@@ -995,6 +998,12 @@ export default function App() {
   const [devMonLevel, setDevMonLevel] = useState(100);
   const [devMonShiny, setDevMonShiny] = useState(false);
   const [devMonToPc, setDevMonToPc] = useState(false);
+  // DEV: presente — enviar qualquer Pokémon para QUALQUER jogador registrado.
+  const [devGiftTargets, setDevGiftTargets] = useState<DevGiftTarget[]>([]);
+  const [devGiftTarget, setDevGiftTarget] = useState('');
+  const [devGiftNature, setDevGiftNature] = useState('');
+  const [devGiftHa, setDevGiftHa] = useState(false);
+  const [devGiftBusy, setDevGiftBusy] = useState(false);
   // DEV só aparece pro dono (e-mail da conta Firebase) e em localhost de teste.
   const DEV_OWNER_EMAILS = ['frostreficul@gmail.com'];
   const isDevOwner = Boolean(
@@ -1483,6 +1492,60 @@ export default function App() {
     addNotification(
       `🛠️ DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl} adicionado ${toPc ? 'ao PC Box' : 'à party'} (${mon.moves.length} golpes).`
     );
+  };
+  // DEV: carrega a lista de jogadores registrados (para o presente).
+  const loadDevGiftTargets = async (force = false) => {
+    if (!force && devGiftTargets.length > 0) return;
+    try {
+      const list = await devFetchGiftTargets();
+      setDevGiftTargets(list);
+    } catch (err) {
+      console.error('DEV: falha ao listar jogadores', err);
+      addNotification(
+        '🛠️ DEV: lista de jogadores falhou — publique as novas regras do Firestore e tente de novo.'
+      );
+    }
+  };
+  // DEV: envia o Pokémon escolhido (bloco de cima) para o jogador escolhido.
+  const devGiftPokemon = async () => {
+    const sp = POKEMON_SPECIES.find((x) => x.id === Number(devSpeciesPick));
+    const target = devGiftTargets.find((t) => t.uid === devGiftTarget);
+    if (!sp || !target || devGiftBusy) return;
+    const lvl = Math.max(1, Math.min(100, Math.floor(Number(devMonLevel) || 100)));
+    const mon = createPokemonInstance(sp, lvl, {
+      shiny: devMonShiny,
+      hiddenAbility: devGiftHa,
+      perfectIvs: true,
+      nature: devGiftNature || undefined,
+      ot: 'DEV',
+    });
+    setDevGiftBusy(true);
+    try {
+      const slot = await devSendPokemonToUser(target.uid, target.trainerName, mon, {
+        toPc: devMonToPc,
+      });
+      sound.playShiny();
+      addNotification(
+        `🎁 DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl}` +
+          `${devGiftNature ? ` nature ${devGiftNature}` : ''}` +
+          `${devGiftHa ? ' (hab. oculta)' : ''} enviado para ${target.trainerName}` +
+          ` (${slot === 'party' ? 'party' : 'PC Box'})!`
+      );
+    } catch (err) {
+      console.error('DEV: falha ao enviar presente', err);
+      const raw = err instanceof Error ? err.message : String(err);
+      let msg = raw.slice(0, 140);
+      if (/permission/i.test(raw)) {
+        msg = 'permissão negada — publique as novas regras do Firestore';
+      } else if (/resource-exhausted|quota/i.test(raw)) {
+        msg = 'cota do Firebase estourada — volta às 5h da manhã';
+      } else if (/offline|network/i.test(raw)) {
+        msg = 'sem conexão';
+      }
+      addNotification(`🛠️ DEV: não consegui enviar para ${target.trainerName} (${msg}).`);
+    } finally {
+      setDevGiftBusy(false);
+    }
   };
   // Equipa Red Orb/Blue Orb no Groudon/Kyogre da party e do PC (troca o item atual, ex.: Leftovers).
   const devEquipPrimalOrbs = () => {
@@ -4327,7 +4390,11 @@ export default function App() {
         <>
       <button
         type="button"
-        onClick={() => setShowDevPanel((s) => !s)}
+        onClick={() => {
+          const next = !showDevPanel;
+          setShowDevPanel(next);
+          if (next) void loadDevGiftTargets();
+        }}
         className="fixed bottom-24 right-4 z-[80] rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
         title="Modo DEV: insígnias, teleporte e recursos"
       >
@@ -4487,6 +4554,76 @@ export default function App() {
               className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
             >
               ➕ ADICIONAR POKÉMON
+            </button>
+          </div>
+
+          {/* DEV: ENVIAR o Pokémon escolhido para OUTRO jogador (presente) */}
+          <div className="mt-3 pt-3 border-t border-slate-700">
+            <label className="block text-[11px] font-bold text-slate-300 mb-1">
+              🎁 Enviar Pokémon para um jogador:
+            </label>
+            <div className="flex gap-1.5 mb-2">
+              <select
+                value={devGiftTarget}
+                onChange={(e) => setDevGiftTarget(e.target.value)}
+                className="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 cursor-pointer"
+              >
+                <option value="">
+                  {devGiftTargets.length > 0
+                    ? `— escolha o jogador (${devGiftTargets.length}) —`
+                    : '— nenhum jogador encontrado —'}
+                </option>
+                {devGiftTargets.map((t) => (
+                  <option key={t.uid} value={t.uid}>
+                    {t.trainerName}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => void loadDevGiftTargets(true)}
+                title="Atualizar lista de jogadores"
+                className="rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs px-2.5 py-2 cursor-pointer"
+              >
+                🔄
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mb-2">
+              <label className="flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1.5 text-[11px] font-bold text-slate-200 col-span-2">
+                Natureza:
+                <select
+                  value={devGiftNature}
+                  onChange={(e) => setDevGiftNature(e.target.value)}
+                  className="flex-1 min-w-0 bg-slate-800 text-slate-100 outline-none cursor-pointer"
+                >
+                  <option value="">Aleatória</option>
+                  {[...NATURE_LIST].sort().map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer col-span-2">
+                <input
+                  type="checkbox"
+                  checked={devGiftHa}
+                  onChange={(e) => setDevGiftHa(e.target.checked)}
+                  className="accent-violet-400"
+                />
+                Hab. oculta (hidden ability)
+              </label>
+            </div>
+            <div className="text-[10px] text-slate-500 mb-2">
+              Usa o Pokémon/nível/✨shiny/PC escolhidos acima. Vai pra party se
+              couber, senão pro PC. <b className="text-amber-300">Mande com o jogo do alvo FECHADO</b> —
+              se ele estiver jogando, pode sobrescrever depois.
+            </div>
+            <button
+              type="button"
+              disabled={!devSpeciesPick || !devGiftTarget || devGiftBusy}
+              onClick={() => void devGiftPokemon()}
+              className="w-full rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
+            >
+              {devGiftBusy ? '⏳ ENVIANDO…' : '🎁 ENVIAR PARA ESTE JOGADOR'}
             </button>
           </div>
         </div>

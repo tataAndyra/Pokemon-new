@@ -13,6 +13,15 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Conta do dono do jogo (🛠️ PAINEL DEV): pode listar, ler e presentear
+    // qualquer jogador — mas só mexe em party/pcBox/caughtSpeciesIds do
+    // save alvo (nunca em dinheiro, insígnias ou o resto do save).
+    function isDev() {
+      return isSignedIn()
+        && 'email' in request.auth.token
+        && request.auth.token.email == 'frostreficul@gmail.com';
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -167,30 +176,47 @@ service cloud.firestore {
     }
 
     match /saves/{userId} {
-      allow get: if isOwner(userId) && isValidId(userId);
-      allow list: if false;
-      allow create: if isOwner(userId)
-        && isValidId(userId)
-        && isValidTrainerSave(incoming())
-        && incoming().ownerUid == request.auth.uid
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
-      allow update: if isOwner(userId)
-        && isValidId(userId)
-        && isValidTrainerSave(incoming())
-        && incoming().ownerUid == existing().ownerUid
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && incoming().lastGoldRushClaim >= existing().lastGoldRushClaim
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'trainerName', 'currentZoneId', 'playerPos', 'customization',
-          'badges', 'defeatedNpcs', 'minedNodes', 'pickedBerries', 'caughtSpeciesIds',
-          'pokedollars', 'gems', 'casinoCoins', 'pvpElo', 'pvpPoints', 'pvpWins', 'pvpLosses',
-          'spriteMode', 'party', 'pcBox', 'inventoryCounts',
-          'fishingLevel', 'fishingExp', 'miningLevel', 'miningExp',
-          'huntingLevel', 'huntingExp', 'trainerLevel', 'lastGoldRushClaim',
-          'claimedRegionStarters', 'storyIntroSeen', 'visitedStoryRegions', 'updatedAt'
-        ]);
+      allow get: if isValidId(userId) && (isOwner(userId) || isDev());
+      allow list: if isDev();
+      allow create: if isValidId(userId)
+        && (
+          (isOwner(userId)
+            && isValidTrainerSave(incoming())
+            && incoming().ownerUid == request.auth.uid
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time)
+          || (isDev()
+            && isValidTrainerSave(incoming())
+            && incoming().ownerUid == userId
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time)
+        );
+      allow update: if isValidId(userId)
+        && (
+          (isOwner(userId)
+            && isValidTrainerSave(incoming())
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().lastGoldRushClaim >= existing().lastGoldRushClaim
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'trainerName', 'currentZoneId', 'playerPos', 'customization',
+              'badges', 'defeatedNpcs', 'minedNodes', 'pickedBerries', 'caughtSpeciesIds',
+              'pokedollars', 'gems', 'casinoCoins', 'pvpElo', 'pvpPoints', 'pvpWins', 'pvpLosses',
+              'spriteMode', 'party', 'pcBox', 'inventoryCounts',
+              'fishingLevel', 'fishingExp', 'miningLevel', 'miningExp',
+              'huntingLevel', 'huntingExp', 'trainerLevel', 'lastGoldRushClaim',
+              'claimedRegionStarters', 'storyIntroSeen', 'visitedStoryRegions', 'updatedAt'
+            ]))
+          || (isDev()
+            && isValidTrainerSave(incoming())
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'party', 'pcBox', 'caughtSpeciesIds', 'saveVersion', 'updatedAt'
+            ]))
+        );
       allow delete: if false;
     }
 

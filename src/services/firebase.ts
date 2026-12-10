@@ -426,6 +426,164 @@ export async function fetchPublicTrainers(): Promise<PublicTrainerCard[]> {
   }
 }
 
+// ===== DEV: presente — enviar QUALQUER Pokémon para QUALQUER jogador =====
+// O dono (painel 🛠️ DEV) monta o Pokémon localmente e escreve DIRETO no
+// save do alvo. Só funciona com as regras especiais do dono no Firestore
+// (e-mail do dono no token; só mexe em party/pcBox/caughtSpeciesIds do
+// save alvo). Custo: 1 leitura + 1 escrita por presente.
+
+export interface DevGiftTarget {
+  uid: string;
+  trainerName: string;
+}
+
+/** Lista os jogadores registrados (trainers + saves) para o DEV escolher. */
+export async function devFetchGiftTargets(): Promise<DevGiftTarget[]> {
+  const byUid = new Map<string, DevGiftTarget>();
+  // 1) trainers (leve; qualquer assinante lê) — best-effort.
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'trainers'), orderBy('trainerName'), limit(200))
+    );
+    snap.docs.forEach((d) => {
+      const t = d.data() as Partial<PublicTrainerCard>;
+      if (t.uid) {
+        byUid.set(String(t.uid), {
+          uid: String(t.uid),
+          trainerName: String(t.trainerName || 'Treinador').slice(0, 24),
+        });
+      }
+    });
+  } catch (err) {
+    console.error('DEV: falha ao listar trainers', err);
+  }
+  // 2) saves (cobre quem tem save mas ainda não tem card público) —
+  //    exige a regra de list do DEV: falhar aqui = regras antigas no ar.
+  const snap = await getDocs(
+    query(collection(db, 'saves'), orderBy('trainerName'), limit(200))
+  );
+  snap.docs.forEach((d) => {
+    const s = d.data();
+    const uid = String(s.ownerUid || d.id);
+    if (!byUid.has(uid)) {
+      byUid.set(uid, {
+        uid,
+        trainerName: String(s.trainerName || 'Treinador').slice(0, 24),
+      });
+    }
+  });
+  return [...byUid.values()].sort((a, b) => a.trainerName.localeCompare(b.trainerName));
+}
+
+/** Save novo (padrão do jogo) para alvo que ainda nunca salvou na nuvem. */
+function buildDefaultGiftSave(ownerUid: string, trainerName: string) {
+  return {
+    ownerUid,
+    trainerName,
+    currentZoneId: 'kanto_pallet',
+    playerPos: { x: 15, y: 11 },
+    customization: {
+      name: trainerName,
+      skinColor: '#f5d0a9',
+      hairColor: '#1e293b',
+      jacketColor: '#dc2626',
+      hatStyle: 'classic',
+      pantsColor: '#1e3a8a',
+      shoeColor: '#292524',
+      hairStyle: 'spiky',
+      jacketStyle: 'sport',
+      faceAccessory: 'none',
+      hatColor: '#dc2626',
+      backpackColor: '#b45309',
+      eyeColor: '#0f172a',
+    },
+    badges: [] as string[],
+    defeatedNpcs: [] as string[],
+    minedNodes: [] as string[],
+    pickedBerries: [] as string[],
+    caughtSpeciesIds: [] as number[],
+    pokedollars: 0,
+    gems: 0,
+    casinoCoins: 0,
+    pvpElo: 1200,
+    pvpWins: 0,
+    pvpLosses: 0,
+    spriteMode: '3d_showdown',
+    party: [] as PokemonInstance[],
+    pcBox: [] as PokemonInstance[],
+    inventoryCounts: {} as Record<string, number>,
+    fishingLevel: 1,
+    fishingExp: 0,
+    miningLevel: 1,
+    miningExp: 0,
+    huntingLevel: 1,
+    huntingExp: 0,
+    trainerLevel: 1,
+    lastGoldRushClaim: 0,
+  };
+}
+
+/**
+ * Entrega um presente (Pokémon) no save de OUTRO jogador.
+ * Party se couber (senão PC Box); se o alvo ainda não tem save, cria um
+ * novo já com o presente dentro. Retorna onde o Pokémon entrou.
+ */
+export async function devSendPokemonToUser(
+  targetUid: string,
+  targetName: string,
+  mon: PokemonInstance,
+  opts?: { toPc?: boolean }
+): Promise<'party' | 'pc'> {
+  const ref = doc(db, 'saves', targetUid);
+  const snap = await getDoc(ref);
+  const clean = sanitizePokemonForCloud(mon);
+  const toPc = Boolean(opts?.toPc);
+
+  if (snap.exists()) {
+    const data = snap.data() as CloudSaveData;
+    const party = (data.party || []).slice(0, 6);
+    const pcBox = (data.pcBox || []).slice(0, 300);
+    let slot: 'party' | 'pc';
+    if (!toPc && party.length < 6) {
+      party.push(clean);
+      slot = 'party';
+    } else if (pcBox.length < 300) {
+      pcBox.push(clean);
+      slot = 'pc';
+    } else {
+      throw new Error('Sem espaço: a party (6) e o PC Box (300) do alvo estão cheios.');
+    }
+    const caught: number[] = data.caughtSpeciesIds || [];
+    const caughtOut = caught.includes(clean.speciesId)
+      ? caught
+      : [...caught, clean.speciesId];
+    await updateDoc(ref, {
+      party,
+      pcBox,
+      caughtSpeciesIds: caughtOut,
+      // Campo legado, se existir: remove junto (as regras do dono permitem).
+      saveVersion: deleteField(),
+      updatedAt: serverTimestamp(),
+    });
+    return slot;
+  }
+
+  // Alvo registrado mas sem save na nuvem: cria um novo já com o presente.
+  const base = buildDefaultGiftSave(targetUid, targetName.slice(0, 24) || 'Treinador');
+  if (toPc) {
+    base.pcBox = [clean];
+  } else {
+    base.party = [clean];
+  }
+  base.caughtSpeciesIds = [clean.speciesId];
+  await setDoc(ref, {
+    ...base,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return toPc ? 'pc' : 'party';
+}
+
 export interface ChatMessage {
   id?: string;
   senderName: string;
