@@ -460,6 +460,12 @@ export const OverworldCanvas: React.FC<Props> = ({
   const touchSwipeRef = useRef<{ x: number; t: number } | null>(null);
   // Posições suavizadas dos outros jogadores online (presença por zona)
   const onlineSmoothRef = useRef<Map<string, { x: number; y: number }>>(new Map());
+  // O loop de desenho vive em useEffect(..., []) e capturava a prop
+  // onlinePlayers do PRIMEIRO render (ainda vazia — a presença chega depois):
+  // por isso o chip DOM aparecia mas o sprite/nome nunca desenhavam. Ref
+  // atualizado a cada render, mesmo padrão de simRef/callbacksRef.
+  const onlinePlayersRef = useRef<{ uid: string; username: string; x: number; y: number }[]>([]);
+  onlinePlayersRef.current = onlinePlayers;
   const [followerUseFallback, setFollowerUseFallback] = useState(false);
   const [followerSide, setFollowerSide] = useState<'front' | 'back'>('front');
   const followerSideRef = useRef<'front' | 'back'>('front');
@@ -5612,7 +5618,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         const smoothMap = onlineSmoothRef.current;
         const seenOnline = new Set<string>();
         const jacketPalette = ['#dc2626', '#2563eb', '#059669', '#d97706', '#7c3aed', '#ec4899', '#0ea5e9'];
-        for (const op of onlinePlayers) {
+        for (const op of onlinePlayersRef.current) {
           seenOnline.add(op.uid);
           const cur = smoothMap.get(op.uid);
           if (!cur) {

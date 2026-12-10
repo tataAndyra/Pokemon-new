@@ -1103,8 +1103,19 @@ export default function App() {
       await clearStaleTradesBetween(firebaseUser.uid, op.uid);
       const id = await createTradeSession(firebaseUser.uid, publicTrainerName, op.uid, op.username);
       openTradeSession(id);
-    } catch {
-      addNotification('🤝 Não consegui abrir a troca agora.');
+    } catch (err) {
+      // Mostra o motivo real: cota do Firestore (resource-exhausted) e
+      // permissão (permission-denied) são os comuns — sem isso o usuário
+      // só via "não consegui abrir" e não sabia o que fazer.
+      console.error('[trade] falha ao abrir troca:', err);
+      const code = (err as { code?: string })?.code || '';
+      if (code.includes('resource-exhausted')) {
+        addNotification('🤝 Cota do Firestore estourada — tenta de novo em alguns minutos (reseta ~5h da manhã).');
+      } else if (code.includes('permission-denied')) {
+        addNotification('🤝 Permissão negada — publique as novas regras do Firestore (firestore.rules).');
+      } else {
+        addNotification('🤝 Não consegui abrir a troca agora.');
+      }
     } finally {
       creatingTradeRef.current = false;
     }
