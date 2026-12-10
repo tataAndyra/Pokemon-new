@@ -38,7 +38,22 @@ export default defineConfig(() => {
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // ignored: pastas de BUILD (Electron .exe/.dll travados = EBUSY, assets
+      // do Android, dist) não são fonte — vigiar elas fazia o dev server
+      // spammar "page reload" infinito e travar o HMR.
+      watch:
+        process.env.DISABLE_HMR === 'true'
+          ? null
+          : {
+              ignored: [
+                '**/release/**',
+                '**/release-win/**',
+                '**/android/**',
+                '**/dist/**',
+                '**/test-out.txt',
+                '**/*.apk',
+              ],
+            },
     },
   };
 });
