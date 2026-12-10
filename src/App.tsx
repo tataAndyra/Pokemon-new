@@ -558,6 +558,7 @@ export default function App() {
   const [cloudSave, setCloudSave] = useState<CloudSaveData | null>(null);
   const [cloudLoading, setCloudLoading] = useState(false);
   const [cloudSaving, setCloudSaving] = useState(false);
+  const quotaNotifiedRef = useRef(false);
   const [offlineGuest, setOfflineGuest] = useState(false);
   const [localCheckpoint, setLocalCheckpoint] = useState<CloudSaveData | null>(() => {
     try {
@@ -1031,7 +1032,7 @@ export default function App() {
     if (!firebaseUser || offlineGuest || !gameStarted) return;
     const publish = () => {
       const now = Date.now();
-      if (now - presenceThrottleRef.current < 350) return;
+      if (now - presenceThrottleRef.current < 1500) return;
       presenceThrottleRef.current = now;
       void updateOnlinePresence(
         firebaseUser.uid,
@@ -1043,7 +1044,10 @@ export default function App() {
       ).catch((err) => console.error('Presence update failed:', err));
     };
     publish();
-    const t = window.setInterval(publish, 2000);
+    // Heartbeat 30s (não 2s): a cota diária do Firestore é 20K escritas e o
+    // heartbeat de 2s sozinho queimava isso em ~11h por jogador — quando a
+    // cota estoura, chat/save/presença/troca MORREM JUNTOS (resource-exhausted).
+    const t = window.setInterval(publish, 30000);
     const poke = () => {
       presenceThrottleRef.current = 0;
       publish();
@@ -1645,7 +1649,7 @@ export default function App() {
           timeout,
         ]);
         if (outcome === 'timeout') {
-          addNotification('⏳ Servidor sem resposta — save segue na fila em segundo plano.');
+          addNotification('⏳ Sem resposta do servidor (rede ou cota diária do Firestore) — save segue na fila.');
           return;
         }
         setCloudSave({ ...payload, ownerUid: firebaseUser.uid });
@@ -1654,7 +1658,20 @@ export default function App() {
         }
       } catch (err) {
         console.error('Erro ao salvar na nuvem:', err);
-        if (notifySuccess) {
+        const msg = String(err);
+        if (msg.includes('Quota exceeded')) {
+          if (!quotaNotifiedRef.current) {
+            quotaNotifiedRef.current = true;
+            addNotification('📶 Cota diária do Firestore acabou — volta ao normal de madrugada. O checkpoint local continua salvando.');
+          }
+        } else if (msg.includes('permissions')) {
+          console.error(
+            'SAVE RECUSADO PELAS RULES: abra o Firebase Console → Firestore → saves/{seu uid} e apague o campo "saveVersion" se existir (legado de build antiga).'
+          );
+          if (notifySuccess) {
+            addNotification('🔒 Save recusado pelas rules — detalhe no console do navegador.');
+          }
+        } else if (notifySuccess) {
           addNotification('⚠️ Não foi possível salvar na nuvem agora.');
         }
       } finally {
@@ -1700,7 +1717,7 @@ export default function App() {
     if (!gameStarted || !firebaseUser || offlineGuest) return;
     const t = window.setTimeout(() => {
       saveProgressToCloud(false);
-    }, 2200);
+    }, 15000);
     return () => clearTimeout(t);
   }, [
     gameStarted,

@@ -609,7 +609,9 @@ export function subscribeAllPresences(onPresences: (presences: OnlinePresence[])
   const start = () => {
     if (stopped) return;
     try {
-      const q = query(collection(db, 'presences'));
+      // Limitado aos 100 docs mais recentes: docs zumbis de builds antigas
+      // senão entram na leitura inicial de todo cliente (cota de leituras).
+      const q = query(collection(db, 'presences'), orderBy('lastSeen', 'desc'), limit(100));
       unsub = onSnapshot(
         q,
         (snap) => {

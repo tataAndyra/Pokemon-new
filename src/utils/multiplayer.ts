@@ -5,7 +5,9 @@ import type { PokemonInstance } from '../types/game';
 // faz o outro jogador sumir da lista sempre que alguém troca de janela —
 // por isso a janela é de 120s (docs realmente abandonados expiram mesmo).
 export const PRESENCE_TTL_MS = 120_000;
-export const PRESENCE_SWEEP_INTERVAL_MS = 5_000;
+// Varredura de expiração é só re-render local (sem custo Firestore);
+// 15s basta com TTL de 120s e evita re-render do jogo a cada 5s.
+export const PRESENCE_SWEEP_INTERVAL_MS = 15_000;
 
 export function isPresenceFresh(presence: { lastSeen: number }, now = Date.now()): boolean {
   return Number.isFinite(presence.lastSeen) && now - presence.lastSeen < PRESENCE_TTL_MS;
