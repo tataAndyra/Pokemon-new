@@ -206,7 +206,12 @@ service cloud.firestore {
               'spriteMode', 'party', 'pcBox', 'inventoryCounts',
               'fishingLevel', 'fishingExp', 'miningLevel', 'miningExp',
               'huntingLevel', 'huntingExp', 'trainerLevel', 'lastGoldRushClaim',
-              'claimedRegionStarters', 'storyIntroSeen', 'visitedStoryRegions', 'updatedAt'
+              'claimedRegionStarters', 'storyIntroSeen', 'visitedStoryRegions',
+              // saveVersion: o cliente MANDA deleteField() pra limpar o campo
+              // legado. Sem ele nesta lista, deletar virava "affectedKey"
+              // não previsto e o save INTEIRO era negado (permission-denied)
+              // — era o "salva às vezes / perde progresso" relatado.
+              'saveVersion', 'updatedAt'
             ]))
           || (isDev()
             // Presente: valida SÓ o que o dev escreve (party/pcBox/caught).
@@ -267,7 +272,13 @@ service cloud.firestore {
     }
 
     match /trades/{tradeId} {
-      allow read, write: if isSignedIn() && isValidId(tradeId);
+      allow get, create, update, delete: if isSignedIn() && isValidId(tradeId);
+      // LIST separado: numa query de coleção {tradeId} NÃO tem valor, então a
+      // regra antiga `isValidId(tradeId)` negava a listagem. O
+      // subscribeIncomingTrades (where toUid == eu) morria em silêncio e o
+      // OUTRO jogador nunca recebia o convite — era o "troca não funciona".
+      // Mesmo padrão de trainers/global_chat: list aberta pra logado.
+      allow list: if isSignedIn();
     }
 
     match /market_listings/{listingId} {

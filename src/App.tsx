@@ -1851,44 +1851,41 @@ export default function App() {
   // testando queimava ~480 escritas/hora e estourava a cota de madrugada
   // (todo mundo ficava sem save/presente/troca até as 5h). O save MANUAL
   // (botão) e o checkpoint local continuam como antes.
+  // Autosave garantido da nuvem.
+  //
+  // O DEBOUNCE anterior (setTimeout 60s com playerPos/party/inventory nos
+  // deps) era reiniciado a cada mudança: andando ou coletando item o timer
+  // zerava e o save da nuvem ficava com a zona ANTIGA — era o "vou em um
+  // mapa, volto em outro" e o "salva às vezes". Agora são 2 gatilhos que o
+  // movimento NÃO zera:
+  //   1. INTERVALO fixo de 60s (salva mesmo andando; throttle 30s segura a
+  //      cota — cada save são 2 escritas).
+  //   2. Zona nova: grava 5s depois de entrar no mapa (é o momento que se
+  //      perdia).
+  const saveProgressRef = useRef(saveProgressToCloud);
+  useEffect(() => {
+    saveProgressRef.current = saveProgressToCloud;
+  });
+  const lastCloudSaveAtRef = useRef(0);
+  const autoSaveCloud = useCallback((minGapMs = 30_000) => {
+    const now = Date.now();
+    if (now - lastCloudSaveAtRef.current < minGapMs) return;
+    lastCloudSaveAtRef.current = now;
+    saveProgressRef.current(false);
+  }, []);
+
   useEffect(() => {
     if (!gameStarted || !firebaseUser || offlineGuest) return;
-    const t = window.setTimeout(() => {
-      saveProgressToCloud(false);
-    }, 60000);
-    return () => clearTimeout(t);
-  }, [
-    gameStarted,
-    firebaseUser,
-    offlineGuest,
-    party,
-    pcBox,
-    badges,
-    defeatedNpcs,
-    minedNodes,
-    pickedBerries,
-    inventory,
-    pokedollars,
-    gems,
-    casinoCoins,
-    caughtSpeciesIds,
-    currentZoneId,
-    playerPos,
-    claimedRegionStarters,
-    storyIntroSeen,
-    fishingLevel,
-    fishingExp,
-    miningLevel,
-    miningExp,
-    huntingLevel,
-    huntingExp,
-    trainerLevel,
-    pvpElo,
-    pvpWins,
-    pvpLosses,
-    lastGoldRushClaim,
-    saveProgressToCloud,
-  ]);
+    const t = window.setInterval(() => autoSaveCloud(30_000), 60_000);
+    return () => window.clearInterval(t);
+  }, [gameStarted, firebaseUser, offlineGuest, autoSaveCloud]);
+
+  // Trocou de zona: persiste a zona nova logo depois de entrar.
+  useEffect(() => {
+    if (!gameStarted || !firebaseUser || offlineGuest) return;
+    const t = window.setTimeout(() => autoSaveCloud(15_000), 5_000);
+    return () => window.clearTimeout(t);
+  }, [currentZoneId, gameStarted, firebaseUser, offlineGuest, autoSaveCloud]);
 
   const restoreSaveSnapshot = (save: CloudSaveData, options: { offline: boolean; toastMessage: string }) => {
     const validZone = WORLD_ZONES[save.currentZoneId] ? save.currentZoneId : 'kanto_pallet';
