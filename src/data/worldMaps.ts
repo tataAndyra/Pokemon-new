@@ -430,11 +430,16 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     wildPool: [
       { speciesId: 10, minLv: 5, maxLv: 8, weight: 30, terrain: 'grass' },
       { speciesId: 11, minLv: 6, maxLv: 9, weight: 18, terrain: 'grass' },
+      // Weedle line: canônica da Mata de Viridian e estava FALTANDO.
+      { speciesId: 13, minLv: 5, maxLv: 8, weight: 30, terrain: 'grass' },
+      { speciesId: 14, minLv: 7, maxLv: 9, weight: 12, terrain: 'grass' },
+      { speciesId: 15, minLv: 9, maxLv: 11, weight: 5, terrain: 'grass' },
       { speciesId: 43, minLv: 6, maxLv: 9, weight: 20, terrain: 'grass' },
       { speciesId: 16, minLv: 6, maxLv: 8, weight: 14, terrain: 'grass' },
       { speciesId: 25, minLv: 7, maxLv: 9, weight: 12, terrain: 'grass' },
       { speciesId: 10, minLv: 7, maxLv: 9, weight: 35, terrain: 'horde' },
       { speciesId: 12, minLv: 8, maxLv: 10, weight: 25, terrain: 'horde' },
+      { speciesId: 13, minLv: 6, maxLv: 9, weight: 32, terrain: 'horde' },
       { speciesId: 25, minLv: 8, maxLv: 10, weight: 24, terrain: 'horde' },
       { speciesId: 43, minLv: 7, maxLv: 10, weight: 16, terrain: 'horde' },
       { speciesId: 54, minLv: 7, maxLv: 10, weight: 60, terrain: 'water' },
@@ -582,10 +587,14 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 39, minLv: 9, maxLv: 12, weight: 28, terrain: 'grass' },
       { speciesId: 16, minLv: 9, maxLv: 12, weight: 22, terrain: 'grass' },
       { speciesId: 74, minLv: 9, maxLv: 12, weight: 18, terrain: 'grass' },
+      // Nidoran♀/♂: canônicos da Rota 3 e faltavam (só existiam como evolução).
+      { speciesId: 29, minLv: 8, maxLv: 12, weight: 14, terrain: 'grass' },
+      { speciesId: 32, minLv: 8, maxLv: 12, weight: 14, terrain: 'grass' },
       { speciesId: 37, minLv: 10, maxLv: 13, weight: 14, terrain: 'grass' },
       { speciesId: 58, minLv: 10, maxLv: 13, weight: 14, terrain: 'grass' },
       { speciesId: 39, minLv: 10, maxLv: 13, weight: 35, terrain: 'horde' },
       { speciesId: 74, minLv: 10, maxLv: 13, weight: 35, terrain: 'horde' },
+      { speciesId: 32, minLv: 10, maxLv: 13, weight: 24, terrain: 'horde' },
       { speciesId: 58, minLv: 11, maxLv: 13, weight: 30, terrain: 'horde' },
     ],
   },
@@ -698,6 +707,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 74, minLv: 10, maxLv: 13, weight: 24, terrain: 'grass' },
       { speciesId: 35, minLv: 11, maxLv: 14, weight: 20, terrain: 'grass' },
       { speciesId: 95, minLv: 11, maxLv: 14, weight: 12, terrain: 'grass' },
+      // Cubone: canônico do Mt. Moon e faltava em Kanto inteiro.
+      { speciesId: 104, minLv: 10, maxLv: 14, weight: 14, terrain: 'grass' },
       { speciesId: 41, minLv: 11, maxLv: 14, weight: 35, terrain: 'horde' },
       { speciesId: 35, minLv: 12, maxLv: 15, weight: 35, terrain: 'horde' },
       { speciesId: 95, minLv: 12, maxLv: 15, weight: 20, terrain: 'horde' },
@@ -1099,13 +1110,19 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 39, minLv: 13, maxLv: 16, weight: 16, terrain: 'grass' },
       { speciesId: 25, minLv: 13, maxLv: 17, weight: 14, terrain: 'grass' },
       { speciesId: 92, minLv: 14, maxLv: 17, weight: 10, terrain: 'grass' },
+      // Rotas 24/25 (Nugget Bridge): Bellsprout, Krabby e Slowpoke canônicos.
+      { speciesId: 69, minLv: 13, maxLv: 16, weight: 18, terrain: 'grass' },
+      { speciesId: 98, minLv: 14, maxLv: 17, weight: 12, terrain: 'grass' },
+      { speciesId: 79, minLv: 14, maxLv: 17, weight: 10, terrain: 'grass' },
       { speciesId: 147, minLv: 16, maxLv: 19, weight: 30, terrain: 'horde' },
       { speciesId: 64, minLv: 17, maxLv: 20, weight: 24, terrain: 'horde' },
       { speciesId: 44, minLv: 15, maxLv: 18, weight: 32, terrain: 'horde' },
+      { speciesId: 69, minLv: 15, maxLv: 18, weight: 24, terrain: 'horde' },
       { speciesId: 129, minLv: 11, maxLv: 15, weight: 35, terrain: 'water' },
       { speciesId: 120, minLv: 14, maxLv: 17, weight: 28, terrain: 'water' },
       { speciesId: 147, minLv: 15, maxLv: 19, weight: 22, terrain: 'water' },
       { speciesId: 131, minLv: 16, maxLv: 20, weight: 15, terrain: 'water' },
+      { speciesId: 98, minLv: 15, maxLv: 18, weight: 20, terrain: 'water' },
     ],
   },
 
@@ -1861,10 +1878,15 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 37, minLv: 20, maxLv: 24, weight: 22, terrain: 'grass' },
       { speciesId: 58, minLv: 20, maxLv: 24, weight: 22, terrain: 'grass' },
       { speciesId: 133, minLv: 21, maxLv: 24, weight: 16, terrain: 'grass' },
+      // Rotas 16/17/18: Doduo/Dodrio e o Lickitung raro canônicos.
+      { speciesId: 84, minLv: 20, maxLv: 24, weight: 20, terrain: 'grass' },
+      { speciesId: 85, minLv: 24, maxLv: 27, weight: 6, terrain: 'grass' },
+      { speciesId: 108, minLv: 24, maxLv: 27, weight: 5, terrain: 'grass' },
       { speciesId: 123, minLv: 22, maxLv: 25, weight: 10, terrain: 'grass' },
       { speciesId: 143, minLv: 24, maxLv: 27, weight: 6, terrain: 'grass' },
       { speciesId: 45, minLv: 21, maxLv: 25, weight: 32, terrain: 'horde' },
       { speciesId: 59, minLv: 22, maxLv: 25, weight: 28, terrain: 'horde' },
+      { speciesId: 84, minLv: 21, maxLv: 25, weight: 26, terrain: 'horde' },
       { speciesId: 133, minLv: 21, maxLv: 25, weight: 22, terrain: 'horde' },
       { speciesId: 123, minLv: 22, maxLv: 26, weight: 18, terrain: 'horde' },
       { speciesId: 129, minLv: 18, maxLv: 23, weight: 35, terrain: 'water' },
@@ -2118,6 +2140,12 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     wildPool: [
       { speciesId: 44, minLv: 20, maxLv: 24, weight: 24, terrain: 'grass' },
       { speciesId: 17, minLv: 20, maxLv: 24, weight: 22, terrain: 'grass' },
+      // Rotas 12–15: Nidoran♀/♂, Venonat, Farfetch'd e Bellsprout canônicos.
+      { speciesId: 29, minLv: 20, maxLv: 24, weight: 14, terrain: 'grass' },
+      { speciesId: 32, minLv: 20, maxLv: 24, weight: 14, terrain: 'grass' },
+      { speciesId: 48, minLv: 21, maxLv: 25, weight: 16, terrain: 'grass' },
+      { speciesId: 69, minLv: 20, maxLv: 24, weight: 14, terrain: 'grass' },
+      { speciesId: 83, minLv: 22, maxLv: 26, weight: 8, terrain: 'grass' },
       { speciesId: 45, minLv: 22, maxLv: 25, weight: 16, terrain: 'grass' },
       { speciesId: 123, minLv: 22, maxLv: 25, weight: 16, terrain: 'grass' },
       { speciesId: 143, minLv: 23, maxLv: 27, weight: 12, terrain: 'grass' },
@@ -2618,6 +2646,9 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 91, minLv: 30, maxLv: 34, weight: 12, terrain: 'grass' },
       { speciesId: 131, minLv: 30, maxLv: 34, weight: 8, terrain: 'grass' },
       { speciesId: 41, minLv: 29, maxLv: 33, weight: 14, terrain: 'grass' },
+      // Articuno: não existia em NENHUMA pool (só raids sazonais cobriam
+      // Mewtwo/Rayquaza/Tapu Koko). Lendário solo, nunca em horda.
+      { speciesId: 144, minLv: 50, maxLv: 50, weight: 180, terrain: 'grass' },
       { speciesId: 87, minLv: 31, maxLv: 35, weight: 45, terrain: 'horde' },
     ],
     isInterior: true,
@@ -2794,6 +2825,9 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     wildPool: [
       { speciesId: 45, minLv: 23, maxLv: 27, weight: 30, terrain: 'grass' },
       { speciesId: 58, minLv: 23, maxLv: 27, weight: 25, terrain: 'grass' },
+      // Rota 21: Tangela (faltava em Kanto) e Bellsprout canônicos.
+      { speciesId: 114, minLv: 24, maxLv: 28, weight: 14, terrain: 'grass' },
+      { speciesId: 69, minLv: 23, maxLv: 27, weight: 16, terrain: 'grass' },
       { speciesId: 18, minLv: 24, maxLv: 27, weight: 22, terrain: 'grass' },
       { speciesId: 38, minLv: 25, maxLv: 28, weight: 15, terrain: 'grass' },
       { speciesId: 45, minLv: 25, maxLv: 28, weight: 45, terrain: 'horde' },
@@ -7699,6 +7733,9 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 113, minLv: 56, maxLv: 64, weight: 10, terrain: 'grass' },
       { speciesId: 132, minLv: 55, maxLv: 62, weight: 10, terrain: 'grass' },
       { speciesId: 101, minLv: 55, maxLv: 62, weight: 10, terrain: 'grass' },
+      // Mewtwo: era só raid sazonais; agora habita a profundidade da
+      // Caverna Cerulean como encontro solo (nunca em horda).
+      { speciesId: 150, minLv: 70, maxLv: 72, weight: 150, terrain: 'grass' },
       { speciesId: 130, minLv: 56, maxLv: 66, weight: 8, terrain: 'water' },
     ],
     isInterior: true,
@@ -8024,6 +8061,9 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 100, minLv: 26, maxLv: 31, weight: 25, terrain: 'grass' },
       { speciesId: 101, minLv: 28, maxLv: 33, weight: 10, terrain: 'grass' },
       { speciesId: 125, minLv: 29, maxLv: 34, weight: 6, terrain: 'grass' },
+      // Zapdos: o próprio subtítulo da zona prometia "lar do Zapdos", mas o
+      // lendário não estava em nenhuma pool do jogo.
+      { speciesId: 145, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' },
     ],
     isInterior: true, parentZoneId: 'kanto_route9_10',
   } as WorldMapZone,
@@ -8550,6 +8590,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 105, minLv: 27, maxLv: 31, weight: 12, terrain: 'grass' },
       { speciesId: 56, minLv: 26, maxLv: 30, weight: 15, terrain: 'grass' },
       { speciesId: 24, minLv: 25, maxLv: 29, weight: 10, terrain: 'grass' },
+      // Moltres: o NPC do guia já citava o "altar de Moltres" nesta sala.
+      { speciesId: 146, minLv: 50, maxLv: 50, weight: 300, terrain: 'grass' },
     ],
     isInterior: true, parentZoneId: 'kanto_route22_victory',
   } as WorldMapZone,
@@ -10989,6 +11031,41 @@ for (const id of CAVE_ZONE_IDS) {
 for (const zone of Object.values(WORLD_ZONES)) {
   if (zone.isInterior) continue;
   if (/(^|_)(cave|caverna|rock_tunnel|tunnel_da_rocha)($|_)/i.test(zone.id)) zone.isInterior = true;
+}
+
+// ---------------------------------------------------------------------------
+// Encontro selvagem no PISO.
+//
+// Nos GBA você pisava no chão da caverna e o encontro batia. Aqui o gatilho
+// era SÓ `tall_grass`/`dark_grass`/`water`, então toda caverna sem grama
+// ficava "vazia de pokes": Mt. Moon B2F (pool 8, 0 gatilhos), Caverna
+// Diglett (pool 5, 0), Torre Pokémon 1º–3º andar, Mansão Cinnabar 1º andar
+// etc. O pool existia mas NUNCA disparava.
+//
+// `usesFloorEncounters` marca as zonas onde QUALQUER piso andável conta como
+// gatilho: todo interior que tem pool selvagem (caverna, torre, mansão, usina,
+// ruínas). PokéCenters, lojas, casas e ginásios continuam fora porque o guard
+// `wildPool.length > 0` já os exclui (pool vazia).
+// ---------------------------------------------------------------------------
+const FLOOR_TRIGGER_TILES = new Set<TileType>([
+  'grass', 'path', 'sand', 'flowers', 'bridge', 'snow',
+  'dark_floor', 'interior_floor',
+]);
+
+export function isFloorTriggerTile(t: TileType): boolean {
+  return FLOOR_TRIGGER_TILES.has(t);
+}
+
+export function usesFloorEncounters(zone: WorldMapZone): boolean {
+  // Interior com pool selvagem = dungeon (caverna, torre, mansão, usina,
+  // ruínas). Os interiores GERADOS (PokéCenter, loja, casa, ginásio) têm
+  // `wildPool: []`, então ficam fora automaticamente — não existe encontro
+  // selvagem dentro de um Centro Pokémon.
+  //
+  // A checagem de "nenhum tile de grama/água" foi removida de propósito:
+  // Usina de Fósforo e Mansão Cinnabar 2º/−1º andar tinham 2 tiles de água
+  // soltos e ficavam com o piso morto (pool cheia, 0 encontros).
+  return Boolean(zone.isInterior) && zone.wildPool.length > 0;
 }
 
 // Mineração SÓ em cavernas (e na cratera do Mt. Chimney): fora de interiores, veios viram grama.

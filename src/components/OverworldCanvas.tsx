@@ -32,7 +32,7 @@ import {
 } from '../utils/spriteBounds';
 import { getOverworldFollowerSizePx } from '../utils/pokemonScale';
 import { getDayPhase, resolveZoneWeather, type DayPhase, type WeatherKind } from '../utils/environment';
-import { WORLD_ZONES } from '../data/worldMaps';
+import { WORLD_ZONES, usesFloorEncounters, isFloorTriggerTile } from '../data/worldMaps';
 import {
   Backpack,
   Users,
@@ -324,6 +324,20 @@ const SOLID_TILES = new Set<TileType>([
   'smash_rock',
   'boulder',
 ]);
+
+/**
+ * Encontro selvagem no piso (cavernas/túneis e interiores sem grama).
+ * Ver `usesFloorEncounters` em data/worldMaps.ts — cache por zona porque
+ * varrer 32×20 tiles a cada passo seria desperdício.
+ */
+const floorEncounterCache = new Map<string, boolean>();
+const zoneUsesFloorEncounters = (z: WorldMapZone): boolean => {
+  const hit = floorEncounterCache.get(z.id);
+  if (hit !== undefined) return hit;
+  const value = usesFloorEncounters(z);
+  floorEncounterCache.set(z.id, value);
+  return value;
+};
 
 /**
  * Props desenhados FORA do footprint do prédio (worldArt.drawBuilding):
@@ -2234,11 +2248,16 @@ export const OverworldCanvas: React.FC<Props> = ({
             });
           }
 
+          // Piso de caverna/interior sem grama: encontro batia igual nos GBA.
+          const isFloorEncounter =
+            isFloorTriggerTile(landedTile) && zoneUsesFloorEncounters(cb.zone);
+
           if (
             landedTile === 'tall_grass' ||
             landedTile === 'dark_grass' ||
             landedTile === 'water' ||
-            landedTile === 'deep_water'
+            landedTile === 'deep_water' ||
+            isFloorEncounter
           ) {
             if (landedTile === 'tall_grass') triggerGrassRustle(s.gridX, s.gridY, false, true);
             else if (landedTile === 'dark_grass') triggerGrassRustle(s.gridX, s.gridY, true, true);
