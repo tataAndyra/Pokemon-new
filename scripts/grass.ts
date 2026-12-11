@@ -1,0 +1,122 @@
+/**
+ * Converte tiles '.' em ',' (tall_grass) em retângulos definidos,
+ * excluindo automaticamente NPCs, sinais, portais e prédios (inclui portas).
+ * Uso: npx tsx scripts/grass.ts
+ */
+import { readFileSync, writeFileSync } from 'fs';
+
+const FILE = 'src/data/worldMaps.ts';
+
+// [x1, y1, x2, y2] (inclusivo)
+const RECTS: Record<string, [number, number, number, number][]> = {
+  hoenn_dewford: [
+    [1, 1, 8, 1],
+    [12, 6, 18, 6],
+    [12, 10, 18, 10],
+    [12, 12, 18, 12],
+    [17, 13, 20, 13],
+    [17, 14, 20, 14],
+  ],
+  hoenn_route114: [
+    [11, 1, 17, 5],
+    [9, 6, 16, 7],
+    [9, 10, 16, 10],
+    [11, 13, 17, 13],
+    [11, 14, 17, 14],
+  ],
+  hoenn_mossdeep: [
+    [18, 9, 22, 9],
+    [14, 10, 20, 12],
+    [14, 14, 20, 14],
+    [13, 15, 17, 15],
+    [13, 16, 17, 16],
+  ],
+  hoenn_pacifidlog: [
+    [11, 1, 16, 1],
+    [5, 5, 8, 5],
+    [16, 5, 18, 5],
+    [15, 6, 18, 6],
+    [13, 9, 15, 9],
+    [11, 10, 15, 10],
+    [11, 14, 18, 14],
+  ],
+};
+
+const lines = readFileSync(FILE, 'utf8').split('\n');
+let total = 0;
+
+for (const [zoneId, rects] of Object.entries(RECTS)) {
+  const zi = lines.findIndex((l) => l.startsWith(`  ${zoneId}: {`));
+  if (zi < 0) throw new Error(`zona nao encontrada: ${zoneId}`);
+  let ze = zi + 1;
+  while (ze < lines.length && !/^  [a-z0-9_]+: \{/.test(lines[ze])) ze++;
+
+  // Exclusões: NPCs, sinais, portais, prédios + portas
+  const excl = new Set<string>();
+  for (let i = zi; i < ze; i++) {
+    const l = lines[i];
+    if (l.includes('npcs:') || l.includes('signs:') || l.includes('portals:')) {
+      const re = /x:\s*(\d+),\s*y:\s*(\d+)/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(l))) excl.add(`${m[1]},${m[2]}`);
+    }
+    if (l.includes('buildings:')) {
+      const re = /x:\s*(\d+),\s*y:\s*(\d+),\s*w:\s*(\d+),\s*h:\s*(\d+)/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(l))) {
+        const [bx, by, bw, bh] = [+m[1], +m[2], +m[3], +m[4]];
+        const d1 = bx + Math.floor((bw - 1) / 2);
+        const d2 = bx + Math.floor(bw / 2);
+        for (let x = bx; x < bx + bw; x++) {
+          for (let y = by; y <= by + bh; y++) {
+            if (y === by + bh && (x < d1 || x > d2)) continue; // fora da porta
+            excl.add(`${x},${y}`);
+          }
+        }
+      }
+    }
+  }
+
+  let ti = -1;
+  for (let i = zi; i < ze; i++) if (lines[i].includes('tiles: parseTiles([')) { ti = i; break; }
+  if (ti < 0) throw new Error(`tiles nao encontrados: ${zoneId}`);
+  let ei = ti + 1;
+  while (ei < ze && !lines[ei].includes(']),')) ei++;
+
+  let before = 0;
+  let after = 0;
+  let changed = 0;
+
+  for (let li = ti + 1; li < ei; li++) {
+    const y = li - (ti + 1);
+    const line = lines[li];
+    const q1 = line.indexOf("'");
+    const q2 = line.lastIndexOf("'");
+    if (q1 < 0 || q2 <= q1) continue;
+    const row = line.slice(q1 + 1, q2);
+    const arr = row.split('');
+    before += arr.filter((c) => c === ',' || c === ';').length;
+    for (const [x1, y1, x2, y2] of rects) {
+      if (y < y1 || y > y2) continue;
+      for (let x = x1; x <= x2 && x < arr.length; x++) {
+        if (arr[x] !== '.') continue;
+        if (excl.has(`${x},${y}`)) continue;
+        arr[x] = ',';
+        changed++;
+      }
+    }
+    const newRow = arr.join('');
+    after += arr.filter((c) => c === ',' || c === ';').length;
+    if (newRow !== row) lines[li] = line.slice(0, q1 + 1) + newRow + line.slice(q2);
+  }
+
+  total += changed;
+  console.log(`${zoneId}: ${changed} tiles convertidos (grama ${before} → ${after})`);
+}
+
+if (total > 0) {
+  writeFileSync(FILE, lines.join('\n'), 'utf8');
+  console.log(`TOTAL: ${total} tiles`);
+} else {
+  console.log('nada a fazer');
+}
