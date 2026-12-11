@@ -1845,21 +1845,18 @@ export default function App() {
     return () => clearTimeout(t);
   }, [gameStarted, buildCloudPayload, saveLocalCheckpoint]);
 
-  // Debounced automatic Cloud Save whenever key progression updates.
-  // 60s (não 15s): cada save são 2 escritas (saves + trainers) e o plano
-  // grátis tem 20K escritas/DIA pro projeto INTEIRO — a cada 15s um jogador
-  // testando queimava ~480 escritas/hora e estourava a cota de madrugada
-  // (todo mundo ficava sem save/presente/troca até as 5h). O save MANUAL
-  // (botão) e o checkpoint local continuam como antes.
   // Autosave garantido da nuvem.
   //
   // O DEBOUNCE anterior (setTimeout 60s com playerPos/party/inventory nos
   // deps) era reiniciado a cada mudança: andando ou coletando item o timer
   // zerava e o save da nuvem ficava com a zona ANTIGA — era o "vou em um
-  // mapa, volto em outro" e o "salva às vezes". Agora são 2 gatilhos que o
-  // movimento NÃO zera:
-  //   1. INTERVALO fixo de 60s (salva mesmo andando; throttle 30s segura a
-  //      cota — cada save são 2 escritas).
+  // mapa, volto em outro" e o "salva às vezes". Cada save são 2 escritas
+  // (saves + trainers) e o plano grátis tem 20K escritas/DIA pro projeto
+  // INTEIRO, então o throttle de 30s segura a cota. O save MANUAL (botão) e
+  // o checkpoint local continuam como antes.
+  //
+  // Agora são 2 gatilhos que o movimento NÃO zera:
+  //   1. INTERVALO fixo de 60s (salva mesmo andando).
   //   2. Zona nova: grava 5s depois de entrar no mapa (é o momento que se
   //      perdia).
   const saveProgressRef = useRef(saveProgressToCloud);
