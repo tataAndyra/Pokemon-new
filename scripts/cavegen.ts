@@ -1115,6 +1115,38 @@ report('Resolution Cave', resolutionCave, [[2, 9]], [
   ['treinador meio (19,9)', 19, 9], ['Tapu Fini (24,2)', 24, 2], ['item SE (26,15)', 26, 15],
 ]);
 
+// ---- NOVAS CAVES 6: Mistralton Cave, Twist Mountain, Icefall Cave 1F/B1F ----
+function southEntryCave(deco: Record<string, string>): string[] {
+  return build(32, 20, [
+    { x: 11, y: 15, w: 10, h: 4 },   // sala sul (entrada)
+    { x: 11, y: 10, w: 2, h: 6 },    // poço central
+    { x: 4, y: 7, w: 12, h: 4 },     // sala do meio
+    { x: 16, y: 8, w: 6, h: 2 },     // corredor leste
+    { x: 21, y: 4, w: 9, h: 4 },     // sala profunda NE
+    { x: 5, y: 3, w: 2, h: 5 },      // ramo NW
+    { x: 2, y: 1, w: 9, h: 3 },      // sala NW
+    { x: 10, y: 2, w: 4, h: 2 },     // ligação NW -> norte
+    { x: 13, y: 1, w: 6, h: 3 },     // sala norte
+  ], deco);
+}
+const mistraltonCave = southEntryCave({ '15,19': 'P', '16,19': 'P', '27,5': '*', '9,7': '^' });
+report('Mistralton Cave', mistraltonCave, [[15, 17]], [
+  ['sala norte (15,2)', 15, 2], ['sala profunda NE (27,5)', 27, 5], ['sala NW (5,2)', 5, 2], ['saída (15,19)', 15, 19],
+]);
+const twistMountain = southEntryCave({ '15,19': 'P', '16,19': 'P', '27,5': '*', '9,7': '^' });
+report('Twist Mountain', twistMountain, [[15, 17]], [
+  ['sala norte (15,2)', 15, 2], ['sala profunda NE (27,5)', 27, 5], ['saída (15,19)', 15, 19],
+]);
+const icefall1 = southEntryCave({ '15,19': 'P', '16,19': 'P', '28,4': 'P', '9,7': '~' });
+report('Icefall 1F', icefall1, [[15, 17]], [
+  ['escada B1F (28,4)', 28, 4], ['sala norte (15,2)', 15, 2], ['saída (15,19)', 15, 19],
+]);
+const [iceRects, iceDeco] = hauntedTemplate({ '0,9': 'P', '26,1': 'P', '24,2': '~', '18,9': '^' });
+const icefallB1 = build(32, 20, iceRects, iceDeco);
+report('Icefall B1F', icefallB1, [[2, 9]], [
+  ['Lorelei sala norte (23,2)', 23, 2], ['sala SE (26,15)', 26, 15], ['saída oeste (0,9)', 0, 9], ['escada 1F (30,1)', 30, 1],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -1130,5 +1162,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   oreburghMine, terminus, diglettTunnel, sevii4, sevii5,
   coronetInt, kalosVR, unovaVR, poniCanyon, lanakilaInt, sevii6, sevii7,
   mtEmber, oldChateau, ironInt, frostCavern, resolutionCave,
+  mistraltonCave, twistMountain, icefall1, icefallB1,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');

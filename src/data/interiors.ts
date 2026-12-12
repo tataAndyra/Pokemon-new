@@ -168,6 +168,19 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         'Bill me falou de você... Tome este passe, ele é seu!',
       ],
     },
+    {
+      id: 'sevii_celio_assistant', name: 'Assistente da Rede', role: 'guide', x: 10, y: 4, dir: 'down',
+      jacketColor: '#0f766e', hairColor: '#78350f', hairStyle: 'long',
+      giftItemId: 'rainbow_pass',
+      giftDialogue: [
+        'O Celio concluiu a Rede! Este Rainbow Pass libera os ferries para as Ilhas 4, 5, 6 e 7.',
+        'Ele disse: só para treinadores que chegaram ao Hall da Fama. Parabéns!',
+      ],
+      dialogue: [
+        'Sou a assistente do Celio. Quando o Rubi da Rede foi restaurado, ele liberou as rotas do sul.',
+        'Se venceste a Liga, toma este Rainbow Pass para as Ilhas 4 a 7!',
+      ],
+    },
   ],
   'sevii_kindle_road:kindle_spa': [
     {

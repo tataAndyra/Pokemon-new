@@ -252,7 +252,7 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalY: 17,
     description: 'Four Island: lagoa dos Heracross ao leste e caminho para a Ilha 5 ao norte.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilha 3 · Ilha 5',
-    requiresItemId: 'tri_pass',
+    requiresItemId: 'rainbow_pass',
   },
   {
     zoneId: 'sevii_five_island',
@@ -266,7 +266,7 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalY: 18,
     description: 'Five Island: os prados floridos do nordeste guardam Tangela raros.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilha 4 · Ilha 6',
-    requiresItemId: 'tri_pass',
+    requiresItemId: 'rainbow_pass',
   },
   {
     zoneId: 'sevii_six_island',
@@ -280,7 +280,7 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalY: 17,
     description: 'Six Island: ruínas ao norte onde Seviper e Zangoose se enfrentam.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilha 5 · Ilha 7',
-    requiresItemId: 'tri_pass',
+    requiresItemId: 'rainbow_pass',
   },
   {
     zoneId: 'sevii_seven_island',
@@ -294,6 +294,6 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalY: 17,
     description: 'Seven Island: a jóia remota das Sevii, com ruínas ao norte e ferry direto para Vermilion.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilha 6',
-    requiresItemId: 'tri_pass',
+    requiresItemId: 'rainbow_pass',
   },
 ];
