@@ -1076,6 +1076,45 @@ report('Mt Ember', mtEmber, [[15, 18]], [
   ['montanhista (12,8)', 12, 8], ['Moltres (10,2)', 10, 2], ['item leste (26,14)', 26, 14], ['saída (15,19)', 15, 19],
 ]);
 
+// ---- NOVAS CAVES 5: Old Chateau, Iron Island interior, Frost Cavern, Resolution Cave ----
+function hauntedTemplate(deco: Record<string, string>): [Rect[], Record<string, string>] {
+  return [
+    [
+      { x: 1, y: 7, w: 7, h: 5 },
+      { x: 8, y: 9, w: 8, h: 2 },
+      { x: 16, y: 7, w: 7, h: 5 },
+      { x: 21, y: 3, w: 2, h: 5 },
+      { x: 16, y: 1, w: 11, h: 4 },
+      { x: 21, y: 12, w: 2, h: 3 },
+      { x: 20, y: 15, w: 9, h: 4 },
+    ],
+    deco,
+  ];
+}
+const [ocRects, ocDeco] = hauntedTemplate({ '0,9': 'P', '24,2': '~', '17,8': '^' });
+const oldChateau = build(32, 20, ocRects, ocDeco);
+report('Old Chateau', oldChateau, [[2, 9]], [
+  ['mordomo (16,9)', 16, 9], ['fantasma (20,10)', 20, 10], ['Rotom (24,2)', 24, 2], ['item SE (26,15)', 26, 15], ['saída (0,9)', 0, 9],
+]);
+
+const [iiRects, iiDeco] = hauntedTemplate({ '0,9': 'P', '24,2': '*', '17,8': '^' });
+const ironInt = build(32, 20, iiRects, iiDeco);
+report('Iron Island Interior', ironInt, [[2, 9]], [
+  ['minerador (19,9)', 19, 9], ['item norte (24,2)', 24, 2], ['sala SE (26,15)', 26, 15],
+]);
+
+const [frRects, frDeco] = hauntedTemplate({ '0,9': 'P', '24,2': '*', '17,8': '^' });
+const frostCavern = build(32, 20, frRects, frDeco);
+report('Frost Cavern', frostCavern, [[2, 9]], [
+  ['ace meio (19,9)', 19, 9], ['item norte (24,2)', 24, 2], ['sala SE (26,15)', 26, 15],
+]);
+
+const [rcRects, rcDeco] = hauntedTemplate({ '0,9': 'P', '24,2': '~', '17,8': '^' });
+const resolutionCave = build(32, 20, rcRects, rcDeco);
+report('Resolution Cave', resolutionCave, [[2, 9]], [
+  ['treinador meio (19,9)', 19, 9], ['Tapu Fini (24,2)', 24, 2], ['item SE (26,15)', 26, 15],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -1090,6 +1129,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   tower4f, tower5f, tower6f,
   oreburghMine, terminus, diglettTunnel, sevii4, sevii5,
   coronetInt, kalosVR, unovaVR, poniCanyon, lanakilaInt, sevii6, sevii7,
-  mtEmber,
+  mtEmber, oldChateau, ironInt, frostCavern, resolutionCave,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
