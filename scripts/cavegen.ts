@@ -532,11 +532,59 @@ report('Tower Roof', towerRoof, [[7, 17]], [
   ['Fuji (17,2)', 17, 2], ['item oeste (3,8)', 3, 8], ['desce (6,18)', 6, 18],
 ]);
 
+// ---- Torres de Johto: mesmas plantas da Pokémon Tower, deco própria ----
+function redeco(rows: string[], deco: Record<string, string>): string[] {
+  const g = rows.map((r) => r.split(''));
+  for (const [k, ch] of Object.entries(deco)) { const [x, y] = k.split(',').map(Number); if (g[y][x] === '.') g[y][x] = ch; }
+  return g.map((r) => r.join(''));
+}
+const tin1 = redeco(tower1, { '3,8': '^', '8,9': '^', '16,7': '~', '22,2': '*', '15,11': '^' });
+const tin2 = redeco(tower2, { '5,2': '^', '25,4': '~', '14,11': '^' });
+const tin3 = redeco(tower3, { '6,3': '*', '24,2': '^', '18,10': '~' });
+const sprout1 = redeco(tower1, { '3,7': 's', '8,8': 's', '21,2': '^', '15,12': '*' });
+const sprout2 = redeco(tower2, { '6,2': 's', '26,3': '^', '12,13': '*' });
+report('Tin 1F seed', tin1, [[6, 8]], [['topo (19,2)', 19, 2], ['SW (3,14)', 3, 14]]);
+report('Tin 3F seed', tin3, [[1, 1]], [['Suicune meio (21,11)', 21, 11]]);
+
+// Sprout 3F: desce NW (1,1), altar do Ancião no meio-leste, saída-sulco p/ Violet no fundo
+const sprout3 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (escada desce (1,1))
+  { x: 9, y: 2, w: 12, h: 2 },    // corredor do topo
+  { x: 3, y: 5, w: 2, h: 6 },     // poço oeste
+  { x: 1, y: 11, w: 12, h: 4 },   // sala do meio
+  { x: 13, y: 12, w: 9, h: 2 },   // corredor leste (altar)
+  { x: 22, y: 10, w: 9, h: 5 },   // altar do Ancião (leste)
+  { x: 16, y: 14, w: 2, h: 5 },   // descida p/ saída (sobrepõe o corredor)
+  { x: 12, y: 17, w: 10, h: 3 },  // sala sul (saída Violet (15,19)(16,19))
+], {
+  '1,1': 'P', '15,19': 'P', '16,19': 'P', '24,11': '^', '5,12': '*',
+});
+report('Sprout 3F', sprout3, [[1, 1]], [
+  ['Ancião (26,12)', 26, 12], ['saída (15,19)', 15, 19], ['meio (6,12)', 6, 12],
+]);
+
+// Torre Queimada: entrada sul -> meio (sábio) -> salão dos 3 altares ao norte
+const burned = build(32, 20, [
+  { x: 3, y: 16, w: 8, h: 3 },    // sala sul (entrada (5,8) -> novo (6,17))
+  { x: 5, y: 11, w: 2, h: 6 },    // poço
+  { x: 1, y: 8, w: 14, h: 4 },    // sala do meio (sábio)
+  { x: 15, y: 9, w: 8, h: 2 },    // corredor leste
+  { x: 20, y: 4, w: 2, h: 6 },    // poço dos altares
+  { x: 14, y: 1, w: 16, h: 5 },   // salão dos altares (Raikou/Entei/Suicune)
+  { x: 1, y: 12, w: 5, h: 4 },    // ramo oeste (item)
+], {
+  '5,19': 'P', '6,19': 'P', '16,4': '^', '29,4': '^', '5,13': '*',
+});
+report('Burned Tower', burned, [[6, 17]], [
+  ['sábio (10,10)', 10, 10], ['Raikou (16,2)', 16, 2], ['Suicune (22,2)', 22, 2], ['Entei (28,2)', 28, 2], ['item oeste (3,13)', 3, 13],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
   seafoam_b1: sf1, seafoam_b2: seafoamFloor('SE'), seafoam_b3: seafoamFloor('SW'), seafoam_b4: sf4,
   meteor, origin, pillar, sealed,
   tower1, tower2, tower3, towerRoof,
+  tin1, tin2, tin3, tinRoof: towerRoof, sprout1, sprout2, sprout3, burned,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
