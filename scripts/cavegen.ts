@@ -363,3 +363,115 @@ const alph = build(32, 20, [
 report('Ruins of Alph', alph, [[15, 18]], [
   ['Fred oeste (3,7)', 3, 7], ['Hugo leste (28,7)', 28, 7], ['item norte (15,1)', 15, 1], ['câmara central (16,8)', 16, 8],
 ]);
+
+// ---- Seafoam (template por andar): topo (2 salas c/ escadas) -> meio -> fundo (2 descidas) ----
+function seafoamFloor(branch: 'NE' | 'SE' | 'SW' | 'altar') {
+  const rects: Rect[] = [
+    { x: 1, y: 1, w: 7, h: 4 },      // sala topo-oeste (escada (1,1))
+    { x: 11, y: 1, w: 7, h: 4 },     // sala topo-meio (escada (14,1))
+    { x: 8, y: 2, w: 4, h: 2 },      // ligação topo
+    { x: 18, y: 2, w: 13, h: 2 },    // corredor leste do topo
+    { x: 24, y: 1, w: 7, h: 4 },     // sala topo-leste
+    { x: 3, y: 5, w: 2, h: 4 },      // poço oeste
+    { x: 1, y: 9, w: 12, h: 4 },     // sala do meio
+    { x: 13, y: 10, w: 14, h: 2 },   // corredor leste do meio
+    { x: 27, y: 11, w: 2, h: 6 },    // poço leste (sobrepõe o corredor)
+    { x: 3, y: 13, w: 2, h: 3 },     // ligação meio -> fundo-oeste
+    { x: 1, y: 16, w: 8, h: 3 },     // sala fundo-oeste (descida (1,18))
+    { x: 23, y: 16, w: 8, h: 3 },    // sala fundo-leste (descida (30,18) ou altar)
+  ];
+  if (branch === 'NE') rects.push({ x: 24, y: 5, w: 2, h: 3 }, { x: 24, y: 8, w: 7, h: 3 });
+  if (branch === 'SE') rects.push({ x: 20, y: 12, w: 2, h: 4 }, { x: 20, y: 13, w: 4, h: 4 });
+  if (branch === 'SW') rects.push({ x: 6, y: 13, w: 2, h: 3 });
+  const deco: Record<string, string> = { '1,1': 'P', '14,1': 'P', '25,2': '~', '26,2': '~', '8,10': '^', '28,17': '*' };
+  if (branch !== 'altar') { deco['1,18'] = 'P'; deco['30,18'] = 'P'; }
+  return build(32, 20, rects, deco);
+}
+const sf1 = seafoamFloor('NE');
+report('Seafoam B1F', sf1, [[2, 1]], [
+  ['escada leste (14,1)', 14, 1], ['Lucia meio (6,10)', 6, 10], ['guia topo (4,2)', 4, 2], ['sala leste (27,2)', 27, 2], ['descida oeste (1,18)', 1, 18], ['descida leste fundo (27,17)', 27, 17],
+]);
+const sf4 = seafoamFloor('altar');
+report('Seafoam B4F (altar)', sf4, [[2, 1]], [
+  ['guardião (4,2)', 4, 2], ['sala fundo-oeste (4,17)', 4, 17],
+]);
+report('Seafoam B2F (SE)', seafoamFloor('SE'), [[2, 1]], [['Ralf meio (8,10)', 8, 10], ['descida leste (30,18)', 30, 18]]);
+report('Seafoam B3F (SW)', seafoamFloor('SW'), [[2, 1]], [['Ingrid meio (8,10)', 8, 10], ['descida oeste (1,18)', 1, 18]]);
+
+// ---- Meteor Falls (Hoenn): entrada SE -> meio -> sala profunda NE; ramo NW item ----
+const meteor = build(32, 20, [
+  { x: 20, y: 13, w: 10, h: 5 },   // sala SE (entrada)
+  { x: 12, y: 15, w: 9, h: 2 },    // corredor oeste
+  { x: 12, y: 8, w: 2, h: 8 },     // poço oeste
+  { x: 6, y: 5, w: 10, h: 4 },     // sala do meio
+  { x: 16, y: 6, w: 7, h: 2 },     // corredor leste (alcança a sala profunda)
+  { x: 22, y: 1, w: 9, h: 5 },     // sala profunda NE (sábio)
+  { x: 8, y: 2, w: 2, h: 3 },      // ramo NW
+  { x: 4, y: 1, w: 8, h: 3 },      // sala NW (item)
+], {
+  '28,18': 'P', '29,18': 'P', '24,2': '~', '25,2': '~', '24,3': '~', '7,6': '^', '28,16': '*',
+});
+report('Meteor Falls', meteor, [[26, 16]], [
+  ['sábio (26,3)', 26, 3], ['item NW (7,2)', 7, 2], ['P entrada (28,18)', 28, 18], ['meio (10,6)', 10, 6],
+]);
+
+// ---- Caverna da Origem (Hoenn): entrada SE -> meio -> altar primal NW; ramo leste ----
+const origin = build(32, 20, [
+  { x: 22, y: 15, w: 8, h: 3 },   // sala SE (entrada)
+  { x: 14, y: 16, w: 9, h: 2 },   // corredor oeste
+  { x: 14, y: 10, w: 2, h: 7 },   // poço
+  { x: 8, y: 7, w: 10, h: 4 },    // sala do meio
+  { x: 9, y: 3, w: 2, h: 5 },     // poço norte
+  { x: 2, y: 1, w: 10, h: 4 },    // altar primal NW (sábio)
+  { x: 18, y: 8, w: 6, h: 2 },    // ramo leste
+  { x: 24, y: 7, w: 7, h: 5 },    // sala leste (minério)
+], {
+  '28,18': 'P', '29,18': 'P', '27,8': '*', '28,9': '*', '17,7': '^', '3,2': '~', '4,2': '~',
+});
+report('Cave of Origin', origin, [[25, 16]], [
+  ['sábio altar (6,2)', 6, 2], ['sala leste (27,9)', 27, 9], ['P entrada (28,18)', 28, 18], ['meio (12,8)', 12, 8],
+]);
+
+// ---- Sky Pillar (Hoenn): subida em zigue-zague até o altar do topo ----
+const pillar = build(24, 26, [
+  { x: 8, y: 21, w: 8, h: 4 },    // base (entrada)
+  { x: 8, y: 15, w: 2, h: 7 },    // poço oeste
+  { x: 2, y: 12, w: 9, h: 4 },    // sala meio-oeste
+  { x: 11, y: 13, w: 7, h: 2 },   // corredor leste
+  { x: 17, y: 7, w: 2, h: 7 },    // poço leste
+  { x: 13, y: 4, w: 9, h: 4 },    // sala meio-leste
+  { x: 6, y: 5, w: 8, h: 2 },     // corredor oeste do topo
+  { x: 3, y: 1, w: 10, h: 4 },    // altar do topo (guardião)
+  { x: 3, y: 5, w: 2, h: 4 },     // ramo oeste
+  { x: 1, y: 9, w: 7, h: 3 },     // sala oeste (item)
+], {
+  '11,25': 'P', '12,25': 'P', '9,22': '^', '19,5': '^', '3,10': '*',
+});
+report('Sky Pillar', pillar, [[11, 24]], [
+  ['guardião topo (7,2)', 7, 2], ['item oeste (4,10)', 4, 10], ['meio-leste (17,5)', 17, 5], ['P base (11,25)', 11, 25],
+]);
+
+// ---- Câmara Selada (Hoenn): entrada SW -> meio -> sala dos Regis NE; ramo NW item ----
+const sealed = build(32, 20, [
+  { x: 1, y: 15, w: 8, h: 3 },    // sala SW (entrada)
+  { x: 3, y: 10, w: 2, h: 6 },    // poço oeste
+  { x: 1, y: 7, w: 10, h: 4 },    // sala do meio
+  { x: 11, y: 8, w: 8, h: 2 },    // corredor leste
+  { x: 19, y: 4, w: 11, h: 5 },   // sala dos Regis NE
+  { x: 5, y: 3, w: 2, h: 5 },     // ramo NW
+  { x: 2, y: 1, w: 8, h: 3 },     // sala NW (item)
+], {
+  '2,18': 'P', '3,18': 'P',
+  '21,5': '^', '24,5': '^', '27,5': '^', '21,6': '^', '27,6': '^',
+});
+report('Sealed Chamber', sealed, [[3, 17]], [
+  ['arqueólogo (24,6)', 24, 6], ['item NW (5,2)', 5, 2], ['P entrada (2,18)', 2, 18], ['meio (5,8)', 5, 8],
+]);
+
+// Exporta as linhas para o aplicador (evita transcrição manual)
+import { writeFileSync } from 'fs';
+writeFileSync('scripts/cave_rows.json', JSON.stringify({
+  seafoam_b1: sf1, seafoam_b2: seafoamFloor('SE'), seafoam_b3: seafoamFloor('SW'), seafoam_b4: sf4,
+  meteor, origin, pillar, sealed,
+}, null, 2));
+console.log('wrote scripts/cave_rows.json');
