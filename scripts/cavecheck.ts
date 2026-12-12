@@ -6,7 +6,7 @@
 import { WORLD_ZONES } from '../src/data/worldMaps.ts';
 
 const zones = Object.values(WORLD_ZONES) as any[];
-const WALK = new Set(['grass', 'path', 'portal', 'dark_floor', 'interior_floor', 'sand', 'flowers', 'tall_grass', 'dark_grass']);
+const WALK = new Set(['grass', 'path', 'portal', 'dark_floor', 'interior_floor', 'sand', 'flowers', 'tall_grass', 'dark_grass', 'rug_exit']);
 function bfs(z: any, sx: number, sy: number, smashOk = false) {
   const seen = new Set<string>([`${sx},${sy}`]); const q = [[sx, sy]];
   while (q.length) {
