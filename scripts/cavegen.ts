@@ -132,3 +132,113 @@ report('MtMoon B2F', mtB2, [[1, 1]], [
   ['spawn leste (14,1)', 14, 1], ['escada leste (30,1)', 30, 1],
   ['Otto (13,12)', 13, 12], ['Dr Rocha (16,14)', 16, 14], ['Moon Stone (3,13)', 3, 13], ['ramo leste (28,13)', 28, 13],
 ]);
+
+// ---- Victory Road (Kanto): sul (Rota 22) -> meio (ace) -> altar Moltres NE -> Planalto ----
+const victory = build(32, 20, [
+  { x: 8, y: 16, w: 8, h: 3 },    // sala sul (entrada)
+  { x: 8, y: 10, w: 2, h: 7 },    // poço oeste
+  { x: 1, y: 8, w: 10, h: 4 },    // sala do meio-oeste (ace)
+  { x: 11, y: 9, w: 9, h: 2 },    // corredor leste
+  { x: 18, y: 5, w: 2, h: 6 },    // poço leste
+  { x: 18, y: 2, w: 11, h: 4 },   // altar + saída norte
+  { x: 20, y: 1, w: 8, h: 1 },    // faixa da saída (P)
+  { x: 1, y: 12, w: 2, h: 3 },    // ramo da alcova (gate r em (2,15))
+  { x: 1, y: 16, w: 6, h: 3 },    // alcova (item, atrás de Rock Smash)
+], {
+  '10,19': 'P', '11,19': 'P', '21,1': 'P', '22,1': 'P', '2,15': 'r', '3,15': 'r',
+  '20,3': '^', '27,5': '^', '4,9': 'o', '24,16': '~', '25,16': '~',
+});
+report('Victory Road', victory, [[10, 18]], [
+  ['P norte (21,1)', 21, 1], ['ace (5,9)', 5, 9], ['Moltres (24,2)', 24, 2], ['guia sul (13,17)', 13, 17], ['alcova s/ smash (3,17)', 3, 17],
+]);
+
+// ---- Mt. Mortar (Johto): norte (Mahogany) -> meio -> sul (Goldenrod), ramo leste ----
+const mortar = build(32, 20, [
+  { x: 7, y: 1, w: 8, h: 4 },     // sala norte (saída Mahogany)
+  { x: 15, y: 3, w: 6, h: 2 },    // corredor leste
+  { x: 20, y: 5, w: 2, h: 6 },    // poço leste
+  { x: 14, y: 10, w: 11, h: 4 },  // sala do meio (guia)
+  { x: 7, y: 11, w: 8, h: 2 },    // corredor oeste
+  { x: 1, y: 13, w: 10, h: 6 },   // sala sudoeste (liga no corredor e na saída sul)
+  { x: 25, y: 11, w: 2, h: 1 },   // passagem ramo leste
+  { x: 26, y: 10, w: 5, h: 5 },   // sala leste (Bruce)
+], {
+  '9,1': 'P', '10,1': 'P', '5,19': 'P', '6,19': 'P',
+  '8,2': '^', '13,4': '^', '16,12': '~', '17,12': '~', '16,13': '~',
+});
+report('Mt Mortar', mortar, [[9, 2]], [
+  ['guia meio (19,11)', 19, 11], ['Bruce leste (28,12)', 28, 12], ['P sul (5,19)', 5, 19], ['item sudoeste (3,16)', 3, 16],
+]);
+
+// ---- Toca do Dragão (Johto): entrada sul -> meio (domador) -> lago norte (Anciã) ----
+const den = build(32, 20, [
+  { x: 12, y: 16, w: 8, h: 3 },   // sala sul (entrada Blackthorn)
+  { x: 12, y: 10, w: 2, h: 7 },   // poço oeste
+  { x: 6, y: 7, w: 11, h: 4 },    // sala do meio (domador)
+  { x: 17, y: 8, w: 6, h: 2 },    // corredor leste
+  { x: 20, y: 3, w: 10, h: 6 },   // sala do lago (Anciã)
+  { x: 2, y: 8, w: 5, h: 2 },     // ramo oeste
+  { x: 1, y: 5, w: 6, h: 4 },     // sala oeste (item)
+], {
+  '15,19': 'P', '16,19': 'P',
+  '24,5': '~', '25,5': '~', '26,5': '~', '27,5': '~', '24,6': '~', '25,6': '~', '26,6': '~', '27,6': '~', '24,7': '~', '25,7': '~', '26,7': '~', '27,7': '~',
+  '7,3': '^',
+});
+report("Dragon's Den", den, [[15, 18]], [
+  ['domador (10,8)', 10, 8], ['Anciã lago (22,3)', 22, 3], ['item oeste (3,6)', 3, 6], ['P sul (15,19)', 15, 19],
+]);
+
+// ---- Caverna Granite (Hoenn): entrada sul -> meio -> seção escura -> sala profunda (Flash) ----
+const granite = build(32, 20, [
+  { x: 1, y: 16, w: 8, h: 3 },    // sala sul (entrada Dewford)
+  { x: 9, y: 17, w: 6, h: 1 },    // corredor leste
+  { x: 14, y: 11, w: 2, h: 7 },   // poço
+  { x: 10, y: 8, w: 10, h: 4 },   // sala do meio (escavador)
+  { x: 4, y: 9, w: 7, h: 2, ch: 'D' }, // corredor escuro
+  { x: 4, y: 6, w: 2, h: 3, ch: 'D' }, // subida escura p/ sala profunda
+  { x: 1, y: 1, w: 9, h: 6 },     // sala profunda
+  { x: 2, y: 2, w: 7, h: 3, ch: 'D' }, // interior escuro
+  { x: 20, y: 9, w: 5, h: 2 },    // ramo leste
+  { x: 25, y: 8, w: 6, h: 4 },    // sala leste (minério)
+], {
+  '2,19': 'P', '3,19': 'P', '28,9': '*', '29,10': '*', '16,8': '^',
+});
+report('Granite Cave', granite, [[3, 18]], [
+  ['escavador (14,9)', 14, 9], ['Nara profunda (4,2)', 4, 2], ['ramo leste (27,9)', 27, 9], ['P sul (2,19)', 2, 19],
+]);
+
+// ---- Túnel Fiery Path (Hoenn): entrada leste (Chimney) -> meio -> sala profunda NW ----
+const fiery = build(32, 20, [
+  { x: 23, y: 8, w: 8, h: 5 },    // sala leste (entrada)
+  { x: 16, y: 9, w: 8, h: 2 },    // corredor oeste
+  { x: 9, y: 7, w: 8, h: 5 },     // sala do meio (Zeca)
+  { x: 9, y: 3, w: 2, h: 5 },     // poço norte
+  { x: 2, y: 1, w: 10, h: 4 },    // sala profunda NW (item)
+  { x: 11, y: 12, w: 2, h: 4 },   // ramo sul
+  { x: 8, y: 16, w: 8, h: 3 },    // sala sul (cinzas/minério)
+], {
+  '31,9': 'P', '31,10': 'P',
+  '3,2': 's', '4,2': 's', '3,3': 's', '10,17': '*', '9,16': '*', '13,8': '^',
+});
+report('Fiery Path', fiery, [[29, 9]], [
+  ['Zeca (12,9)', 12, 9], ['item profunda (4,2)', 4, 2], ['sala sul (11,17)', 11, 17], ['P leste (31,9)', 31, 9],
+]);
+
+// ---- Caminho de Gelo (Johto): topo norte (Blackthorn) serpenteando até o sul (Mahogany) ----
+const icepath = build(24, 26, [
+  { x: 8, y: 1, w: 8, h: 4 },     // sala do topo (entrada Blackthorn)
+  { x: 16, y: 2, w: 4, h: 2 },    // corredor leste
+  { x: 19, y: 4, w: 2, h: 7 },    // poço leste
+  { x: 11, y: 11, w: 11, h: 4 },  // sala do meio (guia)
+  { x: 4, y: 13, w: 8, h: 2 },    // corredor oeste
+  { x: 4, y: 15, w: 2, h: 6 },    // poço oeste
+  { x: 4, y: 21, w: 10, h: 4 },   // sala do fundo (saída Mahogany)
+  { x: 22, y: 12, w: 1, h: 7 },   // ramo leste (Greta)
+  { x: 18, y: 19, w: 5, h: 4 },   // sala leste (dead-end)
+], {
+  '11,1': 'P', '12,1': 'P', '8,25': 'P', '9,25': 'P',
+  '10,2': '^', '14,4': '^', '13,12': '~', '14,12': '~', '6,22': '*',
+});
+report('Ice Path', icepath, [[11, 2]], [
+  ['guia meio (16,12)', 16, 12], ['Greta leste (20,20)', 20, 20], ['P sul (8,25)', 8, 25], ['P norte (11,1)', 11, 1],
+]);
