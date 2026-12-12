@@ -2719,7 +2719,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     width: 32,
     height: 20,
     requiredBadges: 2,
-    palette: { ...PALETTES.kanto, grass: '#f59e0b', grassAlt: '#d97706', tallGrass: '#b91c1c', darkGrass: '#7f1d1d', tree: '#475569', treeDark: '#1e293b', ambient: 'sparks' },
+    palette: { ...PALETTES.kanto, grass: '#86b06c', grassAlt: '#77985c', tallGrass: '#4c956c', darkGrass: '#386641', path: '#e9d8a6', pathBorder: '#b8a06a', tree: '#2f6b3a', treeDark: '#1e4d2a', ambient: 'sparks' },
     tiles: parseTiles([
       '~~~~~~~~~~~~~~~~~~~~PP~~~~~~~~~~',
       '#^...........======.==.========#',

@@ -4341,8 +4341,8 @@ export function drawBuilding(
         mansionGrad.addColorStop(0, '#fbcfe8');
         mansionGrad.addColorStop(1, '#f472b6');
       } else {
-        mansionGrad.addColorStop(0, '#3730a3');
-        mansionGrad.addColorStop(1, '#1e1b4b');
+        mansionGrad.addColorStop(0, '#4c4470');
+        mansionGrad.addColorStop(1, '#2b2748');
       }
       ctx.fillStyle = mansionGrad;
       ctx.beginPath();
@@ -4351,21 +4351,89 @@ export function drawBuilding(
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.2;
       ctx.stroke();
-
-      // Stained arch windows
-      ctx.fillStyle = isDoll ? '#f472b6' : '#c084fc';
+      // Juntas de pedra da fachada
+      ctx.save();
       ctx.beginPath();
-      ctx.roundRect(bx + 16, wallY + 10, 18, 20, [9, 9, 2, 2]);
-      ctx.roundRect(bx + bw - 34, wallY + 10, 18, 20, [9, 9, 2, 2]);
-      ctx.fill();
-      ctx.stroke();
+      ctx.roundRect(bx + 4, wallY - 4, bw - 8, wallH + 2, 6);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.lineWidth = 1.1;
+      for (let ly = wallY + 8; ly < by + bh - 4; ly += 12) {
+        ctx.beginPath(); ctx.moveTo(bx + 4, ly); ctx.lineTo(bx + bw - 4, ly); ctx.stroke();
+      }
+      ctx.restore();
+      // Pilastras de canto
+      ctx.fillStyle = isDoll ? '#f9a8d4' : '#57506e';
+      ctx.fillRect(bx + 8, wallY - 2, 10, wallH - 2);
+      ctx.fillRect(bx + bw - 18, wallY - 2, 10, wallH - 2);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(bx + 8, wallY - 2, 10, wallH - 2);
+      ctx.strokeRect(bx + bw - 18, wallY - 2, 10, wallH - 2);
 
-      ctx.fillStyle = '#1e1b4b';
-      ctx.fillRect(cx - 13, wallY + 13, 26, wallH - 15);
-      ctx.strokeRect(cx - 13, wallY + 13, 26, wallH - 15);
+      // Janelas em arco acesas (com travessas; uma tábua na mansão abandonada)
+      const winPos: [number, number][] = [[bx + 16, wallY + 10], [bx + bw - 34, wallY + 10]];
+      if (wallH > 62 && bw > 260) winPos.push([bx + bw * 0.28, wallY + 36], [bx + bw * 0.64, wallY + 36]);
+      winPos.forEach(([wx, wy], wi) => {
+        ctx.fillStyle = '#171321';
+        ctx.beginPath(); ctx.roundRect(wx - 2, wy - 2, 22, 24, [10, 10, 3, 3]); ctx.fill();
+        ctx.fillStyle = isDoll ? '#f472b6' : '#fbbf24';
+        ctx.beginPath(); ctx.roundRect(wx, wy, 18, 20, [9, 9, 2, 2]); ctx.fill();
+        ctx.strokeStyle = '#171321'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(wx + 9, wy); ctx.lineTo(wx + 9, wy + 20);
+        ctx.moveTo(wx, wy + 11); ctx.lineTo(wx + 18, wy + 11);
+        ctx.stroke();
+        if (!isDoll && wi === winPos.length - 1) {
+          ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(wx - 2, wy + 5); ctx.lineTo(wx + 20, wy + 12);
+          ctx.moveTo(wx - 2, wy + 15); ctx.lineTo(wx + 20, wy + 9);
+          ctx.stroke();
+        }
+      });
 
-      // Steep gothic roof
-      ctx.fillStyle = isDoll ? '#be185d' : '#1e1b4b';
+      // Porta dupla com bandeira, maçanetas e degraus de pedra
+      const doorH = Math.max(24, wallH - 22);
+      ctx.fillStyle = '#171321';
+      ctx.fillRect(cx - 20, by + bh - doorH - 8, 40, doorH + 8);
+      ctx.fillStyle = isDoll ? '#831843' : '#4a3421';
+      ctx.fillRect(cx - 17, by + bh - doorH - 4, 16, doorH + 4);
+      ctx.fillRect(cx + 1, by + bh - doorH - 4, 16, doorH + 4);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(cx - 17, by + bh - doorH - 4, 16, doorH + 4);
+      ctx.strokeRect(cx + 1, by + bh - doorH - 4, 16, doorH + 4);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(cx - 4, by + bh - 8, 2.2, 0, Math.PI * 2); ctx.arc(cx + 4, by + bh - 8, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isDoll ? '#f9a8d4' : '#fcd34d';
+      ctx.beginPath(); ctx.roundRect(cx - 12, by + bh - doorH - 6, 24, 8, [4, 4, 1, 1]); ctx.fill();
+      ctx.fillStyle = '#8a847c';
+      ctx.fillRect(cx - 28, by + bh - 3, 56, 4);
+      ctx.fillRect(cx - 34, by + bh + 1, 68, 4);
+      ctx.strokeStyle = '#57534e'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(cx - 28, by + bh - 3, 56, 4);
+      ctx.strokeRect(cx - 34, by + bh + 1, 68, 4);
+
+      // Placa da mansão + heras nos cantos
+      if (!isDoll && bw >= 240) {
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath(); ctx.roundRect(cx - 58, wallY + 1, 116, 15, 4); ctx.fill();
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 9px Outfit, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('MANSÃO POKÉMON', cx, wallY + 12);
+      }
+      if (!isDoll) {
+        ctx.strokeStyle = '#2f6b3a'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(bx + 12, wallY); ctx.quadraticCurveTo(bx + 22, wallY + 16, bx + 14, wallY + 30);
+        ctx.moveTo(bx + bw - 12, wallY + 2); ctx.quadraticCurveTo(bx + bw - 22, wallY + 18, bx + bw - 14, wallY + 34);
+        ctx.stroke();
+      }
+
+      // Telhado gótico íngreme com telhas, chaminés e remate
+      ctx.fillStyle = isDoll ? '#be185d' : '#232038';
       ctx.beginPath();
       ctx.moveTo(bx - 2, wallY);
       ctx.lineTo(cx, by + 2);
@@ -4373,6 +4441,17 @@ export function drawBuilding(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(bx - 2, wallY); ctx.lineTo(cx, by + 2); ctx.lineTo(bx + bw + 2, wallY); ctx.closePath(); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.2;
+      for (let ly = by + 10; ly < wallY; ly += 9) { ctx.beginPath(); ctx.moveTo(bx - 2, ly); ctx.lineTo(bx + bw + 2, ly); ctx.stroke(); }
+      ctx.restore();
+      ctx.fillStyle = '#57534e';
+      ctx.fillRect(bx + bw * 0.16, by + roofH * 0.3, 10, 18);
+      ctx.fillRect(bx + bw * 0.78, by + roofH * 0.3, 10, 18);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(cx, by + 2, 4, 0, Math.PI * 2); ctx.fill();
     } else if (
       lbl.includes('museu') ||
       lbl.includes('biblioteca') ||
