@@ -51,7 +51,7 @@ export const DEX_NAMES_1_TO_809: string[] = [
   'Lileep', 'Cradily', 'Anorith', 'Armaldo', 'Feebas', 'Milotic', 'Castform', 'Kecleon', 'Shuppet', 'Banette',
   'Duskull', 'Dusclops', 'Tropius', 'Chimecho', 'Absol', 'Wynaut', 'Snorunt', 'Glalie', 'Spheal', 'Sealeo', 'Walrein',
   'Clamperl', 'Huntail', 'Gorebyss', 'Relicanth', 'Luvdisc', 'Bagon', 'Shelgon', 'Salamence',
-  'Beldum', 'Metang', 'Metagross', 'Regirock', 'Regice', 'Registeel', 'Latias', 'Latios', 'Kyogre', 'Groudon', 'Rayquaza',
+  'Beldum', 'Metang', 'Metagross', 'Regirock', 'Regice', 'Registeel', 'Latios', 'Latias', 'Kyogre', 'Groudon', 'Rayquaza',
   'Jirachi', 'Deoxys',
   // Gen 4: Sinnoh (#387-#493)
   'Turtwig', 'Grotle', 'Torterra', 'Chimchar', 'Monferno', 'Infernape', 'Piplup', 'Prinplup', 'Empoleon',

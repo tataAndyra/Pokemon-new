@@ -110,6 +110,48 @@ export function getPokemonFallbackUrl(
   return `${ART_BASE}/${shiny ? 'shiny/' : ''}${resolvedId}.png`;
 }
 
+const ITEM_SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items';
+
+/** Slug do sprite oficial do item (mesmos sprites dos jogos que o Showdown usa;
+ *  o CDN do Showdown serve sprite-sheet, não PNGs individuais — verificado). */
+const ITEM_SLUG_MAP: Record<string, string> = {
+  pokeball: 'poke-ball', greatball: 'great-ball', ultraball: 'ultra-ball', masterball: 'master-ball',
+  potion: 'potion', superpotion: 'super-potion', hyperpotion: 'hyper-potion', fullrestore: 'full-restore',
+  rarecandy: 'rare-candy', firestone: 'fire-stone', waterstone: 'water-stone', thunderstone: 'thunder-stone',
+  leafstone: 'leaf-stone', moonstone: 'moon-stone', shinyStone: 'shiny-stone', duskstone: 'dusk-stone',
+  dawnstone: 'dawn-stone', ovalstone: 'oval-stone', kingsrock: 'kings-rock', razorfang: 'razor-fang',
+  quickclaw: 'quick-claw', focusband: 'focus-band', focussash: 'focus-sash', absorbbulb: 'absorb-bulb',
+  luminousmoss: 'luminous-moss', gripclaw: 'grip-claw', bindingband: 'binding-band', ironball: 'iron-ball',
+  laggingtail: 'lagging-tail', fullincense: 'full-incense', roomservice: 'room-service',
+  destinyknot: 'destiny-knot', thickclub: 'thick-club', lightball: 'light-ball', metalpowder: 'metal-powder',
+  quickpowder: 'quick-powder', everstone: 'everstone', eviolite: 'eviolite', adrenalineorb: 'adrenaline-orb',
+  ejectbutton: 'eject-button', redcard: 'red-card', choiceband: 'choice-band', choicespecs: 'choice-specs',
+  choicescarf: 'choice-scarf', assaultvest: 'assault-vest', expertbelt: 'expert-belt', rockyhelmet: 'rocky-helmet',
+  whiteherb: 'white-herb', weaknesspolicy: 'weakness-policy', airballoon: 'air-balloon', blacksludge: 'black-sludge',
+  lifeorb: 'life-orb', leftovers: 'leftovers', shellbell: 'shell-bell', flameorb: 'flame-orb', toxicorb: 'toxic-orb',
+  bigroot: 'big-root', powerherb: 'power-herb', protectivepads: 'protective-pads', heavydutyboots: 'heavy-duty-boots',
+  metalcoat: 'metal-coat', machobrace: 'macho-brace', electricseed: 'electric-seed',
+  grassyseed: 'grassy-seed', mistyseed: 'misty-seed', psychicseed: 'psychic-seed', heatrock: 'heat-rock',
+  damprock: 'damp-rock', smoothrock: 'smooth-rock', icyrock: 'icy-rock', terrainextender: 'terrain-extender',
+  luckyegg: 'lucky-egg', starpiece: 'star-piece', bottlecap: 'bottle-cap', abilitypatch: 'ability-patch',
+  protein: 'protein', calcium: 'calcium', carbos: 'carbos', iron: 'iron', zinc: 'zinc', hpup: 'hp-up',
+};
+
+export function getItemSpriteSlug(itemIdOrName: string | undefined): string | null {
+  const key = (itemIdOrName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!key) return null;
+  if (key.startsWith('tm') && /\d/.test(key)) return null; // TMs mantêm o disco SVG com o código
+  if (ITEM_SLUG_MAP[key]) return ITEM_SLUG_MAP[key];
+  if (key.endsWith('berry') && key.length > 5) return `${key.slice(0, -5)}-berry`;
+  if (key.endsWith('ite') && key.length > 5 && !key.includes('berry')) return key; // mega stones
+  return null;
+}
+
+export function getItemSpriteUrl(itemIdOrName: string | undefined): string | null {
+  const slug = getItemSpriteSlug(itemIdOrName);
+  return slug ? `${ITEM_SPRITE_BASE}/${slug}.png` : null;
+}
+
 export function shouldFlipPlayerSprite(mode: SpriteMode): boolean {
   // Showdown back sprites already face away toward the top-right opponent
   return mode === '2d';

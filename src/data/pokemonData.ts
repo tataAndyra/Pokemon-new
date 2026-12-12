@@ -2290,6 +2290,31 @@ for (let id = 1; id <= 809; id++) {
   }
 }
 
+// Mega evoluções que faltavam nas entradas geradas/manuscritas (Gen7 SM completo: 46 espécies)
+const MEGA_OVERRIDES: Record<number, { megaName: string; megaTypes?: [ElementType, ElementType?]; megaBoost: Partial<StatBlock> }> = {
+  15: { megaName: 'Mega Beedrill', megaBoost: { atk: 60, spa: -30, spe: 70 } },
+  214: { megaName: 'Mega Heracross', megaBoost: { atk: 60, def: 40, spd: 10, spe: -10 } },
+  303: { megaName: 'Mega Mawile', megaBoost: { atk: 20, def: 40, spd: 10 } },
+  310: { megaName: 'Mega Manectric', megaBoost: { def: 20, spa: 30, spd: 20, spe: 30 } },
+  323: { megaName: 'Mega Camerupt', megaBoost: { atk: 20, def: 60, spa: 40, spd: 35, spe: -20 } },
+  362: { megaName: 'Mega Glalie', megaBoost: { atk: 40, spa: 40, spe: 20 } },
+  380: { megaName: 'Mega Latios', megaBoost: { atk: 40, def: 20, spa: 50, spe: 10 } },
+  381: { megaName: 'Mega Latias', megaBoost: { atk: 20, def: 10, spa: 30, spd: 20, spe: 10 } },
+  428: { megaName: 'Mega Lopunny', megaBoost: { atk: 60, def: 10, spa: 0, spe: 30 } },
+  460: { megaName: 'Mega Abomasnow', megaBoost: { atk: 40, def: 20, spa: 40, spd: 20, spe: -30 } },
+  531: { megaName: 'Mega Audino', megaBoost: { def: 30, spa: 20, spd: 30, spe: -3 } },
+  719: { megaName: 'Mega Diancie', megaBoost: { hp: 10, atk: 60, def: 60, spa: 60, spd: 60 } },
+};
+for (const sp of POKEMON_SPECIES) {
+  const ov = MEGA_OVERRIDES[sp.id];
+  if (ov) {
+    sp.megaAvailable = true;
+    sp.megaName = ov.megaName;
+    if (ov.megaTypes) sp.megaTypes = ov.megaTypes;
+    sp.megaBoost = { ...ov.megaBoost };
+  }
+}
+
 // Evolução canônica: aplica correções (trade/friendship/stone/item...), removendo evolução por NÍVEL errada.
 for (const sp of POKEMON_SPECIES) {
   if (Object.prototype.hasOwnProperty.call(EVOLUTION_OVERRIDES, sp.id)) {
@@ -2430,6 +2455,18 @@ export function canSpeciesLearnTmHm(species: PokemonSpecies, itemId: string): bo
   if (species.id === 151 || species.id === 493) return true; // Mew & Arceus aprendem qualquer TM/HM
   if (!entry.compatibleTypes || entry.compatibleTypes.length === 0) return true;
   return species.types.some((t) => Boolean(t && entry.compatibleTypes!.includes(t)));
+}
+
+/** Pool legal de golpes da espécie no modelo do jogo: learnset por nível + pool
+ *  curado da espécie (inclui tutor/egg moves do PvE) + TMs/HMs compatíveis. */
+export function getSpeciesLegalMoveIds(species: PokemonSpecies): Set<string> {
+  const ids = new Set<string>();
+  for (const m of species.moves || []) ids.add(m.id);
+  for (const e of species.learnset || []) ids.add(e.move.id);
+  for (const entry of TM_HM_ENTRIES) {
+    if (canSpeciesLearnTmHm(species, entry.itemId)) ids.add(entry.move.id);
+  }
+  return ids;
 }
 
 const TM_HM_ITEMS: Item[] = TM_HM_ENTRIES.map((e) => ({
@@ -2607,6 +2644,42 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'smoothrock', name: 'Smooth Rock', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Estende a Tempestade de Areia para 8 turnos.', price: 4000, icon: '🪨', count: 0 },
   { id: 'terrainextender', name: 'Terrain Extender', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Estende os terrenos (Elétrico/Psíquico/Gramado/Névoa) para 8 turnos.', price: 5000, icon: '🌄', count: 0 },
   { id: 'protectivepads', name: 'Protective Pads', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Golpes de contato do portador ignoram efeitos do alvo (Rough Skin, Static, Rocky Helmet...).', price: 5000, icon: '🧤', count: 0 },
+  { id: 'kingsrock', name: 'Kings Rock', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Golpes que causam dano têm 10% de chance de fazer o alvo recuar (flinch).', price: 8000, icon: '👑', count: 0 },
+  { id: 'razorfang', name: 'Razor Fang', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Golpes que causam dano têm 10% de chance de fazer o alvo recuar (flinch).', price: 8000, icon: '🦷', count: 0 },
+  { id: 'quickclaw', name: 'Quick Claw', category: 'held', rarity: 'rare', source: 'mart', minBadges: 2, description: 'Item Equipável · 20% de chance de agir antes do oponente (prioridade efetiva).', price: 8000, icon: '🦀', count: 0 },
+  { id: 'focusband', name: 'Focus Band', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · 10% de chance de sobreviver a um golpe fatal com 1 HP (a qualquer HP).', price: 9000, icon: '🎗️', count: 0 },
+  { id: 'custapberry', name: 'Custap Berry', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Ao cair para 25% de HP ou menos, o próximo golpe ganha prioridade +1 (consumido).', price: 6000, icon: '🍇', count: 0 },
+  { id: 'figyberry', name: 'Figy Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Segurada: cura 25% do HP ao cair para ≤25% do HP (50% com Gluttony).', price: 1200, icon: '🍐', count: 0 },
+  { id: 'iappaberry', name: 'Iappa Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Segurada: cura 25% do HP ao cair para ≤25% do HP (50% com Gluttony).', price: 1200, icon: '🍍', count: 0 },
+  { id: 'aguavberry', name: 'Aguav Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Segurada: cura 25% do HP ao cair para ≤25% do HP (50% com Gluttony).', price: 1200, icon: '🍈', count: 0 },
+  { id: 'wikiberry', name: 'Wiki Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Segurada: cura 25% do HP ao cair para ≤25% do HP (50% com Gluttony).', price: 1200, icon: '🍎', count: 0 },
+  { id: 'magoberry', name: 'Mago Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Segurada: cura 25% do HP ao cair para ≤25% do HP (50% com Gluttony).', price: 1200, icon: '🍉', count: 0 },
+  { id: 'liechiberry', name: 'Liechi Berry', category: 'berry', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Segurada: ao cair para ≤25% do HP, sobe +1 Ataque (consumido).', price: 2000, icon: '🌶️', count: 0 },
+  { id: 'ganlonberry', name: 'Ganlon Berry', category: 'berry', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Segurada: ao cair para ≤25% do HP, sobe +1 Defesa (consumido).', price: 2000, icon: '🥜', count: 0 },
+  { id: 'salacberry', name: 'Salac Berry', category: 'berry', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Segurada: ao cair para ≤25% do HP, sobe +1 Velocidade (consumido).', price: 2000, icon: '🥬', count: 0 },
+  { id: 'petayaberry', name: 'Petaya Berry', category: 'berry', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Segurada: ao cair para ≤25% do HP, sobe +1 Sp. Atk (consumido).', price: 2000, icon: '🍆', count: 0 },
+  { id: 'apicotberry', name: 'Apicot Berry', category: 'berry', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Segurada: ao cair para ≤25% do HP, sobe +1 Sp. Def (consumido).', price: 2000, icon: '🥒', count: 0 },
+  { id: 'keeberry', name: 'Kee Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Segurada: ao ser atingido por golpe físico, sobe +1 Defesa e +1 Sp. Def (consumido).', price: 1800, icon: '🍒', count: 0 },
+  { id: 'marangaberry', name: 'Maranga Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Segurada: ao ser atingido por golpe especial, sobe +1 Defesa e +1 Sp. Def (consumido).', price: 1800, icon: '🍓', count: 0 },
+  { id: 'rowapberry', name: 'Rowap Berry', category: 'berry', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Segurada: ao ser atingido por golpe especial, causa 1/8 do HP máx. de dano ao atacante (consumido).', price: 1800, icon: '🍇', count: 0 },
+  { id: 'absorbbulb', name: 'Absorb Bulb', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Item Equipável · Ao ser atingido por golpe de Água, sobe +1 Sp. Atk (consumido).', price: 4000, icon: '💡', count: 0 },
+  { id: 'luminousmoss', name: 'Luminous Moss', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Item Equipável · Ao ser atingido por golpe de Inseto, sobe +1 Sp. Def (consumido).', price: 4000, icon: '✨', count: 0 },
+  { id: 'gripclaw', name: 'Grip Claw', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Golpes de aprisionamento parcial (Wrap, Fire Spin...) duram 5 turnos.', price: 7000, icon: '🦾', count: 0 },
+  { id: 'bindingband', name: 'Binding Band', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Dano de aprisionamento parcial do portador dobra para 1/4 do HP por turno.', price: 7000, icon: '🎀', count: 0 },
+  { id: 'ironball', name: 'Iron Ball', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Item Equipável · O portador fica grounded (preso ao solo) e sua Velocidade cai pela metade.', price: 4000, icon: '⚫', count: 0 },
+  { id: 'laggingtail', name: 'Lagging Tail', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Item Equipável · O portador sempre age por último (prioridade -6).', price: 4000, icon: '🦂', count: 0 },
+  { id: 'fullincense', name: 'Full Incense', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 2, description: 'Item Equipável · O portador sempre age por último (prioridade -6).', price: 4000, icon: '🕯️', count: 0 },
+  { id: 'roomservice', name: 'Room Service', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Ao ativar Trick Room, sobe +2 Velocidade (consumido).', price: 4000, icon: '🛎️', count: 0 },
+  { id: 'destinyknot', name: 'Destiny Knot', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Em batalha com oponente apaixonado, o portador também fica apaixonado. Essencial na criação.', price: 6000, icon: '🎗️', count: 0 },
+  { id: 'thickclub', name: 'Thick Club', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Dobra o Ataque do Marowak portador.', price: 8000, icon: '🦴', count: 0 },
+  { id: 'lightball', name: 'Light Ball', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Dobra Ataque e Sp. Atk do Pikachu portador.', price: 8000, icon: '⚡', count: 0 },
+  { id: 'metalpowder', name: 'Metal Powder', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Aumenta 50% a Defesa do Ditto portador.', price: 8000, icon: '✨', count: 0 },
+  { id: 'quickpowder', name: 'Quick Powder', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Dobra a Velocidade do Ditto portador.', price: 8000, icon: '💨', count: 0 },
+  { id: 'everstone', name: 'Everstone', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 1, description: 'Item Equipável · O portador não evolui (criação: passa a natureza aos ovos). Sem efeito direto em batalha.', price: 3000, icon: '🪨', count: 0 },
+  { id: 'eviolite', name: 'Eviolite', category: 'held', rarity: 'epic', source: 'reward', description: 'Item Equipável · Aumenta 50% a Defesa e a Sp. Defesa de Pokémon que ainda podem evoluir.', price: 15000, icon: '🧬', count: 0 },
+  { id: 'adrenalineorb', name: 'Adrenaline Orb', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Ao sofrer Intimidate, sobe +1 Velocidade (consumido).', price: 4000, icon: '🔴', count: 0 },
+  { id: 'ejectbutton', name: 'Eject Button', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Ao ser atingido por um golpe, o treinador troca o Pokémon (consumido).', price: 6000, icon: '🔘', count: 0 },
+  { id: 'redcard', name: 'Red Card', category: 'held', rarity: 'rare', source: 'mart', minBadges: 3, description: 'Item Equipável · Ao ser atingido por um golpe, o atacante é expulso e troca (consumido).', price: 6000, icon: '🟥', count: 0 },
   { id: 'electricseed', name: 'Electric Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Defesa ao entrar no Campo Elétrico (consumido).', price: 4000, icon: '⚡', count: 0 },
   { id: 'grassyseed', name: 'Grassy Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Defesa ao entrar no Campo de Gramado (consumido).', price: 4000, icon: '🌿', count: 0 },
   { id: 'mistyseed', name: 'Misty Seed', category: 'held', rarity: 'uncommon', source: 'mart', minBadges: 3, description: 'Item Equipável · Sobe +1 Sp. Defesa ao entrar no Campo de Névoa (consumido).', price: 4000, icon: '🌫️', count: 0 },

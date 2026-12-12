@@ -65,6 +65,7 @@ export const MEGA_STONES: MegaStoneDef[] = [
   { id: 'charizarditex',   name: 'Charizardite X',  speciesId: 6,   pokemon: 'Charizard',    primaryType: 'Fire',    source: 'gym',     description: 'Pedra Mega de Charizard (forma X) · Recompensa de Blaine, Líder do Ginásio de Cinnabar (Fogo).', icon: '🔥' },
   { id: 'charizarditey',   name: 'Charizardite Y',  speciesId: 6,   pokemon: 'Charizard',    primaryType: 'Fire',    source: 'gym',     description: 'Pedra Mega de Charizard (forma Y) · Recompensa de Blaine, Líder do Ginásio de Cinnabar (Fogo).', icon: '🌞' },
   { id: 'blastoisinite',   name: 'Blastoisinite',   speciesId: 9,   pokemon: 'Blastoise',    primaryType: 'Water',   source: 'gym',     description: 'Pedra Mega de Blastoise · Recompensa de Misty, Líder do Ginásio de Cerulean (Água).', icon: '💧' },
+  { id: 'beedrillite',     name: 'Beedrillite',     speciesId: 15,  pokemon: 'Beedrill',     primaryType: 'Bug',     source: 'hidden',  description: 'Pedra Mega de Beedrill · Escondida na Floresta Viridian, perto da árvore oca.', icon: '🐝' },
   { id: 'pidgeotite',      name: 'Pidgeotite',      speciesId: 18,  pokemon: 'Pidgeot',      primaryType: 'Flying',  source: 'hidden',  description: 'Pedra Mega de Pidgeot · Escondida no telhado do Centro Pokémon de Viridian City.', icon: '🪶' },
   { id: 'alakazite',       name: 'Alakazite',       speciesId: 65,  pokemon: 'Alakazam',     primaryType: 'Psychic', source: 'gym',     description: 'Pedra Mega de Alakazam · Recompensa de Sabrina, Líder do Ginásio de Saffron (Psíquico).', icon: '🔮' },
   { id: 'slowbronite',     name: 'Slowbronite',     speciesId: 80,  pokemon: 'Slowbro',      primaryType: 'Water',   source: 'hidden',  description: 'Pedra Mega de Slowbro · Escondida na Ilha Cinnabar, perto do laboratório do Dr. Fuji.', icon: '🐌' },
@@ -74,9 +75,11 @@ export const MEGA_STONES: MegaStoneDef[] = [
   { id: 'gyaradosite',     name: 'Gyaradosite',     speciesId: 130, pokemon: 'Gyarados',     primaryType: 'Water',   source: 'boss',    description: 'Pedra Mega de Gyarados · Drop do chefe Gyarados na Caverna Cerulean (derrota-o em batalha).', icon: '🌊' },
   { id: 'aerodactylite',   name: 'Aerodactylite',   speciesId: 142, pokemon: 'Aerodactyl',   primaryType: 'Rock',    source: 'hidden',  description: 'Pedra Mega de Aerodactyl · Escondida no Museu de Pewter, atrás do fóssil antigo.', icon: '🪨' },
   { id: 'mewtwonitey',     name: 'Mewtwonite Y',    speciesId: 150, pokemon: 'Mewtwo',       primaryType: 'Psychic', source: 'boss',    description: 'Pedra Mega de Mewtwo (forma Y) · Drop do chefe Mewtwo no fundo da Caverna Cerulean.', icon: '✨' },
+  { id: 'mewtwonitex',     name: 'Mewtwonite X',    speciesId: 150, pokemon: 'Mewtwo',       primaryType: 'Psychic', source: 'boss',    description: 'Pedra Mega de Mewtwo (forma X) · Drop do chefe Mewtwo no fundo da Caverna Cerulean.', icon: '✨' },
 
   // === JOHTO (Gen 2) ===
   { id: 'ampharosite',     name: 'Ampharosite',     speciesId: 181, pokemon: 'Ampharos',     primaryType: 'Electric',source: 'hidden',  description: 'Pedra Mega de Ampharos · Escondida na Torre Olivine, no último andar.', icon: '⚡' },
+  { id: 'heracrossite',    name: 'Heracrossite',    speciesId: 214, pokemon: 'Heracross',    primaryType: 'Bug',     source: 'drop',    description: 'Pedra Mega de Heracross · Drop raro de selvagens Heracross na Rota 33 (1%).', icon: '🪲' },
   { id: 'steelixite',      name: 'Steelixite',      speciesId: 208, pokemon: 'Steelix',      primaryType: 'Steel',   source: 'hidden',  description: 'Pedra Mega de Steelix · Escondida na Ilha de Ferro (Iron Island), sala secreta.', icon: '⚙️' },
   { id: 'scizorite',       name: 'Scizorite',       speciesId: 212, pokemon: 'Scizor',       primaryType: 'Bug',     source: 'quest',   description: 'Pedra Mega de Scizor · Recompensa da quest "Metal e inseto" de Kurt em Azalea Town.', icon: '🗡️' },
   { id: 'houndoomite',     name: 'Houndoomite',     speciesId: 229, pokemon: 'Houndoom',     primaryType: 'Dark',    source: 'drop',    description: 'Pedra Mega de Houndoom · Drop raro de selvagens Houndoom na Rota 17 (1% de chance).', icon: '🔥' },
@@ -88,20 +91,34 @@ export const MEGA_STONES: MegaStoneDef[] = [
   { id: 'swampertite',     name: 'Swampertite',     speciesId: 260, pokemon: 'Swampert',     primaryType: 'Water',   source: 'quest',   description: 'Pedra Mega de Swampert · Recompensa de Wallace na Cidade de Sootopolis.', icon: '💧' },
   { id: 'gardevoirite',    name: 'Gardevoirite',    speciesId: 282, pokemon: 'Gardevoir',    primaryType: 'Psychic', source: 'quest',   description: 'Pedra Mega de Gardevoir · Recompensa de Wally após a batalha no Victory Road.', icon: '🔮' },
   { id: 'sableynite',      name: 'Sableynite',      speciesId: 302, pokemon: 'Sableye',      primaryType: 'Dark',    source: 'drop',    description: 'Pedra Mega de Sableye · Drop raro de selvagens Sableye na Caverna Granite (2%).', icon: '👻' },
+  { id: 'mawilite',        name: 'Mawilite',        speciesId: 303, pokemon: 'Mawile',       primaryType: 'Steel',   source: 'drop',    description: 'Pedra Mega de Mawile · Drop raro de selvagens Mawile na Caverna Granite (2%).', icon: '🪭' },
   { id: 'aggronite',       name: 'Aggronite',       speciesId: 306, pokemon: 'Aggron',       primaryType: 'Steel',   source: 'drop',    description: 'Pedra Mega de Aggron · Drop raro de selvagens Aggron na Rota 112 (1%).', icon: '⚙️' },
   { id: 'medichamite',     name: 'Medichamite',     speciesId: 308, pokemon: 'Medicham',     primaryType: 'Fighting',source: 'drop',    description: 'Pedra Mega de Medicham · Drop raro de selvagens Medicham na Rota 108 (2%).', icon: '🥊' },
+  { id: 'manectrite',      name: 'Manectrite',      speciesId: 310, pokemon: 'Manectric',    primaryType: 'Electric',source: 'drop',    description: 'Pedra Mega de Manectric · Drop raro de selvagens Manectric na Rota 123 (1%).', icon: '⚡' },
   { id: 'sharpedonite',    name: 'Sharpedonite',    speciesId: 319, pokemon: 'Sharpedo',     primaryType: 'Water',   source: 'drop',    description: 'Pedra Mega de Sharpedo · Drop raro de selvagens Sharpedo na Rota 118 com Surf (1%).', icon: '🦈' },
+  { id: 'cameruptite',     name: 'Cameruptite',     speciesId: 323, pokemon: 'Camerupt',     primaryType: 'Fire',    source: 'drop',    description: 'Pedra Mega de Camerupt · Drop raro de selvagens Camerupt no Monte Chimney (1%).', icon: '🌋' },
   { id: 'altarianite',     name: 'Altarianite',     speciesId: 334, pokemon: 'Altaria',      primaryType: 'Dragon',  source: 'drop',    description: 'Pedra Mega de Altaria · Drop raro de selvagens Altaria na Rota 120 (1%).', icon: '🐉' },
   { id: 'banettite',       name: 'Banettite',       speciesId: 354, pokemon: 'Banette',      primaryType: 'Ghost',   source: 'drop',    description: 'Pedra Mega de Banette · Drop raro de selvagens Banette na Torre Pyre (2%).', icon: '👻' },
   { id: 'absolite',        name: 'Absolite',        speciesId: 359, pokemon: 'Absol',        primaryType: 'Dark',    source: 'drop',    description: 'Pedra Mega de Absol · Drop raro de selvagens Absol na Rota 120 com chuva (1%).', icon: '🌙' },
+  { id: 'glalitite',       name: 'Glalitite',       speciesId: 362, pokemon: 'Glalie',       primaryType: 'Ice',     source: 'drop',    description: 'Pedra Mega de Glalie · Drop raro de selvagens Glalie na Caverna Shoal (1%).', icon: '❄️' },
   { id: 'salamencite',     name: 'Salamencite',     speciesId: 373, pokemon: 'Salamence',    primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Salamence · Drop do chefe Salamence no topo do Monte Silver (Victory Road).', icon: '🐉' },
   { id: 'metagrossite',    name: 'Metagrossite',    speciesId: 376, pokemon: 'Metagross',    primaryType: 'Steel',   source: 'boss',    description: 'Pedra Mega de Metagross · Drop do chefe Metagross no Meteor Falls (após Steven).', icon: '⚙️' },
+  { id: 'latiosite',       name: 'Latiosite',       speciesId: 380, pokemon: 'Latios',       primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Latios · Drop do chefe Latios no topo da Sky Pillar.', icon: '🛸' },
+  { id: 'latiasite',       name: 'Latiasite',       speciesId: 381, pokemon: 'Latias',       primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Latias · Drop da chefe Latias no topo da Sky Pillar.', icon: '🛸' },
   { id: 'rayquazite',      name: 'Rayquazite',      speciesId: 384, pokemon: 'Rayquaza',     primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Rayquaza · Drop do chefe Rayquaza no topo da Sky Pillar (requer 8 insígnias).', icon: '🌈' },
 
   // === SINNOH (Gen 4) ===
   { id: 'garchompite',     name: 'Garchompite',     speciesId: 445, pokemon: 'Garchomp',     primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Garchomp · Drop do chefe Garchomp no Victory Road de Sinnoh.', icon: '🐉' },
   { id: 'lucarionite',     name: 'Lucarionite',     speciesId: 448, pokemon: 'Lucario',      primaryType: 'Fighting',source: 'frontier',description: 'Pedra Mega de Lucario · Prêmio da Battle Frontier (derrote o Frontier Brain).', icon: '🥊' },
   { id: 'galladite',       name: 'Galladite',       speciesId: 475, pokemon: 'Gallade',      primaryType: 'Psychic', source: 'drop',    description: 'Pedra Mega de Gallade · Drop raro de selvagens Gallade no Ramanas Park (1%).', icon: '⚔️' },
+  { id: 'lopunnyite',      name: 'Lopunnyite',      speciesId: 428, pokemon: 'Lopunny',      primaryType: 'Normal',  source: 'drop',    description: 'Pedra Mega de Lopunny · Drop raro de selvagens Lopunny na Rota 210 (1%).', icon: '🐰' },
+  { id: 'abomasnowite',    name: 'Abomasnowite',    speciesId: 460, pokemon: 'Abomasnow',    primaryType: 'Grass',   source: 'boss',    description: 'Pedra Mega de Abomasnow · Drop do chefe Abomasnow no Lago do Norte (Lake Acuity).', icon: '🌲' },
+
+  // === UNOVA (Gen 5) ===
+  { id: 'audinite',        name: 'Audinite',        speciesId: 531, pokemon: 'Audino',       primaryType: 'Normal',  source: 'hidden',  description: 'Pedra Mega de Audino · Escondida nas Ruínas de Alph, na ala leste.', icon: '👂' },
+
+  // === KALOS (Gen 6) ===
+  { id: 'diancite',        name: 'Diancite',        speciesId: 719, pokemon: 'Diancie',      primaryType: 'Rock',    source: 'boss',    description: 'Pedra Mega de Diancie · Drop da chefe Diancie no labirinto rochoso de Kalos.', icon: '💎' },
 ];
 
 // ---------------------------------------------------------------------------

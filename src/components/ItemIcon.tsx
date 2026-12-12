@@ -1,4 +1,5 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
+import { getItemSpriteUrl } from '../utils/sprites';
 import { TM_HM_BY_ITEM_ID } from '../data/pokemonData';
 import { TYPE_COLORS } from '../data/typeChart';
 import { MEGA_STONE_IDS, megaStoneColors } from '../data/megaStones';
@@ -39,7 +40,14 @@ const BERRY_STYLES: Record<
 
 export const ItemIcon: React.FC<ItemIconProps> = ({ itemId, className = 'w-6 h-6' }) => {
   const uid = useId().replace(/:/g, '');
+  const [spriteFailed, setSpriteFailed] = useState(false);
   const id = (itemId || '').toLowerCase();
+
+  // Sprite oficial do jogo (o mesmo do Showdown) primeiro; SVG atual como fallback
+  const spriteUrl = spriteFailed ? null : getItemSpriteUrl(itemId);
+  if (spriteUrl) {
+    return <img src={spriteUrl} alt="" className={`${className} object-contain`} loading="lazy" onError={() => setSpriteFailed(true)} />;
+  }
 
   // === POKÉ BALLS ===
   if (id === 'pokeball' || id === 'greatball' || id === 'ultraball' || id === 'masterball') {

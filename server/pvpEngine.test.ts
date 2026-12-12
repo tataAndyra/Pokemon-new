@@ -2743,6 +2743,406 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   }
 }
 
+// 59. Dobles vs Master AI: batalha completa até o fim, sem erros nem travamento
+async function runDoublesAiBattleTest() {
+  const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.5 });
+  const ws = new MockSocket();
+  const c1 = engine.registerConnection(ws as unknown as WebSocket);
+  engine.handleMessage(c1, JSON.stringify({ type: 'auth:hello', name: 'PlayerOne' }));
+  const team = [65, 94, 68, 59, 445, 248].map((id) => makeMon(id, [ALL_MOVES.tackle]));
+  engine.handleMessage(c1, JSON.stringify({ type: 'ai:start', format: 'doubles', team }));
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await sleep(600);
+  let st = ws.lastRoomState()!;
+  assert.equal(st.format, 'doubles', 'sala dobles criada');
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: st.roomId, action: { type: 'lead', index: 0, bring: [0, 1, 2, 3] } }));
+
+  let finished = false;
+  for (let iter = 0; iter < 80 && !finished; iter++) {
+    await sleep(500);
+    st = ws.lastRoomState()!;
+    if (st.phase === 'finished') {
+      finished = true;
+      break;
+    }
+    if (st.phase === 'forced_switch' && (st.p1.needsSwitchSlots?.length ?? 0) > 0) {
+      for (const needSlot of [...(st.p1.needsSwitchSlots ?? [])]) {
+        const bench = st.p1.team.findIndex(
+          (m, i) => m.hp > 0 && i !== st.p1.activeIdx && i !== st.p1.active2Idx && (st.p1.bringIdxs?.includes(i) ?? true)
+        );
+        if (bench !== -1) {
+          engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: st.roomId, action: { type: 'switch', index: bench, slot: needSlot } }));
+        }
+      }
+      continue;
+    }
+    if (st.phase !== 'battle') continue;
+    const oppAliveSlots = [st.p2.activeIdx, st.p2.active2Idx ?? -1].filter((i) => i >= 0 && st.p2.team[i].hp > 0);
+    const targetSlot = oppAliveSlots.includes(st.p2.active2Idx ?? -1) && st.p2.active2Idx !== st.p2.activeIdx ? 1 : 0;
+    for (const slot of [0, 1] as const) {
+      const monIdx = slot === 0 ? st.p1.activeIdx : st.p1.active2Idx;
+      const mon = monIdx != null && monIdx >= 0 ? st.p1.team[monIdx] : undefined;
+      if (!mon || mon.hp <= 0) continue;
+      engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: st.roomId, action: { type: 'move', moveIndex: 0, slot, targetSlot } }));
+    }
+  }
+  assert.ok(finished, 'batalha dobles vs IA deve terminar (sem travar)');
+  assert.ok(st.turn >= 2, `turnos avançaram (turn=${st.turn})`);
+  const errs = ws.messages.filter((m) => m.type === 'error');
+  assert.equal(errs.length, 0, `sem erros durante a batalha dobles vs IA: ${JSON.stringify(errs)}`);
+  engine.dispose();
+  console.log(`✓ Test 59 passed: batalha dobles completa vs Master AI (turnos: ${st.turn})`);
+}
+await runDoublesAiBattleTest();
+
+// 60. Ally Switch troca os lados; Spotlight força o alvo
+{
+  const sendD = (r: ReturnType<typeof setupRoom>, who: 1 | 2, action: object) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+
+  // Ally Switch
+  {
+    const zam = makeMon(65, [ALL_MOVES.allyswitch, ALL_MOVES.psychic]);
+    const gengar = makeMon(94, [ALL_MOVES.growl]);
+    const venu = makeMon(3, [ALL_MOVES.growl]);
+    const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+    const r = setupRoom([zam, gengar], [venu, lax], 0.1, 'doubles');
+    sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0 }); // Ally Switch
+    sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1 });
+    sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 });
+    sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 });
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.activeIdx, 1, 'Ally Switch: Gengar vira o slot0');
+    assert.equal(st.p1.active2Idx, 0, 'Ally Switch: Alakazam vira o slot1');
+    r.engine.dispose();
+    console.log('✓ Test 60a passed: Ally Switch troca os lados dos ativos');
+  }
+
+  // Spotlight redireciona para o mon iluminado
+  {
+    const gren = makeMon(658, [ALL_MOVES.psychic]);
+    const zam = makeMon(65, [ALL_MOVES.growl]);
+    const venu = makeMon(3, [ALL_MOVES.growl]);
+    const lax = makeMon(143, [ALL_MOVES.spotlight, ALL_MOVES.growl], { evs: { hp: 252 } });
+    const r = setupRoom([gren, zam], [venu, lax], 0.1, 'doubles');
+    sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1, targetSlot: 2 }); // Spotlight no aliado Venusaur (slot2 = parceiro)
+    sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0, targetSlot: 1 }); // mira Snorlax...
+    sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1 });
+    sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 });
+    const st = r.ws1.lastRoomState()!;
+    assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Spotlight redireciona para Venusaur');
+    assert.equal(st.p2.team[1].hp, st.p2.team[1].maxHp, 'Snorlax (alvo original) não é atingido');
+    r.engine.dispose();
+    console.log('✓ Test 60b passed: Spotlight força o alvo');
+  }
+}
+
+// 61. Trick Room inverte a ordem de ataque (mais lento primeiro)
+{
+  const gren = makeMon(658, [ALL_MOVES.trickroom, ALL_MOVES.tackle]);
+  const lax = makeMon(143, [ALL_MOVES.tackle], { evs: { hp: 252, atk: 252, spe: 0 } });
+  const r = setupRoom([gren, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Trick Room
+  act(2, { type: 'move', moveIndex: 0 });
+  let st = r.ws1.lastRoomState()!;
+  assert.ok(st.logs.some((l) => l.text.includes('Trick Room')), 'Trick Room ativado');
+  act(1, { type: 'move', moveIndex: 1 }); // Tackle
+  act(2, { type: 'move', moveIndex: 0 }); // Tackle (lento: age primeiro com Trick Room)
+  st = r.ws1.lastRoomState()!;
+  const texts = st.logs.map((l) => l.text);
+  const lastLax = texts.lastIndexOf('Snorlax de Gary usou Tackle!');
+  const lastGren = texts.lastIndexOf('Greninja de Ash usou Tackle!');
+  assert.ok(lastLax >= 0 && lastGren >= 0 && lastLax < lastGren, 'com Trick Room, Snorlax (lento) ataca primeiro');
+  assert.ok(st.p1.team[0].hp < st.p1.team[0].maxHp, 'Greninja tomou dano');
+  r.engine.dispose();
+  console.log('✓ Test 61 passed: Trick Room inverte a ordem por velocidade');
+}
+
+// 62a. Kings Rock: flinch determinístico (rng baixo) impede o golpe do alvo
+{
+  const scizor = makeMon(212, [ALL_MOVES.bulletpunch], { heldItem: 'Kings Rock' });
+  const blastoise = makeMon(9, [ALL_MOVES.tackle]);
+  const r = setupRoom([scizor, makeMon(3, [ALL_MOVES.growl])], [blastoise, makeMon(6, [ALL_MOVES.growl])], 0.05);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.logs.some((l) => l.text.includes("King's Rock")), 'log do Kings Rock');
+  assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp, 'alvo flinchou e não atacou');
+  r.engine.dispose();
+  console.log('✓ Test 62a passed: Kings Rock causa flinch de 10%');
+}
+
+// 62b. Focus Band: sobrevive com 1 HP (rng baixo)
+{
+  const chomp = makeMon(445, [ALL_MOVES.earthquake]);
+  const pika = makeMon(25, [ALL_MOVES.growl], { heldItem: 'Focus Band' });
+  const r = setupRoom([chomp, makeMon(3, [ALL_MOVES.growl])], [pika, makeMon(6, [ALL_MOVES.growl])], 0.05);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, 1, 'Focus Band segurou com 1 HP');
+  r.engine.dispose();
+  console.log('✓ Test 62b passed: Focus Band salva com 1 HP');
+}
+
+// 63. Custap Berry: ferido até ≤25% HP, o lento ganha prioridade e age primeiro
+{
+  const lax = makeMon(143, [ALL_MOVES.tackle, ALL_MOVES.growl], { heldItem: 'Custap Berry', evs: { hp: 252, atk: 252, spe: 0 } });
+  const gren = makeMon(658, [ALL_MOVES.seismictoss, ALL_MOVES.tackle]);
+  const r = setupRoom([lax, makeMon(3, [ALL_MOVES.growl])], [gren, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  for (let t = 0; t < 4; t += 1) {
+    act(1, { type: 'move', moveIndex: 1 }); // Growl
+    act(2, { type: 'move', moveIndex: 0 }); // Seismic Toss (100 fixo)
+  }
+  let st = r.ws1.lastRoomState()!;
+  assert.ok(st.p1.team[0].hp <= st.p1.team[0].maxHp * 0.25, `Snorlax a ≤25% HP (hp=${st.p1.team[0].hp}/${st.p1.team[0].maxHp})`);
+  act(1, { type: 'move', moveIndex: 0 }); // Tackle com Custap (+1)
+  act(2, { type: 'move', moveIndex: 1 }); // Tackle
+  st = r.ws1.lastRoomState()!;
+  const texts = st.logs.map((l) => l.text);
+  assert.ok(texts.lastIndexOf('Snorlax de Ash usou Tackle!') < texts.lastIndexOf('Greninja de Gary usou Tackle!'), 'Custap faz o lento agir primeiro');
+  assert.ok(st.logs.some((l) => l.text.includes('Custap Berry')), 'log da Custap');
+  assert.equal(st.p1.team[0].heldItem, undefined, 'Custap consumida');
+  r.engine.dispose();
+  console.log('✓ Test 63 passed: Custap Berry dá prioridade a ≤25% HP e é consumida');
+}
+
+// 64. Fire Spin prende (dano EOT + troca bloqueada)
+{
+  const char = makeMon(6, [ALL_MOVES.firespin, ALL_MOVES.tackle]);
+  const blast = makeMon(9, [ALL_MOVES.tackle, ALL_MOVES.growl]);
+  const vap = makeMon(134, [ALL_MOVES.growl]);
+  const r = setupRoom([char, makeMon(3, [ALL_MOVES.growl])], [blast, vap], 0.5);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Fire Spin
+  act(2, { type: 'move', moveIndex: 0 }); // Tackle
+  let st = r.ws1.lastRoomState()!;
+  assert.ok(st.logs.some((l) => l.text.includes('preso')), 'alvo preso pelo Fire Spin');
+  act(1, { type: 'move', moveIndex: 1 }); // Tackle
+  act(2, { type: 'switch', index: 1 }); // tenta trocar preso
+  st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.activeIdx, 0, 'troco bloqueado por trapping');
+  assert.ok(st.logs.some((l) => l.text.includes('não pode trocar')), 'log do bloqueio de troca');
+  r.engine.dispose();
+  console.log('✓ Test 64 passed: Fire Spin aprisiona, fere no EOT e bloqueia troca');
+}
+
+// 65. Skill Swap troca as habilidades dos dois ativos
+{
+  const bronz = makeMon(437, [ALL_MOVES.skillswap, ALL_MOVES.growl], { ability: 'Levitate' });
+  const gyara = makeMon(130, [ALL_MOVES.tackle, ALL_MOVES.growl]); // Intimidate
+  const r = setupRoom([bronz, makeMon(3, [ALL_MOVES.growl])], [gyara, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 1 } }));
+  const st1 = r.ws1.lastRoomState()!;
+  const st2 = r.ws2.lastRoomState()!;
+  assert.equal((st1.p1.team[0] as any).ability, 'Intimidate', 'Bronzong recebeu Intimidate');
+  assert.equal((st2.p2.team[0] as any).ability, 'Levitate', 'Gyarados recebeu Levitate');
+  r.engine.dispose();
+  console.log('✓ Test 65 passed: Skill Swap troca habilidades');
+}
+
+// 66. Salac Berry com Gluttony dispara a ≤50% HP
+{
+  const licki = makeMon(463, [ALL_MOVES.growl], { ability: 'Gluttony', heldItem: 'Salac Berry', evs: { hp: 252, atk: 0, spe: 0 } });
+  const infer = makeMon(392, [ALL_MOVES.closecombat]);
+  const r = setupRoom([licki, makeMon(3, [ALL_MOVES.growl])], [infer, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.logs.some((l) => l.text.includes('Salac Berry')), 'Salac disparou (Gluttony ≤50%)');
+  r.engine.dispose();
+  console.log('✓ Test 66 passed: Gluttony antecipa pinch berries (Salac a ≤50%)');
+}
+
+// 67a. Quick Claw (rng < 0.2) faz o lento agir primeiro; 67b. Lagging Tail age por último
+{
+  const lax = makeMon(143, [ALL_MOVES.tackle], { heldItem: 'Quick Claw', evs: { hp: 252, atk: 252, spe: 0 } });
+  const gren = makeMon(658, [ALL_MOVES.growl]);
+  const r = setupRoom([lax, makeMon(3, [ALL_MOVES.growl])], [gren, makeMon(9, [ALL_MOVES.growl])], 0.1);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = r.ws1.lastRoomState()!;
+  assert.ok(st.logs.some((l) => l.text.includes('Snorlax de Ash usou Tackle!')), 'Quick Claw agiu');
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Greninja tomou Tackle do Snorlax');
+  r.engine.dispose();
+
+  const gren2 = makeMon(658, [ALL_MOVES.tackle], { heldItem: 'Lagging Tail' });
+  const lax2 = makeMon(143, [ALL_MOVES.tackle], { evs: { hp: 252, atk: 252, spe: 0 } });
+  const r2 = setupRoom([gren2, makeMon(3, [ALL_MOVES.growl])], [lax2, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  r2.engine.handleMessage(r2.c1, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r2.engine.handleMessage(r2.c2, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = r2.ws1.lastRoomState()!;
+  const texts = st.logs.map((l) => l.text);
+  assert.ok(texts.lastIndexOf('Snorlax de Gary usou Tackle!') < texts.lastIndexOf('Greninja de Ash usou Tackle!'), 'Lagging Tail age por último apesar de rápido');
+  r2.engine.dispose();
+  console.log('✓ Test 67 passed: Quick Claw fura a fila; Lagging Tail age por último');
+}
+
+// 68. Eject Button troca o defensor; Red Card expulsa o atacante
+{
+  const char = makeMon(6, [ALL_MOVES.tackle]);
+  const blast = makeMon(9, [ALL_MOVES.growl], { heldItem: 'Eject Button' });
+  const vap = makeMon(134, [ALL_MOVES.growl]);
+  const r = setupRoom([char, makeMon(3, [ALL_MOVES.growl])], [blast, vap], 0.9);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.activeIdx, 1, 'Eject Button trocou o defensor para o banco');
+  r.engine.dispose();
+
+  const blast2 = makeMon(9, [ALL_MOVES.growl], { heldItem: 'Red Card' });
+  const r2 = setupRoom([char, vap], [blast2, makeMon(3, [ALL_MOVES.growl])], 0.9);
+  r2.engine.handleMessage(r2.c1, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r2.engine.handleMessage(r2.c2, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action: { type: 'move', moveIndex: 0 } }));
+  st = r2.ws1.lastRoomState()!;
+  assert.equal(st.p1.activeIdx, 1, 'Red Card expulsou o atacante para o banco');
+  r2.engine.dispose();
+  console.log('✓ Test 68 passed: Eject Button e Red Card forçam trocas pós-golpe');
+}
+
+// 69. Calc: Wonder Room troca Def/SpD; Magic Room anula Choice Band
+{
+  const atkMon = makeMon(445, [ALL_MOVES.earthquake], { heldItem: 'Choice Band' });
+  const defMon = makeMon(91, [ALL_MOVES.growl]); // Cloyster: Def alta, SpD baixa
+  const base = {
+    attacker: { name: atkMon.name, level: 100, types: atkMon.types, stats: atkMon.stats, stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, status: 'none' as const, ability: atkMon.ability, heldItem: atkMon.heldItem },
+    defender: { name: defMon.name, level: 100, types: defMon.types, stats: defMon.stats, stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, status: 'none' as const, ability: defMon.ability, heldItem: defMon.heldItem },
+    move: ALL_MOVES.earthquake,
+    fixedRoll: 100,
+  };
+  const normal = calculateShowdownDamage(base);
+  const wonder = calculateShowdownDamage({ ...base, wonderRoom: true });
+  const magic = calculateShowdownDamage({ ...base, magicRoom: true });
+  assert.ok(wonder.damage > normal.damage, `Wonder Room usa SpD baixa (wonder=${wonder.damage} vs normal=${normal.damage})`);
+  assert.ok(magic.damage < normal.damage, `Magic Room anula Choice Band (magic=${magic.damage} vs normal=${normal.damage})`);
+  console.log('✓ Test 69 passed: Wonder Room troca defesas; Magic Room anula itens no calc');
+}
+
+// 70. Stored Power: poder sobe com estágios positivos (Calm Mind x3)
+{
+  const runStored = (setupFirst: boolean) => {
+    const zam = makeMon(65, setupFirst ? [ALL_MOVES.calmmind, ALL_MOVES.storedpower] : [ALL_MOVES.growl, ALL_MOVES.storedpower]);
+    const dummy = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, atk: 0, spe: 0 } });
+    const r = setupRoom([zam, makeMon(3, [ALL_MOVES.growl])], [dummy, makeMon(9, [ALL_MOVES.growl])], 0.9);
+    const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+    act(1, { type: 'move', moveIndex: 0 });
+    act(2, { type: 'move', moveIndex: 0 });
+    act(1, { type: 'move', moveIndex: 1 });
+    act(2, { type: 'move', moveIndex: 0 });
+    const st = r.ws1.lastRoomState()!;
+    r.engine.dispose();
+    return st.p2.team[0].maxHp - st.p2.team[0].hp;
+  };
+  const boosted = runStored(true);
+  const plain = runStored(false);
+  assert.ok(boosted > plain * 1.5, `Stored Power com +2 estágios deve doer muito mais (boosted=${boosted} plain=${plain})`);
+  console.log('✓ Test 70 passed: Stored Power escala com estágios positivos');
+}
+
+// 71. Disable impede o último golpe do alvo por 4 turnos
+{
+  const gren = makeMon(658, [ALL_MOVES.disable, ALL_MOVES.growl]);
+  const char = makeMon(6, [ALL_MOVES.tackle]);
+  const r = setupRoom([gren, makeMon(3, [ALL_MOVES.growl])], [char, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 1 }); // Growl
+  act(2, { type: 'move', moveIndex: 0 }); // Tackle (vira lastMove)
+  act(1, { type: 'move', moveIndex: 0 }); // Disable
+  act(2, { type: 'move', moveIndex: 0 }); // Tackle de novo (não desabilitado ainda neste turno? desabilita já)
+  const stAfter2 = r.ws1.lastRoomState()!;
+  const hpAfterDisableTurn = stAfter2.p1.team[0].hp;
+  act(1, { type: 'move', moveIndex: 1 });
+  act(2, { type: 'move', moveIndex: 0 }); // Tackle desabilitado
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.logs.some((l) => l.text.includes('desabilitado para')), 'golpe desabilitado falha');
+  assert.equal(st.p1.team[0].hp, hpAfterDisableTurn, 'Tackle desabilitado não causou dano no turno seguinte');
+  r.engine.dispose();
+  console.log('✓ Test 71 passed: Disable bloqueia o último golpe por 4 turnos');
+}
+
+// 72. Emergency Exit: troca forçada ao cair para ≤50% HP
+{
+  const goli = makeMon(768, [ALL_MOVES.growl], { evs: { hp: 4, atk: 252, def: 0, spe: 0 } });
+  const chomp = makeMon(445, [ALL_MOVES.earthquake]);
+  const bench = makeMon(3, [ALL_MOVES.growl]);
+  const r = setupRoom([goli, bench], [chomp, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  // 3x Earthquake: só no turno em que cruza ≤50% o Emergency Exit dispara
+  for (let t = 0; t < 3; t += 1) {
+    r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+    r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+    if (r.ws1.lastRoomState()?.phase === 'forced_switch') break;
+  }
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p1.team[0].hp <= st.p1.team[0].maxHp / 2, `Golisopod a ≤50% (hp=${st.p1.team[0].hp}/${st.p1.team[0].maxHp})`);
+  assert.equal(st.phase, 'forced_switch', 'Emergency Exit pausa para troca');
+  assert.equal(st.p1.needsSwitch, true);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'switch', index: 1 } }));
+  const st2 = r.ws1.lastRoomState()!;
+  assert.equal(st2.phase, 'battle');
+  assert.equal(st2.p1.activeIdx, 1);
+  r.engine.dispose();
+  console.log('✓ Test 72 passed: Emergency Exit força a troca a ≤50% HP');
+}
+
+// 73. Gastro Acid suprime a habilidade até trocar; Belly Drum e Stockpile/Swallow
+{
+  const slowbro = makeMon(80, [ALL_MOVES.gastroacid, ALL_MOVES.growl]);
+  const gyara = makeMon(130, [ALL_MOVES.tackle, ALL_MOVES.growl]);
+  const r = setupRoom([slowbro, makeMon(3, [ALL_MOVES.growl])], [gyara, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 1 } }));
+  assert.ok(r.ws1.lastRoomState()!.logs.some((l) => l.text.includes('Gastro Acid')), 'log do Gastro Acid');
+  assert.equal((r.ws2.lastRoomState()!.p2.team[0] as any).ability, 'No Ability');
+  r.engine.dispose();
+
+  console.log('✓ Test 73a passed: Gastro Acid suprime habilidade');
+}
+
+// 73b. Belly Drum: -50% HP e Ataque máximo (Tackle muito mais forte)
+{
+  const runDrum = (drumFirst: boolean) => {
+    const lax = makeMon(143, drumFirst ? [ALL_MOVES.bellydrum, ALL_MOVES.tackle] : [ALL_MOVES.growl, ALL_MOVES.tackle], { evs: { hp: 252, atk: 252, spe: 0 } });
+    const dummy = makeMon(9, [ALL_MOVES.growl], { evs: { hp: 252, atk: 0, spe: 0 } });
+    const r = setupRoom([lax, makeMon(3, [ALL_MOVES.growl])], [dummy, makeMon(6, [ALL_MOVES.growl])], 0.9);
+    const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+    act(1, { type: 'move', moveIndex: 0 });
+    act(2, { type: 'move', moveIndex: 0 });
+    act(1, { type: 'move', moveIndex: 1 });
+    act(2, { type: 'move', moveIndex: 0 });
+    const st = r.ws1.lastRoomState()!;
+    const dmg = st.p2.team[0].maxHp - st.p2.team[0].hp;
+    const drumLog = st.logs.some((l) => l.text.includes('Belly Drum') || l.text.includes('sacrificou metade'));
+    r.engine.dispose();
+    return { dmg, drumLog, laxHpPct: st.p1.team[0].hp / st.p1.team[0].maxHp };
+  };
+  const withDrum = runDrum(true);
+  const plain = runDrum(false);
+  assert.ok(withDrum.drumLog, 'log do Belly Drum');
+  assert.ok(withDrum.dmg > plain.dmg * 1.8, `Belly Drum Tackle >> Tackle puro (${withDrum.dmg} vs ${plain.dmg})`);
+  console.log('✓ Test 73b passed: Belly Drum maximiza o Ataque por metade do HP');
+}
+
+// 73c. Stockpile (+Def/SpD) e Swallow (cura pelo estoque)
+{
+  const lax = makeMon(143, [ALL_MOVES.stockpile, ALL_MOVES.swallow], { evs: { hp: 252, atk: 0, spe: 0 } });
+  const gren = makeMon(658, [ALL_MOVES.seismictoss]);
+  const r = setupRoom([lax, makeMon(3, [ALL_MOVES.growl])], [gren, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Stockpile
+  act(2, { type: 'move', moveIndex: 0 }); // Seismic Toss
+  const hpAfterHit = r.ws1.lastRoomState()!.p1.team[0].hp;
+  act(1, { type: 'move', moveIndex: 1 }); // Swallow (+25%)
+  act(2, { type: 'move', moveIndex: 0 });
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.logs.some((l) => l.text.includes('estoque')), 'logs de estoque');
+  assert.ok(st.logs.some((l) => l.text.includes('engoliu')), 'Swallow engoliu o estoque');
+  r.engine.dispose();
+  console.log('✓ Test 73c passed: Stockpile/Swallow funcionam');
+}
+
 
 
 

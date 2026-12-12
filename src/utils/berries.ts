@@ -44,6 +44,20 @@ export const ALL_BERRIES: BerryEffectMeta[] = [
   { id: 'habanberry', name: 'Haban Berry', color: '#8b5cf6', resistType: 'Dragon', rarityWeight: 5 },
   { id: 'starfberry', name: 'Starf Berry', color: '#f59e0b', boostAtkStages: 2, expGain: 320, rarityWeight: 2.5 },
   { id: 'enigmaberry', name: 'Enigma Berry', color: '#c084fc', healPct: 1.0, cureStatus: 'all', expGain: 550, rarityWeight: 1.5 },
+  { id: 'figyberry', name: 'Figy Berry', color: '#059669', healPct: 0.25, rarityWeight: 8 },
+  { id: 'iappaberry', name: 'Iappa Berry', color: '#eab308', healPct: 0.25, rarityWeight: 8 },
+  { id: 'aguavberry', name: 'Aguav Berry', color: '#22d3ee', healPct: 0.25, rarityWeight: 8 },
+  { id: 'wikiberry', name: 'Wiki Berry', color: '#3b82f6', healPct: 0.25, rarityWeight: 8 },
+  { id: 'magoberry', name: 'Mago Berry', color: '#f472b6', healPct: 0.25, rarityWeight: 8 },
+  { id: 'liechiberry', name: 'Liechi Berry', color: '#ef4444', boostAtkStages: 1, rarityWeight: 5 },
+  { id: 'ganlonberry', name: 'Ganlon Berry', color: '#a16207', rarityWeight: 5 },
+  { id: 'salacberry', name: 'Salac Berry', color: '#84cc16', rarityWeight: 5 },
+  { id: 'petayaberry', name: 'Petaya Berry', color: '#7c3aed', rarityWeight: 5 },
+  { id: 'apicotberry', name: 'Apicot Berry', color: '#10b981', rarityWeight: 5 },
+  { id: 'keeberry', name: 'Kee Berry', color: '#dc2626', rarityWeight: 6 },
+  { id: 'marangaberry', name: 'Maranga Berry', color: '#f97316', rarityWeight: 6 },
+  { id: 'rowapberry', name: 'Rowap Berry', color: '#9333ea', rarityWeight: 6 },
+  { id: 'custapberry', name: 'Custap Berry', color: '#7c2d12', rarityWeight: 6 },
 ];
 
 export const BERRY_MAP: Record<string, BerryEffectMeta> = Object.fromEntries(

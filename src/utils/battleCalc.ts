@@ -26,6 +26,7 @@ export interface CalcCombatant {
   flashFireBoosted?: boolean;
   battleBondActive?: boolean;
   effectiveSpe?: number;
+  turnsActive?: number;
 }
 
 export interface DamageCalcInput {
@@ -46,6 +47,12 @@ export interface DamageCalcInput {
   rng?: () => number;
   fixedRoll?: number; // 85..100 for exact min/max testing
   forceCrit?: boolean;
+  /** Wonder Room: troca Def e SpD do defensor no cálculo. */
+  wonderRoom?: boolean;
+  /** Magic Room: itens equipados dos dois lados são ignorados (como Klutz para o portador). */
+  magicRoom?: boolean;
+  /** Gravity: todos grounded; Terrestre acerta Voadores/Levitate. */
+  gravity?: boolean;
 }
 
 export interface DamageCalcResult {
@@ -131,7 +138,12 @@ const KNOWN_HELD_ITEM_KEYS = new Set<string>([
   'heavydutyboots', 'shellbell', 'flameorb', 'toxicorb', 'bigroot', 'powerherb', 'protectivepads',
   'heatrock', 'damprock', 'smoothrock', 'icyrock', 'terrainextender', 'metalcoat', 'eviolite',
   'machobrace', 'powerweight', 'powerbracer', 'powerbelt', 'powerlens', 'powerband', 'poweranklet',
-  'electricseed', 'grassyseed', 'mistyseed', 'psychicseed',
+  'electricseed', 'grassyseed', 'mistyseed', 'psychicseed', 'smokeball',
+  'kingsrock', 'razorfang', 'quickclaw', 'focusband', 'custapberry', 'absorbbulb', 'luminousmoss',
+  'gripclaw', 'bindingband', 'ironball', 'laggingtail', 'fullincense', 'roomservice', 'destinyknot',
+  'thickclub', 'lightball', 'metalpowder', 'quickpowder', 'everstone', 'adrenalineorb', 'ejectbutton', 'redcard',
+  'figyberry', 'iappaberry', 'aguavberry', 'wikiberry', 'magoberry', 'liechiberry', 'ganlonberry', 'salacberry',
+  'petayaberry', 'apicotberry', 'keeberry', 'marangaberry', 'rowapberry',
   'oranberry', 'sitrusberry', 'cheriberry', 'chestoberry', 'pechaberry', 'rawstberry', 'aspearberry',
   'lumberry', 'persimberry', 'leppaberry', 'pomegberry', 'kelpsyberry', 'qualotberry', 'hondewberry', 'grepaberry',
   'tamatoberry', 'starfberry', 'enigmaberry',
@@ -354,7 +366,7 @@ export function getAtkBuffChance(moveId: string): number {
 }
 
 export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResult {
-  const {
+  let {
     attacker,
     defender,
     move,
@@ -371,7 +383,14 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
     rng = Math.random,
     fixedRoll,
     forceCrit,
+    wonderRoom = false,
+    magicRoom = false,
+    gravity = false,
   } = input;
+
+  // Magic Room anula itens dos dois lados; Klutz anula o item do próprio portador
+  if (magicRoom || /klutz/i.test(attacker.ability)) attacker = { ...attacker, heldItem: undefined };
+  if (magicRoom || /klutz/i.test(defender.ability)) defender = { ...defender, heldItem: undefined };
 
   const moveIdKey = cleanKey(move.id || move.name);
   const ignoresAbility =
@@ -420,9 +439,26 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
     };
   }
 
+  // Liquid Voice: golpes de som viram Água
+  const SOUND_MOVE_KEYS_CALC = new Set(['bugbuzz', 'chatter', 'echoedvoice', 'grasswhistle', 'growl', 'healbell', 'hypervoice', 'metalsound', 'perishsong', 'relicsong', 'round', 'screech', 'sing', 'snarl', 'snore', 'supersonic', 'uproar', 'swagger', 'flatter', 'disarmingvoice', 'boomburst', 'echoedvoice']);
+  if (/liquid voice/i.test(attacker.ability) && SOUND_MOVE_KEYS_CALC.has(moveIdKey)) {
+    moveType = 'Water';
+  }
   let eff = getTypeEffectiveness(moveType, defender.types);
   if (!ignoresAbility && moveType === 'Ground' && /levitate/i.test(defender.ability)) {
     eff = 0;
+  }
+  // Delta Stream: neutraliza as fraquezas do tipo Voador
+  if (!ignoresAbility && /delta stream/i.test(defender.ability) && defender.types.includes('Flying') && (moveType === 'Rock' || moveType === 'Electric' || moveType === 'Ice')) {
+    eff = getTypeEffectiveness(moveType, (defender.types.filter((t) => t !== 'Flying').length ? defender.types.filter((t) => t !== 'Flying') : ['Normal']) as typeof defender.types);
+  }
+  // Gravity: Terrestre acerta Voadores/Levitate (todos grounded)
+  if (gravity && moveType === 'Ground' && eff === 0) {
+    eff = getTypeEffectiveness(moveType, (defender.types.filter((t) => t !== 'Flying').length ? defender.types.filter((t) => t !== 'Flying') : ['Normal']) as typeof defender.types);
+  }
+  // Thousand Arrows: acerta Voadores e Levitate
+  if (moveIdKey === 'thousandarrows' && eff === 0) {
+    eff = getTypeEffectiveness(moveType, (defender.types.filter((t) => t !== 'Flying').length ? defender.types.filter((t) => t !== 'Flying') : ['Normal']) as typeof defender.types);
   }
   if (/scrappy/i.test(attacker.ability) && (moveType === 'Normal' || moveType === 'Fighting') && defender.types.includes('Ghost') && eff === 0) {
     eff = 1;
@@ -515,8 +551,9 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
 
   const hasFairyAura = /fairy aura/i.test(attacker.ability) || /fairy aura/i.test(defender.ability);
   const hasDarkAura = /dark aura/i.test(attacker.ability) || /dark aura/i.test(defender.ability);
-  if (moveType === 'Fairy' && hasFairyAura) chainBp(5448); // 1.33x
-  if (moveType === 'Dark' && hasDarkAura) chainBp(5448); // 1.33x
+  const auraBroken = /aura break/i.test(defender.ability);
+  if (moveType === 'Fairy' && hasFairyAura) chainBp(auraBroken ? 3072 : 5448); // 1.33x (0.75x com Aura Break)
+  if (moveType === 'Dark' && hasDarkAura) chainBp(auraBroken ? 3072 : 5448); // 1.33x (0.75x com Aura Break)
 
   // Gen 7 Terrains (1.5x boost; Grassy halves Earthquake; Misty halves Dragon)
   if (terrain === 'electric' && moveType === 'Electric' && attackerGrounded) chainBp(6144);
@@ -534,7 +571,8 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (hasHeldItem(attacker.heldItem, 'scopelens', 'razorclaw')) critStage += 1;
   const critChance = critStage >= 3 ? 1 : critStage === 2 ? 0.5 : critStage === 1 ? 1 / 8 : 1 / 24;
   const critBlocked = !ignoresAbility && /(battle armor|shell armor)/i.test(defender.ability);
-  const crit = forceCrit !== undefined ? (!critBlocked && forceCrit) : (!critBlocked && rng() < critChance);
+  const mercilessCrit = /merciless/i.test(attacker.ability) && (defender.status === 'poison' || defender.status === 'toxic');
+  const crit = mercilessCrit ? !critBlocked : forceCrit !== undefined ? (!critBlocked && forceCrit) : (!critBlocked && rng() < critChance);
 
   // Attacking & Defending Stats
   const usesPhysDef = isPhys || /psyshock|psystrike|secretsword/i.test(moveIdKey);
@@ -543,7 +581,7 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
 
   const rawAtkStage = atkUnaware ? 0 : isPhys ? attacker.stages.atk : attacker.stages.spa;
   const effAtkStage = crit && rawAtkStage < 0 ? 0 : rawAtkStage;
-  const rawDefStage = defUnaware ? 0 : usesPhysDef ? defender.stages.def : defender.stages.spd;
+  const rawDefStage = defUnaware ? 0 : wonderRoom ? (usesPhysDef ? defender.stages.spd : defender.stages.def) : usesPhysDef ? defender.stages.def : defender.stages.spd;
   const effDefStage = crit && rawDefStage > 0 ? 0 : rawDefStage;
 
   let atkStat = Math.floor((isPhys ? attacker.stats.atk : attacker.stats.spa) * statStageMultiplier(effAtkStage));
@@ -555,17 +593,38 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (isPhys && /hustle/i.test(attacker.ability)) chainAtk(6144);
   if (!isPhys && weather === 'sun' && /solar power/i.test(attacker.ability)) chainAtk(6144);
   if (isPhys && /guts/i.test(attacker.ability) && attacker.status !== 'none') chainAtk(6144);
+  if (/defeatist/i.test(attacker.ability) && attacker.stats.hp <= attacker.stats.maxHp / 2) chainAtk(2048);
+  if (!isPhys && /flare boost/i.test(attacker.ability) && attacker.status === 'burn') chainAtk(6144);
+  if (isPhys && /toxic boost/i.test(attacker.ability) && (attacker.status === 'poison' || attacker.status === 'toxic')) chainAtk(6144);
+  if (/flower gift/i.test(attacker.ability) && weather === 'sun') chainAtk(6144);
+  if (/steelworker/i.test(attacker.ability) && moveType === 'Steel') chainAtk(6144);
+  if (/water bubble/i.test(attacker.ability) && moveType === 'Water') chainAtk(8192);
+  if (/slow start/i.test(attacker.ability) && (attacker.turnsActive ?? 99) < 5) chainAtk(2048);
+  if (attacker.name === 'Marowak' && isPhys && hasHeldItem(attacker.heldItem, 'thickclub')) chainAtk(8192);
+  if (attacker.name === 'Pikachu' && hasHeldItem(attacker.heldItem, 'lightball')) chainAtk(8192);
   if (moveType === 'Fire' && attacker.flashFireBoosted) chainAtk(6144);
   if (isPhys && hasHeldItem(attacker.heldItem, 'choiceband')) chainAtk(6144);
   if (!isPhys && hasHeldItem(attacker.heldItem, 'choicespecs')) chainAtk(6144);
   if (!ignoresAbility && /thick fat/i.test(defender.ability) && (moveType === 'Fire' || moveType === 'Ice')) chainAtk(2048);
   atkStat = Math.max(1, applyMod4096(atkStat, atkMod));
 
-  let defStat = Math.floor((usesPhysDef ? defender.stats.def : defender.stats.spd) * statStageMultiplier(effDefStage));
+  let defStat = Math.floor((wonderRoom ? (usesPhysDef ? defender.stats.spd : defender.stats.def) : usesPhysDef ? defender.stats.def : defender.stats.spd) * statStageMultiplier(effDefStage));
   if (!usesPhysDef && weather === 'sand' && defender.types.includes('Rock')) {
     defStat = applyMod4096(defStat, 6144);
   }
   if (!usesPhysDef && weather === 'hail' && defender.types.includes('Ice')) {
+    defStat = applyMod4096(defStat, 6144);
+  }
+  if (usesPhysDef && /fur coat/i.test(defender.ability)) {
+    defStat = applyMod4096(defStat, 8192);
+  }
+  if (usesPhysDef && /grass pelt/i.test(defender.ability) && terrain === 'grassy') {
+    defStat = applyMod4096(defStat, 6144);
+  }
+  if (usesPhysDef && defender.name === 'Ditto' && hasHeldItem(defender.heldItem, 'metalpowder')) {
+    defStat = applyMod4096(defStat, 6144);
+  }
+  if (!usesPhysDef && defender.name === 'Ditto' && hasHeldItem(defender.heldItem, 'metalpowder')) {
     defStat = applyMod4096(defStat, 6144);
   }
   let defMod = 4096;
@@ -631,6 +690,11 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
     finalMod = Math.round((finalMod * m4096) / 4096);
   };
   if (crit && /sniper/i.test(attacker.ability)) chainFinal(6144); // extra 1.5x -> 2.25x total
+  if (!ignoresAbility && /fluffy/i.test(defender.ability)) {
+    if (moveType === 'Fire') chainFinal(8192);
+    else if (makesContact) chainFinal(2048);
+  }
+  if (!ignoresAbility && /water bubble/i.test(defender.ability) && moveType === 'Fire') chainFinal(2048);
   if (!ignoresAbility && /(multiscale|shadow shield)/i.test(defender.ability) && defender.stats.hp === defender.stats.maxHp) {
     chainFinal(2048); // 0.5x
   }
@@ -660,6 +724,12 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
 
   let damage = applyMod4096(baseDamage, finalMod);
   damage = Math.max(1, damage);
+
+  // Bulletproof: imune a golpes de bola/bomba
+  const BALL_BULLETPROOF_KEYS = new Set(['acidspray', 'aurasphere', 'barrage', 'beakblast', 'bulletseed', 'electroball', 'focusblast', 'gyroball', 'iceball', 'mistball', 'rockblast', 'seedbomb', 'shadowball', 'sludgebomb', 'weatherball', 'zapcannon']);
+  if (!ignoresAbility && /bulletproof/i.test(defender.ability) && BALL_BULLETPROOF_KEYS.has(moveIdKey)) {
+    damage = 0;
+  }
 
   return {
     damage,

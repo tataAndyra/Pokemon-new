@@ -29,12 +29,23 @@ const CANON_STATS: Record<number, StatBlock> = {
 
 // Stats finais canônicos da mega (base + megaBoost precisa fechar em cima destes).
 const CANON_MEGA_STATS: Record<number, StatBlock> = {
+  15: { hp: 65, atk: 150, def: 40, spa: 15, spd: 80, spe: 145 },   // Mega Beedrill
   65: { hp: 55, atk: 50, def: 65, spa: 175, spd: 95, spe: 150 },   // Mega Alakazam
   130: { hp: 95, atk: 155, def: 109, spa: 70, spd: 130, spe: 81 }, // Mega Gyarados
   150: { hp: 106, atk: 150, def: 70, spa: 194, spd: 120, spe: 140 }, // Mega Mewtwo Y
   254: { hp: 70, atk: 110, def: 75, spa: 145, spd: 85, spe: 145 }, // Mega Sceptile
   282: { hp: 68, atk: 85, def: 65, spa: 165, spd: 135, spe: 100 }, // Mega Gardevoir
   376: { hp: 80, atk: 145, def: 150, spa: 105, spd: 110, spe: 115 }, // Mega Metagross
+  214: { hp: 80, atk: 185, def: 115, spa: 40, spd: 105, spe: 75 },  // Mega Heracross
+  303: { hp: 50, atk: 105, def: 125, spa: 55, spd: 95, spe: 50 },   // Mega Mawile
+  310: { hp: 70, atk: 75, def: 80, spa: 135, spd: 80, spe: 135 },   // Mega Manectric
+  323: { hp: 70, atk: 120, def: 130, spa: 145, spd: 105, spe: 20 }, // Mega Camerupt
+  362: { hp: 80, atk: 120, def: 80, spa: 120, spd: 80, spe: 100 },  // Mega Glalie
+  380: { hp: 80, atk: 130, def: 100, spa: 160, spd: 110, spe: 120 }, // Mega Latios
+  381: { hp: 80, atk: 100, def: 100, spa: 140, spd: 150, spe: 120 }, // Mega Latias
+  428: { hp: 65, atk: 136, def: 94, spa: 54, spd: 96, spe: 135 },   // Mega Lopunny
+  460: { hp: 90, atk: 132, def: 105, spa: 132, spd: 105, spe: 30 }, // Mega Abomasnow
+  531: { hp: 103, atk: 60, def: 126, spa: 80, spd: 126, spe: 47 },  // Mega Audino
 };
 
 const byId = (id: number) => POKEMON_SPECIES.find((s) => s.id === id);

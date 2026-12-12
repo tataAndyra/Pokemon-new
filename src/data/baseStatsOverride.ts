@@ -150,7 +150,6 @@ export const BASE_STATS_OVERRIDE: Record<number, { hp: number; atk: number; def:
   299: { hp: 30, atk: 45, def: 135, spa: 45, spd: 90, spe: 30 },
   300: { hp: 50, atk: 45, def: 45, spa: 35, spd: 35, spe: 50 },
   301: { hp: 70, atk: 65, def: 65, spa: 55, spd: 55, spe: 90 },
-  303: { hp: 50, atk: 85, def: 85, spa: 55, spd: 55, spe: 50 },
   304: { hp: 50, atk: 70, def: 100, spa: 40, spd: 40, spe: 30 },
   305: { hp: 60, atk: 90, def: 140, spa: 50, spd: 50, spe: 40 },
   307: { hp: 30, atk: 40, def: 55, spa: 40, spd: 55, spe: 60 },
@@ -166,7 +165,6 @@ export const BASE_STATS_OVERRIDE: Record<number, { hp: number; atk: number; def:
   320: { hp: 130, atk: 70, def: 35, spa: 70, spd: 35, spe: 60 },
   321: { hp: 170, atk: 90, def: 45, spa: 90, spd: 45, spe: 60 },
   322: { hp: 60, atk: 60, def: 40, spa: 65, spd: 45, spe: 35 },
-  323: { hp: 70, atk: 100, def: 70, spa: 105, spd: 75, spe: 40 },
   325: { hp: 60, atk: 25, def: 35, spa: 70, spd: 80, spe: 60 },
   326: { hp: 80, atk: 45, def: 65, spa: 90, spd: 110, spe: 80 },
   327: { hp: 60, atk: 60, def: 60, spa: 60, spd: 60, spe: 60 },
@@ -209,8 +207,6 @@ export const BASE_STATS_OVERRIDE: Record<number, { hp: number; atk: number; def:
   377: { hp: 80, atk: 100, def: 200, spa: 50, spd: 100, spe: 50 },
   378: { hp: 80, atk: 50, def: 100, spa: 100, spd: 200, spe: 50 },
   379: { hp: 80, atk: 75, def: 150, spa: 75, spd: 150, spe: 50 },
-  380: { hp: 80, atk: 80, def: 90, spa: 110, spd: 130, spe: 110 },
-  381: { hp: 80, atk: 90, def: 80, spa: 130, spd: 110, spe: 110 },
   382: { hp: 100, atk: 100, def: 90, spa: 150, spd: 140, spe: 90 },
   383: { hp: 100, atk: 150, def: 140, spa: 100, spd: 90, spe: 90 },
   385: { hp: 100, atk: 100, def: 100, spa: 100, spd: 100, spe: 100 },
@@ -270,7 +266,6 @@ export const BASE_STATS_OVERRIDE: Record<number, { hp: number; atk: number; def:
   457: { hp: 69, atk: 69, def: 76, spa: 69, spd: 86, spe: 91 },
   458: { hp: 45, atk: 20, def: 50, spa: 60, spd: 120, spe: 50 },
   459: { hp: 60, atk: 62, def: 50, spa: 62, spd: 60, spe: 40 },
-  460: { hp: 90, atk: 92, def: 75, spa: 92, spd: 85, spe: 60 },
   463: { hp: 110, atk: 85, def: 95, spa: 80, spd: 95, spe: 50 },
   470: { hp: 65, atk: 110, def: 130, spa: 60, spd: 65, spe: 95 },
   471: { hp: 65, atk: 60, def: 110, spa: 130, spd: 95, spe: 65 },
@@ -322,7 +317,6 @@ export const BASE_STATS_OVERRIDE: Record<number, { hp: number; atk: number; def:
   527: { hp: 65, atk: 45, def: 43, spa: 55, spd: 43, spe: 72 },
   528: { hp: 67, atk: 57, def: 55, spa: 77, spd: 55, spe: 114 },
   529: { hp: 60, atk: 85, def: 40, spa: 30, spd: 45, spe: 68 },
-  531: { hp: 103, atk: 60, def: 86, spa: 60, spd: 86, spe: 50 },
   532: { hp: 75, atk: 80, def: 55, spa: 25, spd: 35, spe: 35 },
   533: { hp: 85, atk: 105, def: 85, spa: 40, spd: 50, spe: 40 },
   535: { hp: 50, atk: 50, def: 40, spa: 50, spd: 40, spe: 64 },
@@ -461,7 +455,6 @@ export const BASE_STATS_OVERRIDE: Record<number, { hp: number; atk: number; def:
   713: { hp: 95, atk: 117, def: 184, spa: 44, spd: 46, spe: 28 },
   714: { hp: 40, atk: 30, def: 35, spa: 45, spd: 40, spe: 55 },
   718: { hp: 108, atk: 100, def: 121, spa: 81, spd: 95, spe: 95 },
-  719: { hp: 50, atk: 100, def: 150, spa: 100, spd: 150, spe: 50 },
   720: { hp: 80, atk: 110, def: 60, spa: 150, spd: 130, spe: 70 },
   721: { hp: 80, atk: 110, def: 120, spa: 130, spd: 90, spe: 70 },
   725: { hp: 45, atk: 65, def: 40, spa: 60, spd: 40, spe: 70 },
@@ -529,4 +522,12 @@ export const BASE_STATS_OVERRIDE: Record<number, { hp: number; atk: number; def:
   807: { hp: 88, atk: 112, def: 75, spa: 102, spd: 80, spe: 143 },
   808: { hp: 46, atk: 65, def: 65, spa: 55, spd: 35, spe: 34 },
   809: { hp: 135, atk: 143, def: 143, spa: 80, spd: 65, spe: 34 },
+  // Correções Gen7 (mega audit): bases divergentes da tabela gerada
+  303: { hp: 50, atk: 85, def: 85, spa: 55, spd: 85, spe: 50 },   // Mawile
+  323: { hp: 70, atk: 100, def: 70, spa: 105, spd: 70, spe: 40 },  // Camerupt
+  380: { hp: 80, atk: 90, def: 80, spa: 110, spd: 110, spe: 110 }, // Latios
+  381: { hp: 80, atk: 80, def: 90, spa: 110, spd: 130, spe: 110 }, // Latias
+  460: { hp: 90, atk: 92, def: 85, spa: 92, spd: 85, spe: 60 },    // Abomasnow
+  531: { hp: 103, atk: 60, def: 96, spa: 60, spd: 96, spe: 50 },   // Audino
+  719: { hp: 50, atk: 100, def: 50, spa: 100, spd: 50, spe: 50 },  // Diancie
 };

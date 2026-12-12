@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { X, Check, Search, Trash2, Copy, Hammer } from 'lucide-react';
 import type { PokemonInstance, StatBlock } from '../types/game';
-import { POKEMON_SPECIES, INITIAL_ITEMS } from '../data/pokemonData';
+import { POKEMON_SPECIES, INITIAL_ITEMS, getSpeciesLegalMoveIds } from '../data/pokemonData';
 import { ALL_MOVES } from '../data/moves';
 import { ALTERNATE_FORM_META, calculateStats, isMegaStoneItem, isZCrystalItem, NATURES } from '../data/typeChart';
 import { isKnownHeldItem } from '../utils/battleCalc';
@@ -123,14 +123,20 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
     return SPECIES_OPTIONS.filter((n) => n.toLowerCase().includes(q)).slice(0, 30);
   }, [speciesQuery]);
 
+  const legalMoveIds = useMemo(() => (speciesObj ? getSpeciesLegalMoveIds(speciesObj) : new Set<string>()), [speciesObj]);
+
   const moveResults = useMemo(() => {
     const q = moveQuery.trim().toLowerCase();
     if (!q) return [];
     return Object.values(ALL_MOVES)
       .filter((m) => m.name.toLowerCase().includes(q) || m.id.includes(q.replace(/[^a-z0-9]/g, '')))
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort((a, b) => {
+        const aLegal = legalMoveIds.has(a.id) ? 0 : 1;
+        const bLegal = legalMoveIds.has(b.id) ? 0 : 1;
+        return aLegal - bLegal || a.name.localeCompare(b.name);
+      })
       .slice(0, 40);
-  }, [moveQuery]);
+  }, [moveQuery, legalMoveIds]);
 
   const updateSlot = (patch: Partial<EditorMon>) => {
     setSlots((prev) => prev.map((s, i) => (i === activeSlot ? { ...s, ...patch } : s)));
@@ -494,7 +500,7 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
                                   >
                                     <span className="min-w-0">
                                       <span className="block text-sm text-white font-semibold truncate">{m.name}</span>
-                                      <span className="block text-[10px] text-slate-400">{m.type} · {m.category} · Poder {m.power || '—'} · Acc {m.accuracy}% · PP {m.maxPp}</span>
+                                      <span className="block text-[10px] text-slate-400">{m.type} · {m.category} · Poder {m.power || '—'} · Acc {m.accuracy}% · PP {m.maxPp} · {legalMoveIds.has(m.id) ? <span className="text-emerald-400 font-semibold">✓ legal (nível/TM/tutor/egg)</span> : <span className="text-slate-500">sem fonte no jogo</span>}</span>
                                     </span>
                                   </button>
                                 ))}

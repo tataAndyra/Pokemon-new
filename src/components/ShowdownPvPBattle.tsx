@@ -1204,7 +1204,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
 
   const needsTargetPick = (mv: { isSpread?: boolean; id: string; effect?: string; category: string }): boolean => {
     if (!isDoublesRoom || mv.isSpread) return false;
-    if (mv.id === 'helpinghand') return false;
+    if (mv.id === 'helpinghand' || mv.id === 'spotlight') return false;
     const selfFieldEffects = new Set([
       'heal', 'weather_sun', 'weather_rain', 'weather_sand', 'weather_hail', 'electric_terrain', 'psychic_terrain', 'grassy_terrain', 'misty_terrain',
       'reflect', 'light_screen', 'safeguard', 'mist', 'aurora_veil', 'tailwind', 'substitute', 'endure', 'destiny_bond', 'protect', 'king_shield',
@@ -1217,7 +1217,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
 
   const submitMoveAction = (moveIndex: number, useZ: boolean, mega: boolean, targetSlot?: number) => {
     const mvObj = myActive?.moves?.[moveIndex];
-    const ts = isDoublesRoom ? (targetSlot ?? (mvObj?.id === 'helpinghand' ? 2 : 0)) : undefined;
+    const ts = isDoublesRoom ? (targetSlot ?? (mvObj?.id === 'helpinghand' || mvObj?.id === 'spotlight' ? 2 : 0)) : undefined;
     onAction({
       type: 'move',
       moveIndex,
