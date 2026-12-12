@@ -156,6 +156,14 @@ export interface Move {
     | 'perish_song'
     | 'healing_wish'
     | 'memento'
+    | 'encore'
+    | 'taunt'
+    | 'trick'
+    | 'roar'
+    | 'haze'
+    | 'baton_pass'
+    | 'endure'
+    | 'destiny_bond'
     | 'rampage';
   isZMove?: boolean;
   isSpread?: boolean;

@@ -2414,6 +2414,117 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   console.log('✓ Test 43 passed: Trump Card dobra o poder no segundo uso');
 }
 
+// 44. Destiny Bond: quem derruba o usuário cai junto no mesmo turno
+{
+  const sendMove44 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const zam = makeMon(65, [ALL_MOVES.destinybond, ALL_MOVES.growl]);
+  const champ = makeMon(68, [ALL_MOVES.closecombat], { heldItem: 'Choice Band' });
+  const bench = makeMon(129, [ALL_MOVES.growl]);
+  const r = setupRoom([zam, bench], [champ, bench], 0.1);
+  sendMove44(r, 1, 0); // Alakazam (mais rápido) levanta Destiny Bond
+  sendMove44(r, 2, 0); // Machamp derruba Alakazam com Close Combat
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].hp, 0, 'usuário do Destiny Bond desmaiou');
+  assert.equal(st.p2.team[0].hp, 0, 'agressor cai junto pelo Destiny Bond');
+  r.engine.dispose();
+  console.log('✓ Test 44 passed: Destiny Bond derruba o agressor junto');
+}
+
+// 45. Taunt bloqueia status; Trick troca itens; Roar força a troca
+{
+  const sendMove45 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // Taunt
+  {
+    const umbreon = makeMon(197, [ALL_MOVES.taunt]);
+    const snorlax = makeMon(143, [ALL_MOVES.toxic], { evs: { hp: 252 } });
+    const r = setupRoom([umbreon], [snorlax], 0.1);
+    sendMove45(r, 1, 0); sendMove45(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].status, 'none', 'Toxic sob Taunt falha (sem status)');
+    r.engine.dispose();
+    console.log('✓ Test 45a passed: Taunt bloqueia golpe de status');
+  }
+
+  // Trick
+  {
+    const gengar = makeMon(94, [ALL_MOVES.trick], { heldItem: 'Leftovers' });
+    const snorlax = makeMon(143, [ALL_MOVES.growl], { heldItem: 'Choice Band', evs: { hp: 252 } });
+    const r = setupRoom([gengar], [snorlax], 0.1);
+    sendMove45(r, 1, 0); sendMove45(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].heldItem, 'Choice Band', 'Trick entrega o item do alvo ao usuário (revelado no fim do turno)');
+    r.engine.dispose();
+    console.log('✓ Test 45b passed: Trick troca os itens');
+  }
+
+  // Roar
+  {
+    const zam = makeMon(65, [ALL_MOVES.psychic]);
+    const magikarp = makeMon(129, [ALL_MOVES.growl]);
+    const snorlax = makeMon(143, [ALL_MOVES.roar], { evs: { hp: 252 } });
+    const r = setupRoom([zam, magikarp], [snorlax], 0.1);
+    sendMove45(r, 1, 0); sendMove45(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.activeIdx, 1, 'Roar força a troca para o banco');
+    r.engine.dispose();
+    console.log('✓ Test 45c passed: Roar força a troca do alvo');
+  }
+}
+
+// 46. Baton Pass: boosts passam ao substituto via pivô
+{
+  const sendMove46 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const zam = makeMon(65, [ALL_MOVES.calmmind, ALL_MOVES.batonpass]);
+  const gengar = makeMon(94, [ALL_MOVES.growl]);
+  const venu = makeMon(3, [ALL_MOVES.growl]);
+  const r = setupRoom([zam, gengar], [venu], 0.1);
+  sendMove46(r, 1, 0); sendMove46(r, 2, 0); // Calm Mind (+1 SpA/SpD)
+  sendMove46(r, 1, 1); sendMove46(r, 2, 0); // Baton Pass -> pivô
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.phase, 'forced_switch', 'Baton Pass abre troca por pivô');
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: st.roomId, action: { type: 'switch', index: 1 } }));
+  st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.activeIdx, 1, 'substituto em campo');
+  assert.equal(st.p1.team[1].stages?.spa, 1, 'boost de SpA passou pelo Baton Pass');
+  assert.equal(st.p1.team[1].stages?.spd, 1, 'boost de SpD passou pelo Baton Pass');
+  r.engine.dispose();
+  console.log('✓ Test 46 passed: Baton Pass transfere os boosts');
+}
+
+// 47. Counter: devolve 2x o dano físico sofrido no turno
+{
+  const sendMove47 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const chansey = makeMon(113, [ALL_MOVES.counter], { evs: { hp: 252 }, heldItem: 'Focus Sash' });
+  const champ = makeMon(68, [ALL_MOVES.closecombat]);
+  const r = setupRoom([chansey], [champ], 0.1);
+  sendMove47(r, 2, 0); sendMove47(r, 1, 0); // Machamp bate primeiro; Chansey contra-ataca
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, 0, 'Counter devolve 2x e derruba o Machamp');
+  r.engine.dispose();
+  console.log('✓ Test 47 passed: Counter devolve o dobro do dano físico');
+}
+
+// 48. Hidden Power: tipo derivado dos IVs (todos 31 -> Dark)
+{
+  const sendMove48 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const zam = makeMon(65, [ALL_MOVES.hiddenpower]);
+  const target = makeMon(65, [ALL_MOVES.growl]);
+  const r = setupRoom([zam], [target], 0.1);
+  sendMove48(r, 1, 0); sendMove48(r, 2, 0);
+  const st = r.ws1.lastRoomState()!;
+  const hpEvent = st.events.find((e) => e.moveId === 'hiddenpower');
+  assert.ok(hpEvent, 'evento do Hidden Power presente');
+  assert.equal(hpEvent!.eff, 2, 'Hidden Power com IVs 31 = Dark, super efetivo em Psychic');
+  r.engine.dispose();
+  console.log('✓ Test 48 passed: Hidden Power deriva o tipo dos IVs');
+}
+
 
 
 

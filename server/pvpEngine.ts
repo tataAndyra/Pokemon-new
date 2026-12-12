@@ -91,6 +91,14 @@ interface BattlePokemon extends PokemonInstance {
   balloonPopped?: boolean;
   substituteHp?: number;
   perishTurns?: number;
+  tauntTurns?: number;
+  encoredMoveId?: string;
+  encoredTurns?: number;
+  endureActive?: boolean;
+  destinyBond?: boolean;
+  lastMoveId?: string;
+  dmgTakenPhysTurn?: number;
+  dmgTakenSpecTurn?: number;
   choiceLockedMoveId?: string;
   chargingMove?: {
     moveId: string;
@@ -115,6 +123,7 @@ interface BattleSide {
   lightScreenTurns: number;
   tailwindTurns: number;
   pendingWishHeal?: boolean;
+  pendingBatonPass?: { stages: PvpStatStages; substituteHp: number; perishTurns: number };
   safeguardTurns: number;
   mistTurns: number;
   protectedThisTurn: boolean;
@@ -314,6 +323,8 @@ function resolveCanonicalMove(raw: Move): Move {
       NON_CONTACT_PHYSICAL_MOVE_KEYS.has(normalizeMoveKey(canonical.name));
     return {
       ...canonical,
+      // Hidden Power: tipo derivado dos IVs no prepareBattleTeam precisa sobreviver à resolução
+      ...(canonical.id === 'hiddenpower' && raw.type && raw.type !== 'Normal' ? { type: raw.type } : {}),
       makesContact: isNonContact ? false : canonical.makesContact,
       pp: canonical.maxPp,
     };
@@ -1563,7 +1574,16 @@ export class PvpServerEngine {
       const stats = calculateStats(sp, targetLevel, ivs, evs, raw.nature || 'Hardy', undefined, raw.formId);
       const moves = (raw.moves && raw.moves.length > 0 ? raw.moves : sp.moves)
         .slice(0, 4)
-        .map(resolveCanonicalMove);
+        .map((mv) => {
+          const rm = resolveCanonicalMove(mv);
+          if (rm.id === 'hiddenpower') {
+            const v =
+              ((ivs.hp & 1) + ((ivs.atk & 1) << 1) + ((ivs.def & 1) << 2) + ((ivs.spe & 1) << 3) + ((ivs.spa & 1) << 4) + ((ivs.spd & 1) << 5)) % 16;
+            const hpTypes: ElementType[] = ['Fighting', 'Flying', 'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel', 'Fire', 'Water', 'Grass', 'Electric', 'Psychic', 'Ice', 'Dragon', 'Dark'];
+            rm.type = hpTypes[v]!;
+          }
+          return rm;
+        });
       const megaCfg = resolveMegaFormConfig(sp, raw.heldItem);
       const defaultAbility = (
         formMeta ? (raw.isHiddenAbility ? formMeta.hiddenAbility : formMeta.ability) : raw.isHiddenAbility ? sp.hiddenAbility : sp.ability
@@ -1938,6 +1958,12 @@ export class PvpServerEngine {
       ? aiMon.moves.findIndex((m) => m.id === aiMon.choiceLockedMoveId && m.pp > 0)
       : -1;
 
+    // Encore ativo: a IA é forçada a repetir o golpe encordado
+    if (aiMon.encoredMoveId && (aiMon.encoredTurns || 0) > 0) {
+      const encIdx = aiMon.moves.findIndex((m) => m.id === aiMon.encoredMoveId && m.pp > 0);
+      if (encIdx !== -1) return { type: 'move', moveIndex: encIdx, mega: canMega };
+    }
+
     const aiView = this.aiCombatantView(room, ai, aiMon);
     const plView = this.aiThreatView(room, pl, plMon);
     const ctx = this.aiBattleContext(room, ai, pl);
@@ -1947,6 +1973,7 @@ export class PvpServerEngine {
       if (idx === -1) return false;
       if (lockedIdx !== -1 && idx !== lockedIdx) return false;
       if (hasAssaultVest && s.move.category === 'status') return false;
+      if ((aiMon.tauntTurns || 0) > 0 && s.move.category === 'status') return false;
       return true;
     });
 
@@ -2809,6 +2836,12 @@ export class PvpServerEngine {
       prev.seededBySide = undefined;
       prev.substituteHp = 0;
       prev.perishTurns = 0;
+      prev.tauntTurns = 0;
+      prev.encoredMoveId = undefined;
+      prev.encoredTurns = 0;
+      prev.endureActive = false;
+      prev.destinyBond = false;
+      prev.lastMoveId = undefined;
       prev.rampageMoveId = undefined;
       prev.rampageTurnsLeft = undefined;
       prev.chargingMove = undefined;
@@ -2860,6 +2893,20 @@ export class PvpServerEngine {
     incoming.unburdenActive = false;
     incoming.substituteHp = 0;
     incoming.perishTurns = 0;
+    incoming.tauntTurns = 0;
+    incoming.encoredMoveId = undefined;
+    incoming.encoredTurns = 0;
+    incoming.endureActive = false;
+    incoming.destinyBond = false;
+    incoming.lastMoveId = undefined;
+    // Baton Pass: recebe boosts/sub/perish de quem saiu
+    if (s.pendingBatonPass) {
+      incoming.stages = { ...s.pendingBatonPass.stages };
+      incoming.atkStage = incoming.stages.atk;
+      incoming.substituteHp = s.pendingBatonPass.substituteHp;
+      incoming.perishTurns = s.pendingBatonPass.perishTurns;
+      s.pendingBatonPass = undefined;
+    }
     // Healing Wish/Lunar Dance pending: entra totalmente curado
     if (s.pendingWishHeal) {
       s.pendingWishHeal = false;
@@ -3090,6 +3137,14 @@ export class PvpServerEngine {
     room.p2.flinched = false;
     room.p1.actedThisTurn = false;
     room.p2.actedThisTurn = false;
+    // Contadores de dano do turno (Counter/Mirror Coat/Metal Burst) zeram a cada turno
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const act = room[sideKey].team[room[sideKey].activeIdx];
+      if (act) {
+        act.dmgTakenPhysTurn = 0;
+        act.dmgTakenSpecTurn = 0;
+      }
+    }
     const events: PvpTurnAnimationEvent[] = [];
 
     const resolvePlannedMove = (sideKey: 'p1' | 'p2', act: PvpBattleAction): Move | null => {
@@ -3351,6 +3406,14 @@ export class PvpServerEngine {
           return;
         }
       }
+
+      // Taunt/Encore contam por turno; Endure só vale no turno em que foi usado
+      if (pk.tauntTurns && pk.tauntTurns > 0) pk.tauntTurns -= 1;
+      if (pk.encoredTurns && pk.encoredTurns > 0) {
+        pk.encoredTurns -= 1;
+        if (pk.encoredTurns <= 0) pk.encoredMoveId = undefined;
+      }
+      pk.endureActive = false;
 
       // Grassy Terrain heals 1/16 maxHP per turn for grounded Pokémon
       if (
@@ -3729,6 +3792,7 @@ export class PvpServerEngine {
         attacker.moves[0];
       if (!charged) return { triggeredPivot: false };
       move = resolveCanonicalMove(charged);
+      attacker.lastMoveId = move.id;
       attacker.revealedMoves.add(move.name);
       this.addLog(room, `${attacker.name} de ${atkSide.name} desferiu ${move.name}!`, 'move');
     } else {
@@ -3737,9 +3801,15 @@ export class PvpServerEngine {
         move = { ...ALL_MOVES.struggle };
         this.addLog(room, `${attacker.name} de ${atkSide.name} ficou sem PP e usou Struggle!`, 'move');
       } else {
-        const chosen = attacker.moves[act.moveIndex] || attacker.moves.find((m) => m.pp > 0) || attacker.moves[0];
+        let chosen = attacker.moves[act.moveIndex] || attacker.moves.find((m) => m.pp > 0) || attacker.moves[0];
         if (!chosen) return { triggeredPivot: false };
+        // Encore: forca a repeticao do golpe encordado
+        if (attacker.encoredMoveId && (attacker.encoredTurns || 0) > 0) {
+          const enc = attacker.moves.find((m) => m.id === attacker.encoredMoveId && m.pp > 0);
+          if (enc) chosen = enc;
+        }
         chosen.pp = Math.max(0, chosen.pp - 1);
+        attacker.lastMoveId = chosen.id;
         move = resolveCanonicalMove(chosen);
         if (hasItemKeyFn(attacker.heldItem, 'choiceband', 'choicespecs', 'choicescarf')) {
           attacker.choiceLockedMoveId = chosen.id;
@@ -3769,6 +3839,19 @@ export class PvpServerEngine {
     if (move.id === 'trumpcard' && !isZMove && !wasCharging) {
       const srcMove = attacker.moves[usedMoveIndex];
       if (srcMove) move = { ...move, power: Math.max(40, (srcMove.maxPp - srcMove.pp) * 40) };
+    }
+
+    // Destiny Bond expira ao comecar o turno do usuario (exceto se reusado agora)
+    if (attacker.destinyBond && move.id !== 'destinybond') attacker.destinyBond = false;
+
+    // Taunt impede golpes de status
+    if ((attacker.tauntTurns || 0) > 0 && move.category === 'status' && !isZMove) {
+      const srcTaunt = attacker.moves[usedMoveIndex];
+      if (srcTaunt) srcTaunt.pp = Math.min(srcTaunt.maxPp, srcTaunt.pp + 1);
+      const tauntMsg = `😤 ${attacker.name} não pode usar ${move.name} por causa do Taunt!`;
+      this.addLog(room, tauntMsg, 'system');
+      events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status', label: tauntMsg });
+      return { triggeredPivot: false };
     }
 
     if (move.recharge && !isZMove) attacker.recharging = true;
@@ -4302,6 +4385,117 @@ export class PvpServerEngine {
       this.addLog(room, wishMsg, 'system');
       events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: wishMsg });
       return { triggeredPivot: false };
+    }
+
+    // Destiny Bond: se desmaiar antes da próxima jogada, o agressor desmaia junto
+    if (move.effect === 'destiny_bond') {
+      attacker.destinyBond = true;
+      const dbMsg = `🔮 ${attacker.name} lançou Destiny Bond! Quem o derrubar neste turno cai junto!`;
+      this.addLog(room, dbMsg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: dbMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Encore: força o alvo a repetir o último golpe
+    if (move.effect === 'encore') {
+      if (!defender.lastMoveId || defender.lastMoveId === 'encore') {
+        const failMsg = `${move.name} falhou!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      defender.encoredMoveId = defender.lastMoveId;
+      defender.encoredTurns = 3;
+      const encMsg = `🎶 ${defender.name} foi forçado a repetir ${defender.lastMoveId}!`;
+      this.addLog(room, encMsg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: encMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Taunt: alvo sem golpes de status por 3 turnos
+    if (move.effect === 'taunt') {
+      defender.tauntTurns = 3;
+      const tauntMsg = `😤 ${attacker.name} provocou ${defender.name} com Taunt!`;
+      this.addLog(room, tauntMsg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: tauntMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Trick/Switcheroo: troca os itens segurados
+    if (move.effect === 'trick') {
+      const unswappable = (it?: string) => Boolean(it && (isMegaStoneItem(it) || isZCrystalItem(it)));
+      if (unswappable(attacker.heldItem) || unswappable(defender.heldItem)) {
+        const failMsg = `${move.name} falhou (item não pode ser trocado)!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      const tmpItem = attacker.heldItem;
+      attacker.heldItem = defender.heldItem;
+      defender.heldItem = tmpItem;
+      attacker.choiceLockedMoveId = undefined;
+      defender.choiceLockedMoveId = undefined;
+      if (tmpItem && /unburden/i.test(attacker.ability)) attacker.unburdenActive = true;
+      const trickMsg = `🎩 ${attacker.name} trocou de item com ${defender.name}!`;
+      this.addLog(room, trickMsg, 'effective');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: trickMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Roar/Whirlwind: força a troca do alvo (ignora Substitute — sons Gen 6+)
+    if (move.effect === 'roar' || move.id === 'whirlwind') {
+      const benchIdxs = defSide.team.map((p, i) => i).filter((i) => i !== defSide.activeIdx && defSide.team[i].stats.hp > 0);
+      if (benchIdxs.length === 0) {
+        const failMsg = `${move.name} falhou (${defender.name} não tem para onde trocar)!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      const pickIdx = benchIdxs[Math.floor(this.rng() * benchIdxs.length)]!;
+      this.addLog(room, `🌪️ ${attacker.name} usou ${move.name} e expulsou ${defender.name}!`, 'status');
+      this.performSwitch(room, defSideKey, pickIdx, events, 'entrada');
+      return { triggeredPivot: false };
+    }
+
+    // Haze: apaga os estágios dos dois ativos
+    if (move.effect === 'haze') {
+      attacker.stages = emptyStages();
+      attacker.atkStage = 0;
+      defender.stages = emptyStages();
+      defender.atkStage = 0;
+      const hazeMsg = `🌫️ ${attacker.name} usou ${move.name}! Os atributos voltaram ao normal!`;
+      this.addLog(room, hazeMsg, 'effective');
+      events.push({ kind: 'buff', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', stagesAfter: { ...defender.stages }, label: hazeMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Endure: sobrevive ao turno com 1 HP
+    if (move.effect === 'endure') {
+      attacker.endureActive = true;
+      const endMsg = `🛡️ ${attacker.name} se prepara para aguentar tudo neste turno!`;
+      this.addLog(room, endMsg, 'effective');
+      events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: endMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Baton Pass: troca passando boosts/Substitute/Perish ao substituto
+    if (move.effect === 'baton_pass') {
+      const hasBench = atkSide.team.some((p, i) => i !== atkSide.activeIdx && p.stats.hp > 0);
+      if (!hasBench) {
+        const failMsg = `${move.name} falhou (não há Pokémon no banco)!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      atkSide.pendingBatonPass = {
+        stages: { ...attacker.stages },
+        substituteHp: attacker.substituteHp || 0,
+        perishTurns: attacker.perishTurns || 0,
+      };
+      const bpMsg = `🏃 ${attacker.name} passou o bastão!`;
+      this.addLog(room, bpMsg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: bpMsg });
+      return { triggeredPivot: true };
     }
 
     // Tailwind: dobra a velocidade da equipe por 4 turnos (Gen 7)
@@ -4871,6 +5065,18 @@ export class PvpServerEngine {
       damage = eff > 0 ? fixed : 0;
     }
 
+    // Counter/Mirror Coat/Metal Burst: devolvem multiplicado o dano sofrido neste turno
+    if (move.id === 'counter' || move.id === 'mirrorcoat' || move.id === 'metalburst') {
+      const taken =
+        move.id === 'counter'
+          ? attacker.dmgTakenPhysTurn || 0
+          : move.id === 'mirrorcoat'
+            ? attacker.dmgTakenSpecTurn || 0
+            : (attacker.dmgTakenPhysTurn || 0) + (attacker.dmgTakenSpecTurn || 0);
+      const mult = move.id === 'metalburst' ? 1.5 : 2;
+      damage = eff > 0 && taken > 0 ? Math.floor(taken * mult * eff) : 0;
+    }
+
     // Golpe multi-hit canônico (Gen 7): ex. Water Shuriken 2-5; Skill Link=máx; Battle Bond=3. Quebra Sturdy/Focus Sash.
     const mh = move.multiHit;
     let multiHitCount = 1;
@@ -4899,6 +5105,12 @@ export class PvpServerEngine {
       const bMsg = `🍒 ${defender.name} reduziu o dano com ${berryName}!`;
       this.addLog(room, bMsg, 'effective');
       events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: berryName, label: bMsg });
+    }
+
+    // Endure: aguenta o golpe ficando com 1 HP neste turno
+    if (defender.endureActive && damage >= defender.stats.hp && defender.stats.hp > 1) {
+      damage = defender.stats.hp - 1;
+      this.addLog(room, `🛡️ ${defender.name} aguentou o golpe graças a Endure e ficou com 1 HP!`, 'effective');
     }
 
     // Focus Sash & Sturdy check
@@ -4972,6 +5184,30 @@ export class PvpServerEngine {
     });
 
     this.addLog(room, dmgSummary, eff >= 2 ? 'effective' : 'damage');
+
+    // Acumula dano sofrido neste turno (Counter/Mirror Coat/Metal Burst)
+    if (!subAbsorbed && actualDamage > 0 && defender.stats.hp >= 0) {
+      if (move.category === 'physical') defender.dmgTakenPhysTurn = (defender.dmgTakenPhysTurn || 0) + actualDamage;
+      else if (move.category === 'special') defender.dmgTakenSpecTurn = (defender.dmgTakenSpecTurn || 0) + actualDamage;
+    }
+
+    // Clear Smog: apaga os estágios do alvo ao acertar
+    if (move.id === 'clearsmog' && !subAbsorbed && defender.stats.hp > 0) {
+      defender.stages = emptyStages();
+      defender.atkStage = 0;
+      this.addLog(room, `🌫️ ${move.name} dissipou as mudanças de atributos de ${defender.name}!`, 'effective');
+    }
+
+    // Dragon Tail/Circle Throw: expulsa o alvo após o dano (se sobreviver e tiver banco)
+    if ((move.id === 'dragontail' || move.id === 'circlethrow') && !subAbsorbed && defender.stats.hp > 0) {
+      const benchIdxs = defSide.team.map((p, i) => i).filter((i) => i !== defSide.activeIdx && defSide.team[i].stats.hp > 0);
+      if (benchIdxs.length > 0) {
+        const pickIdx = benchIdxs[Math.floor(this.rng() * benchIdxs.length)]!;
+        this.addLog(room, `💥 ${move.name} expulsou ${defender.name} do campo!`, 'status');
+        this.performSwitch(room, defSideKey, pickIdx, events, 'entrada');
+        return { triggeredPivot: false };
+      }
+    }
 
     // Knock Off item removal
     if (move.effect === 'knock_off' && hasRemovableItem && defender.stats.hp > 0 && !subAbsorbed) {
@@ -5116,6 +5352,15 @@ export class PvpServerEngine {
       const selfMsg = `💥 ${attacker.name} se sacrificou com ${move.name} e desmaiou!`;
       this.addLog(room, selfMsg, 'system');
       events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: selfMsg });
+    }
+
+    // Destiny Bond: quem derrubou o usuário cai junto
+    if (defender.stats.hp <= 0 && defender.destinyBond && attacker.stats.hp > 0 && attacker !== defender) {
+      defender.destinyBond = false;
+      attacker.stats.hp = 0;
+      const dbMsg = `🔮 O Destiny Bond de ${defender.name} arrastou ${attacker.name} junto!`;
+      this.addLog(room, dbMsg, 'system');
+      events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: dbMsg });
     }
 
     // Contact abilities & Rocky Helmet (only on contact moves, bypassed by Long Reach / Protective Pads, damage blocked by Magic Guard)

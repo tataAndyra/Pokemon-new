@@ -407,6 +407,8 @@ export function scoreAiMoves(atk: AiCombatantView, def: AiCombatantView, ctx: Ai
       score = hpRatio < 0.35 ? 34 : 8;
     } else if (eff === 'healing_wish') {
       score = hpRatio < 0.35 && (ctx.attackerTeamAlive ?? 2) > 1 ? 44 : 6;
+    } else if (eff === 'destiny_bond') {
+      score = incoming >= hpRatio * 100 && !attackerFaster ? 38 : 10;
     } else if (key === 'tailwind') {
       score = atk.effectiveSpe < def.effectiveSpe ? 30 : 12;
     } else if (key === 'safeguard' || key === 'mist') {
