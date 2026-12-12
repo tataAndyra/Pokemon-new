@@ -787,6 +787,31 @@ report('Verdant Cavern', verdant, [[2, 9]], [
   ['campista (19,9)', 19, 9], ['Ilima (24,2)', 24, 2], ['item sul (16,17)', 16, 17], ['saída (0,9)', 0, 9],
 ]);
 
+// ---- Dept. Store + Farol: mesmas plantas de torre, deco própria ----
+const dept1 = redeco(tower1, { '3,8': '*', '9,6': '^', '16,7': '~' });
+const dept2 = redeco(tower2, { '5,2': '*', '25,4': '~', '14,11': '^' });
+const dept3 = redeco(tower3, { '6,3': '*', '24,2': '^', '18,10': '~' });
+const dept4 = redeco(tower2, { '7,3': '*', '26,4': '^', '12,13': '~' });
+const lh1 = redeco(tower1, { '3,8': '^', '9,6': '~', '16,7': '*' });
+const lh2 = redeco(tower2, { '5,2': '^', '25,4': '*', '14,11': '~' });
+const lh3 = redeco(tower3, { '6,3': '^', '24,2': '*', '18,10': '~' });
+// Topo do Farol: NW entrada, altar NE (Jasmine/Amphy/tutor), saída sul p/ Olivine
+const lhTop = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (desce (1,1), spawn (2,1))
+  { x: 9, y: 2, w: 12, h: 2 },    // corredor do topo
+  { x: 20, y: 10, w: 10, h: 5 },  // altar NE (Jasmine/Amphy/tutor)
+  { x: 27, y: 5, w: 2, h: 6 },    // poço leste
+  { x: 3, y: 5, w: 2, h: 6 },     // poço oeste
+  { x: 1, y: 11, w: 12, h: 4 },   // sala do meio
+  { x: 13, y: 12, w: 7, h: 2 },   // corredor leste
+  { x: 1, y: 13, w: 6, h: 4 },    // ramo SW (item) — sobrepõe sala do meio
+  { x: 2, y: 17, w: 2, h: 2 },    // corredor p/ saída
+  { x: 1, y: 18, w: 6, h: 2 },    // sala de saída (P (2,19)(3,19))
+], { '1,1': 'P', '2,19': 'P', '3,19': 'P', '25,11': '^', '5,14': '~' });
+report('LH Topo', lhTop, [[2, 1]], [
+  ['Jasmine (24,11)', 24, 11], ['Amphy (20,11)', 20, 11], ['tutor (28,11)', 28, 11], ['saída (2,19)', 2, 19], ['item SW (3,14)', 3, 14],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -796,5 +821,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   tin1, tin2, tin3, tinRoof: towerRoof, sprout1, sprout2, sprout3, burned,
   mansion1, mansion2, mansionB, plant, hideout, rocketHQ, silph1, silph2, silph3, charge,
   wayward, connecting, verdant,
+  dept1, dept2, dept3, dept4, lh1, lh2, lh3, lhTop,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
