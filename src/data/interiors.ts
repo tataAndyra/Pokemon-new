@@ -228,6 +228,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
         'Como Líder Supremo de Viridian, mostrarei o poder implacável do tipo Terrestre. Conquiste a 8ª Insígnia para acessar o Planalto Índigo!',
       ],
       team: [
+        { speciesId: 53, level: 29, moves: ['bodyslam', 'earthquake', 'slash', 'hypervoice'] },
         { speciesId: 51, level: 29, moves: ['earthquake', 'dig', 'mudslap', 'rockslide'] },
         { speciesId: 31, level: 30, moves: ['earthquake', 'sludgebomb', 'bodyslam', 'rockslide'] },
         { speciesId: 34, level: 31, moves: ['earthquake', 'poisonjab', 'thunderbolt', 'rockslide'] },
@@ -576,7 +577,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       ],
       team: [
         { speciesId: 122, level: 24, moves: ['psychic', 'confusion', 'energyball', 'calmmind'] },
-        { speciesId: 49, level: 25, moves: ['bugbuzz', 'psychic', 'gust', 'poisonpowder'] },
+        { speciesId: 80, level: 25, moves: ['psychic', 'surf', 'calmmind', 'amnesia'] },
         { speciesId: 65, level: 27, moves: ['psychic', 'shadowball', 'calmmind', 'energyball'] },
       ],
       rewardMoney: 6200, rewardGems: 48,

@@ -10244,13 +10244,13 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#....^^^.==,,,,,,,.#',
       '#....^^^.==...SSS..#',
       '#........==...SSS..#',
-      '#........==^^^..PP.#',
+      '#........==^^^P.PP.#',
       '#......==..^^^.....#',
       '#########PP#########',
     ]),
     buildings: [],
     signs: [{x: 8, y: 17, title: 'Rota 114', text: 'Sul → Mt. Chimney & Lavaridge · Sul → Mt. Chimney & Lavaridge'}],
-    portals: [{ x: 9, y: 19, targetZoneId: 'hoenn_chimney', targetX: 15, targetY: 1, label: 'Sul → Mt. Chimney & Lavaridge' }, { x: 10, y: 19, targetZoneId: 'hoenn_chimney', targetX: 16, targetY: 1, label: 'Sul → Mt. Chimney & Lavaridge' }, { x: 9, y: 0, targetZoneId: 'hoenn_fallarbor', targetX: 10, targetY: 14, label: 'Norte → Fallarbor Town' }, { x: 10, y: 0, targetZoneId: 'hoenn_fallarbor', targetX: 11, targetY: 14, label: 'Norte → Fallarbor Town' }, { x: 16, y: 17, targetZoneId: 'hoenn_meteor_falls', targetX: 26, targetY: 16, label: 'Entrar → Meteor Falls' }, { x: 17, y: 17, targetZoneId: 'hoenn_meteor_falls', targetX: 27, targetY: 16, label: 'Entrar → Meteor Falls' }],
+    portals: [{ x: 9, y: 19, targetZoneId: 'hoenn_chimney', targetX: 15, targetY: 1, label: 'Sul → Mt. Chimney & Lavaridge' }, { x: 10, y: 19, targetZoneId: 'hoenn_chimney', targetX: 16, targetY: 1, label: 'Sul → Mt. Chimney & Lavaridge' }, { x: 9, y: 0, targetZoneId: 'hoenn_fallarbor', targetX: 10, targetY: 14, label: 'Norte → Fallarbor Town' }, { x: 10, y: 0, targetZoneId: 'hoenn_fallarbor', targetX: 11, targetY: 14, label: 'Norte → Fallarbor Town' }, { x: 16, y: 17, targetZoneId: 'hoenn_meteor_falls', targetX: 26, targetY: 16, label: 'Entrar → Meteor Falls' }, { x: 17, y: 17, targetZoneId: 'hoenn_meteor_falls', targetX: 27, targetY: 16, label: 'Entrar → Meteor Falls' }, { x: 14, y: 17, targetZoneId: 'hoenn_fiery_path', targetX: 1, targetY: 9, label: 'Entrar → Túnel Fiery (oeste)' }],
     npcs: [{id: 'hoenn_route114_guide1', name: 'Guia local', role: 'guide', x: 7, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Rota 114!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_route114_guide2', name: 'Guia local', role: 'guide', x: 8, y: 4, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Rota 114!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_route114_trainer1', name: 'Treinador local', role: 'trainer', x: 7, y: 17, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Rota 114? Então batalhe comigo!'], team: [{speciesId: 263, level: 14}, {speciesId: 280, level: 16}], rewardMoney: 800}],
     wildPool: [
       { speciesId: 327, minLv: 25, maxLv: 28, weight: 24, terrain: 'grass' },
@@ -13250,7 +13250,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#########..#####################',
       '#########........###############',
       '#########....^...######........#',
-      '#########......................P',
+      'P..............................P',
       '#########......................P',
       '#########........######........#',
       '###########..##########........#',
@@ -13267,6 +13267,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     portals: [
       { x: 31, y: 9, targetZoneId: 'hoenn_chimney', targetX: 26, targetY: 17, label: 'Sair → Mt. Chimney' },
       { x: 31, y: 10, targetZoneId: 'hoenn_chimney', targetX: 29, targetY: 17, label: 'Sair → Mt. Chimney' },
+      { x: 0, y: 9, targetZoneId: 'hoenn_route114', targetX: 15, targetY: 17, label: 'Sair → Rota 114 (oeste)' },
     ],
     npcs: [
       { id: 'fiery_hiker', name: 'Montanhista Zeca', role: 'trainer', x: 12, y: 9, dir: 'up', sightRange: 3, jacketColor: '#dc2626', hairColor: '#78350f', dialogue: ['Minha equipe vive no calor! Torkoal e Numel são feitos de fogo!'], team: [{ speciesId: 227, level: 15 }, { speciesId: 244, level: 16 }], rewardMoney: 1800 },
