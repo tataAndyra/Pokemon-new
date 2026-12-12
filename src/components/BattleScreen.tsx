@@ -692,6 +692,8 @@ export const BattleScreen: React.FC<Props> = ({
   const DANCE_MOVE_IDS_PVE = new Set(['swordsdance', 'dragondance', 'quiverdance', 'petaldance', 'fierydance', 'featherdance', 'revelationdance', 'teeterdance', 'petalblizzard', 'relicsong']);
   const playerLastBerryRef = useRef<string | null>(null);
   const enemyLastBerryRef = useRef<string | null>(null);
+  const playerCustapArmedRef = useRef(false);
+  const enemyCustapArmedRef = useRef(false);
   const enemyLastMoveRef = useRef<Record<string, string>>({});
   const playerLastMoveRef = useRef<string>('');
   const playerEndureRef = useRef(false);
@@ -930,6 +932,10 @@ export const BattleScreen: React.FC<Props> = ({
     let effSpe = base.spe;
     if (isEvSpeedHalvingItem(mon.heldItem)) effSpe = Math.max(1, Math.floor(effSpe / 2));
     if (hasHeldItem(mon.heldItem, 'choicescarf')) effSpe = Math.floor(effSpe * 1.5);
+    // Iron Ball corta a velocidade pela metade; Quick Powder dobra a do Ditto (suprimidos por Magic Room/Klutz)
+    const heldWorksStats = roomTurnsRef.current.magic <= 0 && !/klutz/i.test(getEffectiveAbility(mon, megaActive));
+    if (heldWorksStats && hasHeldItem(mon.heldItem, 'ironball')) effSpe = Math.max(1, Math.floor(effSpe / 2));
+    if (heldWorksStats && mon.speciesId === 132 && hasHeldItem(mon.heldItem, 'quickpowder')) effSpe = effSpe * 2;
     return effSpe === base.spe ? base : { ...base, spe: effSpe };
   };
 
@@ -951,6 +957,8 @@ export const BattleScreen: React.FC<Props> = ({
     const effTypes = typesOverride || mon.types;
     const ab = getEffectiveAbility(mon, megaActive);
     if (roomTurnsRef.current.gravity > 0) return true;
+    // Iron Ball prende o portador ao solo (suprimido por Magic Room/Klutz)
+    if (roomTurnsRef.current.magic <= 0 && !/klutz/i.test(ab) && hasHeldItem(mon.heldItem, 'ironball')) return true;
     if (effTypes.includes('Flying') || /levitate/i.test(ab) || hasHeldItem(mon.heldItem, 'airballoon')) {
       return false;
     }
@@ -998,6 +1006,37 @@ export const BattleScreen: React.FC<Props> = ({
     };
   };
 
+  // Seeds de terreno (Gen 7): consomem ao entrar/ativar terreno com o portador grounded
+  const checkTerrainSeeds = () => {
+    const terr = pveTerrainRef.current;
+    if (terr === 'none' || roomTurnsRef.current.magic > 0) return;
+    const seedFor = terr === 'electric' ? 'electricseed' : terr === 'grassy' ? 'grassyseed' : terr === 'misty' ? 'mistyseed' : terr === 'psychic' ? 'psychicseed' : null;
+    if (!seedFor) return;
+    const boost: Partial<{ atk: number; def: number; spa: number; spd: number; spe: number }> =
+      terr === 'electric' || terr === 'grassy' ? { def: 1 } : { spd: 1 };
+    const boostLabel = terr === 'electric' || terr === 'grassy' ? 'Defesa' : 'Sp. Defesa';
+    const pCur = partyRef.current[activeIdxRef.current];
+    if (pCur && pCur.stats.hp > 0 && hasHeldItem(pCur.heldItem, seedFor) && isMonGrounded(pCur, isMegaRef.current)) {
+      const ns = applyStageChange(playerStagesRef.current, boost);
+      playerStagesRef.current = ns;
+      setPlayerStages(ns);
+      const np = partyRef.current.map((pk, i) => (i === activeIdxRef.current ? { ...pk, heldItem: undefined } : pk));
+      partyRef.current = np;
+      onUpdateParty(np);
+      pushLog(`🌱 ${seedFor} de ${pCur.name} elevou a ${boostLabel}!`);
+    }
+    const eCur = enemiesRef.current[enemyIdxRef.current];
+    if (eCur && eCur.stats.hp > 0 && hasHeldItem(eCur.heldItem, seedFor) && isMonGrounded(eCur, false)) {
+      const ns = applyStageChange(enemyStagesRef.current, boost);
+      enemyStagesRef.current = ns;
+      setEnemyStages(ns);
+      const ne = enemiesRef.current.map((en, i) => (i === enemyIdxRef.current ? { ...en, heldItem: undefined } : en));
+      enemiesRef.current = ne;
+      setEnemies(ne);
+      pushLog(`🌱 ${seedFor} de ${eCur.name} elevou a ${boostLabel}!`);
+    }
+  };
+
   const applyEntryAbility = (mon: PokemonInstance | undefined, megaActive: boolean) => {
     if (!mon || mon.stats.hp <= 0) return;
     // Reversão Primitiva ao entrar em campo (jogador ou inimigo)
@@ -1027,29 +1066,33 @@ export const BattleScreen: React.FC<Props> = ({
       setWeatherState('rain', 5);
       pushLog(`🌊 Primordial Sea de ${mon.name} invocou Chuva Primeva!`);
     } else if (/drought/i.test(ab)) {
-      setWeatherState('sun', 5);
+      setWeatherState('sun', hasHeldItem(mon.heldItem, 'heatrock') ? 8 : 5);
       pushLog(`☀️ Drought de ${mon.name} invocou Sol Intenso!`);
     } else if (/drizzle/i.test(ab)) {
-      setWeatherState('rain', 5);
+      setWeatherState('rain', hasHeldItem(mon.heldItem, 'damprock') ? 8 : 5);
       pushLog(`🌧️ Drizzle de ${mon.name} invocou Chuva Intensa!`);
     } else if (/sand stream/i.test(ab)) {
-      setWeatherState('sand', 5);
+      setWeatherState('sand', hasHeldItem(mon.heldItem, 'smoothrock') ? 8 : 5);
       pushLog(`🏜️ Sand Stream de ${mon.name} invocou Tempestade de Areia!`);
+    } else if (/snow warning/i.test(ab)) {
+      setWeatherState('hail', hasHeldItem(mon.heldItem, 'icyrock') ? 8 : 5);
+      pushLog(`❄️ Snow Warning de ${mon.name} invocou Granizo!`);
     } else if (/electric surge/i.test(ab)) {
-      setTerrainState('electric', 5);
+      setTerrainState('electric', hasHeldItem(mon.heldItem, 'terrainextender') ? 8 : 5);
       pushLog(`⚡ Electric Surge de ${mon.name} eletrificou o campo!`);
     } else if (/psychic surge/i.test(ab)) {
-      setTerrainState('psychic', 5);
+      setTerrainState('psychic', hasHeldItem(mon.heldItem, 'terrainextender') ? 8 : 5);
       pushLog(`🔮 Psychic Surge de ${mon.name} criou um Campo Psíquico!`);
     } else if (/grassy surge/i.test(ab)) {
-      setTerrainState('grassy', 5);
+      setTerrainState('grassy', hasHeldItem(mon.heldItem, 'terrainextender') ? 8 : 5);
       pushLog(`🌿 Grassy Surge de ${mon.name} cobriu o campo de grama!`);
     } else if (/misty surge/i.test(ab)) {
-      setTerrainState('misty', 5);
+      setTerrainState('misty', hasHeldItem(mon.heldItem, 'terrainextender') ? 8 : 5);
       pushLog(`✨ Misty Surge de ${mon.name} criou Névoa Feérica!`);
     } else if (/(air lock|cloud nine|delta stream)/i.test(ab)) {
       pushLog(`🌬️ ${ab} de ${mon.name} neutralizou os efeitos climáticos!`);
     }
+    checkTerrainSeeds();
   };
 
   // Ao sair da batalha, Primitivos revertem (stats/tipos/habilidade base).
@@ -1376,7 +1419,20 @@ export const BattleScreen: React.FC<Props> = ({
       logs.push(`🕸️ Sticky Web reduziu a Velocidade de ${mon.name}!`);
     }
     if (status === 'toxic') toxicCountersRef.current[mon.uid] = 1;
-    return { mon: { ...mon, stats: { ...mon.stats, hp }, status }, logs, fainted: hp <= 0, speDrop, absorbedToxicSpikes };
+    // Sitrus/Oran também disparam ao entrar em campo ferido pelos hazards (espelho PvP)
+    let entryHeldItem = mon.heldItem;
+    if (hp > 0 && hp <= Math.floor(mon.stats.maxHp * 0.5)) {
+      const bk = heldItemKey(entryHeldItem);
+      if (bk === 'sitrusberry' || bk === 'oranberry') {
+        const healAmt = bk === 'sitrusberry' ? Math.max(20, Math.floor(mon.stats.maxHp * 0.25)) : 20;
+        hp = Math.min(mon.stats.maxHp, hp + healAmt);
+        entryHeldItem = undefined;
+        logs.push(`🍒 ${mon.name} comeu ${bk === 'sitrusberry' ? 'Sitrus Berry' : 'Oran Berry'} e recuperou +${healAmt} HP!`);
+        if (partyRef.current.some((pk) => pk.uid === mon.uid)) playerLastBerryRef.current = bk;
+        else enemyLastBerryRef.current = bk;
+      }
+    }
+    return { mon: { ...mon, stats: { ...mon.stats, hp }, status, heldItem: entryHeldItem }, logs, fainted: hp <= 0, speDrop, absorbedToxicSpikes };
   };
 
   const enemyPivotRetarget = (): 'none' | 'switched' | 'fainted' => {
@@ -2531,6 +2587,17 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    // Custap Berry armada na ordem: consome ao disparar com prioridade
+    if (enemyCustapArmedRef.current) {
+      enemyCustapArmedRef.current = false;
+      if (hasHeldItem(attackingEnemy.heldItem, 'custapberry')) {
+        const noCustapE = enemiesRef.current.map((en) => (en.uid === attackingEnemy.uid ? { ...en, heldItem: undefined } : en));
+        enemiesRef.current = noCustapE;
+        setEnemies(noCustapE);
+        enemyLastBerryRef.current = 'custapberry';
+        pushLog(`🍇 Custap Berry de ${attackingEnemy.name} ativou a prioridade!`);
+      }
+    }
     const rageE = rampageRef.current[attackingEnemy.uid];
     let forcedIdE = '';
     if (rageE && rageE.turnsLeft > 0) {
@@ -2771,6 +2838,7 @@ export const BattleScreen: React.FC<Props> = ({
           ? 'grassy'
           : 'misty';
       setTerrainState(nextT, hasHeldItem(workingEnemy.heldItem, 'terrainextender') ? 8 : 5);
+      checkTerrainSeeds();
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -3646,6 +3714,7 @@ export const BattleScreen: React.FC<Props> = ({
     // Resist berry reduction is already computed by calculateShowdownDamage; consume berry here
     let damage = multiHitCount > 1 ? Math.max(1, rawDamage * multiHitCount) : rawDamage;
     let heldConsumedNote = '';
+    let rowapDmgToAttacker = 0;
     let nextHeldItem = p.heldItem;
     if (consumedResistBerry && damage > 0) {
       const heldBerry = BERRY_MAP[consumedResistBerry];
@@ -3654,14 +3723,20 @@ export const BattleScreen: React.FC<Props> = ({
       nextHeldItem = undefined;
     }
 
-    // Focus Sash / Sturdy check on player (canônico: multi-hit ativa no 1º acerto; os seguintes finalizam)
+    // Focus Sash / Focus Band / Sturdy check on player (canônico: multi-hit ativa no 1º acerto; os seguintes finalizam)
     let focusSashNote = '';
     const hasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
     const hasSash = hasHeldItem(nextHeldItem, 'focussash');
+    const hasFocusBand = hasHeldItem(nextHeldItem, 'focusband');
     const firstHitKos = rawDamage >= p.stats.hp && p.stats.hp === p.stats.maxHp;
-    if (firstHitKos && (hasSturdy || hasSash)) {
+    const bandSavesPlayer = firstHitKos && !hasSturdy && !hasSash && hasFocusBand && multiHitCount <= 1 && Math.random() < 0.1;
+    if (bandSavesPlayer) {
+      damage = Math.max(0, p.stats.hp - 1);
+      focusSashNote = `🛡️ ${p.name} resistiu por 1 HP graças a Focus Band!`;
+    } else if (firstHitKos && (hasSturdy || hasSash)) {
       if (multiHitCount <= 1) {
         damage = Math.max(0, p.stats.hp - 1);
+        if (hasSash && !hasSturdy) nextHeldItem = undefined;
         focusSashNote = `🛡️ ${p.name} resistiu por 1 HP graças a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
       } else {
         if (hasSash && !hasSturdy) nextHeldItem = undefined;
@@ -3740,6 +3815,51 @@ export const BattleScreen: React.FC<Props> = ({
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
             heldConsumedNote = `${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+          } else if (['figyberry', 'iappaberry', 'aguavberry', 'wikiberry', 'magoberry'].includes(bKey) && nextHp <= Math.floor(pk.stats.maxHp * (/gluttony/i.test(defAbility) ? 0.5 : 0.25))) {
+            const healAmt = Math.max(1, Math.floor(pk.stats.maxHp * 0.25));
+            nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
+            updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
+            heldConsumedNote = `🍒 ${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+          } else if (['liechiberry', 'ganlonberry', 'salacberry', 'petayaberry', 'apicotberry'].includes(bKey) && nextHp <= Math.floor(pk.stats.maxHp * 0.25)) {
+            updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
+            const pinchStat = (bKey === 'liechiberry' ? 'atk' : bKey === 'ganlonberry' ? 'def' : bKey === 'salacberry' ? 'spe' : bKey === 'petayaberry' ? 'spa' : 'spd') as 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+            const nsPinch = applyStageChange(playerStagesRef.current, { [pinchStat]: 1 });
+            playerStagesRef.current = nsPinch;
+            setPlayerStages(nsPinch);
+            heldConsumedNote = `🌶️ ${pk.name} comeu ${bDef?.name || 'Berry'}! ${pinchStat.toUpperCase()} subiu (+1)!`;
+          } else if (bKey === 'keeberry' && bestMove.category === 'physical') {
+            updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
+            const nsKee = applyStageChange(playerStagesRef.current, { def: 1, spd: 1 });
+            playerStagesRef.current = nsKee;
+            setPlayerStages(nsKee);
+            heldConsumedNote = `🍒 ${pk.name} comeu Kee Berry! Defesa e Sp. Defesa subiram (+1)!`;
+          } else if (bKey === 'marangaberry' && bestMove.category === 'special') {
+            updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
+            const nsMar = applyStageChange(playerStagesRef.current, { def: 1, spd: 1 });
+            playerStagesRef.current = nsMar;
+            setPlayerStages(nsMar);
+            heldConsumedNote = `🍓 ${pk.name} comeu Maranga Berry! Defesa e Sp. Defesa subiram (+1)!`;
+          } else if (bKey === 'rowapberry' && bestMove.category === 'special') {
+            updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
+            rowapDmgToAttacker = Math.max(1, Math.floor(pk.stats.maxHp / 8));
+            heldConsumedNote = `🍇 ${pk.name} comeu Rowap Berry!`;
+          } else if (bKey === 'absorbbulb' && resolvedMoveType === 'Water') {
+            updatedHeld = undefined;
+            const nsBulb = applyStageChange(playerStagesRef.current, { spa: 1 });
+            playerStagesRef.current = nsBulb;
+            setPlayerStages(nsBulb);
+            heldConsumedNote = `💡 Absorb Bulb de ${pk.name} elevou o Sp. Atk (+1)!`;
+          } else if (bKey === 'luminousmoss' && resolvedMoveType === 'Bug') {
+            updatedHeld = undefined;
+            const nsMoss = applyStageChange(playerStagesRef.current, { spd: 1 });
+            playerStagesRef.current = nsMoss;
+            setPlayerStages(nsMoss);
+            heldConsumedNote = `✨ Luminous Moss de ${pk.name} elevou a Sp. Defesa (+1)!`;
           } else if (bKey === 'starfberry' && nextHp <= Math.floor(pk.stats.maxHp * 0.25)) {
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
@@ -3782,7 +3902,22 @@ export const BattleScreen: React.FC<Props> = ({
         pushLog(`📜 ${updatedParty[pIdx].name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
       }
 
-      if (!subAbsorbedE && bestMove.effect === 'flinch' && !sheerForceActive && !/inner focus/i.test(defAbility) && updatedParty[pIdx].stats.hp > 0 && Math.random() < getFlinchChance(bestMove.id) * graceMult) {
+      // Rowap Berry: devolve 1/8 do HP do defensor ao atacante (pode desmaiá-lo)
+      if (rowapDmgToAttacker > 0) {
+        const nextEnemiesRowap = enemiesRef.current.map((en) => (en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: Math.max(0, en.stats.hp - rowapDmgToAttacker) } } : en));
+        enemiesRef.current = nextEnemiesRowap;
+        setEnemies(nextEnemiesRowap);
+        pushLog(`🍇 Rowap Berry de ${p.name} feriu ${attackingEnemy.name} (-${rowapDmgToAttacker} HP)!`);
+        const rowapTarget = nextEnemiesRowap.find((en) => en.uid === attackingEnemy.uid);
+        if (rowapTarget && rowapTarget.stats.hp <= 0 && atkIndex !== -1) {
+          handleEnemyFaintTransition(nextEnemiesRowap, atkIndex, attackingEnemy.name);
+          onDone(false, 1200);
+          return;
+        }
+      }
+
+      const kingsFlinchP = !subAbsorbedE && !sheerForceActive && !/inner focus/i.test(defAbility) && updatedParty[pIdx].stats.hp > 0 && actualDamage > 0 && roomTurnsRef.current.magic <= 0 && hasHeldItem(attackingEnemy.heldItem, 'kingsrock', 'razorfang') && Math.random() < 0.1 * graceMult;
+      if (kingsFlinchP || (!subAbsorbedE && bestMove.effect === 'flinch' && !sheerForceActive && !/inner focus/i.test(defAbility) && updatedParty[pIdx].stats.hp > 0 && Math.random() < getFlinchChance(bestMove.id) * graceMult)) {
         playerFlinchRef.current = true;
       }
       const _bfid = (bestMove.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -3946,6 +4081,29 @@ export const BattleScreen: React.FC<Props> = ({
         return;
       }
 
+      // Eject Button / Red Card do defensor jogador (espelho PvP)
+      if (!subAbsorbedE && updatedParty[pIdx].stats.hp > 0 && actualDamage > 0 && roomTurnsRef.current.magic <= 0) {
+        if (hasHeldItem(updatedParty[pIdx].heldItem, 'ejectbutton') && partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg)) {
+          const noEjectP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
+          partyRef.current = noEjectP;
+          onUpdateParty(noEjectP);
+          pushLog(`🔘 Eject Button de ${p.name} forçou a troca!`);
+          setForcedSwitch(true);
+          setShowSwitch(true);
+          setBusy(false);
+          onDone(false, 900);
+          return;
+        }
+        if (hasHeldItem(updatedParty[pIdx].heldItem, 'redcard') && enemiesRef.current.some((en, i) => i !== atkIndex && en.stats.hp > 0)) {
+          const noRedP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
+          partyRef.current = noRedP;
+          onUpdateParty(noRedP);
+          pushLog(`🟥 Red Card de ${p.name} expulsou ${attackingEnemy.name}!`);
+          const piv = enemyPivotRetarget();
+          if (piv === 'fainted') { onDone(false, 1200); return; }
+        }
+      }
+
       if (updatedParty[pIdx].stats.hp <= 0) {
         handlePlayerFaintTransition(updatedParty, p.name);
         onDone(false, 1200);
@@ -4046,6 +4204,18 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    // Custap Berry armada na ordem: consome ao disparar com prioridade
+    if (playerCustapArmedRef.current) {
+      playerCustapArmedRef.current = false;
+      if (hasHeldItem(p.heldItem, 'custapberry')) {
+        const noCustap = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
+        partyRef.current = noCustap;
+        onUpdateParty(noCustap);
+        p = noCustap[pIdx];
+        playerLastBerryRef.current = 'custapberry';
+        pushLog(`🍇 Custap Berry de ${p.name} ativou a prioridade!`);
+      }
+    }
     const rageP = rampageRef.current[p.uid];
     let forcedIdP = '';
     if (rageP && rageP.turnsLeft > 0) {
@@ -4345,6 +4515,7 @@ export const BattleScreen: React.FC<Props> = ({
           ? 'grassy'
           : 'misty';
       setTerrainState(nextT, hasHeldItem(p.heldItem, 'terrainextender') ? 8 : 5);
+      checkTerrainSeeds();
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -5349,10 +5520,16 @@ export const BattleScreen: React.FC<Props> = ({
     let enemySashNote = '';
     const eHasSturdy = !ignoresAbility && /sturdy/i.test(defAbility);
     const eHasSash = hasHeldItem(e.heldItem, 'focussash');
+    const eHasBand = hasHeldItem(e.heldItem, 'focusband');
     const eFirstHitKos = rawDmg >= e.stats.hp && e.stats.hp === e.stats.maxHp;
-    if (eFirstHitKos && (eHasSturdy || eHasSash)) {
+    const eBandSaves = eFirstHitKos && !eHasSturdy && !eHasSash && eHasBand && multiHitCount <= 1 && Math.random() < 0.1;
+    if (eBandSaves) {
+      damage = Math.max(0, e.stats.hp - 1);
+      enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a Focus Band!`;
+    } else if (eFirstHitKos && (eHasSturdy || eHasSash)) {
       if (multiHitCount <= 1) {
         damage = Math.max(0, e.stats.hp - 1);
+        if (eHasSash && !eHasSturdy) enemySashConsumed = true;
         enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
       } else {
         if (eHasSash && !eHasSturdy) enemySashConsumed = true;
@@ -5412,6 +5589,7 @@ export const BattleScreen: React.FC<Props> = ({
         let nextEnemyItem = (consumedResistBerry || enemySashConsumed || balloonPopEnemy) ? undefined : e.heldItem;
         let nextEnemyMoves = e.moves;
         let enemyBerryNote = '';
+        let rowapDmgToPlayer = 0;
         // Substitute absorve o dano (exceto sons)
         let subAbsorbedP = false;
         if (enemySubHpRef.current > 0 && actualDamage > 0 && !SOUND_SUB_BYPASS_PVE.has(move.id)) {
@@ -5477,6 +5655,51 @@ export const BattleScreen: React.FC<Props> = ({
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
             enemyBerryNote = `🍒 ${e.name} comeu ${bDefE?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+          } else if (['figyberry', 'iappaberry', 'aguavberry', 'wikiberry', 'magoberry'].includes(eBKey) && nextEnemyHp <= Math.floor(e.stats.maxHp * (/gluttony/i.test(defAbility) ? 0.5 : 0.25))) {
+            const healAmt = Math.max(1, Math.floor(e.stats.maxHp * 0.25));
+            nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
+            nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
+            enemyBerryNote = `🍒 ${e.name} comeu ${bDefE?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+          } else if (['liechiberry', 'ganlonberry', 'salacberry', 'petayaberry', 'apicotberry'].includes(eBKey) && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.25)) {
+            nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
+            const pinchStatE = (eBKey === 'liechiberry' ? 'atk' : eBKey === 'ganlonberry' ? 'def' : eBKey === 'salacberry' ? 'spe' : eBKey === 'petayaberry' ? 'spa' : 'spd') as 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+            const nsPinchE = applyStageChange(enemyStagesRef.current, { [pinchStatE]: 1 });
+            enemyStagesRef.current = nsPinchE;
+            setEnemyStages(nsPinchE);
+            enemyBerryNote = `🌶️ ${e.name} comeu ${bDefE?.name || 'Berry'}! ${pinchStatE.toUpperCase()} subiu (+1)!`;
+          } else if (eBKey === 'keeberry' && move.category === 'physical') {
+            nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
+            const nsKeeE = applyStageChange(enemyStagesRef.current, { def: 1, spd: 1 });
+            enemyStagesRef.current = nsKeeE;
+            setEnemyStages(nsKeeE);
+            enemyBerryNote = `🍒 ${e.name} comeu Kee Berry! Defesa e Sp. Defesa subiram (+1)!`;
+          } else if (eBKey === 'marangaberry' && move.category === 'special') {
+            nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
+            const nsMarE = applyStageChange(enemyStagesRef.current, { def: 1, spd: 1 });
+            enemyStagesRef.current = nsMarE;
+            setEnemyStages(nsMarE);
+            enemyBerryNote = `🍓 ${e.name} comeu Maranga Berry! Defesa e Sp. Defesa subiram (+1)!`;
+          } else if (eBKey === 'rowapberry' && move.category === 'special') {
+            nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
+            rowapDmgToPlayer = Math.max(1, Math.floor(e.stats.maxHp / 8));
+            enemyBerryNote = `🍇 ${e.name} comeu Rowap Berry!`;
+          } else if (eBKey === 'absorbbulb' && resolvedMoveType === 'Water') {
+            nextEnemyItem = undefined;
+            const nsBulbE = applyStageChange(enemyStagesRef.current, { spa: 1 });
+            enemyStagesRef.current = nsBulbE;
+            setEnemyStages(nsBulbE);
+            enemyBerryNote = `💡 Absorb Bulb de ${e.name} elevou o Sp. Atk (+1)!`;
+          } else if (eBKey === 'luminousmoss' && resolvedMoveType === 'Bug') {
+            nextEnemyItem = undefined;
+            const nsMossE = applyStageChange(enemyStagesRef.current, { spd: 1 });
+            enemyStagesRef.current = nsMossE;
+            setEnemyStages(nsMossE);
+            enemyBerryNote = `✨ Luminous Moss de ${e.name} elevou a Sp. Defesa (+1)!`;
           } else if (eBKey === 'starfberry' && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.25)) {
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
@@ -5518,10 +5741,48 @@ export const BattleScreen: React.FC<Props> = ({
           pushLog(`📜 ${e.name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
         }
 
+        // Rowap Berry do defensor: devolve 1/8 do HP dele ao jogador atacante
+        if (rowapDmgToPlayer > 0) {
+          const nextPartyRowap = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: Math.max(0, pk.stats.hp - rowapDmgToPlayer) } } : pk));
+          partyRef.current = nextPartyRowap;
+          onUpdateParty(nextPartyRowap);
+          pushLog(`🍇 Rowap Berry de ${e.name} feriu ${p.name} (-${rowapDmgToPlayer} HP)!`);
+          if (nextPartyRowap[pIdx].stats.hp <= 0) {
+            handlePlayerFaintTransition(nextPartyRowap, p.name);
+            onDone(false, 1200);
+            return;
+          }
+        }
+
+        // Eject Button / Red Card do defensor inimigo (espelho PvP; selvagem sem banco = não dispara)
+        if (!subAbsorbedP && nextEnemyHp > 0 && actualDamage > 0 && roomTurnsRef.current.magic <= 0) {
+          if (hasHeldItem(nextEnemyItem, 'ejectbutton') && enemiesRef.current.some((en, i) => i !== eIdx && en.stats.hp > 0)) {
+            const noEjectE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
+            enemiesRef.current = noEjectE;
+            setEnemies(noEjectE);
+            pushLog(`🔘 Eject Button de ${e.name} forçou a troca!`);
+            const piv = enemyPivotRetarget();
+            if (piv === 'fainted') { onDone(false, 900); return; }
+          } else if (hasHeldItem(nextEnemyItem, 'redcard') && partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg)) {
+            const noRedE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
+            enemiesRef.current = noRedE;
+            setEnemies(noRedE);
+            pushLog(`🟥 Red Card de ${e.name} expulsou ${p.name}!`);
+            setForcedSwitch(true);
+            setShowSwitch(true);
+            setBusy(false);
+            onDone(false, 900);
+            return;
+          }
+        }
+
         // Apply secondary stage / drain / flinch effects
         if (actualDamage > 0) {
           if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility))) {
             if (move.effect === 'flinch' && !/inner focus/i.test(defAbility) && nextEnemyHp > 0 && Math.random() < getFlinchChance(move.id) * graceMult) {
+              enemyFlinchRef.current = true;
+            }
+            if (!sheerForceActive && !/inner focus/i.test(defAbility) && nextEnemyHp > 0 && actualDamage > 0 && roomTurnsRef.current.magic <= 0 && hasHeldItem(p.heldItem, 'kingsrock', 'razorfang') && Math.random() < 0.1 * graceMult) {
               enemyFlinchRef.current = true;
             }
             const _pfid = (move.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -5825,9 +6086,20 @@ export const BattleScreen: React.FC<Props> = ({
     );
     const enemyBest = pickBestEnemyMove(enemy, player);
     const orderPriority = (m: Move, atkAb: string, atk: PokemonInstance) => {
+      const heldWorks = roomTurnsRef.current.magic <= 0 && !/klutz/i.test(atkAb);
+      // Lagging Tail / Full Incense: sempre por último (prioridade -6)
+      if (heldWorks && hasHeldItem(atk.heldItem, 'laggingtail', 'fullincense')) return -6;
       let pr = m.priority || 0;
       if (/prankster/i.test(atkAb) && m.category === 'status') pr += 1;
       if (/gale wings/i.test(atkAb) && m.type === 'Flying' && atk.stats.hp >= atk.stats.maxHp) pr += 1;
+      // Custap Berry: +1 de prioridade ao cair para ≤25% HP (consumida ao disparar)
+      if (heldWorks && hasHeldItem(atk.heldItem, 'custapberry') && atk.stats.hp <= atk.stats.maxHp * 0.25) {
+        pr += 1;
+        if (atk.uid === player.uid) playerCustapArmedRef.current = true;
+        else if (atk.uid === enemy.uid) enemyCustapArmedRef.current = true;
+      }
+      // Quick Claw: 20% de agir antes (golpe que causa dano)
+      if (heldWorks && m.category !== 'status' && hasHeldItem(atk.heldItem, 'quickclaw') && Math.random() < 0.2) pr += 0.1;
       return pr;
     };
     const pPriority = orderPriority(move, pAb, player);

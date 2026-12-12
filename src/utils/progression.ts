@@ -1,5 +1,5 @@
 import type { Move, PokemonInstance, PokemonSpecies, StatBlock } from '../types/game.ts';
-import { POKEMON_SPECIES, getEvHeldItemEffect } from '../data/pokemonData.ts';
+import { POKEMON_SPECIES, getEvHeldItemEffect, normalizeHeldItemId } from '../data/pokemonData.ts';
 import { calculateStats, expForNextLevel } from '../data/typeChart.ts';
 import { getSpeciesLearnset } from './learnsets.ts';
 import { POKEMON_RARITY_META } from './rarity.ts';
@@ -219,7 +219,7 @@ export function applyExpAndEvsToParty(
     // Evolução canônica: não auto-evolui; enfileira para o jogador confirmar/cancelar.
     // Só por NÍVEL evolui automaticamente; trade/friendship/stone/item/known_move/party/time têm método próprio.
     const evoMethod = sp.evolvesTo?.method ?? 'level';
-    if (sp.evolvesTo && evoMethod === 'level' && nextLv >= sp.evolvesTo.level) {
+    if (sp.evolvesTo && evoMethod === 'level' && nextLv >= sp.evolvesTo.level && normalizeHeldItemId(current.heldItem) !== 'everstone') {
       const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
       if (evo && !pendingEvolutions.some((p) => p.uid === current.uid)) {
         pendingEvolutions.push({
@@ -267,7 +267,7 @@ export function applyExpAndEvsToParty(
     const nextFriendship = Math.max(0, Math.min(255, (current.friendship ?? 70) + (nextLv > pk.level ? 1 : 0)));
     // Evolução por AMIZADE canônica: enfileira quando atinge o limiar (não auto-evolui; jogador confirma).
     const friendEvoMethod = sp.evolvesTo?.method ?? 'level';
-    if (sp.evolvesTo && friendEvoMethod === 'friendship' && nextFriendship >= 220) {
+    if (sp.evolvesTo && friendEvoMethod === 'friendship' && nextFriendship >= 220 && normalizeHeldItemId(current.heldItem) !== 'everstone') {
       const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
       if (evo && !pendingEvolutions.some((p) => p.uid === current.uid)) {
         pendingEvolutions.push({ uid: current.uid, fromSpeciesId: sp.id, toSpeciesId: evo.id, toName: evo.name, level: nextLv });
@@ -309,7 +309,7 @@ export function levelUpWithCandy(pk: PokemonInstance): {
     moves: learnMovesUpToLevel(pk.moves, sp, nextLv, pk.name, notifications, nextLv, pendingMoveLearns, pk.uid),
   };
 
-  if (sp.evolvesTo && (sp.evolvesTo.method ?? 'level') === 'level' && nextLv >= sp.evolvesTo.level) {
+  if (sp.evolvesTo && (sp.evolvesTo.method ?? 'level') === 'level' && nextLv >= sp.evolvesTo.level && normalizeHeldItemId(current.heldItem) !== 'everstone') {
     const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
     if (evo) {
       pendingEvolutions.push({ uid: current.uid, fromSpeciesId: sp.id, toSpeciesId: evo.id, toName: evo.name, level: nextLv });
@@ -338,6 +338,7 @@ export function levelUpWithCandy(pk: PokemonInstance): {
 }
 
 export function resolvePendingEvolution(pk: PokemonInstance, toSpeciesId: number): PokemonInstance {
+  if (normalizeHeldItemId(pk.heldItem) === 'everstone') return pk;
   const evo = POKEMON_SPECIES.find((s) => s.id === toSpeciesId);
   if (!evo) return pk;
   return evolvePokemonInstance(pk, evo);

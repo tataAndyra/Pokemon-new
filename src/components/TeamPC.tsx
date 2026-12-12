@@ -514,7 +514,7 @@ export const TeamPC: React.FC<Props> = ({
     if (i.category === 'held') return true;
     const berry = BERRY_MAP[i.id];
     return Boolean(
-      berry && (berry.resistType || i.id === 'sitrusberry' || i.id === 'oranberry' || i.id === 'lumberry')
+      berry && (berry.resistType || ['sitrusberry', 'oranberry', 'lumberry', 'persimberry', 'cheriberry', 'chestoberry', 'pechaberry', 'rawstberry', 'aspearberry', 'starfberry', 'leppaberry', 'enigmaberry', 'figyberry', 'iappaberry', 'aguavberry', 'wikiberry', 'magoberry', 'liechiberry', 'ganlonberry', 'salacberry', 'petayaberry', 'apicotberry', 'keeberry', 'marangaberry', 'rowapberry'].includes(i.id))
     );
   });
   const hasBracelet = (inventory.find((i) => i.id === 'megabracelet')?.count || 0) > 0;

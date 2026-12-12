@@ -256,9 +256,7 @@ export const BagInventory: React.FC<Props> = ({
         Boolean(
           berryMeta &&
             (berryMeta.resistType ||
-              selectedItem.id === 'oranberry' ||
-              selectedItem.id === 'sitrusberry' ||
-              selectedItem.id === 'lumberry')
+              ['oranberry', 'sitrusberry', 'lumberry', 'persimberry', 'cheriberry', 'chestoberry', 'pechaberry', 'rawstberry', 'aspearberry', 'starfberry', 'leppaberry', 'enigmaberry', 'figyberry', 'iappaberry', 'aguavberry', 'wikiberry', 'magoberry', 'liechiberry', 'ganlonberry', 'salacberry', 'petayaberry', 'apicotberry', 'keeberry', 'marangaberry', 'rowapberry'].includes(selectedItem.id))
         ))
   );
   const isMarketSellable = Boolean(
@@ -344,7 +342,7 @@ export const BagInventory: React.FC<Props> = ({
       const totalEvs = Object.values(pk.evs).reduce((a, b) => a + b, 0);
       if (pk.evs[statKey] >= 100) return { ok: false, hint: 'EV ≥100' };
       if (totalEvs >= 510 || pk.evs[statKey] >= 252) return { ok: false, hint: 'EV máx.' };
-      return { ok: true, hint: `+10 ${statKey.toUpperCase()}` };
+      return { ok: true, hint: `+${Math.min(10, 100 - pk.evs[statKey], 510 - totalEvs, 252 - pk.evs[statKey])} ${statKey.toUpperCase()}` };
     }
 
     if (item.id === 'abilitypatch') {
@@ -357,6 +355,7 @@ export const BagInventory: React.FC<Props> = ({
     }
 
     if (item.category === 'stone') {
+      if (pk.heldItem === 'everstone') return { ok: false, hint: 'Everstone' };
       const targetId = STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
       const evoSp = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
       return evoSp ? { ok: true, hint: `-> ${evoSp.name}` } : { ok: false, hint: 'Incompatível' };
@@ -549,16 +548,21 @@ export const BagInventory: React.FC<Props> = ({
         pushFeedback(`Limite de EVs atingido para ${pk.name}.`, 'warn');
         return;
       }
+      const vitAllowed = Math.min(10, 100 - pk.evs[statKey], 510 - totalEvs, 252 - pk.evs[statKey]);
+      if (vitAllowed <= 0) {
+        pushFeedback(`Limite de EVs atingido para ${pk.name}.`, 'warn');
+        return;
+      }
       sound.playClick();
       onConsumeItem(item.id, 1);
-      const nextEvs = { ...pk.evs, [statKey]: Math.min(252, pk.evs[statKey] + 10) };
+      const nextEvs = { ...pk.evs, [statKey]: pk.evs[statKey] + vitAllowed };
       const nextStats = calculateStats(sp, pk.level, pk.ivs, nextEvs, pk.nature);
       updatePartyPokemon({
         ...pk,
         evs: nextEvs,
         stats: { ...nextStats, hp: Math.min(nextStats.maxHp, pk.stats.hp) },
       });
-      pushFeedback(`+10 EV em ${statKey.toUpperCase()} aplicado em ${pk.name}!`);
+      pushFeedback(`+${vitAllowed} EV em ${statKey.toUpperCase()} aplicado em ${pk.name}!`);
       return;
     }
 
@@ -601,6 +605,10 @@ export const BagInventory: React.FC<Props> = ({
     }
 
     if (item.category === 'stone') {
+      if (pk.heldItem === 'everstone') {
+        pushFeedback(`${pk.name} segura uma Everstone e não vai evoluir!`, 'warn');
+        return;
+      }
       const targetId = STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
       const evoTarget = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
       if (!evoTarget) {
@@ -1035,7 +1043,11 @@ export const BagInventory: React.FC<Props> = ({
                     selectedItem.id === 'pickaxe' ||
                     selectedItem.id === 'steelpickaxe' ||
                     selectedItem.id === 'platinumpickaxe' ||
-                    selectedItem.id === 'masterpickaxe' ? (
+                    selectedItem.id === 'masterpickaxe' ||
+                    selectedItem.id === 'escaperope' ||
+                    selectedItem.id === 'repel' ||
+                    selectedItem.id === 'superrepel' ||
+                    selectedItem.id === 'maxrepel' ? (
                       <button
                         type="button"
                         onClick={() => {

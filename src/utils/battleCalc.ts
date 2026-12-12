@@ -448,6 +448,10 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (!ignoresAbility && moveType === 'Ground' && /levitate/i.test(defender.ability)) {
     eff = 0;
   }
+  // Air Balloon: imune a Ground enquanto o balão estiver inteiro (Gravity restaura abaixo)
+  if (moveType === 'Ground' && !gravity && hasHeldItem(defender.heldItem, 'airballoon')) {
+    eff = 0;
+  }
   // Delta Stream: neutraliza as fraquezas do tipo Voador
   if (!ignoresAbility && /delta stream/i.test(defender.ability) && defender.types.includes('Flying') && (moveType === 'Rock' || moveType === 'Electric' || moveType === 'Ice')) {
     eff = getTypeEffectiveness(moveType, (defender.types.filter((t) => t !== 'Flying').length ? defender.types.filter((t) => t !== 'Flying') : ['Normal']) as typeof defender.types);
