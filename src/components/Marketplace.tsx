@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MarketplaceListing, PokemonInstance, Item } from '../types/game';
 import { BADGES } from '../data/pokemonData';
 import { RARITY_STYLE } from '../utils/rarity';
@@ -77,6 +77,7 @@ export const Marketplace: React.FC<Props> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<'mart' | 'relics' | 'p2p' | 'sell'>('mart');
+  const pokeballBuyCountRef = useRef(0);
   const [p2pFilter, setP2pFilter] = useState<'all' | 'pokemon' | 'item'>('all');
   const [p2pSearch, setP2pSearch] = useState('');
 
@@ -173,6 +174,16 @@ export const Marketplace: React.FC<Props> = ({
     setPokedollars((p) => p - totalCost);
     onGrantItem(item.id, qty);
     addNotification(`Comprou ${qty}x ${item.name}!`);
+    // Promoção canônica: a cada 10 Poké Balls compradas, 1 Premier Ball grátis
+    if (item.id === 'pokeball') {
+      const beforeQty = pokeballBuyCountRef.current;
+      pokeballBuyCountRef.current += qty;
+      const freeQty = Math.floor(pokeballBuyCountRef.current / 10) - Math.floor(beforeQty / 10);
+      if (freeQty > 0) {
+        onGrantItem('premierball', freeQty);
+        addNotification(`🎁 Promoção do PokéMart: ganhou ${freeQty}x Premier Ball grátis!`);
+      }
+    }
   };
 
   const buyGemRelic = (item: Item) => {

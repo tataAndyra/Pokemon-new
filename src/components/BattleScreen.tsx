@@ -1095,6 +1095,44 @@ export const BattleScreen: React.FC<Props> = ({
     } else if (/(air lock|cloud nine|delta stream)/i.test(ab)) {
       pushLog(`🌬️ ${ab} de ${mon.name} neutralizou os efeitos climáticos!`);
     }
+    // Intimidate ao entrar (espelho PvP): -1 Ataque do oponente ativo; Adrenaline Orb reage com +1 Velocidade
+    if (/intimidate/i.test(ab)) {
+      const isPlayerSide = partyRef.current.some((pk) => pk.uid === mon.uid);
+      const foeMon = isPlayerSide ? enemiesRef.current[enemyIdxRef.current] : partyRef.current[activeIdxRef.current];
+      const foeAb = foeMon ? getEffectiveAbility(foeMon, isPlayerSide ? false : isMegaRef.current) : '';
+      const intimidateImmune = foeMon ? (/inner focus|own tempo|oblivious|ability shield|scary face/i.test(foeAb) || foeMon.types.includes('Dark') && /oblivious/i.test(foeAb)) : true;
+      if (foeMon && foeMon.stats.hp > 0 && !intimidateImmune) {
+        pushLog(`😤 Intimidate de ${mon.name} reduziu o Ataque de ${foeMon.name}! (-1 Ataque)`);
+        if (isPlayerSide) {
+          const ns = applyStageChange(enemyStagesRef.current, { atk: -1 });
+          enemyStagesRef.current = ns;
+          setEnemyStages(ns);
+        } else {
+          const ns = applyStageChange(playerStagesRef.current, { atk: -1 });
+          playerStagesRef.current = ns;
+          setPlayerStages(ns);
+        }
+        // Adrenaline Orb do alvo: +1 Velocidade e consome (suprimido por Magic Room/Klutz)
+        if (roomTurnsRef.current.magic <= 0 && !/klutz/i.test(foeAb) && hasHeldItem(foeMon.heldItem, 'adrenalineorb')) {
+          if (isPlayerSide) {
+            const ns2 = applyStageChange(enemyStagesRef.current, { spe: 1 });
+            enemyStagesRef.current = ns2;
+            setEnemyStages(ns2);
+            const ne2 = enemiesRef.current.map((en, i) => (i === enemyIdxRef.current ? { ...en, heldItem: undefined } : en));
+            enemiesRef.current = ne2;
+            setEnemies(ne2);
+          } else {
+            const ns2 = applyStageChange(playerStagesRef.current, { spe: 1 });
+            playerStagesRef.current = ns2;
+            setPlayerStages(ns2);
+            const np2 = partyRef.current.map((pk, i) => (i === activeIdxRef.current ? { ...pk, heldItem: undefined } : pk));
+            partyRef.current = np2;
+            onUpdateParty(np2);
+          }
+          pushLog(`🔴 Adrenaline Orb de ${foeMon.name} elevou sua Velocidade! (+1 Velocidade)`);
+        }
+      }
+    }
     checkTerrainSeeds();
   };
 

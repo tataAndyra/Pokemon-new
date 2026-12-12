@@ -102,6 +102,20 @@ const STONE_EVOLUTION_MAP: Record<string, Record<number, number>> = {
   ovalstone: { 440: 113 }, // Happiny→Chansey
 };
 
+// Gênero determinístico por indivíduo (o save não guarda gênero): Kirlia 50% ♀, Snorunt 25% ♀, resto 50%
+const derivedGender = (pk: PokemonInstance): 'male' | 'female' => {
+  const femaleChance = pk.speciesId === 361 ? 0.25 : 0.5;
+  let h = 0;
+  const seed = `${pk.uid}-${pk.speciesId}`;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return (h % 1000) / 1000 < femaleChance ? 'female' : 'male';
+};
+const dawnStoneTarget = (pk: PokemonInstance): number | undefined => {
+  if (pk.speciesId === 280 && derivedGender(pk) === 'male') return 475;
+  if (pk.speciesId === 361 && derivedGender(pk) === 'female') return 478;
+  return undefined;
+};
+
 const HEAL_BERRY_IDS = new Set([
   'oranberry',
   'sitrusberry',
@@ -356,7 +370,7 @@ export const BagInventory: React.FC<Props> = ({
 
     if (item.category === 'stone') {
       if (pk.heldItem === 'everstone') return { ok: false, hint: 'Everstone' };
-      const targetId = STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
+      const targetId = item.id === 'dawnstone' ? dawnStoneTarget(pk) : STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
       const evoSp = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
       return evoSp ? { ok: true, hint: `-> ${evoSp.name}` } : { ok: false, hint: 'Incompatível' };
     }
@@ -609,7 +623,7 @@ export const BagInventory: React.FC<Props> = ({
         pushFeedback(`${pk.name} segura uma Everstone e não vai evoluir!`, 'warn');
         return;
       }
-      const targetId = STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
+      const targetId = item.id === 'dawnstone' ? dawnStoneTarget(pk) : STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
       const evoTarget = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
       if (!evoTarget) {
         pushFeedback(`${item.name} não é compatível com ${pk.name}.`, 'warn');

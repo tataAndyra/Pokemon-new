@@ -2794,6 +2794,7 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'shinystone', name: 'Shiny Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra Brilhante · Evolui Roselia, Togetic e Minccino.', price: 3000, gemPrice: 55, icon: '🌟', count: 0 },
   { id: 'duskstone', name: 'Dusk Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra do Crepúsculo · Evolui Lampent e Doublade.', price: 3000, gemPrice: 55, icon: '🌑', count: 0 },
   { id: 'ovalstone', name: 'Oval Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra Oval · Evolui Happiny em Chansey.', price: 3000, gemPrice: 55, icon: '🥚', count: 0 },
+  { id: 'dawnstone', name: 'Dawn Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra do Amanhecer · Evolui Kirlia ♂ em Gallade e Snorunt ♀ em Froslass.', price: 3000, gemPrice: 55, icon: '🌅', count: 0 },
   { id: 'starpiece', name: 'Star Piece', category: 'rare', rarity: 'epic', source: 'gems', description: 'Fragmento de estrela precioso encontrado em mineração profunda.', price: 1500, gemPrice: 50, icon: '⭐', count: 0 },
   { id: 'nugget', name: 'Nugget', category: 'rare', rarity: 'epic', source: 'reward', description: 'Pepita de ouro puro · Vendável por $5.000.', price: 10000, icon: '🟡', count: 0 },
   { id: 'bigpearl', name: 'Big Pearl', category: 'rare', rarity: 'epic', source: 'reward', description: 'Pérola gigante · Vendável por $7.500.', price: 15000, icon: '🦪', count: 0 },
