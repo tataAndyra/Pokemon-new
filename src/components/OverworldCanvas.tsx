@@ -3879,119 +3879,244 @@ export const OverworldCanvas: React.FC<Props> = ({
       ctx.save();
 
       if (weather === 'rain') {
-        ctx.fillStyle = 'rgba(24, 45, 92, 0.20)';
+        // véu azul-acinzentado suave
+        const wash = ctx.createLinearGradient(x0, y0, x0, y0 + h);
+        wash.addColorStop(0, 'rgba(38, 62, 110, 0.16)');
+        wash.addColorStop(1, 'rgba(24, 45, 92, 0.08)');
+        ctx.fillStyle = wash;
         ctx.fillRect(x0, y0, w, h);
-        ctx.strokeStyle = 'rgba(186, 220, 255, 0.52)';
-        ctx.lineWidth = 1.35;
+        // camada distante (gotas curtas/fracas)
+        ctx.strokeStyle = 'rgba(186, 220, 255, 0.20)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        const drops = 130;
-        for (let i = 0; i < drops; i++) {
+        for (let i = 0; i < 70; i++) {
           const rx = rand(i * 1.7);
           const ry = rand(i * 3.1 + 9);
-          const speed = 880 + rx * 460;
-          const y = ((ry * viewH + timeSec * speed) % (viewH + 120)) - 60 + camY;
-          const x = ((rx * viewW + timeSec * 70 + Math.sin(timeSec * 0.7 + i) * 18) % (viewW + 120)) - 60 + camX;
+          const y = ((ry * viewH + timeSec * 720) % (viewH + 120)) - 60 + camY;
+          const x = ((rx * viewW - timeSec * 60) % (viewW + 120)) - 60 + camX;
           ctx.moveTo(x, y);
-          ctx.lineTo(x - 5, y + 21);
+          ctx.lineTo(x - 3, y + 13);
         }
         ctx.stroke();
-        // respingos no chão
-        ctx.fillStyle = 'rgba(219, 234, 254, 0.30)';
-        for (let i = 0; i < 20; i++) {
+        // camada próxima (gotas longas/brilhantes)
+        ctx.strokeStyle = 'rgba(205, 232, 255, 0.48)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let i = 0; i < 55; i++) {
+          const rx = rand(i * 2.9 + 40);
+          const ry = rand(i * 4.7 + 3);
+          const speed = 980 + rx * 420;
+          const y = ((ry * viewH + timeSec * speed) % (viewH + 140)) - 70 + camY;
+          const x = ((rx * viewW - timeSec * 110 + Math.sin(timeSec * 0.8 + i) * 10) % (viewW + 140)) - 70 + camX;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 6, y + 24);
+        }
+        ctx.stroke();
+        // ondinhas de respingo no chão (expandem e somem)
+        for (let i = 0; i < 16; i++) {
           const rx = rand(i * 9.3);
           const ry = rand(i * 5.7 + 3);
-          const y = ((ry * viewH + timeSec * 880) % (viewH + 60)) - 30 + camY;
+          const ph = (timeSec * 1.3 + rand(i * 3.3) * 7) % 1;
           const x = camX + rx * viewW;
+          const y = camY + ry * viewH;
+          const r = 2 + ph * 8;
+          ctx.strokeStyle = `rgba(219, 234, 254, ${(1 - ph) * 0.32})`;
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.ellipse(x, y, 3.2, 1, 0, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.ellipse(x, y, r, r * 0.35, 0, 0, Math.PI * 2);
+          ctx.stroke();
         }
       } else if (weather === 'snow') {
-        ctx.fillStyle = 'rgba(219, 234, 254, 0.12)';
+        ctx.fillStyle = 'rgba(219, 234, 254, 0.07)';
         ctx.fillRect(x0, y0, w, h);
-        for (let i = 0; i < 90; i++) {
+        // flocos grandes desfocados ao fundo
+        for (let i = 0; i < 8; i++) {
+          const rx = rand(i * 3.9 + 21);
+          const ry = rand(i * 6.3 + 2);
+          const speed = 14 + rx * 16;
+          const y = ((ry * viewH + timeSec * speed) % (viewH + 80)) - 40 + camY;
+          const x = ((rx * viewW + Math.sin(timeSec * 0.5 + i * 1.7) * 30 + timeSec * 8) % (viewW + 80)) - 40 + camX;
+          const r = 9 + rand(i * 4.1) * 12;
+          const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+          g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // flocos normais com profundidade
+        for (let i = 0; i < 95; i++) {
           const rx = rand(i * 2.7);
           const ry = rand(i * 4.3 + 7);
-          const speed = 26 + rx * 34;
+          const depth = rand(i * 5.9);
+          const speed = 22 + depth * 52;
           const y = ((ry * viewH + timeSec * speed) % (viewH + 60)) - 30 + camY;
-          const x = ((rx * viewW + Math.sin(timeSec * 0.9 + i * 0.8) * 26 + timeSec * 14) % (viewW + 60)) - 30 + camX;
-          const r = 1.1 + rand(i * 6.1) * 2.1;
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.45 + rand(i * 8.9) * 0.45})`;
+          const x = ((rx * viewW + Math.sin(timeSec * (0.6 + depth * 0.5) + i * 0.8) * (14 + depth * 22) + timeSec * 12) % (viewW + 60)) - 30 + camX;
+          const r = 0.9 + depth * 2.4;
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.35 + depth * 0.5})`;
           ctx.beginPath();
           ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.fill();
         }
       } else if (weather === 'fog') {
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.13)';
         ctx.fillRect(x0, y0, w, h);
+        // faixas horizontais de neblina deslizando
+        for (let i = 0; i < 3; i++) {
+          const bandY = camY + viewH * (0.18 + i * 0.3) + Math.sin(timeSec * 0.22 + i * 1.9) * 14;
+          const bandH = viewH * 0.16;
+          const driftX = Math.sin(timeSec * 0.12 + i * 2.4) * viewW * 0.12;
+          const grad = ctx.createLinearGradient(x0 + driftX, bandY, x0 + driftX, bandY + bandH);
+          grad.addColorStop(0, 'rgba(226, 232, 240, 0)');
+          grad.addColorStop(0.5, `rgba(226, 232, 240, ${0.16 - i * 0.03})`);
+          grad.addColorStop(1, 'rgba(226, 232, 240, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x0, bandY, w, bandH);
+        }
+        // bolsões de névoa à deriva
         for (let i = 0; i < 4; i++) {
-          const drift = Math.sin(timeSec * 0.18 + i * 2.1) * viewW * 0.18;
-          const cx = camX + viewW * (0.15 + i * 0.28) + drift;
-          const cy = camY + viewH * (0.28 + (i % 2) * 0.34) + Math.sin(timeSec * 0.3 + i) * 12;
-          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, viewW * 0.55);
-          grad.addColorStop(0, 'rgba(226, 232, 240, 0.22)');
-          grad.addColorStop(0.6, 'rgba(203, 213, 225, 0.12)');
+          const drift = Math.sin(timeSec * 0.16 + i * 2.1) * viewW * 0.2;
+          const cx = camX + viewW * (0.12 + i * 0.28) + drift;
+          const cy = camY + viewH * (0.3 + (i % 2) * 0.36) + Math.sin(timeSec * 0.26 + i) * 12;
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, viewW * 0.5);
+          grad.addColorStop(0, 'rgba(232, 238, 245, 0.18)');
+          grad.addColorStop(0.65, 'rgba(203, 213, 225, 0.08)');
           grad.addColorStop(1, 'rgba(203, 213, 225, 0)');
           ctx.fillStyle = grad;
           ctx.fillRect(x0, y0, w, h);
         }
       } else if (weather === 'sandstorm') {
-        ctx.fillStyle = 'rgba(168, 132, 74, 0.26)';
+        ctx.fillStyle = 'rgba(160, 124, 68, 0.15)';
         ctx.fillRect(x0, y0, w, h);
-        ctx.strokeStyle = 'rgba(236, 201, 138, 0.42)';
-        ctx.lineWidth = 1.6;
+        // rajadas diagonais translúcidas
+        for (let i = 0; i < 3; i++) {
+          const gx = camX + ((timeSec * (140 + i * 50) + i * viewW * 0.45) % (viewW * 1.6)) - viewW * 0.3;
+          const grad = ctx.createLinearGradient(gx, camY, gx + viewW * 0.5, camY + viewH);
+          grad.addColorStop(0, 'rgba(236, 201, 138, 0)');
+          grad.addColorStop(0.5, `rgba(236, 201, 138, ${0.10 - i * 0.02})`);
+          grad.addColorStop(1, 'rgba(236, 201, 138, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x0, y0, w, h);
+        }
+        // estrias distantes
+        ctx.strokeStyle = 'rgba(236, 201, 138, 0.20)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        for (let i = 0; i < 80; i++) {
+        for (let i = 0; i < 40; i++) {
           const rx = rand(i * 2.3);
           const ry = rand(i * 7.1 + 5);
-          const speed = 360 + rx * 340;
-          const x = ((rx * viewW + timeSec * speed) % (viewW + 160)) - 80 + camX;
+          const x = ((rx * viewW + timeSec * (260 + rx * 200)) % (viewW + 160)) - 80 + camX;
           const y = camY + ry * viewH + Math.sin(timeSec * 2 + i) * 6;
           ctx.moveTo(x, y);
-          ctx.lineTo(x + 26 + rx * 26, y + 3);
+          ctx.lineTo(x + 16 + rx * 16, y + 2);
+        }
+        ctx.stroke();
+        // estrias próximas
+        ctx.strokeStyle = 'rgba(245, 222, 179, 0.42)';
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        for (let i = 0; i < 35; i++) {
+          const rx = rand(i * 3.4 + 31);
+          const ry = rand(i * 6.1 + 8);
+          const speed = 480 + rx * 360;
+          const x = ((rx * viewW + timeSec * speed) % (viewW + 200)) - 100 + camX;
+          const y = camY + ry * viewH + Math.sin(timeSec * 2.4 + i) * 7;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 30 + rx * 30, y + 4);
         }
         ctx.stroke();
         // poeira suspensa
-        ctx.fillStyle = 'rgba(245, 222, 179, 0.28)';
-        for (let i = 0; i < 30; i++) {
+        ctx.fillStyle = 'rgba(245, 222, 179, 0.26)';
+        for (let i = 0; i < 26; i++) {
           const rx = rand(i * 4.9);
           const ry = rand(i * 3.7 + 11);
-          const x = ((rx * viewW + timeSec * 120) % (viewW + 80)) - 40 + camX;
+          const x = ((rx * viewW + timeSec * 130) % (viewW + 80)) - 40 + camX;
           const y = camY + ry * viewH + Math.sin(timeSec * 1.4 + i) * 9;
           ctx.beginPath();
-          ctx.arc(x, y, 1.4 + rand(i * 2.1) * 2.4, 0, Math.PI * 2);
+          ctx.arc(x, y, 1.2 + rand(i * 2.1) * 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
       } else if (weather === 'sun') {
-        const grad = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h);
-        grad.addColorStop(0, 'rgba(255, 224, 130, 0.22)');
-        grad.addColorStop(0.45, 'rgba(251, 146, 60, 0.12)');
-        grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
-        ctx.fillStyle = grad;
+        // luz quente suave vindo do topo (sem lavar a tela de laranja)
+        const wash = ctx.createLinearGradient(x0, y0, x0, y0 + h);
+        wash.addColorStop(0, 'rgba(255, 214, 120, 0.10)');
+        wash.addColorStop(0.55, 'rgba(255, 196, 110, 0.03)');
+        wash.addColorStop(1, 'rgba(255, 180, 90, 0)');
+        ctx.fillStyle = wash;
         ctx.fillRect(x0, y0, w, h);
-        // sol forte no canto superior
+        // halo do sol no canto superior direito
         const gx = camX + viewW * 0.82;
-        const gy = camY + viewH * 0.1;
-        const sun = ctx.createRadialGradient(gx, gy, 0, gx, gy, viewW * 0.5);
-        sun.addColorStop(0, 'rgba(255, 247, 190, 0.36)');
-        sun.addColorStop(0.4, 'rgba(253, 224, 71, 0.14)');
-        sun.addColorStop(1, 'rgba(253, 224, 71, 0)');
-        ctx.fillStyle = sun;
+        const gy = camY + viewH * 0.08;
+        const haloR = viewW * 0.45;
+        const halo = ctx.createRadialGradient(gx, gy, 0, gx, gy, haloR);
+        halo.addColorStop(0, 'rgba(255, 244, 190, 0.30)');
+        halo.addColorStop(0.35, 'rgba(255, 226, 140, 0.12)');
+        halo.addColorStop(1, 'rgba(255, 226, 140, 0)');
+        ctx.fillStyle = halo;
         ctx.fillRect(x0, y0, w, h);
-        // ondulação de calor
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-        ctx.lineWidth = 1.3;
-        for (let i = 0; i < 9; i++) {
-          const baseY = camY + viewH * (0.55 + i * 0.045);
+        // núcleo pequeno e pálido do disco solar
+        const coreR = viewW * 0.075;
+        const core = ctx.createRadialGradient(gx, gy, 0, gx, gy, coreR);
+        core.addColorStop(0, 'rgba(255, 252, 235, 0.55)');
+        core.addColorStop(0.7, 'rgba(255, 248, 210, 0.28)');
+        core.addColorStop(1, 'rgba(255, 248, 210, 0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(gx, gy, coreR, 0, Math.PI * 2);
+        ctx.fill();
+        // raios de luz inclinados pulsando devagar
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(-0.62 + Math.sin(timeSec * 0.06) * 0.03);
+        const rayLen = viewW * 1.05;
+        const rayAngles = [-0.16, -0.05, 0.06, 0.18];
+        for (let i = 0; i < rayAngles.length; i++) {
+          const pulse = 0.028 + 0.014 * (0.5 + 0.5 * Math.sin(timeSec * 0.35 + i * 1.7));
+          ctx.fillStyle = `rgba(255, 236, 170, ${pulse})`;
           ctx.beginPath();
-          for (let x = 0; x <= viewW; x += 18) {
-            const yy = baseY + Math.sin(x * 0.05 + timeSec * 2.4 + i) * 2.2;
+          ctx.moveTo(0, 0);
+          ctx.lineTo(rayLen, Math.tan(rayAngles[i]) * rayLen - viewH * 0.045);
+          ctx.lineTo(rayLen, Math.tan(rayAngles[i]) * rayLen + viewH * 0.045);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        // poeira dourada flutuando no ar
+        for (let i = 0; i < 26; i++) {
+          const rx = rand(i * 3.3 + 51);
+          const ry = rand(i * 5.1 + 4);
+          const y = camY + ((ry * viewH - timeSec * (6 + rx * 10)) % (viewH + 40) + viewH + 40) % (viewH + 40) - 20;
+          const x = camX + ((rx * viewW + timeSec * 14 + Math.sin(timeSec * 0.7 + i * 1.3) * 16) % (viewW + 40)) - 20;
+          ctx.fillStyle = `rgba(255, 240, 200, ${0.10 + rand(i * 7.7) * 0.20})`;
+          ctx.beginPath();
+          ctx.arc(x, y, 0.8 + rand(i * 2.9) * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // ondulação de calor discreta perto do chão
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+          const baseY = camY + viewH * (0.8 + i * 0.04);
+          ctx.beginPath();
+          for (let x = 0; x <= viewW; x += 22) {
+            const yy = baseY + Math.sin(x * 0.045 + timeSec * 2.2 + i * 1.4) * 1.8;
             if (x === 0) ctx.moveTo(camX + x, yy);
             else ctx.lineTo(camX + x, yy);
           }
           ctx.stroke();
         }
       }
+
+      // vinheta cinematográfica leve unificando os climas
+      const cx = camX + viewW / 2;
+      const cy = camY + viewH / 2;
+      const maxR = Math.sqrt(viewW * viewW + viewH * viewH) / 2;
+      const vig = ctx.createRadialGradient(cx, cy, maxR * 0.55, cx, cy, maxR);
+      vig.addColorStop(0, 'rgba(8, 10, 18, 0)');
+      vig.addColorStop(1, weather === 'sun' ? 'rgba(30, 18, 4, 0.10)' : 'rgba(8, 10, 18, 0.13)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(x0, y0, w, h);
 
       ctx.restore();
     };
