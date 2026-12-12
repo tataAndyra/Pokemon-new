@@ -11,6 +11,7 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import { calculateShowdownDamage, CONFUSION_SELF_HIT_CHANCE, confusionSelfHitDamage, getConfusionChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, isKnownHeldItem, rollConfusionTurns } from '../src/utils/battleCalc.ts';
+import { scoreAiMoves, estimateAiDamagePct, type AiCombatantView, type AiBattleContext, type AiHazards, type AiScreens } from '../src/utils/battleAI.ts';
 import {
   POKEMON_SPECIES,
   isMoveCompatibleWithZCrystal,
@@ -1811,112 +1812,81 @@ export class PvpServerEngine {
     }, 350);
   }
 
-  private estimateMoveScore(room: BattleRoom, attacker: BattlePokemon, defender: BattlePokemon, move: Move, atkMega: boolean, defMega: boolean): number {
-    if (move.category === 'status' || move.power <= 0) return 0;
-    const atkTypes = atkMega && attacker.megaTypes ? attacker.megaTypes : attacker.types;
-    const defTypes = defMega && defender.megaTypes ? defender.megaTypes : defender.types;
-    const isPhys = move.category === 'physical';
-    const atkAbility = atkMega && attacker.megaAbility ? attacker.megaAbility : attacker.ability;
-    const defAbility = defMega && defender.megaAbility ? defender.megaAbility : defender.ability;
+  private aiCombatantView(room: BattleRoom, side: BattleSide, mon: BattlePokemon): AiCombatantView {
+    const types = this.getEffectiveTypes(side, mon);
+    return {
+      name: mon.name,
+      level: mon.level,
+      types,
+      stats: mon.stats,
+      stages: mon.stages,
+      status: mon.status,
+      ability: mon.isMega && mon.megaAbility ? mon.megaAbility : mon.ability,
+      heldItem: mon.heldItem,
+      moves: mon.moves,
+      effectiveSpe: this.getEffectiveSpeed(room, side, mon),
+      grounded: this.isGrounded(mon, types),
+      turnsOnField: mon.turnsActive,
+      balloonPopped: mon.balloonPopped,
+      flashFireBoosted: mon.flashFireBoosted,
+      battleBondActive: mon.battleBondActive,
+    };
+  }
 
-    let effMoveType = move.type;
-    let power = move.power;
-    if (/pixilate/i.test(atkAbility) && move.type === 'Normal') {
-      effMoveType = 'Fairy';
-      power = Math.floor(power * 1.2);
-    } else if (/aerilate/i.test(atkAbility) && move.type === 'Normal') {
-      effMoveType = 'Flying';
-      power = Math.floor(power * 1.2);
-    }
+  private aiBattleContext(room: BattleRoom, atkSide: BattleSide, defSide: BattleSide): AiBattleContext {
+    const hazardsOf = (s: BattleSide): AiHazards => ({
+      stealthRock: s.stealthRock,
+      spikes: s.spikes,
+      toxicSpikes: s.toxicSpikes,
+      stickyWeb: s.stickyWeb,
+    });
+    const screensOf = (s: BattleSide): AiScreens => ({
+      reflect: s.reflectTurns > 0,
+      lightScreen: s.lightScreenTurns > 0,
+      auroraVeil: false,
+    });
+    return {
+      weather: this.getEffectiveWeather(room),
+      terrain: this.getEffectiveTerrain(room),
+      attackerScreens: screensOf(atkSide),
+      defenderScreens: screensOf(defSide),
+      defenderSideHazards: hazardsOf(defSide),
+      ownSideHazards: hazardsOf(atkSide),
+      turn: room.turn,
+      attackerTeamAlive: atkSide.team.filter((m) => m.stats.hp > 0).length,
+      defenderTeamAlive: defSide.team.filter((m) => m.stats.hp > 0).length,
+      defenderCharging: Boolean(defSide.team[defSide.activeIdx]?.chargingMove),
+    };
+  }
 
-    const atkStat = (isPhys ? attacker.stats.atk : attacker.stats.spa) * stageMultiplier(isPhys ? attacker.stages.atk : attacker.stages.spa);
-    const usesPhysDef = isPhys || /psyshock|psystrike|secretsword/i.test(move.id);
-    const defStat = (usesPhysDef ? defender.stats.def : defender.stats.spd) * stageMultiplier(usesPhysDef ? defender.stages.def : defender.stages.spd);
-    if (move.effect === 'knock_off' && defender.heldItem && !isMegaStoneItem(defender.heldItem) && !isZCrystalItem(defender.heldItem)) {
-      power = Math.floor(power * 1.5);
+  // View de ameaça: se o mon está travado em Choice, só o golpe travado conta (explora o lock)
+  private aiThreatView(room: BattleRoom, side: BattleSide, mon: BattlePokemon): AiCombatantView {
+    const view = this.aiCombatantView(room, side, mon);
+    const isChoice = hasItemKeyFn(mon.heldItem, 'choiceband', 'choicespecs', 'choicescarf');
+    if (isChoice && mon.choiceLockedMoveId) {
+      const locked = mon.moves.filter((m) => m.id === mon.choiceLockedMoveId && m.pp > 0);
+      if (locked.length > 0) view.moves = locked;
     }
-    if (/technician/i.test(atkAbility) && power <= 60) power = Math.floor(power * 1.5);
-    if (/tough claws/i.test(atkAbility) && doesMoveMakeContact(move, atkAbility)) power = Math.floor(power * 1.3);
-    if (/sheer force/i.test(atkAbility) && move.effect && ['burn', 'paralyze', 'poison', 'freeze', 'flinch', 'drop_atk', 'drop_def', 'drop_spd', 'drop_spa', 'drop_spe', 'buff_atk_chance'].includes(move.effect)) {
-      power = Math.floor(power * 1.3);
-    }
-
-    const weather = this.getEffectiveWeather(room);
-    if ((move.id === 'solarbeam' || move.id === 'solarblade') && (weather === 'rain' || weather === 'sand')) {
-      power = Math.floor(power * 0.5);
-    }
-    if (move.id === 'weatherball') {
-      if (weather === 'sun') {
-        effMoveType = 'Fire';
-        power = 100;
-      } else if (weather === 'rain') {
-        effMoveType = 'Water';
-        power = 100;
-      } else if (weather === 'sand') {
-        effMoveType = 'Rock';
-        power = 100;
-      }
-    }
-    if (weather === 'sun') {
-      if (effMoveType === 'Fire') power = Math.floor(power * 1.5);
-      if (effMoveType === 'Water') power = Math.floor(power * 0.5);
-    } else if (weather === 'rain') {
-      if (effMoveType === 'Water') power = Math.floor(power * 1.5);
-      if (effMoveType === 'Fire') power = Math.floor(power * 0.5);
-    }
-    const effTerrain = this.getEffectiveTerrain(room);
-    const atkGrounded = !atkTypes.includes('Flying') && !/levitate/i.test(atkAbility);
-    const defGrounded = !defTypes.includes('Flying') && !/levitate/i.test(defAbility);
-    if (effTerrain === 'electric' && effMoveType === 'Electric' && atkGrounded) {
-      power = Math.floor(power * 1.5);
-    } else if (effTerrain === 'psychic' && effMoveType === 'Psychic' && atkGrounded) {
-      power = Math.floor(power * 1.5);
-    } else if (effTerrain === 'grassy' && effMoveType === 'Grass' && atkGrounded) {
-      power = Math.floor(power * 1.5);
-    }
-    if (effTerrain === 'grassy' && move.id === 'earthquake' && defGrounded) {
-      power = Math.floor(power * 0.5);
-    }
-    if (effTerrain === 'misty' && effMoveType === 'Dragon' && defGrounded) {
-      power = Math.floor(power * 0.5);
-    }
-
-    const stab = atkTypes.includes(effMoveType) ? (atkAbility.trim().toLowerCase() === 'adaptability' ? 2 : 1.5) : 1;
-    let eff = getTypeEffectiveness(effMoveType, defTypes);
-    const ignoresAbility = /(mold breaker|teravolt|turboblaze)/i.test(atkAbility) || /sunsteelstrike|moongeistbeam/.test(move.id);
-    if (!ignoresAbility) {
-      if (effMoveType === 'Ground' && /levitate/i.test(defAbility)) eff = 0;
-      if (effMoveType === 'Water' && /(water absorb|dry skin)/i.test(defAbility)) eff = 0;
-      if (effMoveType === 'Electric' && /(volt absorb|lightning rod|motor drive)/i.test(defAbility)) eff = 0;
-      if (effMoveType === 'Fire' && /flash fire/i.test(defAbility)) eff = 0;
-      if (effMoveType === 'Grass' && /sap sipper/i.test(defAbility)) eff = 0;
-    }
-    const acc = (move.accuracy || 100) / 100;
-    return ((power * (atkStat / Math.max(1, defStat))) / 10) * stab * eff * acc;
+    return view;
   }
 
   private pickBestAiSwitchIndex(room: BattleRoom, allowZero: boolean): number {
     const p1Mon = room.p1.team[room.p1.activeIdx];
+    const p1View = this.aiThreatView(room, room.p1, p1Mon);
     let bestIdx = -1;
     let bestScore = -Infinity;
 
     room.p2.team.forEach((mon, idx) => {
       if (mon.stats.hp <= 0) return;
       if (!allowZero && idx === room.p2.activeIdx) return;
-
-      let bestOffense = 0;
-      for (const mv of mon.moves) {
-        const sc = this.estimateMoveScore(room, mon, p1Mon, mv, mon.isMega, p1Mon.isMega);
-        if (sc > bestOffense) bestOffense = sc;
-      }
-      let worstIncoming = 0;
-      for (const mv of p1Mon.moves) {
-        const sc = this.estimateMoveScore(room, p1Mon, mon, mv, p1Mon.isMega, mon.isMega);
-        if (sc > worstIncoming) worstIncoming = sc;
-      }
-      const srPenalty = room.p2.stealthRock ? getTypeEffectiveness('Rock', mon.types) * 8 : 0;
-      const speedBonus = mon.stats.spe > p1Mon.stats.spe ? 12 : 0;
-      const total = bestOffense - worstIncoming * 0.75 + speedBonus + (mon.stats.hp / Math.max(1, mon.stats.maxHp)) * 10 - srPenalty;
+      const view = this.aiCombatantView(room, room.p2, mon);
+      const offScores = scoreAiMoves(view, p1View, this.aiBattleContext(room, room.p2, room.p1));
+      const bestOffense = Math.max(0, ...offScores.map((s) => s.expectedDamagePct));
+      const inScores = scoreAiMoves(p1View, view, this.aiBattleContext(room, room.p1, room.p2));
+      const worstIncoming = Math.max(0, ...inScores.map((s) => s.expectedDamagePct));
+      const srPct = room.p2.stealthRock ? getTypeEffectiveness('Rock', view.types) * 12.5 : 0;
+      const speedBonus = view.effectiveSpe > p1View.effectiveSpe ? 6 : 0;
+      const total = bestOffense - worstIncoming * 0.8 - srPct + speedBonus + (mon.stats.hp / Math.max(1, mon.stats.maxHp)) * 8;
       if (total > bestScore) {
         bestScore = total;
         bestIdx = idx;
@@ -1946,133 +1916,90 @@ export class PvpServerEngine {
 
     const canMega = !ai.megaUsed && !aiMon.isMega && canPokemonMegaEvolve(aiMon.speciesId, aiMon.heldItem, aiMon.moves, aiMon.megaAvailable);
     const canZ = !ai.zUsed && isZCrystalItem(aiMon.heldItem);
-    const hpRatio = aiMon.stats.hp / Math.max(1, aiMon.stats.maxHp);
     const hasAssaultVest = hasItemKeyFn(aiMon.heldItem, 'assaultvest');
-
     const isChoice = hasItemKeyFn(aiMon.heldItem, 'choiceband', 'choicespecs', 'choicescarf');
     const lockedIdx = isChoice && aiMon.choiceLockedMoveId
       ? aiMon.moves.findIndex((m) => m.id === aiMon.choiceLockedMoveId && m.pp > 0)
       : -1;
 
-    let bestMoveIdx = 0;
-    let bestDamageScore = -1;
-    aiMon.moves.forEach((mv, idx) => {
-      if (mv.pp <= 0) return;
-      if (lockedIdx !== -1 && idx !== lockedIdx) return;
-      if (hasAssaultVest && mv.category === 'status') return;
-      if (mv.id === 'fakeout' && aiMon.turnsActive > 0) return;
-      let sc = this.estimateMoveScore(room, aiMon, plMon, mv, aiMon.isMega || canMega, plMon.isMega);
-      if ((mv.priority || 0) > 0 && plMon.stats.hp / Math.max(1, plMon.stats.maxHp) < 0.35 && sc > 20) {
-        sc *= 1.45;
-      }
-      if (mv.id === 'fakeout' && aiMon.turnsActive === 0) {
-        sc += 45;
-      }
-      if (sc > bestDamageScore) {
-        bestDamageScore = sc;
-        bestMoveIdx = idx;
-      }
+    const aiView = this.aiCombatantView(room, ai, aiMon);
+    const plView = this.aiThreatView(room, pl, plMon);
+    const ctx = this.aiBattleContext(room, ai, pl);
+
+    const ranked = scoreAiMoves(aiView, plView, ctx).filter((s) => {
+      const idx = aiMon.moves.indexOf(s.move);
+      if (idx === -1) return false;
+      if (lockedIdx !== -1 && idx !== lockedIdx) return false;
+      if (hasAssaultVest && s.move.category === 'status') return false;
+      return true;
     });
 
-    let playerThreat = 0;
-    for (const mv of plMon.moves) {
-      const sc = this.estimateMoveScore(room, plMon, aiMon, mv, plMon.isMega, aiMon.isMega);
-      if (sc > playerThreat) playerThreat = sc;
+    const best = ranked[0];
+    if (!best) {
+      const fallback = aiMon.moves.findIndex((m) => m.pp > 0 && m.category !== 'status');
+      return { type: 'move', moveIndex: fallback === -1 ? 0 : fallback, mega: canMega };
     }
+    const bestIdx = aiMon.moves.indexOf(best.move);
 
-    // Set entry hazards early if opponent doesn't have them and AI isn't about to faint
-    if (lockedIdx === -1 && !hasAssaultVest && hpRatio > 0.45 && room.turn <= 4) {
-      const hzIdx = aiMon.moves.findIndex(
-        (m) =>
-          m.pp > 0 &&
-          ((m.effect === 'stealth_rock' && !pl.stealthRock) ||
-            (m.effect === 'sticky_web' && !pl.stickyWeb) ||
-            (m.effect === 'spikes' && pl.spikes < 3) ||
-            (m.effect === 'toxic_spikes' && pl.toxicSpikes < 2))
-      );
-      if (hzIdx !== -1 && playerThreat < 95) {
-        return { type: 'move', moveIndex: hzIdx, mega: canMega };
-      }
-    }
-
-    // Remove hazards with Defog/Rapid Spin if hazards are up on AI side
-    const aiHasHazards = ai.stealthRock || ai.spikes > 0 || ai.toxicSpikes > 0 || ai.stickyWeb;
-    if (lockedIdx === -1 && aiHasHazards && hpRatio > 0.35) {
-      const clearIdx = aiMon.moves.findIndex(
-        (m) => m.pp > 0 && (m.effect === 'rapid_spin' || (m.effect === 'defog' && !hasAssaultVest))
-      );
-      if (clearIdx !== -1) {
-        return { type: 'move', moveIndex: clearIdx, mega: canMega };
-      }
-    }
-
-    // If opponent is faster and poses huge threat, consider pivot switch or hard switch
-    if (lockedIdx === -1 && bestDamageScore < 28 && playerThreat > 65) {
-      const pivotIdx = aiMon.moves.findIndex(
-        (m) => m.pp > 0 && m.effect === 'pivot' && getTypeEffectiveness(m.type, plMon.types) > 0
-      );
-      if (pivotIdx !== -1 && this.getEffectiveSpeed(room, ai, aiMon) > this.getEffectiveSpeed(room, pl, plMon)) {
-        return { type: 'move', moveIndex: pivotIdx, mega: canMega };
-      }
-      const switchIdx = this.pickBestAiSwitchIndex(room, false);
-      if (switchIdx !== -1) {
-        const switchMon = ai.team[switchIdx];
-        let switchThreat = 0;
-        for (const mv of plMon.moves) {
-          const sc = this.estimateMoveScore(room, plMon, switchMon, mv, plMon.isMega, switchMon.isMega);
-          if (sc > switchThreat) switchThreat = sc;
-        }
-        if (switchThreat < playerThreat * 0.55) {
-          return { type: 'switch', index: switchIdx };
+    // Troca defensiva: sem golpe útil e tomando muito dano -> recua p/ quem aguenta
+    if (lockedIdx === -1 && best.expectedDamagePct < 18) {
+      const flipped = scoreAiMoves(plView, aiView, this.aiBattleContext(room, pl, ai));
+      const incomingPct = Math.max(0, ...flipped.map((s) => s.expectedDamagePct));
+      if (incomingPct > 55) {
+        const switchIdx = this.pickBestAiSwitchIndex(room, false);
+        if (switchIdx !== -1) {
+          const benchView = this.aiCombatantView(room, ai, ai.team[switchIdx]);
+          const benchIn = Math.max(0, ...scoreAiMoves(plView, benchView, this.aiBattleContext(room, pl, ai)).map((s) => s.expectedDamagePct));
+          if (benchIn < incomingPct * 0.6) {
+            return { type: 'switch', index: switchIdx };
+          }
         }
       }
     }
 
-    if (lockedIdx === -1 && hpRatio < 0.45 && aiMon.stats.spe >= plMon.stats.spe * 0.9) {
-      const healIdx = aiMon.moves.findIndex((m) => m.pp > 0 && m.effect === 'heal');
-      if (healIdx !== -1 && !hasAssaultVest) {
-        return { type: 'move', moveIndex: healIdx, mega: canMega };
+    // KO garantido contra nós e nosso melhor golpe não derruba: troca p/ quem sobrevive (não entrega o mon)
+    if (lockedIdx === -1 && !best.ko && best.expectedDamagePct < 60) {
+      const flipped2 = scoreAiMoves(plView, aiView, this.aiBattleContext(room, pl, ai));
+      const incoming2 = Math.max(0, ...flipped2.map((s) => s.expectedDamagePct));
+      if (incoming2 >= 98) {
+        const switchIdx = this.pickBestAiSwitchIndex(room, false);
+        if (switchIdx !== -1) {
+          const benchView = this.aiCombatantView(room, ai, ai.team[switchIdx]);
+          const benchThreat = scoreAiMoves(plView, benchView, this.aiBattleContext(room, pl, ai));
+          const benchIn = Math.max(0, ...benchThreat.map((s) => s.expectedDamagePct));
+          const benchOff = Math.max(0, ...scoreAiMoves(benchView, plView, ctx).map((s) => s.expectedDamagePct));
+          if (benchIn < 65 && benchOff > 12) {
+            return { type: 'switch', index: switchIdx };
+          }
+        }
       }
     }
 
-    if (lockedIdx === -1 && hpRatio > 0.72 && aiMon.stages.atk < 2 && aiMon.stages.spa < 2 && playerThreat < 45) {
-      const boostIdx = aiMon.moves.findIndex(
-        (m) =>
-          m.pp > 0 &&
-          (m.effect === 'buff_atk' ||
-            m.effect === 'buff_dd' ||
-            m.effect === 'buff_cm' ||
-            m.effect === 'buff_qd' ||
-            m.effect === 'buff_geomancy' ||
-            m.effect === 'buff_smash' ||
-            m.effect === 'buff_bulk' ||
-            m.effect === 'buff_nasty')
-      );
-      if (boostIdx !== -1 && !hasAssaultVest) {
-        return { type: 'move', moveIndex: boostIdx, mega: canMega };
-      }
-    }
-
-    if (canZ && bestDamageScore < 130) {
+    // Z-Move: usa quando o golpe Z supera bem o melhor golpe comum (ou derruba)
+    if (canZ) {
       const aiTypes = aiMon.isMega && aiMon.megaTypes ? aiMon.megaTypes : aiMon.types;
-      let bestZIdx = 0;
-      let bestZScore = -1;
+      let bestZIdx = -1;
+      let bestZPct = -1;
+      let bestZKo = false;
       for (let i = 0; i < aiMon.moves.length; i++) {
+        if (lockedIdx !== -1 && i !== lockedIdx) continue;
         const mv = aiMon.moves[i];
+        if (mv.pp <= 0) continue;
         if (!isMoveCompatibleWithZCrystal(aiMon.heldItem, mv, aiMon.moves)) continue;
         const zMv = resolveZMoveForMove(aiMon.heldItem, mv, aiTypes, aiMon.stats.atk >= aiMon.stats.spa);
-        const zScore = this.estimateMoveScore(room, aiMon, plMon, zMv, aiMon.isMega, plMon.isMega);
-        if (zScore > bestZScore) {
-          bestZScore = zScore;
+        const est = estimateAiDamagePct(aiView, plView, zMv, ctx, 85);
+        if (est.pct > bestZPct) {
+          bestZPct = est.pct;
           bestZIdx = i;
+          bestZKo = est.ko;
         }
       }
-      if (bestZScore > bestDamageScore * 1.35) {
+      if (bestZIdx !== -1 && (bestZKo && !best.ko || bestZPct > Math.max(1, best.expectedDamagePct) * 1.3)) {
         return { type: 'move', moveIndex: bestZIdx, zMove: true, mega: canMega };
       }
     }
 
-    return { type: 'move', moveIndex: bestMoveIdx, mega: canMega };
+    return { type: 'move', moveIndex: bestIdx, mega: canMega };
   }
 
   private scheduleTurnTimeout(room: BattleRoom, ms: number): void {
@@ -2537,6 +2464,16 @@ export class PvpServerEngine {
     return diff;
   }
 
+  // Consumable held items are eaten/destroyed in PvP too (berries, seeds,
+  // Power Herb, Weakness Policy, Air Balloon...) — losing the item triggers Unburden.
+  private consumeHeldItem(mon: BattlePokemon): string | undefined {
+    const item = mon.heldItem;
+    if (!item) return undefined;
+    mon.heldItem = undefined;
+    if (/unburden/i.test(mon.ability)) mon.unburdenActive = true;
+    return item;
+  }
+
   private tryCureWithLumBerry(
     room: BattleRoom,
     sideKey: 'p1' | 'p2',
@@ -2563,7 +2500,7 @@ export class PvpServerEngine {
       mon.toxicCounter = undefined;
     }
     if (curesConfusion) mon.confusedTurns = undefined;
-    mon.heldItem = undefined;
+    this.consumeHeldItem(mon);
     const msg = curesStatus
       ? `🍒 ${mon.name} curou o status com ${berryCfg.label}!`
       : `🍒 ${mon.name} curou a confusão com ${berryCfg.label}!`;
@@ -2744,6 +2681,7 @@ export class PvpServerEngine {
     if (seedCfg && activeTerrain === seedCfg.terrain) {
       const gained = this.adjustStage(mon, seedCfg.stat, 1);
       if (gained > 0) {
+        this.consumeHeldItem(mon);
         const sMsg = `🌱 ${seedCfg.label} de ${mon.name} elevou ${seedCfg.stat.toUpperCase()} (+1)!`;
         this.addLog(room, sMsg, 'effective');
         events.push({
@@ -2942,6 +2880,7 @@ export class PvpServerEngine {
         const berryLabel = itemKeyFn(incoming.heldItem) === 'oranberry' ? 'Oran Berry' : 'Sitrus Berry';
         const heal = itemKeyFn(incoming.heldItem) === 'oranberry' ? 20 : Math.max(1, Math.floor(incoming.stats.maxHp * 0.25));
         incoming.stats.hp = Math.min(incoming.stats.maxHp, incoming.stats.hp + heal);
+        this.consumeHeldItem(incoming);
         const berryMsg = `🍒 ${incoming.name} ativou ${berryLabel} e recuperou ${heal} HP!`;
         this.addLog(room, berryMsg, 'effective');
         events.push({
@@ -3396,6 +3335,7 @@ export class PvpServerEngine {
 
       if (hasItemKeyFn(pk.heldItem, 'whiteherb') && pk.stages && Object.values(pk.stages).some((v) => (v as number) < 0)) {
         pk.stages = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        this.consumeHeldItem(pk);
         const whMsg = `🌿 ${pk.name} usou White Herb e restaurou os atributos!`;
         this.addLog(room, whMsg, 'effective');
         events.push({ kind: 'buff', side: sideKey, targetSide: sideKey, moveType: 'Grass', moveName: 'White Herb', stagesAfter: { ...pk.stages }, label: whMsg });
@@ -3825,6 +3765,7 @@ export class PvpServerEngine {
         }
       } else if (hasPowerHerb) {
         const herbName = attacker.heldItem || 'Power Herb';
+        this.consumeHeldItem(attacker);
         const herbMsg = `🌿 ${attacker.name} disparou ${move.name} em 1 turno com ${herbName}!`;
         this.addLog(room, herbMsg, 'effective');
         events.push({
@@ -4769,6 +4710,7 @@ export class PvpServerEngine {
 
     if (calc.consumedResistBerry && !/unnerve/i.test(attacker.ability)) {
       const berryName = defender.heldItem;
+      this.consumeHeldItem(defender);
       const bMsg = `🍒 ${defender.name} reduziu o dano com ${berryName}!`;
       this.addLog(room, bMsg, 'effective');
       events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: berryName, label: bMsg });
@@ -5010,6 +4952,7 @@ export class PvpServerEngine {
       const berryLabel = itemKeyFn(defender.heldItem) === 'oranberry' ? 'Oran Berry' : 'Sitrus Berry';
       const heal = itemKeyFn(defender.heldItem) === 'oranberry' ? 20 : Math.max(1, Math.floor(defender.stats.maxHp * 0.25));
       defender.stats.hp = Math.min(defender.stats.maxHp, defender.stats.hp + heal);
+      this.consumeHeldItem(defender);
       const berryMsg = `🍒 ${defender.name} ativou ${berryLabel} e recuperou ${heal} HP!`;
       this.addLog(room, berryMsg, 'effective');
       events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: berryLabel, hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: berryMsg });
@@ -5020,6 +4963,7 @@ export class PvpServerEngine {
       const starStats = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
       const pick = starStats[Math.floor(this.rng() * starStats.length)];
       const gained = this.adjustStage(defender, pick, 2);
+      this.consumeHeldItem(defender);
       if (gained > 0) {
         const sMsg = `⭐ ${defender.name} ativou Starf Berry! ${pick.toUpperCase()} subiu muito (+2)!`;
         this.addLog(room, sMsg, 'effective');
@@ -5029,6 +4973,7 @@ export class PvpServerEngine {
       const depleted = defender.moves.find((m) => m.pp <= 0);
       if (depleted) {
         depleted.pp = Math.min(depleted.maxPp, depleted.pp + 10);
+        this.consumeHeldItem(defender);
         const lMsg = `🍒 ${defender.name} ativou Leppa Berry e restaurou PP de ${depleted.name}!`;
         this.addLog(room, lMsg, 'effective');
         events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: 'Leppa Berry', label: lMsg });
@@ -5036,6 +4981,7 @@ export class PvpServerEngine {
     } else if (defender.stats.hp > 0 && eff >= 2 && hasItemKeyFn(defender.heldItem, 'enigmaberry')) {
       const heal = Math.max(1, Math.floor(defender.stats.maxHp * 0.25));
       defender.stats.hp = Math.min(defender.stats.maxHp, defender.stats.hp + heal);
+      this.consumeHeldItem(defender);
       const eMsg = `🍒 ${defender.name} ativou Enigma Berry e recuperou ${heal} HP!`;
       this.addLog(room, eMsg, 'effective');
       events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: 'Enigma Berry', hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: eMsg });
@@ -5044,10 +4990,12 @@ export class PvpServerEngine {
     // Air Balloon pop & Weakness Policy (pós-dano)
     if (defender.heldItem && damage > 0 && !defender.balloonPopped && hasItemKeyFn(defender.heldItem, 'airballoon')) {
       defender.balloonPopped = true;
+      this.consumeHeldItem(defender);
       const bMsg = `🎈 O Air Balloon de ${defender.name} estourou!`;
       this.addLog(room, bMsg, 'effective');
       events.push({ kind: 'status', side: defSideKey, targetSide: defSideKey, moveType: 'Normal', moveName: 'Air Balloon', label: bMsg });
     } else if (defender.stats.hp > 0 && eff >= 2 && hasItemKeyFn(defender.heldItem, 'weaknesspolicy')) {
+      this.consumeHeldItem(defender);
       const g1 = this.adjustStage(defender, 'atk', 2);
       const g2 = this.adjustStage(defender, 'spa', 2);
       if (g1 > 0 || g2 > 0) {

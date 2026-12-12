@@ -6,6 +6,7 @@ import { POKEMON_SPECIES } from '../src/data/pokemonData.ts';
 import { calculateStats } from '../src/data/typeChart.ts';
 import type { Move, PokemonInstance, StatBlock } from '../src/types/game.ts';
 import type { PvpRoomStateView, PvpServerMessage } from '../src/types/pvp.ts';
+import { scoreAiMoves, type AiCombatantView } from '../src/utils/battleAI.ts';
 
 class MockSocket {
   public readyState = 1;
@@ -381,7 +382,7 @@ await runAiLifecycleTest();
   engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
   engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
   st = ws1.lastRoomState()!;
-  assert.equal(st.p1.team[1].heldItem, 'Power Herb', 'Power Herb is reusable and must NOT be consumed');
+  assert.ok(!st.p1.team[1].heldItem, 'Power Herb é consumível: deve ser consumido ao disparar Geomancy em 1 turno');
   assert.equal(st.p1.team[1].stages?.spa, 2, 'Geomancy with Power Herb should raise SpA +2 in 1 turn');
   assert.equal(st.p1.team[1].stages?.spd, 2, 'Geomancy with Power Herb should raise SpD +2 in 1 turn');
   assert.equal(st.p1.team[1].stages?.spe, 2, 'Geomancy with Power Herb should raise Spe +2 in 1 turn');
@@ -841,7 +842,7 @@ await runFormAndSpriteTests();
   rKoko.engine.handleMessage(rKoko.c2, JSON.stringify({ type: 'battle:action', roomId: rKoko.roomId, action: { type: 'move', moveIndex: 0 } }));
   const stKoko = rKoko.ws1.lastRoomState()!;
   assert.equal(stKoko.p1.team[1].stages?.def, 1, 'Hawlucha activating Electric Seed under Electric Terrain must gain +1 Def');
-  assert.equal(stKoko.p1.team[1].heldItem, 'Electric Seed', 'PvP never consumes held items: Electric Seed must stay equipped');
+  assert.ok(!stKoko.p1.team[1].heldItem, 'Electric Seed é consumível: deve ser consumido ao ativar no Electric Terrain');
   rKoko.engine.dispose();
 
   // Validate Sand/Rain/Sun leads set expected weather
@@ -1768,6 +1769,140 @@ Jolly Nature
     assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'o golpe travado continua funcionando');
     r.engine.dispose();
     console.log('✓ Test 29b passed: Choice trava e rejeita golpes diferentes');
+  }
+}
+
+// 30. Itens consumíveis são consumidos de verdade no PvP (uso único)
+{
+  const sendMove = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 30a: Sitrus Berry cura uma vez e some (não é reutilizável)
+  {
+    const aggron = makeMon(306, [ALL_MOVES.growl], { heldItem: 'Sitrus Berry', ability: 'Sturdy', evs: { hp: 252 } });
+    const machamp = makeMon(68, [ALL_MOVES.closecombat], { ability: 'Unnerve' });
+    const r = setupRoom([aggron], [machamp], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.ok(!st.p1.team[0].heldItem, 'Sitrus Berry é consumida ao curar');
+    const hpAfterBerry = st.p1.team[0].hp;
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    st = r.ws1.lastRoomState()!;
+    assert.ok(st.p1.team[0].hp < hpAfterBerry, 'sem Sitrus, o 2º golpe só tira HP (sem cura repetida)');
+    assert.equal(st.logs.filter((l) => l.text.includes('Sitrus Berry')).length, 1, 'Sitrus ativa uma única vez');
+    r.engine.dispose();
+    console.log('✓ Test 30a passed: Sitrus Berry consumida no PvP (uso único)');
+  }
+
+  // 30b: Weakness Policy sobe +2 uma única vez e é consumida
+  {
+    const aggron = makeMon(306, [ALL_MOVES.growl], { heldItem: 'Weakness Policy', ability: 'Sturdy', evs: { hp: 252 } });
+    const machamp = makeMon(68, [ALL_MOVES.closecombat], { ability: 'Unnerve' });
+    const r = setupRoom([aggron], [machamp], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.ok(!st.p1.team[0].heldItem, 'Weakness Policy é consumida ao ativar');
+    assert.equal(st.p1.team[0].stages?.atk, 2, 'Weakness Policy dá +2 Atk');
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].stages?.atk, 2, 'sem o item, o 2º golpe super efetivo não repete o +2');
+    r.engine.dispose();
+    console.log('✓ Test 30b passed: Weakness Policy consumida no PvP (uso único)');
+  }
+
+  // 30c: Resist berry (Occa) reduz o dano uma vez e é consumida
+  {
+    const ferro = makeMon(598, [ALL_MOVES.growl], { heldItem: 'Occa Berry', evs: { hp: 252 } });
+    const arcanine = makeMon(59, [ALL_MOVES.flareblitz], { evs: { spe: 252 } });
+    const r = setupRoom([ferro], [arcanine], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.ok(!st.p1.team[0].heldItem, 'Occa Berry é consumida ao reduzir o dano');
+    r.engine.dispose();
+    console.log('✓ Test 30c passed: Resist Berry consumida no PvP (uso único)');
+  }
+
+  // 30d: White Herb cura a queda uma vez e é consumida
+  {
+    const ttar = makeMon(248, [ALL_MOVES.earthquake], { ability: 'Unnerve', heldItem: 'White Herb' });
+    const aggron = makeMon(306, [ALL_MOVES.growl], { ability: 'Sturdy' });
+    const r = setupRoom([ttar], [aggron], 0.1);
+    sendMove(r, 1, 0); sendMove(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.ok(!st.p1.team[0].heldItem, 'White Herb é consumida ao curar os estágios');
+    assert.equal(st.p1.team[0].stages?.atk, 0, 'White Herb restaura os estágios negativos');
+    r.engine.dispose();
+    console.log('✓ Test 30d passed: White Herb consumida no PvP (uso único)');
+  }
+}
+
+// 31. Cérebro da IA (battleAI): visão de jogo mínima de pro
+{
+  const viewOf = (mon: PokemonInstance, hpPct = 1): AiCombatantView => {
+    const maxHp = mon.stats.maxHp ?? mon.stats.hp;
+    return {
+      name: mon.name,
+      level: mon.level,
+      types: mon.types,
+      stats: { ...mon.stats, hp: Math.max(1, Math.floor(maxHp * hpPct)), maxHp },
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+      status: mon.status,
+      ability: mon.ability,
+      heldItem: mon.heldItem,
+      moves: mon.moves,
+      effectiveSpe: mon.stats.spe,
+      turnsOnField: 1,
+    };
+  };
+  const bestMoveId = (atk: PokemonInstance, def: PokemonInstance, atkHpPct = 1, defHpPct = 1) =>
+    scoreAiMoves(viewOf(atk, atkHpPct), viewOf(def, defHpPct), {})[0].move.id;
+
+  // 31a: setup quando seguro (Xerneas vs Chansey inofensivo seta Geomancy)
+  {
+    const xern = makeMon(716, [ALL_MOVES.geomancy, ALL_MOVES.moonblast]);
+    const chansey = makeMon(113, [ALL_MOVES.growl]);
+    assert.equal(bestMoveId(xern, chansey), 'geomancy', 'IA deve setar Geomancy com vida cheia e sem ameaça');
+    console.log('✓ Test 31a passed: IA usa setup quando seguro');
+  }
+
+  // 31b: Toxic no tanque, em vez de dano fraco repetido
+  {
+    const umbreon = makeMon(197, [ALL_MOVES.toxic, ALL_MOVES.bite]);
+    const snorlax = makeMon(143, [ALL_MOVES.bodyslam]);
+    assert.equal(bestMoveId(umbreon, snorlax), 'toxic', 'IA deve Toxicar o tanque em vez de bater fraco');
+    console.log('✓ Test 31b passed: IA usa status no alvo certo');
+  }
+
+  // 31c: vingança com prioridade (Aqua Jet derruba antes de morrer)
+  {
+    const azu = makeMon(184, [ALL_MOVES.aquajet, ALL_MOVES.playrough]);
+    const gren = makeMon(658, [ALL_MOVES.hydropump]);
+    assert.equal(bestMoveId(azu, gren, 1, 0.05), 'aquajet', 'IA lenta deve finalizar com prioridade');
+    console.log('✓ Test 31c passed: IA finaliza com prioridade quando mais lenta');
+  }
+
+  // 31d: cura quando machucada e sem ameaça letal
+  {
+    const chansey = makeMon(113, [ALL_MOVES.recover, ALL_MOVES.thunderwave], { evs: { hp: 252 } });
+    const blissey = makeMon(242, [ALL_MOVES.growl]);
+    assert.equal(bestMoveId(chansey, blissey, 0.3), 'recover', 'IA deve curar a 30% sem ameaça letal');
+    console.log('✓ Test 31d passed: IA cura no timing certo');
+  }
+
+  // 31e: nunca insiste em golpe imune
+  {
+    const chomp = makeMon(445, [ALL_MOVES.earthquake, ALL_MOVES.stoneedge]);
+    const zard = makeMon(6, [ALL_MOVES.flamethrower]);
+    assert.equal(bestMoveId(chomp, zard), 'stoneedge', 'IA não deve usar Earthquake em voador');
+    console.log('✓ Test 31e passed: IA evita golpe imune');
+  }
+
+  // 31f: não seta na frente de KO garantido sendo mais lento
+  {
+    const dnite = makeMon(149, [ALL_MOVES.dragondance, ALL_MOVES.outrage]);
+    const weavile = makeMon(461, [ALL_MOVES.iciclecrash]);
+    assert.notEqual(bestMoveId(dnite, weavile), 'dragondance', 'IA não deve Dragon Dance e morrer antes');
+    console.log('✓ Test 31f passed: IA não seta sob KO iminente mais lenta');
   }
 }
 

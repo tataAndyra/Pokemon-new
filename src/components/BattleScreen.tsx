@@ -18,6 +18,7 @@ import {
 } from '../data/moves';
 import { calculateStats, canPokemonMegaEvolve, getTypeEffectiveness, isMegaStoneItem, isZCrystalItem, TYPE_COLORS } from '../data/typeChart';
 import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage, CONFUSION_SELF_HIT_CHANCE, confusionSelfHitDamage, getAtkBuffChance, getConfusionChance, getFlinchChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, hasHeldItem, heldItemKey, rollConfusionTurns } from '../utils/battleCalc';
+import { scoreAiMoves, type AiCombatantView } from '../utils/battleAI';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { BERRY_MAP } from '../utils/berries';
 import { sound } from '../utils/audio';
@@ -1175,55 +1176,69 @@ export const BattleScreen: React.FC<Props> = ({
     };
   };
 
+  const aiViewOf = (mon: PokemonInstance, mega: boolean, stages: { atk: number; def: number; spa: number; spd: number; spe: number }, turnsOnField: number): AiCombatantView => {
+    const stats = getEffectiveStats(mon, mega);
+    const ability = getEffectiveAbility(mon, mega);
+    const effWeather = getEffectiveWeather();
+    const effSpe = Math.floor(
+      stats.spe *
+        stageMult(stages.spe) *
+        (mon.status === 'paralyze' && !/quick feet/i.test(ability) ? 0.5 : 1) *
+        ((/chlorophyll/i.test(ability) && effWeather === 'sun') ||
+        (/swift swim/i.test(ability) && effWeather === 'rain') ||
+        (/sand rush/i.test(ability) && effWeather === 'sand') ||
+        (/surge surfer/i.test(ability) && pveTerrainRef.current === 'electric')
+          ? 2
+          : 1) *
+        (/quick feet/i.test(ability) && mon.status !== 'none' ? 1.5 : 1) *
+        (/unburden/i.test(ability) && !mon.heldItem ? 2 : 1)
+    );
+    return {
+      name: mon.name,
+      level: mon.level,
+      types: mon.types,
+      stats: { ...stats, hp: mon.stats.hp, maxHp: mon.stats.maxHp },
+      stages,
+      status: mon.status,
+      ability,
+      heldItem: mon.heldItem,
+      moves: mon.moves,
+      effectiveSpe: effSpe,
+      grounded: isMonGrounded(mon, mega, mon.types),
+      turnsOnField,
+    };
+  };
+
   const pickBestEnemyMove = (attacker: PokemonInstance, target: PokemonInstance): Move => {
     if (enemyChargingRef.current && enemyChargingRef.current.uid === attacker.uid) {
       return enemyChargingRef.current.move;
     }
-    const eMoves = attacker.moves.length > 0 ? attacker.moves : [];
     const effWeather = getEffectiveWeather();
-    let best = eMoves[0];
-    let bestScore = -1;
-    for (const m of eMoves) {
-      if (m.category === 'status') {
-        let sScore = 25;
-        if (m.effect === 'heal' && attacker.stats.hp < attacker.stats.maxHp * 0.45) sScore = 110;
-        else if (m.effect === 'weather_sun') sScore = effWeather === 'sun' ? 5 : 90;
-        else if (m.effect === 'weather_rain') sScore = effWeather === 'rain' ? 5 : 90;
-        else if (m.effect === 'weather_sand') sScore = effWeather === 'sand' ? 5 : 90;
-        else if (m.effect === 'electric_terrain') sScore = pveTerrainRef.current === 'electric' ? 5 : 85;
-        else if (m.effect === 'psychic_terrain') sScore = pveTerrainRef.current === 'psychic' ? 5 : 85;
-        else if (m.effect === 'grassy_terrain') sScore = pveTerrainRef.current === 'grassy' ? 5 : 85;
-        else if (m.effect === 'misty_terrain') sScore = pveTerrainRef.current === 'misty' ? 5 : 85;
-        if (sScore > bestScore) {
-          bestScore = sScore;
-          best = m;
-        }
-        continue;
-      }
-      const eff = getTypeEffectiveness(m.type, target.types);
-      let effectivePow = m.power;
-      const key = (m.id || m.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (key === 'fakeout' && enemyTurnsOnFieldRef.current > 0) continue;
-      const twoTurn = getTwoTurnMoveConfig(m);
-      const hasHerb = hasHeldItem(attacker.heldItem, 'powerherb');
-      if ((key === 'solarbeam' || key === 'solarblade') && (effWeather === 'rain' || effWeather === 'sand')) {
-        effectivePow *= 0.5;
-      }
-      if (
-        twoTurn &&
-        !hasHerb &&
-        !(twoTurn.sunInstant && effWeather === 'sun') &&
-        !(twoTurn.rainInstant && effWeather === 'rain')
-      ) {
-        effectivePow *= 0.55;
-      }
-      const score = effectivePow * eff * (attacker.types.includes(m.type) ? 1.4 : 1);
-      if (score > bestScore) {
-        bestScore = score;
-        best = m;
-      }
+    const atkView = aiViewOf(attacker, false, enemyStagesRef.current, enemyTurnsOnFieldRef.current);
+    const defView = aiViewOf(target, isMegaRef.current, playerStagesRef.current, playerTurnsOnFieldRef.current);
+    const hazardsOf = (h: HazardLayers) => ({
+      stealthRock: h.rocks,
+      spikes: h.spikes,
+      toxicSpikes: h.toxicSpikes,
+      stickyWeb: h.web,
+    });
+    const ranked = scoreAiMoves(atkView, defView, {
+      weather: effWeather,
+      terrain: pveTerrainRef.current,
+      defenderSideHazards: hazardsOf(playerHazardsRef.current),
+      ownSideHazards: hazardsOf(enemyHazardsRef.current),
+      turn: enemyTurnsOnFieldRef.current + 1,
+      attackerTeamAlive: enemiesRef.current.filter((en) => en.stats.hp > 0).length,
+      defenderTeamAlive: partyRef.current.filter((pk) => pk.stats.hp > 0 && !pk.isEgg).length,
+      defenderCharging: Boolean(playerChargingRef.current),
+    });
+
+    // Assault Vest não pode usar golpe de status
+    let candidate = ranked[0];
+    if (candidate && hasHeldItem(attacker.heldItem, 'assaultvest') && candidate.move.category === 'status') {
+      candidate = ranked.find((s) => s.move.category !== 'status') ?? candidate;
     }
-    return best;
+    return candidate?.move ?? attacker.moves.find((m) => m.pp > 0) ?? attacker.moves[0];
   };
 
   const applyStageChange = (
@@ -1282,7 +1297,29 @@ export const BattleScreen: React.FC<Props> = ({
 
   const enemyPivotRetarget = (): 'none' | 'switched' | 'fainted' => {
     const currentIdx = enemyIdxRef.current;
-    const benchIdx = enemiesRef.current.findIndex((en, i) => i !== currentIdx && en.stats.hp > 0);
+    // Pivot entra com o melhor counter do banco (não o primeiro da fila)
+    const zeroStages0 = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+    const playerMon = partyRef.current[activeIdxRef.current];
+    let benchIdx = -1;
+    let benchScore = -Infinity;
+    if (playerMon) {
+      const plView = aiViewOf(playerMon, isMegaRef.current, playerStagesRef.current, playerTurnsOnFieldRef.current);
+      const weatherNow = getEffectiveWeather();
+      enemiesRef.current.forEach((en, i) => {
+        if (i === currentIdx || en.stats.hp <= 0) return;
+        const enView = aiViewOf(en, false, zeroStages0, 0);
+        const offense = Math.max(0, ...scoreAiMoves(enView, plView, { weather: weatherNow, terrain: pveTerrainRef.current }).map((s) => s.expectedDamagePct));
+        const incoming = Math.max(0, ...scoreAiMoves(plView, enView, { weather: weatherNow, terrain: pveTerrainRef.current }).map((s) => s.expectedDamagePct));
+        const score = offense - incoming * 0.8 + (en.stats.hp / Math.max(1, en.stats.maxHp)) * 8;
+        if (score > benchScore) {
+          benchScore = score;
+          benchIdx = i;
+        }
+      });
+    }
+    if (benchIdx === -1) {
+      benchIdx = enemiesRef.current.findIndex((en, i) => i !== currentIdx && en.stats.hp > 0);
+    }
     if (benchIdx === -1) return 'none';
     const leaver = enemiesRef.current[currentIdx];
     const entering = enemiesRef.current[benchIdx];
