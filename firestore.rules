@@ -272,13 +272,25 @@ service cloud.firestore {
     }
 
     match /trades/{tradeId} {
-      allow get, create, update, delete: if isSignedIn() && isValidId(tradeId);
-      // LIST separado: numa query de coleção {tradeId} NÃO tem valor, então a
-      // regra antiga `isValidId(tradeId)` negava a listagem. O
-      // subscribeIncomingTrades (where toUid == eu) morria em silêncio e o
-      // OUTRO jogador nunca recebia o convite — era o "troca não funciona".
-      // Mesmo padrão de trainers/global_chat: list aberta pra logado.
-      allow list: if isSignedIn();
+      // Só os dois participantes leem/escrevem um trade. As queries do cliente
+      // filtram por fromUid/toUid == eu (subscribeIncoming/OutgoingTrades,
+      // declineOtherInvites), então a regra por participante é provada pela
+      // própria query — sem abrir a coleção inteira pra qualquer logado
+      // enumerar/modificar trades alheios.
+      allow get: if isSignedIn() && isValidId(tradeId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(tradeId)
+        && incoming().fromUid == request.auth.uid
+        && incoming().toUid is string && incoming().toUid.size() <= 128
+        && incoming().toUid != request.auth.uid;
+      allow update: if isSignedIn() && isValidId(tradeId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid)
+        && incoming().fromUid == existing().fromUid
+        && incoming().toUid == existing().toUid;
+      allow delete: if isSignedIn() && isValidId(tradeId)
+        && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
     }
 
     match /market_listings/{listingId} {

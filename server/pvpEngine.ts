@@ -1543,6 +1543,17 @@ export class PvpServerEngine {
         spd: clamp(raw.evs?.spd ?? 0, 0, 252),
         spe: clamp(raw.evs?.spe ?? 0, 0, 252),
       };
+      // Clamp canonico server-side: total de EVs <= 510 (o paste limita no cliente,
+      // mas um cliente adulterado nao pode passar 252 em tudo)
+      let evTotal = evs.hp + evs.atk + evs.def + evs.spa + evs.spd + evs.spe;
+      if (evTotal > 510) {
+        for (const k of ['spe', 'spd', 'spa', 'def', 'atk', 'hp'] as (keyof StatBlock)[]) {
+          if (evTotal <= 510) break;
+          const over = Math.min(evs[k], evTotal - 510);
+          evs[k] -= over;
+          evTotal -= over;
+        }
+      }
       const formMeta = raw.formId ? ALTERNATE_FORM_META[raw.formId] : undefined;
       const effectiveTypes: [ElementType, ElementType?] = formMeta ? [...formMeta.types] : [...sp.types];
       const stats = calculateStats(sp, targetLevel, ivs, evs, raw.nature || 'Hardy', undefined, raw.formId);
@@ -5408,7 +5419,7 @@ export class PvpServerEngine {
           ability: revealAll ? pk.ability : '',
           atkStage: pk.stages.atk,
           stages: { ...pk.stages },
-          spe: pk.stats.spe,
+          spe: revealAll ? pk.stats.spe : 0,
           moves: revealAll ? pk.moves : undefined,
           revealedMoves: Array.from(pk.revealedMoves),
           megaAvailable: pk.megaAvailable,

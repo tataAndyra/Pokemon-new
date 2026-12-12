@@ -2005,6 +2005,31 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   }
 }
 
+// 33. Servidor clampa o total de EVs (<=510) mesmo com time adulterado do cliente
+{
+  const hacked = makeMon(445, [ALL_MOVES.earthquake], {
+    nature: 'Adamant',
+    evs: { hp: 252, atk: 252, def: 252, spa: 252, spd: 252, spe: 252 },
+  });
+  const dummy = makeMon(143, [ALL_MOVES.bodyslam]);
+  const r = setupRoom([hacked], [dummy], 0.1);
+  const st = r.ws1.lastRoomState()!;
+  // Trim server-side (ordem spe->spd->spa->def): sobra hp252/atk252/def6
+  const expected = calculateStats(
+    POKEMON_SPECIES.find((s) => s.id === 445)!,
+    100,
+    { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+    { hp: 252, atk: 252, def: 6, spa: 0, spd: 0, spe: 0 },
+    'Adamant'
+  );
+  assert.equal(st.p1.team[0].spe, expected.spe, 'Speed deve refletir o clamp de EVs total do servidor');
+  assert.equal(st.p1.team[0].maxHp, expected.maxHp, 'HP maximo deve refletir o clamp');
+  // Lado do oponente NÃO recebe a velocidade exata (anti speed-creep por inspeção)
+  assert.equal(st.p2.team[0].spe, 0, 'velocidade do oponente deve vir mascarada');
+  r.engine.dispose();
+  console.log('✓ Test 33 passed: servidor clampa EVs (<=510) e mascara velocidade p/ oponente');
+}
+
 
 
 
