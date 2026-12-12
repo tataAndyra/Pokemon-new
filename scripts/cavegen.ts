@@ -242,3 +242,124 @@ const icepath = build(24, 26, [
 report('Ice Path', icepath, [[11, 2]], [
   ['guia meio (16,12)', 16, 12], ['Greta leste (20,20)', 20, 20], ['P sul (8,25)', 8, 25], ['P norte (11,1)', 11, 1],
 ]);
+
+// ---- Caverna Cerulean 1F: entrada SE -> meio (ace) -> escadas 2F NW; ramo NE com item ----
+const cer1 = build(32, 20, [
+  { x: 22, y: 16, w: 9, h: 3 },   // sala SE (entrada)
+  { x: 12, y: 17, w: 11, h: 2 },  // corredor oeste
+  { x: 12, y: 10, w: 2, h: 8 },   // poço
+  { x: 6, y: 7, w: 11, h: 4 },    // sala do meio (Kenji)
+  { x: 1, y: 8, w: 6, h: 2 },     // corredor oeste
+  { x: 2, y: 3, w: 2, h: 6 },     // poço oeste
+  { x: 1, y: 1, w: 8, h: 3 },     // sala NW (escadas 2F)
+  { x: 17, y: 8, w: 6, h: 2 },    // ramo leste
+  { x: 23, y: 5, w: 8, h: 5 },    // sala NE (item)
+], {
+  '27,19': 'P', '28,19': 'P', '2,1': 'P', '3,1': 'P',
+  '8,10': '^', '15,7': '^', '24,6': '~', '25,6': '~', '14,17': '*',
+});
+report('Cerulean 1F', cer1, [[27, 18]], [
+  ['Kenji (11,8)', 11, 8], ['escadas 2F (2,1)', 2, 1], ['item NE (27,6)', 27, 6], ['P entrada (27,19)', 27, 19],
+]);
+
+// ---- Caverna Cerulean 2F: entrada NW -> NE (escadas B1F) -> meio -> ramo SW item ----
+const cer2 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (entrada/descida 1F)
+  { x: 9, y: 2, w: 12, h: 2 },    // corredor norte
+  { x: 21, y: 1, w: 10, h: 4 },   // NE (escadas B1F)
+  { x: 24, y: 5, w: 2, h: 6 },    // poço leste
+  { x: 16, y: 10, w: 11, h: 4 },  // sala meio-leste (Eve)
+  { x: 6, y: 12, w: 11, h: 2 },   // corredor oeste
+  { x: 1, y: 13, w: 10, h: 4 },   // sala SW (item)
+], {
+  '3,2': 'P', '29,2': 'P',
+  '13,15': '~', '14,15': '~', '15,15': '~', '13,16': '~', '14,16': '~', '15,16': '~', '22,11': '^',
+});
+report('Cerulean 2F', cer2, [[2, 2]], [
+  ['escadas B1F (29,2)', 29, 2], ['Eve (20,11)', 20, 11], ['item SW (4,14)', 4, 14],
+]);
+
+// ---- Caverna Cerulean B1F: entrada NE -> altar do Mewtwo (oeste) -> veterano (sul); ramo leste item ----
+const cerB = build(32, 20, [
+  { x: 24, y: 1, w: 7, h: 4 },    // NE (entrada)
+  { x: 14, y: 3, w: 11, h: 2 },   // corredor oeste
+  { x: 14, y: 5, w: 2, h: 6 },    // poço central
+  { x: 2, y: 10, w: 12, h: 5 },   // altar do Mewtwo
+  { x: 6, y: 15, w: 8, h: 2 },    // corredor sul
+  { x: 2, y: 16, w: 11, h: 3 },   // sala do veterano
+  { x: 27, y: 5, w: 2, h: 6 },    // poço leste
+  { x: 23, y: 10, w: 8, h: 4 },   // sala leste (item)
+], {
+  '30,2': 'P', '4,11': '*', '3,12': '*', '11,14': '~', '12,14': '~',
+});
+report('Cerulean B1F', cerB, [[28, 2]], [
+  ['Mewtwo (7,11)', 7, 11], ['veterano (6,17)', 6, 17], ['item leste (27,11)', 27, 11], ['P subida (30,2)', 30, 2],
+]);
+
+// ---- Ilhas Whirlpool 1F: Cianwood (oeste) -> NE escadas -> SE saída Olivine; ramo SW item ----
+const whirl1 = build(32, 20, [
+  { x: 1, y: 8, w: 7, h: 5 },     // sala oeste (entrada Cianwood)
+  { x: 6, y: 3, w: 2, h: 6 },     // poço oeste
+  { x: 1, y: 1, w: 10, h: 3 },    // sala noroeste
+  { x: 11, y: 2, w: 14, h: 2 },   // corredor do topo
+  { x: 25, y: 1, w: 6, h: 4 },    // sala NE (escadas)
+  { x: 27, y: 5, w: 2, h: 9 },    // poço leste
+  { x: 22, y: 13, w: 9, h: 6 },   // sala SE (saída Olivine)
+  { x: 2, y: 13, w: 2, h: 2 },    // ramo SW
+  { x: 1, y: 15, w: 6, h: 3 },    // sala SW (item)
+], {
+  '0,9': 'P', '0,10': 'P', '31,17': 'P', '31,18': 'P', '30,1': 'P',
+  '8,2': '~', '9,2': '~', '24,14': '~', '25,14': '~', '3,9': '^',
+});
+report('Whirl 1F', whirl1, [[1, 9]], [
+  ['escadas NE (30,1)', 30, 1], ['nadadora (27,3)', 27, 3], ['guia (4,10)', 4, 10], ['item SW (3,15)', 3, 15], ['saída SE (31,17)', 31, 17],
+]);
+
+// ---- Ilhas Whirlpool B1F: NW entrada -> meio (Ken) -> NE escadas B2F; ramo sul item ----
+const whirlB1 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (entrada)
+  { x: 9, y: 2, w: 16, h: 2 },    // corredor do topo (alcança a sala NE)
+  { x: 16, y: 5, w: 10, h: 5 },   // sala do meio (Ken)
+  { x: 24, y: 1, w: 7, h: 3 },    // sala NE (escadas B2F)
+  { x: 24, y: 4, w: 2, h: 3 },
+  { x: 17, y: 10, w: 2, h: 4 },   // ramo sul
+  { x: 13, y: 14, w: 8, h: 4 },   // sala sul (item)
+], {
+  '1,1': 'P', '30,1': 'P', '18,6': '~', '19,6': '~', '18,7': '~',
+});
+report('Whirl B1F', whirlB1, [[2, 1]], [
+  ['escadas B2F (30,1)', 30, 1], ['Ken (20,7)', 20, 7], ['item sul (16,15)', 16, 15],
+]);
+
+// ---- Ilhas Whirlpool B2F: NW entrada -> altar do Lugia (SE); ramo SW item ----
+const whirlB2 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (entrada)
+  { x: 9, y: 2, w: 12, h: 2 },    // corredor do topo
+  { x: 20, y: 3, w: 2, h: 6 },    // poço leste
+  { x: 16, y: 9, w: 14, h: 5 },   // altar das marés (Lugia)
+  { x: 18, y: 14, w: 2, h: 2 },   // ramo sul
+  { x: 14, y: 16, w: 9, h: 3 },   // sala sul (item)
+], {
+  '1,1': 'P', '24,10': '^', '25,10': '^', '17,11': '~', '18,11': '~',
+});
+report('Whirl B2F', whirlB2, [[2, 1]], [
+  ['Lugia (24,12)', 24, 12], ['guardião (21,10)', 21, 10], ['item sul (17,17)', 17, 17],
+]);
+
+// ---- Ruínas de Alph: entrada sul -> câmara central Unown; ramos W/E e câmara norte ----
+const alph = build(32, 20, [
+  { x: 12, y: 16, w: 8, h: 3 },   // sala sul (entrada)
+  { x: 15, y: 10, w: 2, h: 7 },   // poço
+  { x: 10, y: 6, w: 12, h: 5 },   // câmara central (Unown)
+  { x: 4, y: 8, w: 7, h: 2 },     // ramo oeste
+  { x: 1, y: 5, w: 5, h: 6 },     // sala oeste (Fred)
+  { x: 22, y: 8, w: 5, h: 2 },    // ramo leste
+  { x: 26, y: 5, w: 5, h: 6 },    // sala leste (Hugo)
+  { x: 15, y: 2, w: 2, h: 5 },    // poço norte
+  { x: 12, y: 1, w: 8, h: 2 },    // câmara norte (item)
+], {
+  '15,19': 'P', '16,19': 'P', '2,6': '^', '29,6': '^',
+});
+report('Ruins of Alph', alph, [[15, 18]], [
+  ['Fred oeste (3,7)', 3, 7], ['Hugo leste (28,7)', 28, 7], ['item norte (15,1)', 15, 1], ['câmara central (16,8)', 16, 8],
+]);
