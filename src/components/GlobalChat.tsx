@@ -458,7 +458,7 @@ export const GlobalChat: React.FC<Props> = ({
                   ? activeChannelMeta.placeholder
                   : 'Faça login para conversar'
               }
-              className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500 disabled:opacity-50"
+              className="flex-1 min-w-0 min-h-11 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs text-white focus:outline-none focus:border-sky-500 disabled:opacity-50"
             />
             <button
               type="button"

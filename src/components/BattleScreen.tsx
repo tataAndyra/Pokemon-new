@@ -7065,7 +7065,7 @@ export const BattleScreen: React.FC<Props> = ({
               <button
                 onClick={() => { sound.playClick(); onFlee(); }}
                 disabled={busy}
-                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-600/80 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition whitespace-nowrap"
+                className="min-h-11 px-3 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-600/80 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition whitespace-nowrap"
               >
                 <ChevronLeft className="w-3.5 h-3.5" /> Fugir
               </button>
@@ -7115,7 +7115,7 @@ export const BattleScreen: React.FC<Props> = ({
                 setOptionsOpen(true);
               }}
               title="Opções e Hotkeys"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer transition shrink-0"
+              className="min-h-11 min-w-11 px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
             >
               <Settings className="w-3.5 h-3.5 text-amber-300" />
               <span className="hidden sm:inline">Opções</span>
@@ -7919,7 +7919,7 @@ export const BattleScreen: React.FC<Props> = ({
                       sound.playClick();
                       setZArmed(false);
                     }}
-                    className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 text-amber-200 border border-amber-400/40 shrink-0 cursor-pointer flex items-center gap-1"
+                    className="min-h-11 text-[10px] font-bold uppercase px-3 py-2 rounded bg-slate-900/90 hover:bg-slate-800 text-amber-200 border border-amber-400/40 shrink-0 cursor-pointer flex items-center gap-1"
                   >
                     <span>Cancelar Z</span>
                     {settings.showHotkeyHints && (

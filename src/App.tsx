@@ -3335,7 +3335,7 @@ export default function App() {
     <div className="relative h-dvh w-full overflow-hidden bg-slate-950 select-none">
       {/* Global Toast Notification */}
       {toast && (
-        <div className="fixed top-24 left-3 z-50 max-w-xs bg-slate-950/60 backdrop-blur-sm border border-amber-400/35 text-amber-100/90 px-3 py-1.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 pointer-events-none shadow-lg">
+        <div className="fixed top-24 left-3 right-3 sm:right-auto z-50 sm:max-w-xs bg-slate-950/60 backdrop-blur-sm border border-amber-400/35 text-amber-100/90 px-3 py-1.5 rounded-lg text-[11px] font-medium flex items-center gap-1.5 pointer-events-none shadow-lg">
           <span>🔔</span>
           <span>{toast}</span>
         </div>

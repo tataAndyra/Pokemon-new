@@ -112,7 +112,11 @@ interface Props {
 
 const TILE_SIZE = 44;
 // Zoom só do mundo (UI fica intacta): o mapa aparece ~40% maior, como no zoom 140% do navegador.
-const WORLD_ZOOM = 1.4;
+// Zoom adaptativo: em ponteiro coarse devolve ~9 tiles de largura (não ~6)
+const WORLD_ZOOM =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+    ? Math.max(1, Math.min(1.4, window.innerWidth / (44 * 9)))
+    : 1.4;
 
 export type OverworldTreeKind = 'oak' | 'pine' | 'sakura' | 'autumn' | 'palm';
 
@@ -1465,7 +1469,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       const canvas = canvasRef.current;
       const container = containerRef.current;
       if (!canvas || !container) return;
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
       const rect = container.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const nextW = Math.max(1, Math.floor(rect.width * dpr));
@@ -4131,7 +4135,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
       const viewW = canvas.width / dpr / WORLD_ZOOM;
       const viewH = canvas.height / dpr / WORLD_ZOOM;
       if (viewW <= 0 || viewH <= 0) return;
@@ -6456,7 +6460,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           const canvas = canvasRef.current;
           if (!canvas || !onPlayerClick) return;
           const rect = canvas.getBoundingClientRect();
-          const dpr = window.devicePixelRatio || 1;
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
           const viewW = canvas.width / dpr / WORLD_ZOOM;
           const viewH = canvas.height / dpr / WORLD_ZOOM;
           const wx = simRef.current.camX + ((e.clientX - rect.left) / rect.width) * viewW;
@@ -6810,12 +6814,12 @@ export const OverworldCanvas: React.FC<Props> = ({
       {dialogue && (
         <div
           onClick={() => { sound.playClick(); onAdvanceDialogue(); }}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-2xl w-[92%] bg-slate-950/95 border-2 border-amber-400 rounded-2xl p-5 shadow-2xl cursor-pointer"
+          className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 max-w-2xl w-[92%] bg-slate-950/95 border-2 border-amber-400 rounded-2xl p-5 shadow-2xl cursor-pointer"
         >
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-sm font-display font-bold text-amber-400">{dialogue.speaker}</span>
             <span className="text-[11px] font-mono text-slate-400">
-              {dialogue.index + 1} / {dialogue.lines.length} · Clique ou [Espaço]
+              {dialogue.index + 1} / {dialogue.lines.length} · Toque ou [Espaço]
             </span>
           </div>
           <p className="text-sm sm:text-base text-slate-100 leading-relaxed">{dialogue.lines[dialogue.index]}</p>
