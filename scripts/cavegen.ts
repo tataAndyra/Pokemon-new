@@ -740,6 +740,53 @@ report('Chargestone', charge, [[30, 10]], [
   ['Skyla meio (15,9)', 15, 9], ['cientista meio (12,10)', 12, 10], ['Thundurus (6,2)', 6, 2], ['ace sul (11,18)', 11, 18], ['item NE (27,2)', 27, 2], ['saída (31,10)', 31, 10],
 ]);
 
+// ---- NOVAS CAVES: Sinnoh Wayward, Kalos Connecting, Alola Verdant ----
+const wayward = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },     // sala oeste (entrada Coronet)
+  { x: 3, y: 12, w: 2, h: 4 },    // ramo sul
+  { x: 1, y: 16, w: 7, h: 3 },    // sala sul (item)
+  { x: 8, y: 9, w: 7, h: 2 },     // corredor leste
+  { x: 15, y: 7, w: 7, h: 5 },    // sala do meio (montanhista)
+  { x: 20, y: 2, w: 2, h: 6 },    // poço norte
+  { x: 12, y: 1, w: 11, h: 4 },   // sala profunda (Gible)
+], {
+  '0,9': 'P', '0,10': 'P', '16,11': '~', '17,11': '~', '21,2': '*',
+});
+report('Wayward Cave', wayward, [[2, 9]], [
+  ['montanhista (18,9)', 18, 9], ['item sul (3,17)', 3, 17], ['profunda (21,2)', 21, 2], ['saída (0,9)', 0, 9],
+]);
+
+const connecting = build(32, 20, [
+  { x: 11, y: 1, w: 10, h: 4 },   // sala norte (entrada Rota 5, P (15,0))
+  { x: 4, y: 2, w: 8, h: 2 },     // corredor oeste
+  { x: 21, y: 2, w: 6, h: 2 },    // corredor NE
+  { x: 26, y: 1, w: 5, h: 3 },    // sala NE (item)
+  { x: 4, y: 3, w: 2, h: 7 },     // poço oeste (liga corredor à sala do meio)
+  { x: 1, y: 10, w: 10, h: 4 },   // sala do meio-oeste (mochileira)
+  { x: 11, y: 12, w: 8, h: 2 },   // corredor leste
+  { x: 19, y: 13, w: 11, h: 5 },  // sala profunda SE (Axew)
+], {
+  '15,0': 'P', '16,0': 'P', '28,2': '*', '21,14': '~', '22,14': '~',
+});
+report('Connecting Cave', connecting, [[15, 1]], [
+  ['mochileira (5,11)', 5, 11], ['item NE (28,2)', 28, 2], ['profunda SE (27,15)', 27, 15], ['saída (15,0)', 15, 0],
+]);
+
+const verdant = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },     // sala oeste (entrada Melemele)
+  { x: 8, y: 9, w: 8, h: 2 },     // corredor leste
+  { x: 16, y: 7, w: 7, h: 5 },    // sala do meio (campista)
+  { x: 21, y: 3, w: 2, h: 5 },    // poço norte
+  { x: 16, y: 1, w: 12, h: 4 },   // sala profunda NE (Ilima, trial)
+  { x: 17, y: 12, w: 2, h: 4 },   // ramo sul
+  { x: 13, y: 16, w: 8, h: 3 },   // sala sul (item)
+], {
+  '0,9': 'P', '24,2': '^', '18,10': '~', '19,10': '~',
+});
+report('Verdant Cavern', verdant, [[2, 9]], [
+  ['campista (19,9)', 19, 9], ['Ilima (24,2)', 24, 2], ['item sul (16,17)', 16, 17], ['saída (0,9)', 0, 9],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -748,5 +795,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   tower1, tower2, tower3, towerRoof,
   tin1, tin2, tin3, tinRoof: towerRoof, sprout1, sprout2, sprout3, burned,
   mansion1, mansion2, mansionB, plant, hideout, rocketHQ, silph1, silph2, silph3, charge,
+  wayward, connecting, verdant,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
