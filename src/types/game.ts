@@ -172,6 +172,7 @@ export interface Move {
     | 'rage_powder'
     | 'helping_hand'
     | 'ally_switch'
+    | 'attract'
     | 'spotlight'
     | 'rampage'
     | 'trick_room'

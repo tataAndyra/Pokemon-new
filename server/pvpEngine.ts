@@ -11,6 +11,7 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import { calculateShowdownDamage, CONFUSION_SELF_HIT_CHANCE, confusionSelfHitDamage, getConfusionChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, isKnownHeldItem, rollConfusionTurns } from '../src/utils/battleCalc.ts';
+import { gendersDiffer } from '../src/utils/gender.ts';
 import { scoreAiMoves, estimateAiDamagePct, type AiCombatantView, type AiBattleContext, type AiHazards, type AiScreens } from '../src/utils/battleAI.ts';
 import {
   POKEMON_SPECIES,
@@ -97,6 +98,7 @@ interface BattlePokemon extends PokemonInstance {
   spotlighted?: boolean;
   disabledMoveId?: string;
   disabledTurns?: number;
+  infatuated?: boolean;
   abilityOverridden?: boolean;
   emergencyExitPending?: boolean;
   lastEatenBerry?: string;
@@ -3948,6 +3950,7 @@ export class PvpServerEngine {
       prev.spotlighted = false;
       prev.disabledMoveId = undefined;
       prev.disabledTurns = undefined;
+      prev.infatuated = undefined;
       prev.trapTurns = undefined;
       prev.trapSourceUid = undefined;
       prev.smashedDown = undefined;
@@ -5136,6 +5139,14 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    // Infatuation (Attract): 50% de não conseguir agir (golpes em andamento completam)
+    if (attacker.infatuated && !attacker.chargingMove && this.rng() < 0.5) {
+      const msg = `💘 ${attacker.name} está apaixonado e não conseguiu atacar!`;
+      this.addLog(room, msg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Normal', label: msg });
+      return { triggeredPivot: false };
+    }
+
     const atkTypes = this.getEffectiveTypes(atkSide, attacker);
     const defTypes = this.getEffectiveTypes(defSide, defender);
 
@@ -6217,6 +6228,26 @@ export class PvpServerEngine {
       const disMsg2 = `🚫 ${move.name} desabilitou o último golpe de ${defender.name} por 4 turnos!`;
       this.addLog(room, disMsg2, 'status');
       events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: disMsg2 });
+      return { triggeredPivot: false };
+    }
+    if (move.effect === 'attract') {
+      if (defender.infatuated || !gendersDiffer(attacker, defender)) {
+        const fMsg = `${move.name} falhou!`;
+        this.addLog(room, fMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: fMsg });
+        return { triggeredPivot: false };
+      }
+      defender.infatuated = true;
+      const atMsg = `💘 ${defender.name} ficou apaixonado por ${attacker.name}!`;
+      this.addLog(room, atMsg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: atMsg });
+      // Destiny Knot: o portador apaixonado faz o atacante se apaixonar também
+      if (defender.heldItem && /destinyknot/i.test(defender.heldItem.replace(/[^a-z0-9]/gi, ''))) {
+        attacker.infatuated = true;
+        const dkMsg = `💘 Destiny Knot de ${defender.name} fez ${attacker.name} se apaixonar também!`;
+        this.addLog(room, dkMsg, 'status');
+        events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveType: 'Normal', label: dkMsg });
+      }
       return { triggeredPivot: false };
     }
     // Troca/supressão de habilidades e atributos

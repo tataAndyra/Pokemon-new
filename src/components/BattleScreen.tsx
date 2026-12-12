@@ -44,6 +44,7 @@ import { ChevronLeft, Sparkles, Zap, RefreshCw, Backpack, Shield, Flame, Snowfla
 import { AudioControlButton } from './AudioControlButton';
 import { ItemIcon } from './ItemIcon';
 import { POTION_HEAL_MAP, movePpEligible, moveBaseMaxPp } from './BagInventory';
+import { gendersDiffer } from '../utils/gender';
 import { getDayPhase } from '../utils/environment';
 import { OptionsModal } from './OptionsModal';
 import { formatKeyLabel, matchesHotkey, useGameSettings } from '../utils/settings';
@@ -697,6 +698,7 @@ export const BattleScreen: React.FC<Props> = ({
   const enemyLastBerryRef = useRef<string | null>(null);
   const playerCustapArmedRef = useRef(false);
   const enemyCustapArmedRef = useRef(false);
+  const infatuatedRef = useRef<Record<string, boolean>>({});
   const enemyLastMoveRef = useRef<Record<string, string>>({});
   const playerLastMoveRef = useRef<string>('');
   const playerEndureRef = useRef(false);
@@ -1530,6 +1532,7 @@ export const BattleScreen: React.FC<Props> = ({
       delete rampageRef.current[leaver.uid];
       delete choiceLockRef.current[leaver.uid];
       rageConfuseRef.current.delete(leaver.uid);
+      delete infatuatedRef.current[leaver.uid];
       perishEnemyRef.current = 0;
       enemyDisabledRef.current = null;
       enemyTrapRef.current = null;
@@ -1546,6 +1549,7 @@ export const BattleScreen: React.FC<Props> = ({
   };
 
   const handlePlayerFaintTransition = (updatedParty: PokemonInstance[], faintedName: string) => {
+    for (const pk of updatedParty) if (pk.stats.hp <= 0) delete infatuatedRef.current[pk.uid];
     perishPlayerRef.current = 0;
     playerDisabledRef.current = null;
     playerTrapRef.current = null;
@@ -1580,6 +1584,7 @@ export const BattleScreen: React.FC<Props> = ({
     enemyLastBerryRef.current = null;
     enemySubHpRef.current = 0;
     const faintedMon = updatedEnemies[faintedIdx];
+    if (faintedMon) delete infatuatedRef.current[faintedMon.uid];
     if (faintedMon && enemyChargingRef.current?.uid === faintedMon.uid) {
       setEnemyCharging(null);
     }
@@ -2628,6 +2633,12 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    // Infatuation (Attract): 50% de não conseguir atacar
+    if (infatuatedRef.current[attackingEnemy.uid] && Math.random() < 0.5) {
+      pushLog(`💘 ${attackingEnemy.name} está apaixonado e não conseguiu atacar!`);
+      onDone(true, 620);
+      return;
+    }
     // Custap Berry armada na ordem: consome ao disparar com prioridade
     if (enemyCustapArmedRef.current) {
       enemyCustapArmedRef.current = false;
@@ -3078,6 +3089,23 @@ export const BattleScreen: React.FC<Props> = ({
       } else {
         playerDisabledRef.current = { moveId: lastP, turns: 4 };
         pushLog(`🚫 ${bestMove.name} desabilitou ${ALL_MOVES[lastP]?.name || lastP} de ${p.name} por 4 turnos!`);
+      }
+      statusVfxE('p1');
+      onDone(true, 760);
+      return;
+    }
+    if (bestMove.effect === 'attract') {
+      if (playerSubHpRef.current > 0) {
+        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+      } else if (infatuatedRef.current[p.uid] || !gendersDiffer(workingEnemy, p)) {
+        pushLog(`${bestMove.name} falhou!`);
+      } else {
+        infatuatedRef.current[p.uid] = true;
+        pushLog(`💘 ${p.name} ficou apaixonado por ${workingEnemy.name}!`);
+        if (hasHeldItem(p.heldItem, 'destinyknot')) {
+          infatuatedRef.current[workingEnemy.uid] = true;
+          pushLog(`💘 Destiny Knot de ${p.name} fez ${workingEnemy.name} se apaixonar também!`);
+        }
       }
       statusVfxE('p1');
       onDone(true, 760);
@@ -4245,6 +4273,12 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    // Infatuation (Attract): 50% de não conseguir atacar
+    if (infatuatedRef.current[p.uid] && Math.random() < 0.5) {
+      pushLog(`💘 ${p.name} está apaixonado e não conseguiu atacar!`);
+      onDone(true, 650);
+      return;
+    }
     // Custap Berry armada na ordem: consome ao disparar com prioridade
     if (playerCustapArmedRef.current) {
       playerCustapArmedRef.current = false;
@@ -4744,6 +4778,23 @@ export const BattleScreen: React.FC<Props> = ({
       } else {
         enemyDisabledRef.current = { moveId: lastE, turns: 4 };
         pushLog(`🚫 ${move.name} desabilitou ${ALL_MOVES[lastE]?.name || lastE} de ${e.name} por 4 turnos!`);
+      }
+      statusVfx('p2');
+      onDone(true, 780);
+      return;
+    }
+    if (move.effect === 'attract') {
+      if (enemySubHpRef.current > 0) {
+        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+      } else if (infatuatedRef.current[e.uid] || !gendersDiffer(p, e)) {
+        pushLog(`${move.name} falhou!`);
+      } else {
+        infatuatedRef.current[e.uid] = true;
+        pushLog(`💘 ${e.name} ficou apaixonado por ${p.name}!`);
+        if (hasHeldItem(e.heldItem, 'destinyknot')) {
+          infatuatedRef.current[p.uid] = true;
+          pushLog(`💘 Destiny Knot de ${e.name} fez ${p.name} se apaixonar também!`);
+        }
       }
       statusVfx('p2');
       onDone(true, 780);
@@ -6722,6 +6773,7 @@ export const BattleScreen: React.FC<Props> = ({
       delete rampageRef.current[outgoing.uid];
       delete choiceLockRef.current[outgoing.uid];
       rageConfuseRef.current.delete(outgoing.uid);
+      delete infatuatedRef.current[outgoing.uid];
       perishPlayerRef.current = 0;
       playerSubHpRef.current = 0;
       if (playerRechargeRef.current === outgoing.uid) playerRechargeRef.current = null;

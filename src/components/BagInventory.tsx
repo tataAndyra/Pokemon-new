@@ -100,20 +100,22 @@ const STONE_EVOLUTION_MAP: Record<string, Record<number, number>> = {
   shinystone: { 315: 407, 176: 468, 572: 573, 669: 670 }, // Roselia→Roserade, Togetic→Togekiss, Minccino→Cinccino, Floette→Florges
   duskstone: { 198: 430, 200: 429, 609: 485, 680: 681 }, // Murkrow→Honchkrow, Misdreavus→Mismagius, Lampent→Chandelure, Doublade→Aegislash
   ovalstone: { 440: 113 }, // Happiny→Chansey
+  icestone: { 10101: 10102, 10103: 10104 }, // Sandshrew/Vulpix de Alola
 };
 
-// Gênero determinístico por indivíduo (o save não guarda gênero): Kirlia 50% ♀, Snorunt 25% ♀, resto 50%
-const derivedGender = (pk: PokemonInstance): 'male' | 'female' => {
-  const femaleChance = pk.speciesId === 361 ? 0.25 : 0.5;
-  let h = 0;
-  const seed = `${pk.uid}-${pk.speciesId}`;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return (h % 1000) / 1000 < femaleChance ? 'female' : 'male';
-};
+// Gênero determinístico compartilhado (utils/gender): Kirlia 280 cai no padrão 50%
+import { derivedGender } from '../utils/gender';
 const dawnStoneTarget = (pk: PokemonInstance): number | undefined => {
   if (pk.speciesId === 280 && derivedGender(pk) === 'male') return 475;
   if (pk.speciesId === 361 && derivedGender(pk) === 'female') return 478;
   return undefined;
+};
+
+// Fusões do Necrozma (Gen7): item -> { espécie origem -> espécie fundida }
+const FUSION_TARGETS: Record<string, Record<number, number>> = {
+  nsolarizer: { 800: 10155 },
+  nlunarizer: { 800: 10156 },
+  ultranecroziumz: { 10155: 10157, 10156: 10157 },
 };
 
 const HEAL_BERRY_IDS = new Set([
@@ -254,6 +256,7 @@ export const BagInventory: React.FC<Props> = ({
         selectedItem.category === 'hm' ||
         selectedItem.id === 'abilitypatch' ||
         selectedItem.id === 'bottlecap' ||
+        selectedItem.id in FUSION_TARGETS ||
         (selectedItem.category === 'berry' &&
           Boolean(
             berryMeta?.healHp ||
@@ -357,6 +360,12 @@ export const BagInventory: React.FC<Props> = ({
       if (pk.evs[statKey] >= 100) return { ok: false, hint: 'EV ≥100' };
       if (totalEvs >= 510 || pk.evs[statKey] >= 252) return { ok: false, hint: 'EV máx.' };
       return { ok: true, hint: `+${Math.min(10, 100 - pk.evs[statKey], 510 - totalEvs, 252 - pk.evs[statKey])} ${statKey.toUpperCase()}` };
+    }
+
+    if (item.id in FUSION_TARGETS) {
+      const fusedId = FUSION_TARGETS[item.id][pk.speciesId];
+      const fusedSp = fusedId ? POKEMON_SPECIES.find((s) => s.id === fusedId) : undefined;
+      return fusedSp ? { ok: true, hint: `-> ${fusedSp.name}` } : { ok: false, hint: 'Requer Necrozma' };
     }
 
     if (item.id === 'abilitypatch') {
@@ -577,6 +586,22 @@ export const BagInventory: React.FC<Props> = ({
         stats: { ...nextStats, hp: Math.min(nextStats.maxHp, pk.stats.hp) },
       });
       pushFeedback(`+${vitAllowed} EV em ${statKey.toUpperCase()} aplicado em ${pk.name}!`);
+      return;
+    }
+
+    if (item.id in FUSION_TARGETS) {
+      const fusedId = FUSION_TARGETS[item.id][pk.speciesId];
+      const fusedSp = fusedId ? POKEMON_SPECIES.find((s) => s.id === fusedId) : undefined;
+      if (!fusedSp) {
+        pushFeedback(`${item.name} só funciona num Necrozma (ou forma fundida).`, 'warn');
+        return;
+      }
+      sound.playBadge();
+      onConsumeItem(item.id, 1);
+      const fused = evolvePokemonInstance(pk, fusedSp);
+      updatePartyPokemon(fused);
+      onRegisterCaughtSpecies?.([fusedSp.id]);
+      pushFeedback(`${item.name} fundiu ${pk.name} em ${fusedSp.name}!`);
       return;
     }
 

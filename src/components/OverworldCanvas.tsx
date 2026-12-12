@@ -48,7 +48,7 @@ import {
 } from 'lucide-react';
 import { AudioControlButton } from './AudioControlButton';
 import { formatKeyLabel, matchesHotkey, useGameSettings } from '../utils/settings';
-import type { HmFieldAccess } from '../utils/hmField';
+import { DIVE_SPOTS, type HmFieldAccess } from '../utils/hmField';
 import {
   getOreTierForNode,
   ORE_RESPAWN_MS,
@@ -1092,6 +1092,17 @@ export const OverworldCanvas: React.FC<Props> = ({
     }
     const s = simRef.current;
     const { fx, fy, dx, dy } = getFacingTile(s.gridX, s.gridY, s.dir);
+
+    // HM08 Dive: mergulhar a partir do tile atual ou do tile à frente (spots de água profunda)
+    if (cb.hmAccess?.dive) {
+      const spots = DIVE_SPOTS[cb.zone.id] ?? [];
+      const spot = spots.find((sp) => (sp.x === s.gridX && sp.y === s.gridY) || (sp.x === fx && sp.y === fy));
+      if (spot) {
+        sound.playClick();
+        cb.onPortalEnter(spot.targetZoneId, spot.targetX, spot.targetY);
+        return;
+      }
+    }
 
     // Building door entry
     if (s.dir === 'up') {

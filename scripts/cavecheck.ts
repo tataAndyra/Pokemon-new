@@ -29,6 +29,8 @@ const EXTRA_SPAWNS: Record<string, [number, number][]> = {
   kanto_cinnabar_mansion_1f: [[8, 9]],
   johto_rocket_hq: [[8, 11]],
   kanto_rocket_hideout: [[2, 6]],
+  hoenn_route124_underwater: [[15, 3]],
+  hoenn_route125_underwater: [[15, 3]],
 };
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : [
   'kanto_rock_tunnel', 'johto_dark_cave', 'kanto_diglett_cave', 'johto_slowpoke_well',

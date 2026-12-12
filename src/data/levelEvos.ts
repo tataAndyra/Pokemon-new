@@ -1,4 +1,4 @@
-export const LEVEL_EVOS: Record<number, { speciesId: number; level: number }> = {
+export const LEVEL_EVOS: Record<number, { speciesId: number; level: number; method?: 'level' | 'friendship' | 'time' | 'stone' | 'trade' }> = {
   1: { speciesId: 2, level: 16 },
   2: { speciesId: 3, level: 32 },
   4: { speciesId: 5, level: 16 },
@@ -265,4 +265,13 @@ export const LEVEL_EVOS: Record<number, { speciesId: number; level: number }> = 
   782: { speciesId: 783, level: 35 },
   783: { speciesId: 784, level: 45 },
   789: { speciesId: 790, level: 43 },
+  // Elos Gen7 que faltavam (método simplificado quando o jogo não tem o gatilho completo)
+  734: { speciesId: 735, level: 20 },
+  737: { speciesId: 738, level: 36 }, // cânone: campo magnético (Vast Poni/Lanakila)
+  739: { speciesId: 740, level: 37 }, // cânone: pico nevado do Lanakila
+  753: { speciesId: 754, level: 34 },
+  762: { speciesId: 763, level: 28 }, // cânone: conhecendo Stomp
+  772: { speciesId: 773, level: 1, method: 'friendship' },
+  790: { speciesId: 791, level: 53 }, // Cosmoem→Solgaleo (Lunala via pools/evento)
+  803: { speciesId: 804, level: 40 }, // cânone: Ultra Space
 };

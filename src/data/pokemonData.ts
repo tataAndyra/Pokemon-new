@@ -2230,6 +2230,175 @@ const rawSpeciesList: PokemonSpecies[] = [
     moves: [ALL_MOVES.bravebird, ALL_MOVES.suckerpunch, ALL_MOVES.darkpulse, ALL_MOVES.heatwave],
     catchRate: 30, rarity: 'rare', ability: 'Super Luck', hiddenAbility: 'Moxie', evYield: { atk: 2 },
   },
+  // === FORMAS DE ALOLA (PokeAPI 10091–10115) — Gen7 SM completo ===
+  {
+    id: 10091, name: 'Alolan Rattata', region: 'alola', generation: 7, types: ['Dark', 'Normal'],
+    baseStats: { hp: 30, atk: 56, def: 35, spa: 25, spd: 35, spe: 72 },
+    sprite: art(10091), shinySprite: shinyArt(10091),
+    moves: [ALL_MOVES.quickattack, ALL_MOVES.bite, ALL_MOVES.crunch, ALL_MOVES.toxic],
+    catchRate: 255, rarity: 'uncommon', ability: 'Gluttony', hiddenAbility: 'Thick Fat',
+    evYield: { spe: 1 }, evolvesTo: { speciesId: 10092, level: 20 },
+  },
+  {
+    id: 10092, name: 'Alolan Raticate', region: 'alola', generation: 7, types: ['Dark', 'Normal'],
+    baseStats: { hp: 75, atk: 71, def: 70, spa: 40, spd: 80, spe: 77 },
+    sprite: art(10092), shinySprite: shinyArt(10092),
+    moves: [ALL_MOVES.crunch, ALL_MOVES.swordsdance, ALL_MOVES.suckerpunch, ALL_MOVES.quickattack],
+    catchRate: 127, rarity: 'rare', ability: 'Gluttony', hiddenAbility: 'Thick Fat',
+    evYield: { spe: 2 },
+  },
+  {
+    id: 10100, name: 'Alolan Raichu', region: 'alola', generation: 7, types: ['Electric', 'Psychic'],
+    baseStats: { hp: 60, atk: 85, def: 50, spa: 95, spd: 85, spe: 110 },
+    sprite: art(10100), shinySprite: shinyArt(10100),
+    moves: [ALL_MOVES.thunderbolt, ALL_MOVES.psychic, ALL_MOVES.surf, ALL_MOVES.quickattack],
+    catchRate: 75, rarity: 'rare', ability: 'Surge Surfer', hiddenAbility: 'Surge Surfer',
+    evYield: { spe: 3 },
+  },
+  {
+    id: 10101, name: 'Alolan Sandshrew', region: 'alola', generation: 7, types: ['Ice', 'Steel'],
+    baseStats: { hp: 50, atk: 75, def: 90, spa: 10, spd: 35, spe: 40 },
+    sprite: art(10101), shinySprite: shinyArt(10101),
+    moves: [ALL_MOVES.icebeam, ALL_MOVES.earthquake, ALL_MOVES.rockslide, ALL_MOVES.swordsdance],
+    catchRate: 255, rarity: 'uncommon', ability: 'Snow Cloak', hiddenAbility: 'Slush Rush',
+    evYield: { def: 1 }, evolvesTo: { speciesId: 10102, level: 1, method: 'stone', item: 'Ice Stone' },
+  },
+  {
+    id: 10102, name: 'Alolan Sandslash', region: 'alola', generation: 7, types: ['Ice', 'Steel'],
+    baseStats: { hp: 75, atk: 100, def: 120, spa: 25, spd: 65, spe: 65 },
+    sprite: art(10102), shinySprite: shinyArt(10102),
+    moves: [ALL_MOVES.icebeam, ALL_MOVES.earthquake, ALL_MOVES.stoneedge, ALL_MOVES.swordsdance],
+    catchRate: 90, rarity: 'rare', ability: 'Snow Cloak', hiddenAbility: 'Slush Rush',
+    evYield: { def: 2 },
+  },
+  {
+    id: 10103, name: 'Alolan Vulpix', region: 'alola', generation: 7, types: ['Ice'],
+    baseStats: { hp: 38, atk: 41, def: 40, spa: 50, spd: 65, spe: 65 },
+    sprite: art(10103), shinySprite: shinyArt(10103),
+    moves: [ALL_MOVES.icebeam, ALL_MOVES.blizzard, ALL_MOVES.hypnosis, ALL_MOVES.recover],
+    catchRate: 190, rarity: 'uncommon', ability: 'Snow Cloak', hiddenAbility: 'Snow Warning',
+    evYield: { spe: 1 }, evolvesTo: { speciesId: 10104, level: 1, method: 'stone', item: 'Ice Stone' },
+  },
+  {
+    id: 10104, name: 'Alolan Ninetales', region: 'alola', generation: 7, types: ['Ice', 'Fairy'],
+    baseStats: { hp: 73, atk: 67, def: 75, spa: 81, spd: 100, spe: 109 },
+    sprite: art(10104), shinySprite: shinyArt(10104),
+    moves: [ALL_MOVES.blizzard, ALL_MOVES.moonblast, ALL_MOVES.psychic, ALL_MOVES.recover],
+    catchRate: 75, rarity: 'rare', ability: 'Snow Cloak', hiddenAbility: 'Snow Warning',
+    evYield: { spd: 1, spe: 1 },
+  },
+  {
+    id: 10105, name: 'Alolan Diglett', region: 'alola', generation: 7, types: ['Ground', 'Steel'],
+    baseStats: { hp: 10, atk: 55, def: 30, spa: 35, spd: 45, spe: 90 },
+    sprite: art(10105), shinySprite: shinyArt(10105),
+    moves: [ALL_MOVES.earthquake, ALL_MOVES.rockslide, ALL_MOVES.suckerpunch, ALL_MOVES.stoneedge],
+    catchRate: 255, rarity: 'uncommon', ability: 'Sand Veil', hiddenAbility: 'Sand Force',
+    evYield: { spe: 1 }, evolvesTo: { speciesId: 10106, level: 26 },
+  },
+  {
+    id: 10106, name: 'Alolan Dugtrio', region: 'alola', generation: 7, types: ['Ground', 'Steel'],
+    baseStats: { hp: 35, atk: 100, def: 60, spa: 50, spd: 70, spe: 110 },
+    sprite: art(10106), shinySprite: shinyArt(10106),
+    moves: [ALL_MOVES.earthquake, ALL_MOVES.stoneedge, ALL_MOVES.suckerpunch, ALL_MOVES.rockslide],
+    catchRate: 50, rarity: 'rare', ability: 'Sand Veil', hiddenAbility: 'Sand Force',
+    evYield: { atk: 2 },
+  },
+  {
+    id: 10107, name: 'Alolan Meowth', region: 'alola', generation: 7, types: ['Dark'],
+    baseStats: { hp: 40, atk: 35, def: 35, spa: 50, spd: 40, spe: 90 },
+    sprite: art(10107), shinySprite: shinyArt(10107),
+    moves: [ALL_MOVES.bite, ALL_MOVES.crunch, ALL_MOVES.darkpulse, ALL_MOVES.quickattack],
+    catchRate: 255, rarity: 'uncommon', ability: 'Pickup', hiddenAbility: 'Rattled',
+    evYield: { spe: 1 }, evolvesTo: { speciesId: 10108, level: 28 },
+  },
+  {
+    id: 10108, name: 'Alolan Persian', region: 'alola', generation: 7, types: ['Dark'],
+    baseStats: { hp: 65, atk: 60, def: 60, spa: 75, spd: 65, spe: 115 },
+    sprite: art(10108), shinySprite: shinyArt(10108),
+    moves: [ALL_MOVES.darkpulse, ALL_MOVES.crunch, ALL_MOVES.hypnosis, ALL_MOVES.quickattack],
+    catchRate: 90, rarity: 'rare', ability: 'Fur Coat', hiddenAbility: 'Rattled',
+    evYield: { spe: 2 },
+  },
+  {
+    id: 10109, name: 'Alolan Geodude', region: 'alola', generation: 7, types: ['Rock', 'Electric'],
+    baseStats: { hp: 40, atk: 80, def: 100, spa: 30, spd: 30, spe: 20 },
+    sprite: art(10109), shinySprite: shinyArt(10109),
+    moves: [ALL_MOVES.earthquake, ALL_MOVES.rockslide, ALL_MOVES.thunderbolt, ALL_MOVES.stoneedge],
+    catchRate: 255, rarity: 'uncommon', ability: 'Magnet Pull', hiddenAbility: 'Galvanize',
+    evYield: { def: 1 }, evolvesTo: { speciesId: 10110, level: 25 },
+  },
+  {
+    id: 10110, name: 'Alolan Graveler', region: 'alola', generation: 7, types: ['Rock', 'Electric'],
+    baseStats: { hp: 55, atk: 95, def: 115, spa: 45, spd: 45, spe: 35 },
+    sprite: art(10110), shinySprite: shinyArt(10110),
+    moves: [ALL_MOVES.earthquake, ALL_MOVES.rockslide, ALL_MOVES.thunderbolt, ALL_MOVES.stoneedge],
+    catchRate: 120, rarity: 'rare', ability: 'Magnet Pull', hiddenAbility: 'Galvanize',
+    evYield: { def: 2 }, evolvesTo: { speciesId: 10111, level: 1, method: 'trade' },
+  },
+  {
+    id: 10111, name: 'Alolan Golem', region: 'alola', generation: 7, types: ['Rock', 'Electric'],
+    baseStats: { hp: 80, atk: 120, def: 130, spa: 55, spd: 65, spe: 45 },
+    sprite: art(10111), shinySprite: shinyArt(10111),
+    moves: [ALL_MOVES.earthquake, ALL_MOVES.stoneedge,ALL_MOVES.thunderbolt, ALL_MOVES.rockslide],
+    catchRate: 45, rarity: 'rare', ability: 'Magnet Pull', hiddenAbility: 'Galvanize',
+    evYield: { def: 3 },
+  },
+  {
+    id: 10112, name: 'Alolan Grimer', region: 'alola', generation: 7, types: ['Poison', 'Dark'],
+    baseStats: { hp: 80, atk: 80, def: 50, spa: 40, spd: 50, spe: 25 },
+    sprite: art(10112), shinySprite: shinyArt(10112),
+    moves: [ALL_MOVES.sludgebomb, ALL_MOVES.toxic, ALL_MOVES.crunch, ALL_MOVES.flamethrower],
+    catchRate: 190, rarity: 'uncommon', ability: 'Poison Touch', hiddenAbility: 'Power of Alchemy',
+    evYield: { hp: 1 }, evolvesTo: { speciesId: 10113, level: 38 },
+  },
+  {
+    id: 10113, name: 'Alolan Muk', region: 'alola', generation: 7, types: ['Poison', 'Dark'],
+    baseStats: { hp: 105, atk: 105, def: 75, spa: 65, spd: 100, spe: 50 },
+    sprite: art(10113), shinySprite: shinyArt(10113),
+    moves: [ALL_MOVES.sludgebomb, ALL_MOVES.toxic, ALL_MOVES.crunch, ALL_MOVES.flamethrower],
+    catchRate: 75, rarity: 'rare', ability: 'Poison Touch', hiddenAbility: 'Power of Alchemy',
+    evYield: { hp: 1, atk: 1 },
+  },
+  {
+    id: 10114, name: 'Alolan Exeggutor', region: 'alola', generation: 7, types: ['Grass', 'Dragon'],
+    baseStats: { hp: 95, atk: 105, def: 85, spa: 125, spd: 75, spe: 45 },
+    sprite: art(10114), shinySprite: shinyArt(10114),
+    moves: [ALL_MOVES.energyball, ALL_MOVES.dracometeor, ALL_MOVES.psychic, ALL_MOVES.flamethrower],
+    catchRate: 45, rarity: 'rare', ability: 'Frisk', hiddenAbility: 'Harvest',
+    evYield: { spa: 2 },
+  },
+  {
+    id: 10115, name: 'Alolan Marowak', region: 'alola', generation: 7, types: ['Fire', 'Ghost'],
+    baseStats: { hp: 60, atk: 80, def: 110, spa: 50, spd: 80, spe: 45 },
+    sprite: art(10115), shinySprite: shinyArt(10115),
+    moves: [ALL_MOVES.flamethrower, ALL_MOVES.earthquake, ALL_MOVES.shadowball, ALL_MOVES.swordsdance],
+    catchRate: 75, rarity: 'rare', ability: 'Cursed Body', hiddenAbility: 'Rock Head',
+    evYield: { def: 2 },
+  },
+  {
+    id: 10155, name: 'Necrozma · Dusk Mane', region: 'alola', generation: 7, types: ['Psychic', 'Steel'],
+    baseStats: { hp: 61, atk: 101, def: 120, spa: 101, spd: 120, spe: 51 },
+    sprite: art(10155), shinySprite: shinyArt(10155),
+    moves: [ALL_MOVES.sunsteelstrike, ALL_MOVES.prismaticlaser, ALL_MOVES.earthquake, ALL_MOVES.stoneedge],
+    catchRate: 3, rarity: 'legendary', ability: 'Prism Armor', hiddenAbility: 'Prism Armor',
+    evYield: { def: 1, spd: 1 },
+  },
+  {
+    id: 10156, name: 'Necrozma · Dawn Wings', region: 'alola', generation: 7, types: ['Psychic', 'Ghost'],
+    baseStats: { hp: 61, atk: 101, def: 100, spa: 101, spd: 120, spe: 79 },
+    sprite: art(10156), shinySprite: shinyArt(10156),
+    moves: [ALL_MOVES.moongeistbeam, ALL_MOVES.prismaticlaser, ALL_MOVES.psychic, ALL_MOVES.shadowball],
+    catchRate: 3, rarity: 'legendary', ability: 'Prism Armor', hiddenAbility: 'Prism Armor',
+    evYield: { spa: 1, spd: 1 },
+  },
+  {
+    id: 10157, name: 'Ultra Necrozma', region: 'alola', generation: 7, types: ['Psychic', 'Dragon'],
+    baseStats: { hp: 97, atk: 160, def: 100, spa: 160, spd: 100, spe: 120 },
+    sprite: art(10157), shinySprite: shinyArt(10157),
+    moves: [ALL_MOVES.photongeyser, ALL_MOVES.prismaticlaser, ALL_MOVES.sunsteelstrike, ALL_MOVES.moongeistbeam],
+    catchRate: 3, rarity: 'legendary', ability: 'Neuroforce', hiddenAbility: 'Neuroforce',
+    evYield: { atk: 1, spa: 1, def: 1, spd: 1, spe: 1 },
+  },
 ];
 
 const existingSpeciesMap = new Map(rawSpeciesList.map((s) => [s.id, s]));
@@ -2287,6 +2456,14 @@ for (let id = 1; id <= 809; id++) {
     };
     sp.learnset = getCanonLearnset(id) || CUSTOM_LEARNSETS[id] || generateFallbackLearnset(sp);
     POKEMON_SPECIES.push(sp);
+  }
+}
+
+// Formas de Alola (ids PokeAPI >809): entram depois do loop 1..809
+for (const base of rawSpeciesList) {
+  if (base.id > 809) {
+    const learnset = CUSTOM_LEARNSETS[base.id] || generateFallbackLearnset(base);
+    POKEMON_SPECIES.push({ ...base, learnset });
   }
 }
 
@@ -2417,6 +2594,7 @@ export const TM_HM_ENTRIES: TmHmEntry[] = [
   // === TMs OFICIAIS DO POKÉMART & COMPETITIVO ===
   { itemId: 'tm_protect', code: 'TM17', move: ALL_MOVES.protect, isHm: false, price: 1500, minBadges: 0, rarity: 'uncommon' },
   { itemId: 'tm_toxic', code: 'TM06', move: ALL_MOVES.toxic, isHm: false, price: 2000, minBadges: 1, rarity: 'uncommon' },
+  { itemId: 'tm_attract', code: 'TM45', move: ALL_MOVES.attract, isHm: false, price: 1000, minBadges: 1, rarity: 'uncommon' },
   { itemId: 'tm_thunderwave', code: 'TM73', move: ALL_MOVES.thunderwave, isHm: false, compatibleTypes: ['Electric', 'Psychic', 'Fairy', 'Normal', 'Steel', 'Ghost'], price: 2000, minBadges: 1, rarity: 'uncommon' },
   { itemId: 'tm_rockslide', code: 'TM80', move: ALL_MOVES.rockslide, isHm: false, compatibleTypes: ['Rock', 'Ground', 'Fighting', 'Normal', 'Steel', 'Dragon', 'Fire'], price: 2800, minBadges: 1, rarity: 'uncommon' },
   { itemId: 'tm_brickbreak', code: 'TM31', move: ALL_MOVES.brickbreak, isHm: false, compatibleTypes: ['Fighting', 'Normal', 'Dark', 'Steel', 'Rock', 'Ground', 'Dragon', 'Fire', 'Electric'], price: 2800, minBadges: 2, rarity: 'uncommon' },
@@ -2795,6 +2973,10 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'duskstone', name: 'Dusk Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra do Crepúsculo · Evolui Lampent e Doublade.', price: 3000, gemPrice: 55, icon: '🌑', count: 0 },
   { id: 'ovalstone', name: 'Oval Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra Oval · Evolui Happiny em Chansey.', price: 3000, gemPrice: 55, icon: '🥚', count: 0 },
   { id: 'dawnstone', name: 'Dawn Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra do Amanhecer · Evolui Kirlia ♂ em Gallade e Snorunt ♀ em Froslass.', price: 3000, gemPrice: 55, icon: '🌅', count: 0 },
+  { id: 'icestone', name: 'Ice Stone', category: 'stone', rarity: 'rare', source: 'gems', description: 'Pedra de Gelo · Evolui Vulpix e Sandshrew de Alola.', price: 3000, gemPrice: 55, icon: '🧊', count: 0 },
+  { id: 'nsolarizer', name: 'N-Solarizer', category: 'rare', rarity: 'legendary', source: 'gems', description: 'Dispositivo de fusão · Fundir Necrozma + Solgaleo vira Necrozma · Dusk Mane (use num Necrozma).', price: 0, gemPrice: 200, icon: '☀️', count: 0 },
+  { id: 'nlunarizer', name: 'N-Lunarizer', category: 'rare', rarity: 'legendary', source: 'gems', description: 'Dispositivo de fusão · Fundir Necrozma + Lunala vira Necrozma · Dawn Wings (use num Necrozma).', price: 0, gemPrice: 200, icon: '🌙', count: 0 },
+  { id: 'ultranecroziumz', name: 'Ultranecrozium Z', category: 'rare', rarity: 'legendary', source: 'reward', description: 'Cristal da fusão final · Desperta Ultra Necrozma a partir de Dusk Mane ou Dawn Wings.', price: 0, icon: '💎', count: 0 },
   { id: 'starpiece', name: 'Star Piece', category: 'rare', rarity: 'epic', source: 'gems', description: 'Fragmento de estrela precioso encontrado em mineração profunda.', price: 1500, gemPrice: 50, icon: '⭐', count: 0 },
   { id: 'nugget', name: 'Nugget', category: 'rare', rarity: 'epic', source: 'reward', description: 'Pepita de ouro puro · Vendável por $5.000.', price: 10000, icon: '🟡', count: 0 },
   { id: 'bigpearl', name: 'Big Pearl', category: 'rare', rarity: 'epic', source: 'reward', description: 'Pérola gigante · Vendável por $7.500.', price: 15000, icon: '🦪', count: 0 },

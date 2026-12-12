@@ -23,7 +23,15 @@ export interface HmFieldAccess {
   waterfall: boolean;
   /** HM02 · Voo entre cidades visitadas. */
   fly: boolean;
+  /** HM08 · Mergulha em spots de água profunda rumo a zonas subaquáticas. */
+  dive: boolean;
 }
+
+/** Spots de mergulho (superfície -> subaquático), por zona. */
+export const DIVE_SPOTS: Record<string, { x: number; y: number; targetZoneId: string; targetX: number; targetY: number; label: string }[]> = {
+  hoenn_route124: [{ x: 9, y: 9, targetZoneId: 'hoenn_route124_underwater', targetX: 15, targetY: 3, label: 'Mergulhar · Rota 124 Subaquática' }],
+  hoenn_route125: [{ x: 9, y: 9, targetZoneId: 'hoenn_route125_underwater', targetX: 15, targetY: 3, label: 'Mergulhar · Rota 125 Subaquática' }],
+};
 
 const partyKnowsMove = (party: PokemonInstance[] | undefined, moveId: string): boolean => {
   if (!party || party.length === 0) return false;
@@ -52,6 +60,7 @@ export function resolveHmFieldAccess(
     flash: disc('hm05') && knows('flash'),
     waterfall: disc('hm07') && knows('waterfall'),
     fly: disc('hm02') && knows('fly'),
+    dive: disc('hm08') && knows('dive'),
   };
 }
 
@@ -77,5 +86,6 @@ export function resolveHmFieldAccessWithLegacy(
     flash: strict.flash || badgeCount >= 1,
     waterfall: strict.waterfall || badgeCount >= 7,
     fly: strict.fly || badgeCount >= 3,
+    dive: strict.dive || badgeCount >= 8,
   };
 }
