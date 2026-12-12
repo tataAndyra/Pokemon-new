@@ -9,15 +9,16 @@ const rect = (x: number, y: number, w: number, h: number, ch: string) => {
   for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (xx >= 0 && yy >= 0 && xx < W && yy < H) grid[yy][xx] = ch;
 };
 
+// Posições canônicas FRLG: Center NW, Gym norte-central, Mansão NE, Lab sudoeste/sul.
 const BUILDINGS = [
+  { id: 'cin_center', kind: 'pokecenter', x: 2, y: 2, w: 5, h: 3, label: 'Centro Pokémon' },
   { id: 'cin_gym', kind: 'gym', x: 13, y: 1, w: 6, h: 4, label: 'Ginásio Cinnabar (Blaine)', accentColor: '#dc2626' },
-  { id: 'cin_center', kind: 'pokecenter', x: 3, y: 6, w: 4, h: 3, label: 'Centro Pokémon' },
-  { id: 'cin_lab', kind: 'lab', x: 24, y: 11, w: 5, h: 3, label: 'Lab. de Fósseis' },
-  { id: 'cin_mansion', kind: 'house', x: 22, y: 2, w: 8, h: 4, label: 'Mansão Pokémon', accentColor: '#4c1d95' },
+  { id: 'cin_lab', kind: 'lab', x: 6, y: 12, w: 5, h: 3, label: 'Lab. de Fósseis' },
+  { id: 'cin_mansion', kind: 'house', x: 23, y: 1, w: 8, h: 5, label: 'Mansão Pokémon', accentColor: '#4c1d95' },
 ];
 const PORTALS: [number, number][] = [[20, 0], [21, 0], [31, 10], [31, 11]];
 const NPCS: [number, number][] = [[18, 5], [12, 13], [15, 14]];
-const SIGNS: [number, number][] = [[10, 9], [24, 6], [23, 11]];
+const SIGNS: [number, number][] = [[10, 9], [24, 6], [9, 15]];
 const SPAWNS: [number, number][] = [[20, 1], [21, 1], [30, 10], [30, 11], [26, 6]];
 
 // Ilha: massa de terra x1..30 / y1..15 cercada de mar, com bordas de árvores.
@@ -28,30 +29,31 @@ set(4, 16, 'S'); set(5, 16, 'S');
 rect(1, 3, 2, 10, 'S');
 rect(30, 6, 1, 9, 'S');
 rect(2, 15, 28, 1, 'S');
-// Vulcão NW (pedras + minérios alcançáveis pela grama leste)
-rect(2, 1, 5, 3, '^');
-rect(2, 4, 3, 1, '^');
-set(6, 1, '*');
+// Vulcão: encosta rochosa oeste/SW atrás do Center (cênica, não explorável)
+rect(1, 1, 1, 6, '^');
+rect(1, 8, 2, 6, '^');
+set(2, 9, '*');
 set(8, 4, '*');
 // Campos de grama (encontros terrestres) e grama escura (horda)
-rect(7, 2, 4, 3, ',');
-rect(2, 12, 4, 2, ',');
+rect(7, 2, 5, 3, ',');
+rect(3, 13, 3, 2, ',');
 rect(7, 8, 2, 2, ',');
-rect(8, 12, 3, 1, ';');
-rect(4, 13, 2, 1, ';');
+rect(17, 12, 3, 1, ';');
+rect(17, 14, 2, 1, ';');
 // Cercas vivas / árvores ao redor da Mansão
 rect(21, 6, 1, 4, '#');
-set(30, 2, '#'); set(30, 3, '#'); set(30, 4, '#'); set(30, 5, '#');
-// Estradas: vertical do Ginásio, praça, rua principal leste-oeste, doca norte,
-// entrada da Mansão e caminho do Lab.
-rect(15, 5, 2, 10, '=');
+// Estradas em "U" canônico: rua norte (portas do Center/Gym), doca N, entrada
+// da Mansão, rua principal ao píer leste, conector ao Lab e rua sul/praia.
+rect(20, 1, 2, 5, '=');
+rect(3, 5, 20, 1, '=');
+rect(15, 5, 2, 6, '=');
 rect(4, 9, 13, 1, '=');
 rect(7, 10, 23, 2, '=');
-rect(19, 1, 3, 2, '=');
-rect(25, 6, 2, 5, '=');
+rect(26, 6, 2, 5, '=');
+rect(11, 12, 4, 4, '=');
+rect(4, 15, 24, 1, '=');
 set(12, 13, '=');
-set(26, 14, '=');
-set(26, 15, '=');
+set(8, 15, '=');
 // Píer leste (ponte) e portais
 set(30, 10, '_'); set(30, 11, '_');
 for (const [x, y] of PORTALS) set(x, y, 'P');
@@ -93,7 +95,7 @@ for (const [x, y] of PORTALS) mustReach('portal', x, y);
 for (const [x, y] of NPCS) mustReach('npc', x, y);
 for (const [x, y] of SIGNS) mustReach('sign', x, y);
 // Tiles logo ao sul das portas (capacho/saída dos interiores)
-for (const [x, y] of [[15, 5], [16, 5], [4, 9], [5, 9], [26, 14], [25, 6], [26, 6]]) mustReach('door-south', x, y);
+for (const [x, y] of [[4, 5], [15, 5], [16, 5], [26, 6], [27, 6], [8, 15]]) mustReach('door-south', x, y);
 if (!rows.some((r) => r.includes(','))) throw new Error('sem tall_grass');
 if (!rows.some((r) => r.includes(';'))) throw new Error('sem dark_grass');
 if (!rows.some((r) => r.includes('~'))) throw new Error('sem agua');
@@ -117,12 +119,13 @@ function zoneRange(id: string): [number, number] {
   block = block.replace(/tiles: parseTiles\(\[[\s\S]*?\]\)/, tilesLit);
   const bLines = BUILDINGS.map((b) => `      { id: '${b.id}', kind: '${b.kind}', x: ${b.x}, y: ${b.y}, w: ${b.w}, h: ${b.h}, label: '${b.label}'${b.accentColor ? `, accentColor: '${b.accentColor}'` : ''} },`).join('\n');
   block = block.replace(/buildings: \[[\s\S]*?\n    \]/, `buildings: [\n${bLines}\n    ]`);
+  block = block.replace("{ x: 23, y: 11, title: 'Lab. de Fósseis'", "{ x: 9, y: 15, title: 'Lab. de Fósseis'");
   if (!block.includes("title: 'Mansão Pokémon'")) {
     const sIdx = block.indexOf('signs: [');
     const pIdx = block.indexOf('portals: [', sIdx);
     const close = block.lastIndexOf('],', pIdx);
     if (sIdx < 0 || pIdx < 0 || close < sIdx) throw new Error('cinnabar signs anchor');
-    const extra = `      { x: 24, y: 6, title: 'Mansão Pokémon', text: 'A mansão abandonada dos pesquisadores de Cinnabar. Lá dentro, diários falam de um experimento genético que fugiu do controle... Mewtwo.' },\n      { x: 23, y: 11, title: 'Lab. de Fósseis', text: 'O laboratório revive fósseis antigos. Cuidado com a subida ao vulcão a noroeste — Magmar e Rhydon adoram emboscar nas pedras.' },\n    `;
+    const extra = `      { x: 24, y: 6, title: 'Mansão Pokémon', text: 'A mansão abandonada dos pesquisadores de Cinnabar. Lá dentro, diários falam de um experimento genético que fugiu do controle... Mewtwo.' },\n      { x: 9, y: 15, title: 'Lab. de Fósseis', text: 'O laboratório revive fósseis antigos. Cuidado com a subida ao vulcão a oeste — Magmar e Rhydon adoram emboscar nas pedras.' },\n    `;
     block = block.slice(0, close) + extra + block.slice(close);
   }
   src = src.slice(0, zs) + block + src.slice(ze);

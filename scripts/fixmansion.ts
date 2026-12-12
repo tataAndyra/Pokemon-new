@@ -32,6 +32,9 @@ const FLOORS: FloorSpec[] = [
       // Mobiliário: mesas do estudo/arquivo e balcões do depósito
       rect(2, 2, 3, 1, 'T'); rect(5, 4, 2, 1, 'T');
       rect(11, 2, 6, 1, 'C'); rect(12, 4, 4, 1, 'T');
+      // Salão norte de colunas (canônico FRLG)
+      set(19, 2, 'T'); set(23, 2, 'T'); set(27, 2, 'T');
+      set(19, 4, 'T'); set(23, 4, 'T'); set(27, 4, 'T');
       rect(22, 13, 5, 1, 'C'); rect(27, 16, 3, 1, 'T'); rect(22, 17, 4, 1, 'T');
       // Tapetes do corredor central e do hall
       rect(8, 9, 2, 1, 'R'); rect(8, 18, 2, 1, 'R');
@@ -50,6 +53,8 @@ const FLOORS: FloorSpec[] = [
       rect(13, 6, 18, 1, '#'); set(15, 6, '.'); set(27, 6, '.');
       rect(17, 7, 1, 12, '#'); set(17, 11, '.');
       rect(24, 16, 7, 1, '#'); set(27, 16, '.');
+      // Sala NW de escombros/1º diário (canônico FRLG)
+      rect(3, 3, 4, 1, 'T'); set(6, 4, 'T'); set(2, 4, 'T');
       // Estantes/mesas da biblioteca em fileiras com corredores
       rect(2, 6, 6, 1, 'T'); rect(2, 8, 6, 1, 'T'); rect(2, 10, 6, 1, 'T'); rect(2, 12, 6, 1, 'T');
       rect(10, 8, 4, 1, 'C'); rect(10, 12, 4, 1, 'T');
