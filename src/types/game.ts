@@ -166,6 +166,11 @@ export interface Move {
     | 'destiny_bond'
     | 'weather_hail'
     | 'aurora_veil'
+    | 'wide_guard'
+    | 'quick_guard'
+    | 'follow_me'
+    | 'rage_powder'
+    | 'helping_hand'
     | 'rampage';
   isZMove?: boolean;
   isSpread?: boolean;

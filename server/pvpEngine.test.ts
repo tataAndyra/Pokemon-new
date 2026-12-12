@@ -2627,6 +2627,122 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   console.log('✓ Test 54 passed: Mist bloqueia quedas de atributo no PvP');
 }
 
+// 55. Dobles: preview bring-4 define os dois ativos
+{
+  const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.5 });
+  const ws1 = new MockSocket();
+  const ws2 = new MockSocket();
+  const c1 = engine.registerConnection(ws1 as unknown as WebSocket);
+  const c2 = engine.registerConnection(ws2 as unknown as WebSocket);
+  engine.handleMessage(c1, JSON.stringify({ type: 'auth:hello', name: 'Ash' }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'auth:hello', name: 'Gary' }));
+  const t1 = [0, 1, 2, 3, 4, 5].map((i) => makeMon([65, 94, 68, 59, 445, 248][i], [ALL_MOVES.growl]));
+  const t2 = [0, 1, 2, 3, 4, 5].map((i) => makeMon([65, 94, 68, 59, 445, 248][i], [ALL_MOVES.growl]));
+  engine.handleMessage(c1, JSON.stringify({ type: 'room:create_private', format: 'doubles', team: t1 }));
+  const created = ws1.messages.find((m) => m.type === 'room:created_private');
+  assert.ok(created && created.type === 'room:created_private');
+  engine.handleMessage(c2, JSON.stringify({ type: 'room:join_private', code: created.code, team: t2 }));
+  const room = ws1.lastRoomState()!;
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: room.roomId, action: { type: 'lead', index: 2, bring: [2, 3, 0, 1] } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId: room.roomId, action: { type: 'lead', index: 0 } }));
+  const st = ws1.lastRoomState()!;
+  assert.equal(st.p1.activeIdx, 2, 'lead 1 do bring');
+  assert.equal(st.p1.active2Idx, 3, 'lead 2 do bring');
+  assert.deepEqual(st.p1.bringIdxs, [2, 3, 0, 1], 'bring4 registrado');
+  assert.equal(st.p2.active2Idx, 1, 'p2 default segundo ativo');
+  engine.dispose();
+  console.log('✓ Test 55 passed: preview bring-4 define os dois ativos');
+}
+
+// 56. Dobles: Surf (spread) acerta os dois oponentes; Psychic mira o slot escolhido
+{
+  const sendD = (r: ReturnType<typeof setupRoom>, who: 1 | 2, action: object) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  const gren = makeMon(658, [ALL_MOVES.surf]);
+  const zam = makeMon(65, [ALL_MOVES.psychic]);
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const blissey = makeMon(242, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const r = setupRoom([gren, zam], [lax, blissey], 0.1, 'doubles');
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0, targetSlot: 0 }); // Surf spread
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1, targetSlot: 1 }); // Psychic na Blissey (slot1)
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 });
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 });
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Surf acerta o slot0');
+  assert.ok(st.p2.team[1].hp < st.p2.team[1].maxHp, 'Surf (e Psychic) acertam o slot1');
+  r.engine.dispose();
+  console.log('✓ Test 56 passed: spread acerta os dois e alvo único respeita o slot');
+}
+
+// 57. Dobles: reposição só no fim do turno (phase forced_switch após o EOT)
+{
+  const sendD = (r: ReturnType<typeof setupRoom>, who: 1 | 2, action: object) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  const gren = makeMon(382, [ALL_MOVES.surf], { evs: { spa: 252, spe: 252, atk: 0 }, nature: 'Timid' });
+  const zam = makeMon(65, [ALL_MOVES.growl]);
+  const karp = makeMon(129, [ALL_MOVES.growl]);
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const gengar = makeMon(94, [ALL_MOVES.growl]);
+  const machamp = makeMon(68, [ALL_MOVES.growl]);
+  const r = setupRoom([gren, zam], [karp, lax, gengar, machamp], 0.1, 'doubles');
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0 });
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1 });
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 });
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 });
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, 0, 'Magikarp cai no turno 1');
+  assert.equal(st.phase, 'forced_switch', 'reposição só após o fim do turno');
+  assert.deepEqual(st.p2.needsSwitchSlots, [0], 'slot 0 aguardando reposição');
+  sendD(r, 2, { type: 'switch', index: 2, slot: 0 });
+  st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.activeIdx, 2, 'banco entra no slot vago');
+  assert.equal(st.phase, 'battle', 'turno 2 liberado');
+  r.engine.dispose();
+  console.log('✓ Test 57 passed: reposição entra só no fim do turno');
+}
+
+// 58. Dobles: Follow Me redireciona; Wide Guard bloqueia spread
+{
+  const sendD = (r: ReturnType<typeof setupRoom>, who: 1 | 2, action: object) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+
+  // Follow Me
+  {
+    const gren = makeMon(658, [ALL_MOVES.psychic]);
+    const zam = makeMon(65, [ALL_MOVES.growl]);
+    const venu = makeMon(3, [ALL_MOVES.growl]);
+    const lax = makeMon(143, [ALL_MOVES.followme, ALL_MOVES.growl], { evs: { hp: 252 } });
+    const r = setupRoom([gren, zam], [venu, lax], 0.1, 'doubles');
+    sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 }); // Follow Me (prioridade +2)
+    sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0, targetSlot: 0 }); // mira Venusaur...
+    sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1 });
+    sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 });
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp, 'Venusaur protegido pelo Follow Me');
+    assert.ok(st.p2.team[1].hp < st.p2.team[1].maxHp, 'Snorlax recebe o golpe redirecionado');
+    r.engine.dispose();
+    console.log('✓ Test 58a passed: Follow Me redireciona o golpe');
+  }
+
+  // Wide Guard
+  {
+    const gren = makeMon(658, [ALL_MOVES.surf]);
+    const zam = makeMon(65, [ALL_MOVES.growl]);
+    const lax = makeMon(143, [ALL_MOVES.wideguard, ALL_MOVES.growl], { evs: { hp: 252 } });
+    const venu = makeMon(3, [ALL_MOVES.growl]);
+    const r = setupRoom([gren, zam], [lax, venu], 0.1, 'doubles');
+    sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 }); // Wide Guard (prioridade +3)
+    sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0 }); // Surf spread
+    sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1 });
+    sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 });
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp, 'Wide Guard bloqueia o spread (slot0)');
+    assert.equal(st.p2.team[1].hp, st.p2.team[1].maxHp, 'Wide Guard bloqueia o spread (slot1)');
+    r.engine.dispose();
+    console.log('✓ Test 58b passed: Wide Guard bloqueia golpes em área');
+  }
+}
+
 
 
 

@@ -91,6 +91,14 @@ interface BattlePokemon extends PokemonInstance {
   balloonPopped?: boolean;
   substituteHp?: number;
   perishTurns?: number;
+  guardProtected?: boolean;
+  guardKind?: 'protect' | 'king_shield' | 'wide_guard' | 'quick_guard';
+  flinchedD?: boolean;
+  redirecting?: boolean;
+  wideGuard?: boolean;
+  quickGuard?: boolean;
+  helpingHandBoost?: boolean;
+  enteredBattle?: boolean;
   tauntTurns?: number;
   encoredMoveId?: string;
   encoredTurns?: number;
@@ -133,11 +141,23 @@ interface BattleSide {
   actedThisTurn?: boolean;
   plannedMoveForTurn?: Move | null;
   plannedWasZMove?: boolean;
+  plannedMovesD?: (Move | null)[];
   switchReason?: 'faint' | 'pivot';
+  active2Idx: number;
+  bringIdxs?: number[];
+  needsSwitchSlots?: number[];
+  pendingPivotSlotD?: number;
   team: BattlePokemon[];
   pendingAction: PvpBattleAction | null;
+  pendingActionsD?: (PvpBattleAction | null)[];
   needsSwitch: boolean;
   connected: boolean;
+}
+
+interface DoublesStep {
+  sideKey: 'p1' | 'p2';
+  slot: 0 | 1;
+  act: Extract<PvpBattleAction, { type: 'move' }>;
 }
 
 interface PendingTurnStep {
@@ -176,6 +196,7 @@ interface BattleRoom {
   p1: BattleSide;
   p2: BattleSide;
   pendingTurn?: PendingTurnState;
+  pendingDoublesQueue?: DoublesStep[] | null;
   spectators: Set<string>;
   logs: PvpBattleLogEntry[];
   chat: PvpChatMessage[];
@@ -1707,7 +1728,7 @@ export class PvpServerEngine {
         clientId: player.clientId,
         name: player.name,
         elo: player.elo,
-        activeIdx: 0,
+        activeIdx: 0, active2Idx: -1,
         megaUsed: false,
         zUsed: false,
         stealthRock: false,
@@ -1730,7 +1751,7 @@ export class PvpServerEngine {
         clientId: AI_CLIENT_ID,
         name: aiName,
         elo: 1650,
-        activeIdx: 0,
+        activeIdx: 0, active2Idx: -1,
         megaUsed: false,
         zUsed: false,
         stealthRock: false,
@@ -1807,7 +1828,7 @@ export class PvpServerEngine {
         clientId: c1.clientId,
         name: c1.name,
         elo: c1.elo,
-        activeIdx: 0,
+        activeIdx: 0, active2Idx: -1,
         megaUsed: false,
         zUsed: false,
         stealthRock: false,
@@ -1830,7 +1851,7 @@ export class PvpServerEngine {
         clientId: c2.clientId,
         name: c2.name,
         elo: c2.elo,
-        activeIdx: 0,
+        activeIdx: 0, active2Idx: -1,
         megaUsed: false,
         zUsed: false,
         stealthRock: false,
@@ -1872,6 +1893,28 @@ export class PvpServerEngine {
     if (room.aiTimer) clearTimeout(room.aiTimer);
     room.aiTimer = setTimeout(() => {
       if (room.phase === 'finished') return;
+      if (room.format === 'doubles') {
+        if (room.phase === 'team_preview' && !room.p2.pendingAction) {
+          const bring = this.pickDoublesAiBring(room);
+          this.handleBattleAction(room, 'p2', { type: 'lead', index: bring[0] ?? 0, bring });
+          return;
+        }
+        if (room.phase === 'forced_switch' && (room.p2.needsSwitchSlots?.length ?? 0) > 0) {
+          const slotD = room.p2.needsSwitchSlots![0] as 0 | 1;
+          const benchIdxD = this.pickDoublesBenchIndex(room, 'p2');
+          if (benchIdxD !== -1) this.handleBattleAction(room, 'p2', { type: 'switch', index: benchIdxD, slot: slotD });
+          return;
+        }
+        if (room.phase === 'battle') {
+          const actsD = room.p2.pendingActionsD ?? [null, null];
+          const slotD: 0 | 1 | -1 = actsD[0] == null && room.p2.team[room.p2.activeIdx]?.stats.hp > 0 ? 0 : actsD[1] == null && room.p2.active2Idx >= 0 && room.p2.team[room.p2.active2Idx]?.stats.hp > 0 ? 1 : -1;
+          if (slotD !== -1) {
+            const actD = this.chooseDoublesAiAction(room, slotD);
+            if (actD) this.handleBattleAction(room, 'p2', actD);
+          }
+        }
+        return;
+      }
       if (room.phase === 'team_preview' && !room.p2.pendingAction) {
         const bestLead = this.pickBestAiSwitchIndex(room, true);
         this.handleBattleAction(room, 'p2', { type: 'lead', index: bestLead });
@@ -2100,6 +2143,10 @@ export class PvpServerEngine {
     room.turnDeadline = Date.now() + ms;
     room.timer = setTimeout(() => {
       if (room.phase === 'finished') return;
+      if (room.format === 'doubles') {
+        this.doublesTimeoutDefaults(room);
+        return;
+      }
       if (room.phase === 'team_preview') {
         if (!room.p1.pendingAction) room.p1.pendingAction = { type: 'lead', index: 0 };
         if (!room.p2.pendingAction) room.p2.pendingAction = { type: 'lead', index: 0 };
@@ -2145,6 +2192,11 @@ export class PvpServerEngine {
     if (action.type === 'forfeit') {
       this.addLog(room, `${s.name} desistiu da partida.`, 'system');
       this.finishMatch(room, oppSide, 'Desistência');
+      return;
+    }
+
+    if (room.format === 'doubles') {
+      this.handleDoublesAction(room, side, action);
       return;
     }
 
@@ -2244,7 +2296,801 @@ export class PvpServerEngine {
     }
   }
 
+  private slotMonIdx(side: BattleSide, slot: 0 | 1): number {
+    if (slot === 1) return side.active2Idx;
+    return side.activeIdx;
+  }
+
+  private aliveBringIdxs(side: BattleSide): number[] {
+    const pool = side.bringIdxs && side.bringIdxs.length > 0 ? side.bringIdxs : side.team.map((_, i) => i);
+    return pool.filter((i) => side.team[i] && side.team[i].stats.hp > 0);
+  }
+
+  private handleDoublesAction(room: BattleRoom, sideKey: 'p1' | 'p2', action: PvpBattleAction): void {
+    const s = room[sideKey];
+
+    if (room.phase === 'team_preview') {
+      if (action.type !== 'lead' || s.pendingAction) return;
+      s.pendingAction = action;
+      if (room.p1.pendingAction && room.p2.pendingAction) {
+        this.resolveTeamPreview(room);
+      } else {
+        this.broadcastRoomState(room);
+      }
+      return;
+    }
+
+    if (room.phase === 'forced_switch') {
+      if (action.type !== 'switch') return;
+      const needed = s.needsSwitchSlots ?? [];
+      if (needed.length === 0) return;
+      const slot = (action.slot === 1 && needed.includes(1) ? 1 : needed[0]) as 0 | 1;
+      const curIdx = this.slotMonIdx(s, slot);
+      const target = s.team[action.index];
+      if (!target || target.stats.hp <= 0 || action.index === curIdx) return;
+      if (action.index === s.activeIdx || action.index === s.active2Idx) return;
+      if (s.bringIdxs && !s.bringIdxs.includes(action.index)) return;
+      const wasPivotPause = room.pendingDoublesQueue != null && s.pendingPivotSlotD === slot;
+      this.performSwitch(room, sideKey, action.index, room.lastEvents, wasPivotPause ? 'pivô' : 'entrada', slot);
+      s.needsSwitchSlots = needed.filter((x) => x !== slot);
+      if (s.pendingPivotSlotD === slot) s.pendingPivotSlotD = undefined;
+      if (s.needsSwitchSlots.length === 0) s.needsSwitch = false;
+      if (!this.finishDoublesForcedIfDone(room)) this.broadcastRoomState(room);
+      return;
+    }
+
+    if (room.phase !== 'battle') return;
+    s.pendingActionsD ??= [null, null];
+    const slot = ((action as { slot?: number }).slot === 1 ? 1 : 0) as 0 | 1;
+    if (s.pendingActionsD[slot]) return;
+    const monIdx = this.slotMonIdx(s, slot);
+    const mon = monIdx >= 0 ? s.team[monIdx] : undefined;
+    if (!mon || mon.stats.hp <= 0) return;
+
+    // Validações por slot (espelho do singles)
+    if (mon.chargingMove) {
+      if (action.type === 'switch') {
+        this.sendError(s.clientId, `${mon.name} está carregando ${mon.chargingMove.moveName} e não pode trocar neste turno!`);
+        return;
+      }
+      if (action.type === 'move' && (action.moveIndex !== mon.chargingMove.moveIndex || action.zMove)) {
+        this.sendError(s.clientId, `${mon.name} precisa finalizar ${mon.chargingMove.moveName} neste turno!`);
+        return;
+      }
+    }
+    if (mon.recharging && action.type === 'switch') {
+      this.sendError(s.clientId, `${mon.name} está recarregando e não pode trocar neste turno!`);
+      return;
+    }
+    if (mon.rampageTurnsLeft && mon.rampageTurnsLeft > 0 && mon.rampageMoveId) {
+      if (action.type === 'switch') {
+        this.sendError(s.clientId, `${mon.name} está em fúria e não pode trocar de Pokémon!`);
+        return;
+      }
+      if (action.type === 'move') {
+        const rampMv = mon.moves[action.moveIndex];
+        if (rampMv && rampMv.id !== mon.rampageMoveId) {
+          this.sendError(s.clientId, `${mon.name} está preso na fúria e precisa repetir o mesmo golpe!`);
+          return;
+        }
+      }
+    }
+    if (action.type === 'switch') {
+      const target = s.team[action.index];
+      if (!target || target.stats.hp <= 0 || action.index === monIdx || action.index === s.activeIdx || action.index === s.active2Idx) return;
+      if (s.bringIdxs && !s.bringIdxs.includes(action.index)) return;
+    } else if (action.type === 'move') {
+      if (!action.zMove) {
+        const hasAnyPp = mon.moves.some((m) => m.pp > 0);
+        const mv = mon.moves[action.moveIndex];
+        if (!mon.chargingMove && hasAnyPp && (!mv || mv.pp <= 0)) return;
+        if (!mon.chargingMove && mv && hasItemKeyFn(mon.heldItem, 'assaultvest') && mv.category === 'status') {
+          this.sendError(s.clientId, 'Assault Vest impede o uso de golpes de Status!');
+          return;
+        }
+        if (!mon.chargingMove && mv && hasItemKeyFn(mon.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && mon.choiceLockedMoveId && mv.id !== mon.choiceLockedMoveId) {
+          const lockedStillUsable = mon.moves.some((m) => m.id === mon.choiceLockedMoveId && m.pp > 0);
+          if (lockedStillUsable) {
+            this.sendError(s.clientId, 'Item Choice trava o uso no primeiro golpe escolhido até você trocar de Pokémon!');
+            return;
+          }
+        }
+      } else if (s.zUsed || !isZCrystalItem(mon.heldItem)) {
+        return;
+      }
+    }
+
+    s.pendingActionsD[slot] = action;
+    const bothDone = (sd: BattleSide) =>
+      ([0, 1] as const).every((sl) => {
+        const mi = this.slotMonIdx(sd, sl);
+        return mi < 0 || (sd.team[mi]?.stats.hp ?? 0) <= 0 || sd.pendingActionsD?.[sl] != null;
+      });
+    if (bothDone(room.p1) && bothDone(room.p2)) {
+      this.resolveDoublesTurn(room);
+    } else {
+      this.broadcastRoomState(room);
+      if (room.isAiRoom && sideKey === 'p2') this.scheduleAiDecision(room);
+    }
+  }
+
+  private resolveDoublesPreview(room: BattleRoom): void {
+    const setupSide = (sideKey: 'p1' | 'p2') => {
+      const s = room[sideKey];
+      const leadAct = s.pendingAction?.type === 'lead' ? s.pendingAction : undefined;
+      const aliveIdxs = s.team.map((p, i) => i).filter((i) => s.team[i].stats.hp > 0);
+      let bring: number[] = [];
+      if (leadAct?.bring && leadAct.bring.length > 0) {
+        for (const bi of leadAct.bring) {
+          if (Number.isInteger(bi) && bi >= 0 && bi < s.team.length && s.team[bi].stats.hp > 0 && !bring.includes(bi)) bring.push(bi);
+        }
+      }
+      if (bring.length === 0 && leadAct) bring = [clamp(leadAct.index, 0, s.team.length - 1)];
+      for (const ai of aliveIdxs) {
+        if (bring.length >= 4) break;
+        if (!bring.includes(ai)) bring.push(ai);
+      }
+      bring = bring.slice(0, 4);
+      s.bringIdxs = bring;
+      s.activeIdx = bring[0] ?? 0;
+      s.active2Idx = bring.length > 1 ? bring[1]! : -1;
+      for (const bi of bring) s.team[bi].enteredBattle = true;
+      s.pendingAction = null;
+    };
+    setupSide('p1');
+    setupSide('p2');
+    room.phase = 'battle';
+    room.turn = 1;
+
+    const events: PvpTurnAnimationEvent[] = [];
+    const entryOrder: { sideKey: 'p1' | 'p2'; idx: number }[] = [];
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const s = room[sideKey];
+      for (const idx of [s.activeIdx, s.active2Idx]) {
+        if (idx >= 0) entryOrder.push({ sideKey, idx });
+      }
+    }
+    entryOrder.sort((a, b) => {
+      const sa = this.getEffectiveSpeed(room, room[a.sideKey], room[a.sideKey].team[a.idx]);
+      const sb = this.getEffectiveSpeed(room, room[b.sideKey], room[b.sideKey].team[b.idx]);
+      return sb - sa || this.rng() - 0.5;
+    });
+    for (const e of entryOrder) {
+      const s = room[e.sideKey];
+      const mon = s.team[e.idx];
+      this.addLog(room, `${s.name} enviou ${mon.name}!`, 'switch');
+      events.push({
+        kind: 'switch',
+        side: e.sideKey,
+        activeIdxAfter: e.idx,
+        pokemonName: mon.name,
+        hpAfter: mon.stats.hp,
+        maxHp: mon.stats.maxHp,
+        isMegaAfter: mon.isMega,
+        formIdAfter: mon.formId,
+        formNameAfter: mon.formName,
+        typesAfter: this.getEffectiveTypes(s, mon),
+        statusAfter: mon.status,
+        label: `${s.name} enviou ${mon.name}!`,
+      });
+      this.triggerEntryAbilities(room, e.sideKey, events, e.idx);
+    }
+    this.addLog(room, `Turno 1`, 'turn');
+    room.lastEvents = events;
+    this.scheduleTurnTimeout(room, 45000);
+    this.scheduleAiDecision(room);
+    this.broadcastRoomState(room);
+  }
+
+  private plannedMoveForSlot(
+    room: BattleRoom,
+    sideKey: 'p1' | 'p2',
+    slot: 0 | 1,
+    act: PvpBattleAction | null | undefined
+  ): Move | null {
+    if (!act || act.type !== 'move') return null;
+    const s = room[sideKey];
+    const monIdx = this.slotMonIdx(s, slot);
+    if (monIdx < 0) return null;
+    const mon = s.team[monIdx];
+    if (mon.chargingMove && !act.zMove) {
+      const charged = mon.moves[mon.chargingMove.moveIndex] || mon.moves.find((m) => m.id === mon.chargingMove!.moveId) || mon.moves[0];
+      return charged ? resolveCanonicalMove(charged) : null;
+    }
+    if (act.zMove && !s.zUsed && isZCrystalItem(mon.heldItem)) {
+      const types = this.getEffectiveTypes(s, mon);
+      const chosenBase =
+        mon.moves[act.moveIndex] && isMoveCompatibleWithZCrystal(mon.heldItem, mon.moves[act.moveIndex], mon.moves)
+          ? mon.moves[act.moveIndex]
+          : mon.moves.find((m) => isMoveCompatibleWithZCrystal(mon.heldItem, m, mon.moves)) || mon.moves[0];
+      return resolveZMoveForMove(mon.heldItem, chosenBase, types, mon.stats.atk >= mon.stats.spa);
+    }
+    const chosen = mon.moves[act.moveIndex] || mon.moves[0];
+    return chosen ? resolveCanonicalMove(chosen) : null;
+  }
+
+  private resolveDoublesTurn(room: BattleRoom): void {
+    const a1 = (room.p1.pendingActionsD ?? [null, null]) as (PvpBattleAction | null)[];
+    const a2 = (room.p2.pendingActionsD ?? [null, null]) as (PvpBattleAction | null)[];
+    room.p1.pendingActionsD = undefined;
+    room.p2.pendingActionsD = undefined;
+    const events: PvpTurnAnimationEvent[] = [];
+
+    // Resets de turno (todos os mons dos dois lados)
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const s = room[sideKey];
+      s.protectedThisTurn = false;
+      s.protectedKind = undefined;
+      s.flinched = false;
+      s.actedThisTurn = false;
+      s.team.forEach((m) => {
+        m.guardProtected = false;
+        m.guardKind = undefined;
+        m.flinchedD = false;
+        m.redirecting = false;
+        m.wideGuard = false;
+        m.quickGuard = false;
+        m.helpingHandBoost = false;
+        m.dmgTakenPhysTurn = 0;
+        m.dmgTakenSpecTurn = 0;
+      });
+    }
+
+    room.p1.plannedMovesD = [this.plannedMoveForSlot(room, 'p1', 0, a1[0]), this.plannedMoveForSlot(room, 'p1', 1, a1[1])];
+    room.p2.plannedMovesD = [this.plannedMoveForSlot(room, 'p2', 0, a2[0]), this.plannedMoveForSlot(room, 'p2', 1, a2[1])];
+
+    // 1. Trocas (com Pursuit interceptando quem sai)
+    type SwEntry = { sideKey: 'p1' | 'p2'; slot: 0 | 1; act: Extract<PvpBattleAction, { type: 'switch' }>; speed: number };
+    const switchEntries: SwEntry[] = [];
+    ([['p1', a1], ['p2', a2]] as const).forEach(([sideKey, acts]) => {
+      ([0, 1] as const).forEach((slot) => {
+        const act = acts[slot];
+        if (act?.type === 'switch') {
+          const outIdx = this.slotMonIdx(room[sideKey], slot);
+          const outMon = outIdx >= 0 ? room[sideKey].team[outIdx] : undefined;
+          switchEntries.push({ sideKey, slot, act: act as Extract<PvpBattleAction, { type: 'switch' }>, speed: outMon ? this.getEffectiveSpeed(room, room[sideKey], outMon) : 0 });
+        }
+      });
+    });
+    switchEntries.sort((x, y) => y.speed - x.speed || this.rng() - 0.5);
+    const pursuitActed = new Set<string>();
+    for (const entry of switchEntries) {
+      const oppKey: 'p1' | 'p2' = entry.sideKey === 'p1' ? 'p2' : 'p1';
+      const oppActs = oppKey === 'p1' ? a1 : a2;
+      const oppPlanned = room[oppKey].plannedMovesD ?? [];
+      const outIdx = this.slotMonIdx(room[entry.sideKey], entry.slot);
+      for (const oppSlot of [0, 1] as const) {
+        const oppAct = oppActs[oppSlot];
+        if (oppAct?.type === 'move' && oppPlanned[oppSlot]?.id === 'pursuit' && !pursuitActed.has(`${oppKey}:${oppSlot}`)) {
+          pursuitActed.add(`${oppKey}:${oppSlot}`);
+          this.executeSingleAttack(room, oppKey, entry.sideKey, oppAct, events, 80, { atkSlot: oppSlot, defTargetIdx: outIdx });
+        }
+      }
+      room[entry.sideKey].actedThisTurn = true;
+      this.performSwitch(room, entry.sideKey, entry.act.index, events, 'normal', entry.slot);
+    }
+    if (this.doublesWipeCheck(room, events)) return;
+
+    // 2. Mega evoluções (as duas por velocidade, no máx. 1 por equipe via megaUsed)
+    const megaEntries: { sideKey: 'p1' | 'p2'; slot: 0 | 1; speed: number }[] = [];
+    ([['p1', a1], ['p2', a2]] as const).forEach(([sideKey, acts]) => {
+      ([0, 1] as const).forEach((slot) => {
+        const act = acts[slot];
+        if (act?.type === 'move' && act.mega) {
+          const mi = this.slotMonIdx(room[sideKey], slot);
+          const mon = mi >= 0 ? room[sideKey].team[mi] : undefined;
+          if (mon && mon.stats.hp > 0) megaEntries.push({ sideKey, slot, speed: this.getEffectiveSpeed(room, room[sideKey], mon) });
+        }
+      });
+    });
+    megaEntries.sort((x, y) => y.speed - x.speed || this.rng() - 0.5);
+    const megaDone: { sideKey: 'p1' | 'p2'; idx: number }[] = [];
+    for (const me of megaEntries) {
+      if (this.applyMegaEvolution(room, me.sideKey, events, me.slot)) {
+        megaDone.push({ sideKey: me.sideKey, idx: this.slotMonIdx(room[me.sideKey], me.slot) });
+      }
+    }
+    for (const md of megaDone) this.triggerEntryAbilities(room, md.sideKey, events, md.idx);
+
+    // 3. Fila de ataques por prioridade -> velocidade -> sorteio
+    const queue: DoublesStep[] = [];
+    ([['p1', a1], ['p2', a2]] as const).forEach(([sideKey, acts]) => {
+      ([0, 1] as const).forEach((slot) => {
+        const act = acts[slot];
+        if (act?.type === 'move' && !pursuitActed.has(`${sideKey}:${slot}`)) {
+          const mi = this.slotMonIdx(room[sideKey], slot);
+          const mon = mi >= 0 ? room[sideKey].team[mi] : undefined;
+          if (mon && mon.stats.hp > 0) queue.push({ sideKey, slot, act });
+        }
+      });
+    });
+    const prioOf = (st: DoublesStep) => {
+      const planned = room[st.sideKey].plannedMovesD?.[st.slot];
+      const mi = this.slotMonIdx(room[st.sideKey], st.slot);
+      const mon = room[st.sideKey].team[mi];
+      return planned && mon ? this.getMovePriority(mon, planned) : 0;
+    };
+    const speOf = (st: DoublesStep) => {
+      const mi = this.slotMonIdx(room[st.sideKey], st.slot);
+      const mon = room[st.sideKey].team[mi];
+      return mon ? this.getEffectiveSpeed(room, room[st.sideKey], mon) : 0;
+    };
+    queue.sort((x, y) => prioOf(y) - prioOf(x) || speOf(y) - speOf(x));
+    // embaralha grupos empatados em prioridade+velocidade (speed tie justo)
+    for (let i = 0; i < queue.length; i++) {
+      for (let j = i + 1; j < queue.length; j++) {
+        if (prioOf(queue[i]) === prioOf(queue[j]) && speOf(queue[i]) === speOf(queue[j]) && this.rng() < 0.5) {
+          const tmp = queue[i];
+          queue[i] = queue[j];
+          queue[j] = tmp;
+        }
+      }
+    }
+
+    room.pendingDoublesQueue = queue;
+    room.lastEvents = events;
+    this.executeDoublesQueue(room, events);
+  }
+
+  private doublesWipeCheck(room: BattleRoom, events: PvpTurnAnimationEvent[]): boolean {
+    const alive1 = this.aliveBringIdxs(room.p1).length > 0;
+    const alive2 = this.aliveBringIdxs(room.p2).length > 0;
+    if (alive1 && alive2) return false;
+    room.lastEvents = events;
+    if (!alive1 && !alive2) {
+      this.finishMatch(room, 'p1', 'Empate duplo resolvido para o desafiante');
+    } else {
+      this.finishMatch(room, alive1 ? 'p1' : 'p2', 'Todos os Pokémon derrotados');
+    }
+    return true;
+  }
+
+  private pauseDoublesForPivot(room: BattleRoom, sideKey: 'p1' | 'p2', slot: 0 | 1, events: PvpTurnAnimationEvent[]): void {
+    const s = room[sideKey];
+    s.pendingPivotSlotD = slot;
+    s.needsSwitch = true;
+    s.needsSwitchSlots = [slot];
+    room.lastEvents = events;
+    room.phase = 'forced_switch';
+    this.scheduleTurnTimeout(room, 25000);
+    this.scheduleAiDecision(room);
+    this.broadcastRoomState(room);
+  }
+
+  private executeDoublesQueue(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
+    const queue = room.pendingDoublesQueue ?? [];
+    while (queue.length > 0) {
+      const step = queue.shift()!;
+      const atkSide = room[step.sideKey];
+      const defKey: 'p1' | 'p2' = step.sideKey === 'p1' ? 'p2' : 'p1';
+      const defSide = room[defKey];
+      const atkMonIdx = this.slotMonIdx(atkSide, step.slot);
+      const attacker = atkMonIdx >= 0 ? atkSide.team[atkMonIdx] : undefined;
+      if (!attacker || attacker.stats.hp <= 0) continue;
+      const planned = atkSide.plannedMovesD?.[step.slot] ?? null;
+      if (!planned && !attacker.chargingMove) continue;
+      const moveObj = planned ?? attacker.moves[step.act.moveIndex];
+      if (!moveObj) continue;
+
+      const isSpread = Boolean(moveObj.isSpread);
+      const selfFieldEffects = new Set([
+        'heal', 'buff_atk', 'buff_def', 'buff_spe', 'buff_dd', 'buff_cm', 'buff_qd', 'buff_geomancy', 'buff_smash', 'buff_bulk', 'buff_nasty',
+        'weather_sun', 'weather_rain', 'weather_sand', 'weather_hail', 'electric_terrain', 'psychic_terrain', 'grassy_terrain', 'misty_terrain',
+        'reflect', 'light_screen', 'safeguard', 'mist', 'aurora_veil', 'tailwind', 'substitute', 'endure', 'destiny_bond', 'protect', 'king_shield',
+        'wide_guard', 'quick_guard', 'follow_me', 'rage_powder', 'helping_hand', 'stealth_rock', 'spikes', 'toxic_spikes', 'sticky_web',
+        'defog', 'rapid_spin', 'haze', 'perish_song', 'baton_pass',
+      ]);
+      const isSelfField = selfFieldEffects.has(moveObj.effect || '') || (moveObj.effect?.startsWith('buff_') ?? false);
+
+      // Quick Guard bloqueia golpes prioritários de dano
+      if ((moveObj.priority || 0) > 0 && moveObj.category !== 'status' && !isSpread) {
+        const qgMon = [defSide.activeIdx, defSide.active2Idx].map((i) => (i >= 0 ? defSide.team[i] : undefined)).find((m) => m && m.quickGuard && m.stats.hp > 0);
+        if (qgMon) {
+          const qgMsg = `🛡️ Quick Guard de ${qgMon.name} bloqueou ${moveObj.name}!`;
+          this.addLog(room, qgMsg, 'effective');
+          events.push({ kind: 'protect', side: defKey, targetSide: defKey, moveId: moveObj.id, moveName: moveObj.name, moveType: moveObj.type, label: qgMsg });
+          continue;
+        }
+      }
+
+      if (isSpread) {
+        const wgMon = [defSide.activeIdx, defSide.active2Idx].map((i) => (i >= 0 ? defSide.team[i] : undefined)).find((m) => m && m.wideGuard && m.stats.hp > 0);
+        if (wgMon) {
+          const wgMsg = `🛡️ Wide Guard de ${wgMon.name} bloqueou ${moveObj.name}!`;
+          this.addLog(room, wgMsg, 'effective');
+          events.push({ kind: 'protect', side: defKey, targetSide: defKey, moveId: moveObj.id, moveName: moveObj.name, moveType: moveObj.type, label: wgMsg });
+          continue;
+        }
+        const targets = [defSide.activeIdx, defSide.active2Idx].filter((i) => i >= 0 && defSide.team[i].stats.hp > 0);
+        let pivotHit = false;
+        for (let ti = 0; ti < targets.length; ti++) {
+          const out = this.executeSingleAttack(room, step.sideKey, defKey, step.act, events, undefined, {
+            atkSlot: step.slot,
+            defTargetIdx: targets[ti],
+            spread: true,
+            skipPp: ti > 0,
+          });
+          if (out.triggeredPivot) pivotHit = true;
+        }
+        if (pivotHit && attacker.stats.hp > 0 && this.aliveBringIdxs(atkSide).some((bi) => bi !== atkSide.activeIdx && bi !== atkSide.active2Idx)) {
+          this.pauseDoublesForPivot(room, step.sideKey, step.slot, events);
+          return;
+        }
+        continue;
+      }
+
+      // Alvo único: resolve slot (0/1 oponente, 2 aliado, 3 si mesmo) + redirecionamento
+      let defKeyUsed: 'p1' | 'p2' = defKey;
+      let defTargetIdx: number;
+      const ts = step.act.targetSlot ?? 0;
+      if (ts === 2) {
+        defKeyUsed = step.sideKey;
+        defTargetIdx = this.slotMonIdx(atkSide, step.slot === 0 ? 1 : 0);
+      } else if (ts === 3 || isSelfField) {
+        defKeyUsed = step.sideKey;
+        defTargetIdx = atkMonIdx;
+      } else {
+        defTargetIdx = ts === 1 && defSide.active2Idx >= 0 ? defSide.active2Idx : defSide.activeIdx;
+        if (!isSelfField) {
+          const redirectorIdx = [defSide.activeIdx, defSide.active2Idx]
+            .filter((i) => i >= 0 && i !== defTargetIdx)
+            .find((i) => defSide.team[i].redirecting && defSide.team[i].stats.hp > 0);
+          if (redirectorIdx != null) defTargetIdx = redirectorIdx;
+        }
+      }
+      const outcome = this.executeSingleAttack(room, step.sideKey, defKeyUsed, step.act, events, undefined, {
+        atkSlot: step.slot,
+        defTargetIdx,
+      });
+      if (outcome.triggeredPivot && attacker.stats.hp > 0 && this.aliveBringIdxs(atkSide).some((bi) => bi !== atkSide.activeIdx && bi !== atkSide.active2Idx)) {
+        this.pauseDoublesForPivot(room, step.sideKey, step.slot, events);
+        return;
+      }
+    }
+
+    room.pendingDoublesQueue = null;
+    this.runDoublesEndOfTurn(room, events);
+  }
+
+  private runDoublesEndOfTurn(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
+    // Telas/Tailwind contam um turno por vez (por equipe)
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const s = room[sideKey];
+      if (s.reflectTurns > 0) s.reflectTurns -= 1;
+      if (s.lightScreenTurns > 0) s.lightScreenTurns -= 1;
+      if (s.safeguardTurns > 0) s.safeguardTurns -= 1;
+      if (s.mistTurns > 0) s.mistTurns -= 1;
+      if (s.tailwindTurns > 0) s.tailwindTurns -= 1;
+    }
+    const effWeather = this.getEffectiveWeather(room);
+    const effTerrain = this.getEffectiveTerrain(room);
+
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const s = room[sideKey];
+      const oppSide = room[sideKey === 'p1' ? 'p2' : 'p1'];
+      for (const slot of [0, 1] as const) {
+        const mi = this.slotMonIdx(s, slot);
+        if (mi < 0) continue;
+        const pk = s.team[mi];
+        if (!pk || pk.stats.hp <= 0) continue;
+        pk.turnsActive += 1;
+
+        if (pk.perishTurns && pk.perishTurns > 0) {
+          pk.perishTurns -= 1;
+          if (pk.perishTurns <= 0) {
+            pk.stats.hp = 0;
+            const perMsg = `🎵 A contagem do Perish Song terminou e ${pk.name} desmaiou!`;
+            this.addLog(room, perMsg, 'system');
+            events.push({ kind: 'faint', side: sideKey, pokemonName: pk.name, hpAfter: 0, maxHp: pk.stats.maxHp, label: perMsg });
+            continue;
+          }
+        }
+        if (pk.tauntTurns && pk.tauntTurns > 0) pk.tauntTurns -= 1;
+        if (pk.encoredTurns && pk.encoredTurns > 0) {
+          pk.encoredTurns -= 1;
+          if (pk.encoredTurns <= 0) pk.encoredMoveId = undefined;
+        }
+        pk.endureActive = false;
+        if (/magic guard/i.test(pk.ability)) continue;
+
+        // DoT de status
+        if (pk.status === 'burn' || pk.status === 'poison' || pk.status === 'toxic') {
+          const chip = Math.max(1, Math.floor(pk.stats.maxHp * (pk.status === 'burn' ? 1 / 16 : pk.status === 'toxic' ? (pk.toxicCounter || 1) / 16 : 1 / 8)));
+          if (pk.status === 'toxic') pk.toxicCounter = (pk.toxicCounter || 1) + 1;
+          pk.stats.hp = Math.max(0, pk.stats.hp - chip);
+          this.addLog(room, `${pk.name} sofreu ${chip} de dano por ${pk.status === 'burn' ? 'queimadura' : 'veneno'}!`, 'damage');
+          events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: pk.status === 'burn' ? 'Fire' : 'Poison', statusAfter: pk.status, damage: chip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
+          if (pk.stats.hp <= 0) continue;
+        }
+        // Leech Seed
+        if (pk.seededBySide) {
+          const drain = Math.max(1, Math.floor(pk.stats.maxHp / 8));
+          pk.stats.hp = Math.max(0, pk.stats.hp - drain);
+          this.addLog(room, `🌱 Leech Seed drenou ${drain} HP de ${pk.name}!`, 'damage');
+          events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Grass', damage: drain, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
+          const seederIdx = slot === 0 ? oppSide.activeIdx : oppSide.active2Idx;
+          const seeder = seederIdx >= 0 ? oppSide.team[seederIdx] : undefined;
+          if (seeder && seeder.stats.hp > 0 && seeder.stats.hp < seeder.stats.maxHp) {
+            const healed = Math.min(drain, seeder.stats.maxHp - seeder.stats.hp);
+            seeder.stats.hp += healed;
+            this.addLog(room, `🌱 ${seeder.name} absorveu ${healed} HP com Leech Seed!`, 'effective');
+          }
+          if (pk.stats.hp <= 0) continue;
+        }
+        // Leftovers / Black Sludge
+        if (pk.stats.hp > 0 && pk.stats.hp < pk.stats.maxHp) {
+          if (hasItemKeyFn(pk.heldItem, 'leftovers')) {
+            const heal = Math.max(1, Math.floor(pk.stats.maxHp / 16));
+            pk.stats.hp = Math.min(pk.stats.maxHp, pk.stats.hp + heal);
+            events.push({ kind: 'heal', side: sideKey, targetSide: sideKey, moveType: 'Grass', moveName: 'Leftovers', hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
+          } else if (hasItemKeyFn(pk.heldItem, 'blacksludge')) {
+            const isPoison = this.getEffectiveTypes(s, pk).includes('Poison');
+            if (isPoison) {
+              const heal = Math.max(1, Math.floor(pk.stats.maxHp / 16));
+              pk.stats.hp = Math.min(pk.stats.maxHp, pk.stats.hp + heal);
+              events.push({ kind: 'heal', side: sideKey, targetSide: sideKey, moveType: 'Grass', moveName: 'Black Sludge', hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
+            } else {
+              const hurt = Math.max(1, Math.floor(pk.stats.maxHp / 8));
+              pk.stats.hp = Math.max(0, pk.stats.hp - hurt);
+              this.addLog(room, `${pk.name} perdeu ${hurt} HP por Black Sludge!`, 'damage');
+            }
+          }
+        }
+        if (pk.stats.hp <= 0) continue;
+        // Clima/terreno
+        if (effWeather === 'sand') {
+          const types = this.getEffectiveTypes(s, pk);
+          if (!types.includes('Rock') && !types.includes('Ground') && !types.includes('Steel') && !/(magic guard|sand rush|sand force|sand veil|overcoat)/i.test(pk.ability)) {
+            const chip = Math.max(1, Math.floor(pk.stats.maxHp / 16));
+            pk.stats.hp = Math.max(0, pk.stats.hp - chip);
+            this.addLog(room, `🌪️ A tempestade de areia feriu ${pk.name} (-${chip} HP)!`, 'damage');
+            events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Rock', damage: chip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
+          }
+        } else if (effWeather === 'hail') {
+          const types = this.getEffectiveTypes(s, pk);
+          if (!types.includes('Ice') && !/(magic guard|ice body|overcoat)/i.test(pk.ability)) {
+            const chip = Math.max(1, Math.floor(pk.stats.maxHp / 16));
+            pk.stats.hp = Math.max(0, pk.stats.hp - chip);
+            this.addLog(room, `🌨️ O granizo feriu ${pk.name} (-${chip} HP)!`, 'damage');
+            events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Ice', damage: chip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
+          }
+        }
+        if (effTerrain === 'grassy' && pk.stats.hp > 0 && pk.stats.hp < pk.stats.maxHp && this.isGrounded(pk, this.getEffectiveTypes(s, pk))) {
+          const heal = Math.max(1, Math.floor(pk.stats.maxHp / 16));
+          pk.stats.hp = Math.min(pk.stats.maxHp, pk.stats.hp + heal);
+          events.push({ kind: 'heal', side: sideKey, targetSide: sideKey, moveType: 'Grass', moveName: 'Grassy Terrain', hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
+        }
+      }
+    }
+
+    room.lastEvents = events;
+    if (this.doublesWipeCheck(room, events)) return;
+
+    // Reposições de fim de turno (slots vagos com banco disponível)
+    let needsAny = false;
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const s = room[sideKey];
+      const slots: number[] = [];
+      for (const slot of [0, 1] as const) {
+        const mi = this.slotMonIdx(s, slot);
+        if (mi >= 0 && s.team[mi].stats.hp <= 0) slots.push(slot);
+      }
+      const benchAlive = this.aliveBringIdxs(s).some((bi) => bi !== s.activeIdx && bi !== s.active2Idx);
+      s.needsSwitchSlots = benchAlive ? slots : [];
+      s.needsSwitch = slots.length > 0 && benchAlive;
+      if (s.needsSwitch) needsAny = true;
+    }
+    if (needsAny) {
+      room.phase = 'forced_switch';
+      this.scheduleTurnTimeout(room, 25000);
+      this.scheduleAiDecision(room);
+      this.broadcastRoomState(room);
+      return;
+    }
+    this.startNextDoublesTurn(room, events);
+  }
+
+  private startNextDoublesTurn(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
+    room.turn += 1;
+    room.phase = 'battle';
+    room.lastEvents = events;
+    this.addLog(room, `Turno ${room.turn}`, 'turn');
+    this.scheduleTurnTimeout(room, 45000);
+    this.scheduleAiDecision(room);
+    this.broadcastRoomState(room);
+  }
+
+  private finishDoublesForcedIfDone(room: BattleRoom): boolean {
+    const pending = [room.p1, room.p2].some((s) => (s.needsSwitchSlots?.length ?? 0) > 0);
+    if (pending) return false;
+    room.p1.needsSwitch = false;
+    room.p2.needsSwitch = false;
+    if (room.pendingDoublesQueue) {
+      const q = room.pendingDoublesQueue;
+      room.pendingDoublesQueue = q;
+      room.phase = 'battle';
+      this.executeDoublesQueue(room, room.lastEvents);
+      return true;
+    }
+    this.startNextDoublesTurn(room, room.lastEvents ?? []);
+    return true;
+  }
+
+  private pickDoublesAiBring(room: BattleRoom): number[] {
+    const ai = room.p2;
+    const pl = room.p1;
+    const scored = ai.team
+      .map((mon, idx) => ({ idx, mon }))
+      .filter((x) => x.mon.stats.hp > 0)
+      .map(({ idx, mon }) => {
+        const view = this.aiCombatantView(room, ai, mon);
+        let bestOffense = 0;
+        let worstIncoming = 0;
+        for (const opp of pl.team) {
+          if (opp.stats.hp <= 0) continue;
+          const oppView = this.aiCombatantView(room, pl, opp);
+          const off = Math.max(0, ...scoreAiMoves(view, oppView, this.aiBattleContext(room, ai, pl)).map((s) => s.expectedDamagePct));
+          const inc = Math.max(0, ...scoreAiMoves(oppView, view, this.aiBattleContext(room, pl, ai)).map((s) => s.expectedDamagePct));
+          bestOffense = Math.max(bestOffense, off);
+          worstIncoming = Math.max(worstIncoming, inc);
+        }
+        return { idx, score: bestOffense - worstIncoming * 0.8 };
+      })
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.idx);
+    return scored.slice(0, 4);
+  }
+
+  private pickDoublesBenchIndex(room: BattleRoom, sideKey: 'p1' | 'p2'): number {
+    const s = room[sideKey];
+    const opp = room[sideKey === 'p1' ? 'p2' : 'p1'];
+    const candidates = this.aliveBringIdxs(s).filter((i) => i !== s.activeIdx && i !== s.active2Idx);
+    if (candidates.length === 0) return -1;
+    let bestIdx = candidates[0];
+    let bestScore = -Infinity;
+    for (const ci of candidates) {
+      const view = this.aiCombatantView(room, s, s.team[ci]);
+      let offense = 0;
+      let incoming = 0;
+      for (const oi of [opp.activeIdx, opp.active2Idx]) {
+        if (oi < 0) continue;
+        const oppView = this.aiCombatantView(room, opp, opp.team[oi]);
+        offense = Math.max(offense, ...scoreAiMoves(view, oppView, this.aiBattleContext(room, s, opp)).map((x) => x.expectedDamagePct));
+        incoming = Math.max(incoming, ...scoreAiMoves(oppView, view, this.aiBattleContext(room, opp, s)).map((x) => x.expectedDamagePct));
+      }
+      const score = offense - incoming * 0.8;
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = ci;
+      }
+    }
+    return bestIdx;
+  }
+
+  private chooseDoublesAiAction(room: BattleRoom, slot: 0 | 1): PvpBattleAction | null {
+    const ai = room.p2;
+    const pl = room.p1;
+    const monIdx = this.slotMonIdx(ai, slot);
+    if (monIdx < 0) return null;
+    const mon = ai.team[monIdx];
+    if (!mon || mon.stats.hp <= 0) return null;
+    if (mon.chargingMove) return { type: 'move', moveIndex: mon.chargingMove.moveIndex, slot };
+    if (mon.rampageTurnsLeft && mon.rampageTurnsLeft > 0 && mon.rampageMoveId) {
+      const rampIdx = mon.moves.findIndex((m) => m.id === mon.rampageMoveId && m.pp > 0);
+      if (rampIdx !== -1) return { type: 'move', moveIndex: rampIdx, slot };
+    }
+    const canMega = !ai.megaUsed && !mon.isMega && canPokemonMegaEvolve(mon.speciesId, mon.heldItem, mon.moves, mon.megaAvailable);
+    const hasAssaultVest = hasItemKeyFn(mon.heldItem, 'assaultvest');
+    const isChoice = hasItemKeyFn(mon.heldItem, 'choiceband', 'choicespecs', 'choicescarf');
+    const lockedIdx = isChoice && mon.choiceLockedMoveId ? mon.moves.findIndex((m) => m.id === mon.choiceLockedMoveId && m.pp > 0) : -1;
+
+    const monView = this.aiCombatantView(room, ai, mon);
+    const ctx = this.aiBattleContext(room, ai, pl);
+    let bestScore = -Infinity;
+    let bestAction: PvpBattleAction | null = null;
+    const oppSlots = ([pl.activeIdx, pl.active2Idx] as number[]).filter((i) => i >= 0 && pl.team[i].stats.hp > 0);
+    for (let ts = 0; ts < Math.max(1, oppSlots.length); ts++) {
+      const oppIdx = oppSlots[ts] ?? pl.activeIdx;
+      const oppView = this.aiCombatantView(room, pl, pl.team[oppIdx]);
+      const ranked = scoreAiMoves(monView, oppView, ctx).filter((sc) => {
+        const idx = mon.moves.indexOf(sc.move);
+        if (idx === -1) return false;
+        if (lockedIdx !== -1 && idx !== lockedIdx) return false;
+        if (hasAssaultVest && sc.move.category === 'status') return false;
+        if ((mon.tauntTurns || 0) > 0 && sc.move.category === 'status') return false;
+        if (sc.move.id === 'batonpass' && room.format !== 'ubers' && room.format !== 'random') return false;
+        return true;
+      });
+      for (const sc of ranked) {
+        const idx = mon.moves.indexOf(sc.move);
+        if (sc.score > bestScore) {
+          bestScore = sc.score;
+          bestAction = { type: 'move', moveIndex: idx, targetSlot: ts, slot, mega: canMega };
+        }
+      }
+    }
+    // Troca defensiva se estiver encurralado
+    if (bestAction && bestAction.type === 'move') {
+      const bestMove = mon.moves[bestAction.moveIndex];
+      const bestPct = bestMove ? (estimateAiDamagePct(monView, this.aiCombatantView(room, pl, pl.team[pl.activeIdx]), bestMove, ctx).pct) : 0;
+      if (bestPct < 18 && lockedIdx === -1) {
+        const benchIdx = this.pickDoublesBenchIndex(room, 'p2');
+        if (benchIdx !== -1) {
+          const benchView = this.aiCombatantView(room, ai, ai.team[benchIdx]);
+          const oppView = this.aiCombatantView(room, pl, pl.team[pl.activeIdx]);
+          const benchIn = Math.max(0, ...scoreAiMoves(oppView, benchView, this.aiBattleContext(room, pl, ai)).map((x) => x.expectedDamagePct));
+          const monIn = Math.max(0, ...scoreAiMoves(oppView, monView, this.aiBattleContext(room, pl, ai)).map((x) => x.expectedDamagePct));
+          if (benchIn < monIn * 0.6) return { type: 'switch', index: benchIdx, slot };
+        }
+      }
+    }
+    return bestAction;
+  }
+
+  private doublesTimeoutDefaults(room: BattleRoom): void {
+    if (room.phase === 'team_preview') {
+      for (const sideKey of ['p1', 'p2'] as const) {
+        const s = room[sideKey];
+        if (!s.pendingAction) {
+          const bring = s.team.map((p, i) => i).filter((i) => s.team[i].stats.hp > 0).slice(0, 4);
+          s.pendingAction = { type: 'lead', index: bring[0] ?? 0, bring };
+        }
+      }
+      this.resolveTeamPreview(room);
+      return;
+    }
+    if (room.phase === 'forced_switch') {
+      for (const sideKey of ['p1', 'p2'] as const) {
+        const s = room[sideKey];
+        while ((s.needsSwitchSlots?.length ?? 0) > 0) {
+          const slot = s.needsSwitchSlots![0] as 0 | 1;
+          const bench = this.aliveBringIdxs(s).find((i) => i !== s.activeIdx && i !== s.active2Idx);
+          if (bench == null) {
+            s.needsSwitchSlots = [];
+            break;
+          }
+          const wasPivotPause = room.pendingDoublesQueue != null && s.pendingPivotSlotD === slot;
+          this.performSwitch(room, sideKey, bench, room.lastEvents, wasPivotPause ? 'pivô' : 'entrada', slot);
+          s.needsSwitchSlots = (s.needsSwitchSlots ?? []).filter((x) => x !== slot);
+          if (s.pendingPivotSlotD === slot) s.pendingPivotSlotD = undefined;
+        }
+        if ((s.needsSwitchSlots?.length ?? 0) === 0) s.needsSwitch = false;
+      }
+      if (!this.finishDoublesForcedIfDone(room)) this.broadcastRoomState(room);
+      return;
+    }
+    if (room.phase === 'battle') {
+      for (const sideKey of ['p1', 'p2'] as const) {
+        const s = room[sideKey];
+        s.pendingActionsD ??= [null, null];
+        ([0, 1] as const).forEach((slot) => {
+          const mi = this.slotMonIdx(s, slot);
+          const mon = mi >= 0 ? s.team[mi] : undefined;
+          if (!mon || mon.stats.hp <= 0 || s.pendingActionsD![slot]) return;
+          let moveIndex = mon.moves.findIndex((m) => m.pp > 0);
+          if (mon.chargingMove) moveIndex = mon.chargingMove.moveIndex;
+          else if (mon.rampageTurnsLeft && mon.rampageTurnsLeft > 0 && mon.rampageMoveId) {
+            const ri = mon.moves.findIndex((m) => m.id === mon.rampageMoveId && m.pp > 0);
+            if (ri !== -1) moveIndex = ri;
+          }
+          s.pendingActionsD![slot] = { type: 'move', moveIndex: Math.max(0, moveIndex), slot };
+        });
+      }
+      const done = (s: BattleSide) =>
+        ([0, 1] as const).every((sl) => {
+          const mi = this.slotMonIdx(s, sl);
+          return mi < 0 || (s.team[mi]?.stats.hp ?? 0) <= 0 || s.pendingActionsD?.[sl] != null;
+        });
+      if (done(room.p1) && done(room.p2)) this.resolveDoublesTurn(room);
+      else this.broadcastRoomState(room);
+    }
+  }
+
   private resolveTeamPreview(room: BattleRoom): void {
+    if (room.format === 'doubles') {
+      this.resolveDoublesPreview(room);
+      return;
+    }
     const p1Lead = room.p1.pendingAction?.type === 'lead' ? room.p1.pendingAction.index : 0;
     const p2Lead = room.p2.pendingAction?.type === 'lead' ? room.p2.pendingAction.index : 0;
 
@@ -2421,10 +3267,11 @@ export class PvpServerEngine {
   private applyMegaEvolution(
     room: BattleRoom,
     sideKey: 'p1' | 'p2',
-    events: PvpTurnAnimationEvent[]
+    events: PvpTurnAnimationEvent[],
+    slot: 0 | 1 = 0
   ): boolean {
     const s = room[sideKey];
-    const pk = s.team[s.activeIdx];
+    const pk = s.team[slot === 1 && s.active2Idx >= 0 ? s.active2Idx : s.activeIdx];
     if (!pk || pk.stats.hp <= 0 || s.megaUsed || pk.isMega || !canPokemonMegaEvolve(pk.speciesId, pk.heldItem, pk.moves, pk.megaAvailable)) {
       return false;
     }
@@ -2607,11 +3454,11 @@ export class PvpServerEngine {
     return true;
   }
 
-  private triggerEntryAbilities(room: BattleRoom, sideKey: 'p1' | 'p2', events: PvpTurnAnimationEvent[]): void {
+  private triggerEntryAbilities(room: BattleRoom, sideKey: 'p1' | 'p2', events: PvpTurnAnimationEvent[], monIdx?: number): void {
     const s = room[sideKey];
     const oppKey = sideKey === 'p1' ? 'p2' : 'p1';
     const oppSide = room[oppKey];
-    const mon = s.team[s.activeIdx];
+    const mon = s.team[monIdx ?? s.activeIdx];
     const oppMon = oppSide.team[oppSide.activeIdx];
     if (!mon || mon.stats.hp <= 0) return;
 
@@ -2887,10 +3734,11 @@ export class PvpServerEngine {
     sideKey: 'p1' | 'p2',
     newIdx: number,
     events: PvpTurnAnimationEvent[],
-    mode: 'normal' | 'pivô' | 'entrada' = 'normal'
+    mode: 'normal' | 'pivô' | 'entrada' = 'normal',
+    slot: 0 | 1 = 0
   ): void {
     const s = room[sideKey];
-    const prev = s.team[s.activeIdx];
+    const prev = s.team[slot === 1 && s.active2Idx >= 0 ? s.active2Idx : s.activeIdx];
     if (prev) {
       prev.stages = emptyStages();
       prev.atkStage = 0;
@@ -2904,6 +3752,13 @@ export class PvpServerEngine {
       prev.endureActive = false;
       prev.destinyBond = false;
       prev.lastMoveId = undefined;
+      prev.guardProtected = false;
+      prev.guardKind = undefined;
+      prev.flinchedD = false;
+      prev.redirecting = false;
+      prev.wideGuard = false;
+      prev.quickGuard = false;
+      prev.helpingHandBoost = false;
       prev.rampageMoveId = undefined;
       prev.rampageTurnsLeft = undefined;
       prev.chargingMove = undefined;
@@ -2935,13 +3790,14 @@ export class PvpServerEngine {
       }
     }
 
-    s.activeIdx = newIdx;
+    if (slot === 1) s.active2Idx = newIdx;
+    else s.activeIdx = newIdx;
     s.protectedThisTurn = false;
     s.protectedKind = undefined;
     s.protectStreak = 0;
     s.flinched = false;
 
-    const incoming = s.team[s.activeIdx];
+    const incoming = s.team[newIdx];
     incoming.stages = emptyStages();
     incoming.atkStage = 0;
     incoming.choiceLockedMoveId = undefined;
@@ -2961,6 +3817,14 @@ export class PvpServerEngine {
     incoming.endureActive = false;
     incoming.destinyBond = false;
     incoming.lastMoveId = undefined;
+    incoming.guardProtected = false;
+    incoming.guardKind = undefined;
+    incoming.flinchedD = false;
+    incoming.redirecting = false;
+    incoming.wideGuard = false;
+    incoming.quickGuard = false;
+    incoming.helpingHandBoost = false;
+    incoming.enteredBattle = true;
     // Baton Pass: recebe boosts/sub/perish de quem saiu
     if (s.pendingBatonPass) {
       incoming.stages = { ...s.pendingBatonPass.stages };
@@ -3736,15 +4600,19 @@ export class PvpServerEngine {
     defSideKey: 'p1' | 'p2',
     act: Extract<PvpBattleAction, { type: 'move' }>,
     events: PvpTurnAnimationEvent[],
-    forcePower?: number
+    forcePower?: number,
+    opts?: { atkSlot?: 0 | 1; defTargetIdx?: number; spread?: boolean; skipPp?: boolean }
   ): { triggeredPivot: boolean } {
     const atkSide = room[atkSideKey];
     const defSide = room[defSideKey];
-    const attacker = atkSide.team[atkSide.activeIdx];
-    const defender = defSide.team[defSide.activeIdx];
+    const atkIdxForMove = opts?.atkSlot === 1 && atkSide.active2Idx >= 0 ? atkSide.active2Idx : atkSide.activeIdx;
+    const attacker = atkSide.team[atkIdxForMove];
+    const defender = opts?.defTargetIdx != null ? defSide.team[opts.defTargetIdx] : defSide.team[defSide.activeIdx];
+    if (!attacker || !defender) return { triggeredPivot: false };
 
-    if (atkSide.flinched) {
+    if (atkSide.flinched || (room.format === 'doubles' && attacker.flinchedD)) {
       atkSide.flinched = false;
+      attacker.flinchedD = false;
       attacker.chargingMove = undefined;
       const msg = `${attacker.name} recuou (flinch) e não conseguiu agir!`;
       this.addLog(room, msg, 'status');
@@ -3849,7 +4717,7 @@ export class PvpServerEngine {
         attacker.moves[act.moveIndex] && isMoveCompatibleWithZCrystal(attacker.heldItem, attacker.moves[act.moveIndex], attacker.moves)
           ? attacker.moves[act.moveIndex]
           : attacker.moves.find((m) => isMoveCompatibleWithZCrystal(attacker.heldItem, m, attacker.moves)) || attacker.moves[0];
-      if (chosenBase && chosenBase.pp > 0) {
+      if (chosenBase && chosenBase.pp > 0 && !opts?.skipPp) {
         chosenBase.pp = Math.max(0, chosenBase.pp - 1);
       }
       move = { ...resolveZMoveForMove(attacker.heldItem, chosenBase, atkTypes, attacker.stats.atk >= attacker.stats.spa) };
@@ -3890,7 +4758,7 @@ export class PvpServerEngine {
           const enc = attacker.moves.find((m) => m.id === attacker.encoredMoveId && m.pp > 0);
           if (enc) chosen = enc;
         }
-        chosen.pp = Math.max(0, chosen.pp - 1);
+        if (!opts?.skipPp) chosen.pp = Math.max(0, chosen.pp - 1);
         attacker.lastMoveId = chosen.id;
         move = resolveCanonicalMove(chosen);
         if (hasItemKeyFn(attacker.heldItem, 'choiceband', 'choicespecs', 'choicescarf')) {
@@ -4083,6 +4951,8 @@ export class PvpServerEngine {
       if (this.rng() <= successChance) {
         atkSide.protectedThisTurn = true;
         atkSide.protectedKind = move.effect === 'king_shield' ? 'king_shield' : 'protect';
+        attacker.guardProtected = true;
+        attacker.guardKind = move.effect === 'king_shield' ? 'king_shield' : 'protect';
         atkSide.protectStreak += 1;
         const msg =
           move.effect === 'king_shield'
@@ -4109,6 +4979,51 @@ export class PvpServerEngine {
     }
 
     atkSide.protectStreak = 0;
+
+    // Wide Guard / Quick Guard (dobles): proteções de equipe por turno
+    if (move.effect === 'wide_guard' || move.effect === 'quick_guard') {
+      const guardChance = 1 / Math.pow(3, atkSide.protectStreak);
+      if (this.rng() <= guardChance) {
+        atkSide.protectStreak += 1;
+        if (move.effect === 'wide_guard') attacker.wideGuard = true;
+        else attacker.quickGuard = true;
+        attacker.guardProtected = true;
+        attacker.guardKind = move.effect;
+        const gMsg = move.effect === 'wide_guard' ? `🛡️ ${attacker.name} ergueu Wide Guard!` : `🛡️ ${attacker.name} ergueu Quick Guard!`;
+        this.addLog(room, gMsg, 'effective');
+        events.push({ kind: 'protect', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status', label: gMsg });
+      } else {
+        atkSide.protectStreak = 0;
+        this.addLog(room, `Mas ${move.name} falhou!`, 'system');
+      }
+      return { triggeredPivot: false };
+    }
+
+    // Follow Me / Rage Powder: redireciona golpes dos oponentes (dobles)
+    if (move.effect === 'follow_me' || move.effect === 'rage_powder') {
+      if (move.effect === 'rage_powder' && attacker.types.includes('Grass')) {
+        this.addLog(room, `${move.name} falhou (tipo Planta não espalha o pó)!`, 'system');
+        return { triggeredPivot: false };
+      }
+      attacker.redirecting = true;
+      const redirMsg = `🎯 ${attacker.name} atraiu os golpes dos oponentes!`;
+      this.addLog(room, redirMsg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: redirMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Helping Hand: próximo golpe do aliado neste turno x1.5 (só dobles)
+    if (move.effect === 'helping_hand') {
+      if (room.format !== 'doubles') {
+        this.addLog(room, `${move.name} falhou (sem aliado)!`, 'system');
+        return { triggeredPivot: false };
+      }
+      defender.helpingHandBoost = true;
+      const hhMsg = `🤝 ${attacker.name} ajudou ${defender.name}!`;
+      this.addLog(room, hhMsg, 'effective');
+      events.push({ kind: 'buff', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: hhMsg });
+      return { triggeredPivot: false };
+    }
 
     // Fake Out fails after first active turn
     if (move.id === 'fakeout' && attacker.turnsActive > 0) {
@@ -4203,15 +5118,19 @@ export class PvpServerEngine {
 
     const selfKoMove = move.id === 'finalgambit' || move.id === 'explosion' || move.id === 'selfdestruct' || move.id === 'mistyexplosion';
     const bypassesProtect = Boolean(twoTurnCfg?.bypassProtect) || move.id === 'hyperspacefury';
-    if (bypassesProtect && defSide.protectedThisTurn) {
+    const defIsProtectedNow = room.format === 'doubles' ? Boolean(defender.guardProtected) : defSide.protectedThisTurn;
+    const defProtectedKindNow = room.format === 'doubles' ? defender.guardKind : defSide.protectedKind;
+    if (bypassesProtect && defIsProtectedNow) {
       defSide.protectedThisTurn = false;
+      defender.guardProtected = false;
+      defender.guardKind = undefined;
       this.addLog(room, `👻 ${move.name} atravessou a proteção de ${defender.name}!`, 'effective');
     }
 
     const blockedByKingsShield =
-      !bypassesProtect && defSide.protectedThisTurn && defSide.protectedKind === 'king_shield' && move.category !== 'status';
+      !bypassesProtect && defIsProtectedNow && defProtectedKindNow === 'king_shield' && move.category !== 'status';
     const blockedByStandardProtect =
-      !bypassesProtect && defSide.protectedThisTurn && defSide.protectedKind !== 'king_shield' && !isSelfOrFieldMove;
+      !bypassesProtect && defIsProtectedNow && defProtectedKindNow !== 'king_shield' && !isSelfOrFieldMove;
 
     if (blockedByStandardProtect || blockedByKingsShield) {
       const msg = `🛡️ ${defender.name} se protegeu do golpe ${move.name}!`;
@@ -4528,7 +5447,8 @@ export class PvpServerEngine {
 
     // Roar/Whirlwind: força a troca do alvo (ignora Substitute — sons Gen 6+)
     if (move.effect === 'roar' || move.id === 'whirlwind') {
-      const benchIdxs = defSide.team.map((p, i) => i).filter((i) => i !== defSide.activeIdx && defSide.team[i].stats.hp > 0);
+      const benchPoolD = room.format === 'doubles' ? this.aliveBringIdxs(defSide) : defSide.team.map((p, i) => i).filter((i) => defSide.team[i].stats.hp > 0);
+      const benchIdxs = benchPoolD.filter((i) => i !== defSide.activeIdx && i !== defSide.active2Idx);
       if (benchIdxs.length === 0) {
         const failMsg = `${move.name} falhou (${defender.name} não tem para onde trocar)!`;
         this.addLog(room, failMsg, 'system');
@@ -4537,7 +5457,7 @@ export class PvpServerEngine {
       }
       const pickIdx = benchIdxs[Math.floor(this.rng() * benchIdxs.length)]!;
       this.addLog(room, `🌪️ ${attacker.name} usou ${move.name} e expulsou ${defender.name}!`, 'status');
-      this.performSwitch(room, defSideKey, pickIdx, events, 'entrada');
+      this.performSwitch(room, defSideKey, pickIdx, events, 'entrada', defSide.active2Idx >= 0 && defSide.team.indexOf(defender) === defSide.active2Idx ? 1 : 0);
       return { triggeredPivot: false };
     }
 
@@ -5148,7 +6068,8 @@ export class PvpServerEngine {
       attackerGrounded,
       defenderGrounded,
       defenderActedThisTurn: Boolean(defSide.actedThisTurn),
-      defenderProtected: Boolean(defSide.protectedThisTurn),
+      defenderProtected: room.format === 'doubles' ? Boolean(defender.guardProtected) : Boolean(defSide.protectedThisTurn),
+      isSpreadMultipleTargets: opts?.spread ?? false,
       isZMove,
       ateBoost,
       effectiveMoveType: moveType,
@@ -5166,6 +6087,12 @@ export class PvpServerEngine {
     if (!crit && !isZMove && damage > 0) {
       if (move.category === 'physical' && defSide.reflectTurns > 0) damage = Math.max(1, Math.floor(damage / 2));
       else if (move.category === 'special' && defSide.lightScreenTurns > 0) damage = Math.max(1, Math.floor(damage / 2));
+    }
+
+    // Helping Hand: próximo golpe do aliado neste turno x1.5
+    if (attacker.helpingHandBoost && damage > 0) {
+      damage = Math.floor(damage * 1.5);
+      attacker.helpingHandBoost = false;
     }
 
     // Dano fixo (Final Gambit/Nature's Madness/Endeavor/Seismic Toss/...): ignora defesa/telas/berry
@@ -5316,11 +6243,12 @@ export class PvpServerEngine {
 
     // Dragon Tail/Circle Throw: expulsa o alvo após o dano (se sobreviver e tiver banco)
     if ((move.id === 'dragontail' || move.id === 'circlethrow') && !subAbsorbed && defender.stats.hp > 0) {
-      const benchIdxs = defSide.team.map((p, i) => i).filter((i) => i !== defSide.activeIdx && defSide.team[i].stats.hp > 0);
+      const benchPoolDT = room.format === 'doubles' ? this.aliveBringIdxs(defSide) : defSide.team.map((p, i) => i).filter((i) => defSide.team[i].stats.hp > 0);
+      const benchIdxs = benchPoolDT.filter((i) => i !== defSide.activeIdx && i !== defSide.active2Idx);
       if (benchIdxs.length > 0) {
         const pickIdx = benchIdxs[Math.floor(this.rng() * benchIdxs.length)]!;
         this.addLog(room, `💥 ${move.name} expulsou ${defender.name} do campo!`, 'status');
-        this.performSwitch(room, defSideKey, pickIdx, events, 'entrada');
+        this.performSwitch(room, defSideKey, pickIdx, events, 'entrada', defSide.active2Idx >= 0 && defSide.team.indexOf(defender) === defSide.active2Idx ? 1 : 0);
         return { triggeredPivot: false };
       }
     }
@@ -5623,6 +6551,7 @@ export class PvpServerEngine {
         const flinchChance = move.id === 'fakeout' ? 1 : 0.3 * graceMult;
         if (this.rng() < flinchChance) {
           defSide.flinched = true;
+          defender.flinchedD = true;
         }
       } else if (
         (move.effect === 'burn' || move.effect === 'paralyze' || move.effect === 'poison' || move.effect === 'freeze') &&
@@ -5696,6 +6625,7 @@ export class PvpServerEngine {
       if ((fid === 'firefang' || fid === 'icefang' || fid === 'thunderfang') && (move.effect === 'burn' || move.effect === 'freeze' || move.effect === 'paralyze')) {
         if (this.rng() < 0.1 * graceMult) {
           defSide.flinched = true;
+          defender.flinchedD = true;
           const fMsg = `${defender.name} hesitou!`;
           this.addLog(room, fMsg, 'status');
           events.push({ kind: 'status', side: defSideKey, targetSide: defSideKey, moveType, statusAfter: defender.status, label: fMsg });
@@ -5940,6 +6870,9 @@ export class PvpServerEngine {
       name: side.name,
       elo: side.elo,
       activeIdx: side.activeIdx,
+      active2Idx: side.active2Idx,
+      bringIdxs: side.bringIdxs,
+      needsSwitchSlots: side.needsSwitchSlots,
       isMega: Boolean(active?.isMega),
       megaUsed: side.megaUsed,
       zUsed: side.zUsed,
@@ -5952,28 +6885,36 @@ export class PvpServerEngine {
       tailwindTurns: side.tailwindTurns,
       safeguardTurns: side.safeguardTurns,
       mistTurns: side.mistTurns,
-      readyAction: Boolean(side.pendingAction),
+      readyAction: Boolean(side.pendingAction) || Boolean(side.pendingActionsD?.some(Boolean)),
       needsSwitch: side.needsSwitch,
       switchReason: side.switchReason,
       connected: side.connected,
       team: side.team.map((pk, idx): PvpPokemonView => {
         const maskIllusion = Boolean(
           !revealAll &&
-            idx === side.activeIdx &&
+            (idx === side.activeIdx || idx === side.active2Idx) &&
             pk.illusionActive &&
             lastAlive &&
             lastAlive.uid !== pk.uid
         );
+        // Dobles: reservas fora do bring4 ficam mascaradas pro oponente até entrarem
+        const maskReserve = Boolean(
+          !revealAll &&
+            side.bringIdxs &&
+            side.bringIdxs.length > 0 &&
+            !side.bringIdxs.includes(idx) &&
+            !pk.enteredBattle
+        );
         return {
           uid: pk.uid,
-          speciesId: maskIllusion ? lastAlive!.speciesId : pk.speciesId,
-          name: maskIllusion ? lastAlive!.name : pk.name,
+          speciesId: maskReserve ? 0 : maskIllusion ? lastAlive!.speciesId : pk.speciesId,
+          name: maskReserve ? '???' : maskIllusion ? lastAlive!.name : pk.name,
           level: pk.level,
-          types: maskIllusion ? lastAlive!.types : pk.types,
+          types: maskReserve ? (['Normal'] as [ElementType]) : maskIllusion ? lastAlive!.types : pk.types,
           hp: pk.stats.hp,
           maxHp: pk.stats.maxHp,
-          shiny: maskIllusion ? lastAlive!.shiny : pk.shiny,
-          sprite: maskIllusion ? lastAlive!.sprite : pk.sprite,
+          shiny: maskReserve ? false : maskIllusion ? lastAlive!.shiny : pk.shiny,
+          sprite: maskReserve ? '' : maskIllusion ? lastAlive!.sprite : pk.sprite,
           status: pk.status,
           heldItem: revealAll ? pk.heldItem : undefined,
           ability: revealAll ? pk.ability : '',
@@ -5991,6 +6932,8 @@ export class PvpServerEngine {
           choiceLockedMoveId: revealAll ? pk.choiceLockedMoveId : undefined,
           confusedTurns: pk.confusedTurns,
           perishTurns: pk.perishTurns ?? 0,
+          substituteHp: pk.substituteHp ?? 0,
+          protecting: Boolean(pk.guardProtected),
           seededBySide: pk.seededBySide,
           rampageMoveId: pk.rampageMoveId,
           rampageTurnsLeft: revealAll ? pk.rampageTurnsLeft : undefined,

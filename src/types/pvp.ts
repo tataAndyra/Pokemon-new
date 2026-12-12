@@ -155,6 +155,8 @@ export interface PvpPokemonView {
   choiceLockedMoveId?: string;
   confusedTurns?: number;
   perishTurns?: number;
+  substituteHp?: number;
+  protecting?: boolean;
   seededBySide?: 'p1' | 'p2';
   rampageMoveId?: string;
   rampageTurnsLeft?: number;
@@ -169,6 +171,9 @@ export interface PvpSideView {
   name: string;
   elo: number;
   activeIdx: number;
+  active2Idx?: number;
+  bringIdxs?: number[];
+  needsSwitchSlots?: number[];
   isMega: boolean;
   megaUsed?: boolean;
   zUsed: boolean;
@@ -280,9 +285,9 @@ export interface PvpRoomStateView {
 }
 
 export type PvpBattleAction =
-  | { type: 'lead'; index: number }
-  | { type: 'move'; moveIndex: number; mega?: boolean; zMove?: boolean }
-  | { type: 'switch'; index: number }
+  | { type: 'lead'; index: number; bring?: number[] }
+  | { type: 'move'; moveIndex: number; mega?: boolean; zMove?: boolean; targetSlot?: number; slot?: number }
+  | { type: 'switch'; index: number; slot?: number }
   | { type: 'forfeit' };
 
 export type PvpClientMessage =

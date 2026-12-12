@@ -226,6 +226,11 @@ export const ALL_MOVES: Record<string, Move> = {
   pursuit: { id: 'pursuit', name: 'Pursuit', type: 'Dark', category: 'physical', power: 40, accuracy: 100, pp: 20, maxPp: 20, description: 'Se o alvo trocar, atinge o Pokémon que sai com o dobro do poder.' },
   hail: { id: 'hail', name: 'Hail', type: 'Ice', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'weather_hail', description: 'Invoca granizo por 5 turnos; fere quem não é tipo Gelo.' },
   auroraveil: { id: 'auroraveil', name: 'Aurora Veil', type: 'Ice', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'aurora_veil', description: 'Sob granizo, ergue Reflect e Light Screen ao mesmo tempo por 5 turnos.' },
+  wideguard: { id: 'wideguard', name: 'Wide Guard', type: 'Flying', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'wide_guard', priority: 3, description: 'Protege a equipe de golpes que acertam vários alvos neste turno.' },
+  quickguard: { id: 'quickguard', name: 'Quick Guard', type: 'Fighting', category: 'status', power: 0, accuracy: 100, pp: 15, maxPp: 15, effect: 'quick_guard', priority: 3, description: 'Protege a equipe de golpes prioritários neste turno.' },
+  followme: { id: 'followme', name: 'Follow Me', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'follow_me', priority: 2, description: 'Atrai para si os golpes direcionados dos oponentes neste turno.' },
+  ragepowder: { id: 'ragepowder', name: 'Rage Powder', type: 'Grass', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'rage_powder', priority: 2, description: 'Esporos irritantes que atraem os golpes dos oponentes (falha se for tipo Planta).' },
+  helpinghand: { id: 'helpinghand', name: 'Helping Hand', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'helping_hand', priority: 5, description: 'Ajuda o aliado: o próximo golpe dele neste turno fica 1,5x mais forte.' },
 
   // === MOVES DE 2 TURNOS & SEMI-INVULNERÁVEIS ===
   fly: { id: 'fly', name: 'Fly', type: 'Flying', category: 'physical', power: 90, accuracy: 95, pp: 15, maxPp: 15, description: 'Voa alto no 1º turno (semi-invulnerável) e ataca no 2º.' },

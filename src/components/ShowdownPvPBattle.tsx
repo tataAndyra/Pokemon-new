@@ -242,6 +242,10 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
   const [switchAnimSide, setSwitchAnimSide] = useState<'me' | 'opp' | null>(null);
   const [myOnField, setMyOnField] = useState<boolean>(() => room.phase !== 'team_preview');
   const [oppOnField, setOppOnField] = useState<boolean>(() => room.phase !== 'team_preview');
+  const [selectedSlot, setSelectedSlot] = useState<0 | 1>(0);
+  const [submittedSlots, setSubmittedSlots] = useState<boolean[]>([false, false]);
+  const [pendingTargetPick, setPendingTargetPick] = useState<{ moveIndex: number; useZ: boolean; mega: boolean } | null>(null);
+  const [bringSel, setBringSel] = useState<number[]>([]);
   const [mySpawnPop, setMySpawnPop] = useState(false);
   const [oppSpawnPop, setOppSpawnPop] = useState(false);
   const [entryThrow, setEntryThrow] = useState<ActiveEntryThrow | null>(null);
@@ -253,8 +257,27 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
   const me: PvpSideView = displayRoom[mySideKey];
   const opp: PvpSideView = displayRoom[oppSideKey];
 
-  const myActive = me.team[me.activeIdx] || me.team[0];
+  const isDoublesRoom = displayRoom.format === 'doubles';
+  const myActiveBase = me.team[me.activeIdx] || me.team[0];
+  const myActive2Mon = isDoublesRoom && me.active2Idx != null && me.active2Idx >= 0 ? me.team[me.active2Idx] : undefined;
+  const myActive = isDoublesRoom && selectedSlot === 1 && myActive2Mon ? myActive2Mon : myActiveBase;
+  const mySecondMon = isDoublesRoom ? (selectedSlot === 1 ? myActiveBase : myActive2Mon) : undefined;
   const oppActive = opp.team[opp.activeIdx] || opp.team[0];
+  const oppActive2Mon = isDoublesRoom && opp.active2Idx != null && opp.active2Idx >= 0 ? opp.team[opp.active2Idx] : undefined;
+
+  // Reset de submissões por turno / fase de reposição (dobles)
+  useEffect(() => {
+    if (!isDoublesRoom) return;
+    setSubmittedSlots([false, false]);
+    setPendingTargetPick(null);
+    if (displayRoom.phase === 'forced_switch') {
+      const needed = me.needsSwitchSlots ?? [];
+      setSelectedSlot((needed[0] as 0 | 1) ?? 0);
+    } else {
+      setSelectedSlot(0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayRoom.turn, displayRoom.phase, isDoublesRoom]);
 
   const myIsMega = Boolean(myActive?.isMega ?? me.isMega);
   const oppIsMega = Boolean(oppActive?.isMega ?? opp.isMega);
@@ -1179,6 +1202,39 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
     });
   }, [myActive, myActiveTypes, oppActiveTypes, zArmed, canZMove, zMove.category, isPlayingEvents, isChargingTurn2]);
 
+  const needsTargetPick = (mv: { isSpread?: boolean; id: string; effect?: string; category: string }): boolean => {
+    if (!isDoublesRoom || mv.isSpread) return false;
+    if (mv.id === 'helpinghand') return false;
+    const selfFieldEffects = new Set([
+      'heal', 'weather_sun', 'weather_rain', 'weather_sand', 'weather_hail', 'electric_terrain', 'psychic_terrain', 'grassy_terrain', 'misty_terrain',
+      'reflect', 'light_screen', 'safeguard', 'mist', 'aurora_veil', 'tailwind', 'substitute', 'endure', 'destiny_bond', 'protect', 'king_shield',
+      'wide_guard', 'quick_guard', 'follow_me', 'rage_powder', 'helping_hand', 'stealth_rock', 'spikes', 'toxic_spikes', 'sticky_web',
+      'defog', 'rapid_spin', 'haze', 'perish_song', 'baton_pass',
+    ]);
+    if (mv.effect && (selfFieldEffects.has(mv.effect) || mv.effect.startsWith('buff_'))) return false;
+    return true;
+  };
+
+  const submitMoveAction = (moveIndex: number, useZ: boolean, mega: boolean, targetSlot?: number) => {
+    const mvObj = myActive?.moves?.[moveIndex];
+    const ts = isDoublesRoom ? (targetSlot ?? (mvObj?.id === 'helpinghand' ? 2 : 0)) : undefined;
+    onAction({
+      type: 'move',
+      moveIndex,
+      zMove: useZ,
+      mega,
+      ...(isDoublesRoom ? { slot: selectedSlot, ...(ts != null ? { targetSlot: ts } : {}) } : {}),
+    } as never);
+    if (isDoublesRoom) {
+      const nextSubmitted = [...submittedSlots];
+      nextSubmitted[selectedSlot] = true;
+      setSubmittedSlots(nextSubmitted);
+      const otherSlot: 0 | 1 = selectedSlot === 0 ? 1 : 0;
+      const otherMon = otherSlot === 0 ? me.team[me.activeIdx] : me.team[me.active2Idx ?? -1];
+      if (otherMon && otherMon.hp > 0 && !nextSubmitted[otherSlot]) setSelectedSlot(otherSlot);
+    }
+  };
+
   const pvpKeyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
   pvpKeyHandlerRef.current = (e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || optionsOpen) return;
@@ -1189,7 +1245,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
     ) {
       return;
     }
-    if (isSpectator || isPlayingEvents || displayRoom.phase !== 'battle' || me.readyAction) {
+    if (isSpectator || isPlayingEvents || displayRoom.phase !== 'battle' || (isDoublesRoom ? submittedSlots[selectedSlot] : me.readyAction)) {
       return;
     }
 
@@ -1203,7 +1259,12 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
         sound.playClick();
         const useZ = Boolean(zArmed && canZMove && opt.zCompat);
         setZArmed(false);
-        onAction({ type: 'move', moveIndex: opt.idx, zMove: useZ, mega: megaArmed });
+        const mvPick = myActive?.moves?.[opt.idx];
+        if (isDoublesRoom && mvPick && needsTargetPick(mvPick) && oppActive2Mon && oppActive2Mon.hp > 0 && oppActive && oppActive.hp > 0) {
+          setPendingTargetPick({ moveIndex: opt.idx, useZ, mega: megaArmed });
+        } else {
+          submitMoveAction(opt.idx, useZ, megaArmed);
+        }
         return;
       }
     }
@@ -1824,6 +1885,31 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 );
               })()}
 
+              {/* SECOND OPPONENT (doubles slot 2) */}
+              {isDoublesRoom && oppActive2Mon && oppActive2Mon.speciesId !== 0 && (
+                <div style={{ right: '36%', bottom: '27%' }} className="absolute z-10 flex flex-col items-center pointer-events-none">
+                  <div className={oppActive2Mon.hp <= 0 ? 'opacity-25 grayscale' : ''}>
+                    <GroundedBattleSprite
+                      src={spriteUrlFor(oppActive2Mon, spriteMode, 'front')}
+                      fallbackSrc={fallbackUrlFor(oppActive2Mon)}
+                      alt={oppActive2Mon.name}
+                      boxSize={Math.round(oppBoxSize * 0.78)}
+                      speciesId={oppActive2Mon.speciesId}
+                      types={oppActive2Mon.types}
+                      shiny={oppActive2Mon.shiny}
+                      status={oppActive2Mon.status}
+                      hitFlash={false}
+                      mega={Boolean(oppActive2Mon.isMega)}
+                      morphFlash={false}
+                      lunge={null}
+                    />
+                  </div>
+                  <div className="mt-0.5 px-2 py-0.5 rounded-md bg-slate-950/75 border border-slate-700 text-[9px] font-bold text-slate-200 whitespace-nowrap">
+                    {oppActive2Mon.name} · {oppActive2Mon.hp}/{oppActive2Mon.maxHp}
+                  </div>
+                </div>
+              )}
+
               {/* FOREGROUND-LEFT ARENA PLATFORM: Player Pokémon */}
               {myActive && (() => {
                 const myPlatformW = getBattlePlatformWidth(myBoxSize, myActive.speciesId, myIsMega);
@@ -1891,6 +1977,71 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 );
               })()}
 
+              {/* SECOND PLAYER MON (doubles slot 2) */}
+              {isDoublesRoom && mySecondMon && mySecondMon.speciesId !== 0 && (
+                <div style={{ left: '34%', bottom: '13%' }} className="absolute z-10 flex flex-col items-center pointer-events-none">
+                  <div className={mySecondMon.hp <= 0 ? 'opacity-25 grayscale' : ''}>
+                    <GroundedBattleSprite
+                      src={spriteUrlFor(mySecondMon, spriteMode, 'back')}
+                      fallbackSrc={fallbackUrlFor(mySecondMon)}
+                      alt={mySecondMon.name}
+                      boxSize={Math.round(myBoxSize * 0.78)}
+                      speciesId={mySecondMon.speciesId}
+                      types={mySecondMon.types}
+                      flipX={shouldFlipPlayerSprite(spriteMode)}
+                      shiny={mySecondMon.shiny}
+                      status={mySecondMon.status}
+                      hitFlash={false}
+                      mega={Boolean(mySecondMon.isMega)}
+                      morphFlash={false}
+                      lunge={null}
+                    />
+                  </div>
+                  <div className="mt-0.5 px-2 py-0.5 rounded-md bg-slate-950/75 border border-slate-700 text-[9px] font-bold text-slate-200 whitespace-nowrap">
+                    {mySecondMon.name} · {mySecondMon.hp}/{mySecondMon.maxHp}
+                  </div>
+                </div>
+              )}
+
+              {/* TARGET PICKER (doubles) */}
+              {pendingTargetPick && isDoublesRoom && (
+                <div className="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="bg-slate-900 border border-slate-700 rounded-2xl p-4 w-full max-w-sm shadow-2xl flex flex-col gap-2.5">
+                    <div className="text-sm font-bold text-white text-center">Escolha o alvo</div>
+                    <div className="text-[11px] text-slate-400 text-center -mt-1">
+                      {myActive?.moves?.[pendingTargetPick.moveIndex]?.name} — {myActive?.name} (lado {selectedSlot === 0 ? 'esquerdo' : 'direito'})
+                    </div>
+                    {[
+                      { slot: 0, mon: oppActive },
+                      { slot: 1, mon: oppActive2Mon },
+                    ].map(({ slot: tSlot, mon: tMon }) =>
+                      tMon && tMon.hp > 0 ? (
+                        <button
+                          key={tSlot}
+                          type="button"
+                          onClick={() => {
+                            sound.playClick();
+                            const pick = pendingTargetPick;
+                            setPendingTargetPick(null);
+                            submitMoveAction(pick.moveIndex, pick.useZ, pick.mega, tSlot);
+                          }}
+                          className="min-h-11 px-3 py-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/50 text-rose-100 text-sm font-bold cursor-pointer"
+                        >
+                          {tSlot === 0 ? 'Oponente esquerdo' : 'Oponente direito'}: {tMon.name} ({tMon.hp}/{tMon.maxHp})
+                        </button>
+                      ) : null
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { sound.playClick(); setPendingTargetPick(null); }}
+                      className="min-h-9 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* TEAM PREVIEW OVERLAY */}
               {displayRoom.phase === 'team_preview' && (
                 <div className="absolute inset-0 z-30 bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-3">
@@ -1938,7 +2089,9 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           ? `Equipe de ${me.name}`
                           : me.readyAction
                           ? `Lead confirmado! Aguardando ${opp.name}...`
-                          : 'Clique no seu Pokémon inicial:'}
+                          : isDoublesRoom
+                            ? `Escolha 4 para levar (os 2 primeiros são os titulares): ${bringSel.length}/4`
+                            : 'Clique no seu Pokémon inicial:'}
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {me.team.map((m, idx) => (
@@ -1947,9 +2100,17 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                             disabled={isSpectator || me.readyAction}
                             onClick={() => {
                               sound.playClick();
-                              onAction({ type: 'lead', index: idx });
+                              if (isDoublesRoom) {
+                                setBringSel((prev) =>
+                                  prev.includes(idx) ? prev.filter((x) => x !== idx) : prev.length >= 4 ? prev : [...prev, idx]
+                                );
+                              } else {
+                                onAction({ type: 'lead', index: idx });
+                              }
                             }}
-                            className="p-2 bg-slate-950 hover:bg-emerald-950/40 disabled:opacity-60 border border-slate-700 hover:border-emerald-400 rounded-xl flex items-center gap-2 text-left cursor-pointer transition"
+                            className={`p-2 bg-slate-950 hover:bg-emerald-950/40 disabled:opacity-60 border rounded-xl flex items-center gap-2 text-left cursor-pointer transition ${
+                              isDoublesRoom && bringSel.includes(idx) ? 'border-violet-400 bg-violet-950/40 ring-1 ring-violet-400/60' : 'border-slate-700 hover:border-emerald-400'
+                            }`}
                           >
                             <img
                               src={spriteUrlFor(m, spriteMode, 'front')}
@@ -1970,6 +2131,19 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                         ))}
                       </div>
                     </div>
+                    {isDoublesRoom && !isSpectator && !me.readyAction && (
+                      <button
+                        type="button"
+                        disabled={bringSel.length === 0}
+                        onClick={() => {
+                          sound.playClick();
+                          onAction({ type: 'lead', index: bringSel[0] ?? 0, bring: bringSel.length > 0 ? bringSel : undefined });
+                        }}
+                        className="min-h-11 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-sm font-black cursor-pointer"
+                      >
+                        Confirmar os {bringSel.length}/4 titulares
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -2079,7 +2253,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                       Aguardando {opp.name} enviar o próximo Pokémon...
                     </div>
                   )
-                ) : me.readyAction ? (
+                ) : (isDoublesRoom ? submittedSlots[selectedSlot] : me.readyAction) ? (
                   <div className="py-2.5 px-3 rounded-xl bg-slate-950/90 border border-emerald-500/35 flex items-center justify-between text-xs">
                     <span className="text-emerald-300 font-semibold">
                       Jogada registrada! Aguardando decisão de {opp.name}...
@@ -2088,6 +2262,35 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                   </div>
                 ) : (
                   <div className="flex flex-col gap-1.5">
+                    {isDoublesRoom && (
+                      <div className="flex items-center gap-1.5">
+                        {(([0, 1] as const).map((sl) => {
+                          const monSl = sl === 0 ? me.team[me.activeIdx] : me.team[me.active2Idx ?? -1];
+                          if (!monSl) return null;
+                          const doneSl = submittedSlots[sl];
+                          const deadSl = monSl.hp <= 0;
+                          return (
+                            <button
+                              key={sl}
+                              type="button"
+                              disabled={deadSl || doneSl}
+                              onClick={() => { sound.playClick(); setSelectedSlot(sl); }}
+                              className={`flex-1 min-h-9 px-2 py-1 rounded-lg border text-[11px] font-bold truncate cursor-pointer transition ${
+                                selectedSlot === sl
+                                  ? 'bg-violet-600/35 border-violet-400/70 text-violet-100'
+                                  : deadSl
+                                    ? 'bg-slate-950/60 border-slate-800 text-slate-600 cursor-not-allowed'
+                                    : doneSl
+                                      ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300 cursor-default'
+                                      : 'bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-750'
+                              }`}
+                            >
+                              {sl === 0 ? 'Lado esquerdo' : 'Lado direito'}: {monSl.name}{doneSl ? ' ✓' : ''}
+                            </button>
+                          );
+                        }))}
+                      </div>
+                    )}
                     {zArmed && canZMove && (
                       <div className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/50 text-[11px] font-semibold text-amber-200 flex items-center justify-between gap-2">
                         <span className="truncate flex items-center gap-1.5">
@@ -2164,7 +2367,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                                 sound.playClick();
                                 const useZ = Boolean(zArmed && canZMove && zCompat);
                                 setZArmed(false);
-                                onAction({ type: 'move', moveIndex: idx, zMove: useZ, mega: megaArmed });
+                                if (isDoublesRoom && needsTargetPick(mv) && oppActive2Mon && oppActive2Mon.hp > 0 && oppActive && oppActive.hp > 0) {
+                                  setPendingTargetPick({ moveIndex: idx, useZ, mega: megaArmed });
+                                } else {
+                                  submitMoveAction(idx, useZ, megaArmed);
+                                }
                               }}
                               style={getMoveButtonStyle(shownMove.type)}
                               className={`px-2.5 py-1.5 border-2 rounded-xl text-left flex flex-col gap-0.5 transition shadow-md ${
@@ -2327,14 +2534,14 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                       <RefreshCw className="w-3 h-3" /> Trocar:
                     </span>
                     {me.team.map((mon, idx) => {
-                      const isCurrent = idx === me.activeIdx;
+                      const isCurrent = idx === me.activeIdx || (isDoublesRoom && idx === me.active2Idx);
                       const dead = mon.hp <= 0;
                       const canSwitchHere =
                         !isPlayingEvents &&
                         !isChargingTurn2 &&
                         !dead &&
                         !isCurrent &&
-                        !me.readyAction &&
+                        !(isDoublesRoom ? submittedSlots[selectedSlot] : me.readyAction) &&
                         (displayRoom.phase === 'battle' ||
                           (displayRoom.phase === 'forced_switch' && me.needsSwitch));
                       return (
@@ -2343,7 +2550,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           disabled={!canSwitchHere}
                           onClick={() => {
                             sound.playClick();
-                            onAction({ type: 'switch', index: idx });
+                            onAction({ type: 'switch', index: idx, ...(isDoublesRoom ? { slot: selectedSlot } : {}) } as never);
                           }}
                           className={`px-2 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 transition ${
                             isCurrent
