@@ -678,6 +678,13 @@ export const BattleScreen: React.FC<Props> = ({
   const tauntPlayerRef = useRef(0);
   const tauntEnemyRef = useRef(0);
   const encoredRef = useRef<Record<string, { moveId: string; turns: number }>>({});
+  // Espelhos do motor PvP: Disable/Cursed Body, trapping parcial, salas de campo
+  const playerDisabledRef = useRef<{ moveId: string; turns: number } | null>(null);
+  const enemyDisabledRef = useRef<{ moveId: string; turns: number } | null>(null);
+  const playerTrapRef = useRef<{ turns: number; sourceItem?: string } | null>(null);
+  const enemyTrapRef = useRef<{ turns: number; sourceItem?: string } | null>(null);
+  const roomTurnsRef = useRef({ trick: 0, wonder: 0, magic: 0, gravity: 0 });
+  const TRAP_MOVE_IDS_PVE = new Set(['wrap', 'firespin', 'whirlpool', 'sandtomb', 'infestation', 'bind', 'thousandwaves']);
   const enemyLastMoveRef = useRef<Record<string, string>>({});
   const playerLastMoveRef = useRef<string>('');
   const playerEndureRef = useRef(false);
@@ -934,6 +941,7 @@ export const BattleScreen: React.FC<Props> = ({
   ): boolean => {
     const effTypes = typesOverride || mon.types;
     const ab = getEffectiveAbility(mon, megaActive);
+    if (roomTurnsRef.current.gravity > 0) return true;
     if (effTypes.includes('Flying') || /levitate/i.test(ab) || hasHeldItem(mon.heldItem, 'airballoon')) {
       return false;
     }
@@ -1113,6 +1121,7 @@ export const BattleScreen: React.FC<Props> = ({
       const moveKey = (move.id || move.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       if (effWeather === 'rain' && (moveKey === 'thunder' || moveKey === 'hurricane')) effectiveAcc = 100;
       else if (effWeather === 'sun' && (moveKey === 'thunder' || moveKey === 'hurricane')) effectiveAcc = 50;
+      if (roomTurnsRef.current.gravity > 0 && effectiveAcc < 100) effectiveAcc = Math.min(100, Math.floor(effectiveAcc * (5 / 3)));
     }
     if (!move.isZMove && !noGuard && effectiveAcc < 100 && Math.random() * 100 > effectiveAcc) {
       return {
@@ -1183,6 +1192,9 @@ export const BattleScreen: React.FC<Props> = ({
       move: trumpMove,
       weather: effWeather,
       terrain: pveTerrainRef.current,
+      wonderRoom: roomTurnsRef.current.wonder > 0,
+      magicRoom: roomTurnsRef.current.magic > 0,
+      gravity: roomTurnsRef.current.gravity > 0,
       attackerGrounded: isMonGrounded(attacker, attackerMega, atkTypes),
       defenderGrounded: isMonGrounded(defender, defenderMega, defTypes),
       isZMove: Boolean(move.isZMove),
@@ -1293,10 +1305,13 @@ export const BattleScreen: React.FC<Props> = ({
       defenderCharging: Boolean(playerChargingRef.current),
     });
 
+    // Disable (espelho PvP): o golpe desabilitado sai da lista de candidatos
+    const disabledMoveIdE = enemyDisabledRef.current?.moveId;
+    const usableRanked = disabledMoveIdE ? ranked.filter((s) => s.move.id !== disabledMoveIdE) : ranked;
     // Assault Vest não pode usar golpe de status
-    let candidate = ranked[0];
+    let candidate = usableRanked[0];
     if (candidate && hasHeldItem(attacker.heldItem, 'assaultvest') && candidate.move.category === 'status') {
-      candidate = ranked.find((s) => s.move.category !== 'status') ?? candidate;
+      candidate = usableRanked.find((s) => s.move.category !== 'status') ?? candidate;
     }
     return candidate?.move ?? attacker.moves.find((m) => m.pp > 0) ?? attacker.moves[0];
   };
@@ -1410,6 +1425,8 @@ export const BattleScreen: React.FC<Props> = ({
       delete choiceLockRef.current[leaver.uid];
       rageConfuseRef.current.delete(leaver.uid);
       perishEnemyRef.current = 0;
+      enemyDisabledRef.current = null;
+      enemyTrapRef.current = null;
       enemySubHpRef.current = 0;
     }
     if (entryHaz.speDrop) {
@@ -1423,6 +1440,8 @@ export const BattleScreen: React.FC<Props> = ({
 
   const handlePlayerFaintTransition = (updatedParty: PokemonInstance[], faintedName: string) => {
     perishPlayerRef.current = 0;
+    playerDisabledRef.current = null;
+    playerTrapRef.current = null;
     playerSubHpRef.current = 0;
     setPlayerCharging(null);
     setPlayerFainting(true);
@@ -1448,6 +1467,8 @@ export const BattleScreen: React.FC<Props> = ({
 
   const handleEnemyFaintTransition = (updatedEnemies: PokemonInstance[], faintedIdx: number, faintedName: string) => {
     perishEnemyRef.current = 0;
+    enemyDisabledRef.current = null;
+    enemyTrapRef.current = null;
     enemySubHpRef.current = 0;
     const faintedMon = updatedEnemies[faintedIdx];
     if (faintedMon && enemyChargingRef.current?.uid === faintedMon.uid) {
@@ -1553,6 +1574,25 @@ export const BattleScreen: React.FC<Props> = ({
         if (encRec.turns <= 0) delete encoredRef.current[encUid];
       }
     }
+    // Disable/Cursed Body: contagem regressiva (espelho PvP)
+    if (playerDisabledRef.current) {
+      playerDisabledRef.current.turns -= 1;
+      if (playerDisabledRef.current.turns <= 0) playerDisabledRef.current = null;
+    }
+    if (enemyDisabledRef.current) {
+      enemyDisabledRef.current.turns -= 1;
+      if (enemyDisabledRef.current.turns <= 0) enemyDisabledRef.current = null;
+    }
+    // Salas de campo: contam 1 turno por vez (espelho PvP)
+    for (const rk of ['trick', 'wonder', 'magic', 'gravity'] as const) {
+      if (roomTurnsRef.current[rk] > 0) {
+        roomTurnsRef.current[rk] -= 1;
+        if (roomTurnsRef.current[rk] === 0) {
+          const lbl = rk === 'trick' ? 'Trick Room' : rk === 'wonder' ? 'Wonder Room' : rk === 'magic' ? 'Magic Room' : 'Gravity';
+          schedule(() => pushLog(`🌌 ${lbl} se dissipou.`), 30);
+        }
+      }
+    }
     playerEndureRef.current = false;
     enemyEndureRef.current = false;
 
@@ -1560,7 +1600,7 @@ export const BattleScreen: React.FC<Props> = ({
     const effWeather = getEffectiveWeather();
     const curTerrain = pveTerrainRef.current;
 
-    if (p && p.stats.hp > 0 && (p.status === 'burn' || p.status === 'poison' || p.status === 'toxic') && !/magic guard/i.test(pAbility)) {
+    if (p && p.stats.hp > 0 && (p.status === 'burn' || p.status === 'poison' || p.status === 'toxic') && !/magic guard/i.test(pAbility) && !/poison heal/i.test(pAbility)) {
       const dotStatus = p.status;
       const toxicStep = toxicCountersRef.current[p.uid] || 1;
       if (dotStatus === 'toxic') toxicCountersRef.current[p.uid] = toxicStep + 1;
@@ -1599,7 +1639,7 @@ export const BattleScreen: React.FC<Props> = ({
       delay += 760;
     }
 
-    if (e && e.stats.hp > 0 && (e.status === 'burn' || e.status === 'poison' || e.status === 'toxic') && !/magic guard/i.test(e.ability || '')) {
+    if (e && e.stats.hp > 0 && (e.status === 'burn' || e.status === 'poison' || e.status === 'toxic') && !/magic guard/i.test(e.ability || '') && !/poison heal/i.test(e.ability || '')) {
       const dotStatus = e.status;
       const toxicStep = toxicCountersRef.current[e.uid] || 1;
       if (dotStatus === 'toxic') toxicCountersRef.current[e.uid] = toxicStep + 1;
@@ -1763,6 +1803,156 @@ export const BattleScreen: React.FC<Props> = ({
         handleEnemyFaintTransition(nextEnemies, eIdx, curE.name);
       }, delay + 100);
       delay += 520;
+    }
+
+    // Aprisionamento parcial: dano 1/8 por turno (1/4 com Binding Band do autor)
+    if (p && p.stats.hp > 0 && playerTrapRef.current && playerTrapRef.current.turns > 0 && !/magic guard/i.test(pAbility)) {
+      playerTrapRef.current.turns -= 1;
+      const trapLeftP = playerTrapRef.current.turns;
+      const trapDmgP = Math.max(1, Math.floor(p.stats.maxHp / (heldItemKey(playerTrapRef.current.sourceItem) === 'bindingband' ? 4 : 8)));
+      if (trapLeftP <= 0) playerTrapRef.current = null;
+      schedule(() => {
+        if (playerDied) return;
+        const curP = partyRef.current[pIdx];
+        if (!curP || curP.stats.hp <= 0) return;
+        const nextHp = Math.max(0, curP.stats.hp - trapDmgP);
+        const nextParty = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
+        partyRef.current = nextParty;
+        onUpdateParty(nextParty);
+        setPlayerHitFlash(true);
+        schedule(() => setPlayerHitFlash(false), 340);
+        pushLog(`🌀 ${curP.name} está preso e perdeu ${trapDmgP} HP por turno!`);
+        if (nextHp <= 0) {
+          playerDied = true;
+          handlePlayerFaintTransition(nextParty, curP.name);
+        }
+      }, delay + 100);
+      delay += 560;
+    }
+    if (e && e.stats.hp > 0 && enemyTrapRef.current && enemyTrapRef.current.turns > 0 && !/magic guard/i.test(e.ability || '')) {
+      enemyTrapRef.current.turns -= 1;
+      const trapLeftE = enemyTrapRef.current.turns;
+      const trapDmgE = Math.max(1, Math.floor(e.stats.maxHp / (heldItemKey(enemyTrapRef.current.sourceItem) === 'bindingband' ? 4 : 8)));
+      if (trapLeftE <= 0) enemyTrapRef.current = null;
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const curE = enemiesRef.current[eIdx];
+        if (!curE || curE.stats.hp <= 0) return;
+        const nextHp = Math.max(0, curE.stats.hp - trapDmgE);
+        const nextEnemies = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
+        enemiesRef.current = nextEnemies;
+        setEnemies(nextEnemies);
+        setEnemyHitFlash(true);
+        schedule(() => setEnemyHitFlash(false), 340);
+        pushLog(`🌀 ${curE.name} está preso e perdeu ${trapDmgE} HP por turno!`);
+        if (nextHp <= 0) {
+          enemyDied = true;
+          handleEnemyFaintTransition(nextEnemies, eIdx, curE.name);
+        }
+      }, delay + 100);
+      delay += 560;
+    }
+
+    // Moody (Gen 7): +2 num atributo aleatório, -1 noutro (espelho PvP)
+    if (p && p.stats.hp > 0 && /moody/i.test(pAbility)) {
+      const moodyStatsP = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
+      const upP = moodyStatsP[Math.floor(Math.random() * moodyStatsP.length)];
+      let downP = moodyStatsP[Math.floor(Math.random() * moodyStatsP.length)];
+      if (downP === upP) downP = moodyStatsP[(moodyStatsP.indexOf(upP) + 1) % moodyStatsP.length];
+      schedule(() => {
+        if (playerDied) return;
+        const curP = partyRef.current[pIdx];
+        if (!curP || curP.stats.hp <= 0) return;
+        const deltasP: Partial<{ atk: number; def: number; spa: number; spd: number; spe: number }> = {};
+        deltasP[upP] = 2;
+        deltasP[downP] = -1;
+        const ns = applyStageChange(playerStagesRef.current, deltasP);
+        playerStagesRef.current = ns;
+        setPlayerStages(ns);
+        pushLog(`🌙 Moody de ${curP.name}: ${upP.toUpperCase()} sobe, ${downP.toUpperCase()} cai!`);
+      }, delay + 80);
+      delay += 420;
+    }
+    if (e && e.stats.hp > 0 && /moody/i.test(e.ability || '')) {
+      const moodyStatsE = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
+      const upE = moodyStatsE[Math.floor(Math.random() * moodyStatsE.length)];
+      let downE = moodyStatsE[Math.floor(Math.random() * moodyStatsE.length)];
+      if (downE === upE) downE = moodyStatsE[(moodyStatsE.indexOf(upE) + 1) % moodyStatsE.length];
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const curE = enemiesRef.current[eIdx];
+        if (!curE || curE.stats.hp <= 0) return;
+        const deltasE: Partial<{ atk: number; def: number; spa: number; spd: number; spe: number }> = {};
+        deltasE[upE] = 2;
+        deltasE[downE] = -1;
+        const ns = applyStageChange(enemyStagesRef.current, deltasE);
+        enemyStagesRef.current = ns;
+        setEnemyStages(ns);
+        pushLog(`🌙 Moody de ${curE.name}: ${upE.toUpperCase()} sobe, ${downE.toUpperCase()} cai!`);
+      }, delay + 80);
+      delay += 420;
+    }
+
+    // Poison Heal: veneno cura 1/8 em vez de ferir (espelho PvP)
+    if (p && p.stats.hp > 0 && /poison heal/i.test(pAbility) && (p.status === 'poison' || p.status === 'toxic') && p.stats.hp < p.stats.maxHp) {
+      const phHealP = Math.max(1, Math.floor(p.stats.maxHp / 8));
+      schedule(() => {
+        if (playerDied) return;
+        const curP = partyRef.current[pIdx];
+        if (!curP || curP.stats.hp <= 0 || curP.status === 'none') return;
+        const nextHp = Math.min(curP.stats.maxHp, curP.stats.hp + phHealP);
+        const gained = nextHp - curP.stats.hp;
+        if (gained <= 0) return;
+        const nextParty = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
+        partyRef.current = nextParty;
+        onUpdateParty(nextParty);
+        pushLog(`☠️ Poison Heal de ${curP.name} recuperou ${gained} HP!`);
+      }, delay + 100);
+      delay += 500;
+    }
+    if (e && e.stats.hp > 0 && /poison heal/i.test(e.ability || '') && (e.status === 'poison' || e.status === 'toxic') && e.stats.hp < e.stats.maxHp) {
+      const phHealE = Math.max(1, Math.floor(e.stats.maxHp / 8));
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const curE = enemiesRef.current[eIdx];
+        if (!curE || curE.stats.hp <= 0 || curE.status === 'none') return;
+        const nextHp = Math.min(curE.stats.maxHp, curE.stats.hp + phHealE);
+        const gained = nextHp - curE.stats.hp;
+        if (gained <= 0) return;
+        const nextEnemies = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
+        enemiesRef.current = nextEnemies;
+        setEnemies(nextEnemies);
+        pushLog(`☠️ Poison Heal de ${curE.name} recuperou ${gained} HP!`);
+      }, delay + 100);
+      delay += 500;
+    }
+
+    // Leaf Guard: cura status sob sol (espelho PvP)
+    if (p && p.stats.hp > 0 && /leaf guard/i.test(pAbility) && effWeather === 'sun' && p.status !== 'none') {
+      schedule(() => {
+        if (playerDied) return;
+        const curP = partyRef.current[pIdx];
+        if (!curP || curP.stats.hp <= 0 || curP.status === 'none') return;
+        const nextParty = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, status: 'none' as const } : pk));
+        partyRef.current = nextParty;
+        onUpdateParty(nextParty);
+        delete toxicCountersRef.current[curP.uid];
+        pushLog(`🍃 Leaf Guard curou o status de ${curP.name} sob o sol!`);
+      }, delay + 80);
+      delay += 420;
+    }
+    if (e && e.stats.hp > 0 && /leaf guard/i.test(e.ability || '') && effWeather === 'sun' && e.status !== 'none') {
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const curE = enemiesRef.current[eIdx];
+        if (!curE || curE.stats.hp <= 0 || curE.status === 'none') return;
+        const nextEnemies = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, status: 'none' as const } : en));
+        enemiesRef.current = nextEnemies;
+        setEnemies(nextEnemies);
+        delete toxicCountersRef.current[curE.uid];
+        pushLog(`🍃 Leaf Guard curou o status de ${curE.name} sob o sol!`);
+      }, delay + 80);
+      delay += 420;
     }
 
     // Confusão pós-fúria (Outrage/Thrash/Petal Dance)
@@ -2007,7 +2197,8 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     // Itens de fim de turno: Lum Berry (cura status), Leftovers (+1/16 HP) e Black Sludge (cura Veneno / fere o resto)
-    if (p && p.stats.hp > 0 && heldItemKey(p.heldItem)) {
+    // (Magic Room anula os itens dos dois lados — espelho PvP)
+    if (p && p.stats.hp > 0 && heldItemKey(p.heldItem) && roomTurnsRef.current.magic <= 0) {
       const pKey = heldItemKey(p.heldItem);
       if (pKey === 'lumberry' && p.status !== 'none') {
         const stName = p.status;
@@ -2067,7 +2258,7 @@ export const BattleScreen: React.FC<Props> = ({
         delay += 420;
       }
     }
-    if (e && e.stats.hp > 0 && heldItemKey(e.heldItem)) {
+    if (e && e.stats.hp > 0 && heldItemKey(e.heldItem) && roomTurnsRef.current.magic <= 0) {
       const eKey = heldItemKey(e.heldItem);
       if (eKey === 'lumberry' && e.status !== 'none') {
         const stName = e.status;
@@ -2243,6 +2434,14 @@ export const BattleScreen: React.FC<Props> = ({
       if (isResolvingChargeTurn) setEnemyCharging(null);
       pushLog(`${attackingEnemy.name} recuou e não conseguiu atacar!`);
       onDone(true, 620);
+      return;
+    }
+
+    // Truant (espelho PvP): vadio a cada dois turnos em campo
+    if (/truant/i.test(getEffectiveAbility(attackingEnemy, false)) && enemyTurnsOnFieldRef.current % 2 === 1) {
+      if (isResolvingChargeTurn) setEnemyCharging(null);
+      pushLog(`🥱 ${attackingEnemy.name} está vadiando (Truant) e não atacou!`);
+      onDone(true, 650);
       return;
     }
 
@@ -2709,6 +2908,52 @@ export const BattleScreen: React.FC<Props> = ({
       else {
         tauntPlayerRef.current = 3;
         pushLog(`😤 ${workingEnemy.name} provocou ${p.name} com Taunt!`);
+      }
+      statusVfxE('p1');
+      onDone(true, 760);
+      return;
+    }
+    if (bestMove.effect === 'disable') {
+      const lastP = playerLastMoveRef.current;
+      if (!lastP || lastP === 'disable') {
+        pushLog(`${bestMove.name} falhou!`);
+      } else {
+        playerDisabledRef.current = { moveId: lastP, turns: 4 };
+        pushLog(`🚫 ${bestMove.name} desabilitou ${ALL_MOVES[lastP]?.name || lastP} de ${p.name} por 4 turnos!`);
+      }
+      statusVfxE('p1');
+      onDone(true, 760);
+      return;
+    }
+    if (bestMove.effect === 'trick_room' || bestMove.effect === 'wonder_room' || bestMove.effect === 'magic_room' || bestMove.effect === 'gravity') {
+      const roomFieldE = bestMove.effect === 'trick_room' ? 'trick' : bestMove.effect === 'wonder_room' ? 'wonder' : bestMove.effect === 'magic_room' ? 'magic' : 'gravity';
+      const roomLabelE = bestMove.effect === 'trick_room' ? 'Trick Room' : bestMove.effect === 'wonder_room' ? 'Wonder Room' : bestMove.effect === 'magic_room' ? 'Magic Room' : 'Gravity';
+      if (roomTurnsRef.current[roomFieldE] > 0) {
+        roomTurnsRef.current[roomFieldE] = 0;
+        pushLog(`🌌 ${workingEnemy.name} desligou ${roomLabelE}!`);
+      } else {
+        roomTurnsRef.current[roomFieldE] = 5;
+        pushLog(`🌌 ${workingEnemy.name} ativou ${roomLabelE} por 5 turnos!`);
+        if (bestMove.effect === 'trick_room') {
+          if (heldItemKey(workingEnemy.heldItem) === 'roomservice') {
+            const nsE2 = applyStageChange(enemyStagesRef.current, { spe: 2 });
+            enemyStagesRef.current = nsE2;
+            setEnemyStages(nsE2);
+            const neRoomSvc2 = enemiesRef.current.map((en) => (en.uid === workingEnemy.uid ? { ...en, heldItem: undefined } : en));
+            enemiesRef.current = neRoomSvc2;
+            setEnemies(neRoomSvc2);
+            pushLog(`🛎️ Room Service de ${workingEnemy.name} elevou sua Velocidade!`);
+          }
+          if (heldItemKey(p.heldItem) === 'roomservice') {
+            const nsP2 = applyStageChange(playerStagesRef.current, { spe: 2 });
+            playerStagesRef.current = nsP2;
+            setPlayerStages(nsP2);
+            const npRoomSvc2 = partyRef.current.map((pk) => (pk.uid === p.uid ? { ...pk, heldItem: undefined } : pk));
+            partyRef.current = npRoomSvc2;
+            onUpdateParty(npRoomSvc2);
+            pushLog(`🛎️ Room Service de ${p.name} elevou sua Velocidade!`);
+          }
+        }
       }
       statusVfxE('p1');
       onDone(true, 760);
@@ -3380,6 +3625,7 @@ export const BattleScreen: React.FC<Props> = ({
       !bestMove.isZMove &&
       !sheerForceActive &&
       actualDamage > 0 &&
+      roomTurnsRef.current.magic <= 0 &&
       hasHeldItem(attackingEnemy.heldItem, 'lifeorb') &&
       !/magic guard/i.test(atkAbility);
     const contactProtected = protectsFromContactEffects(atkAbility, attackingEnemy.heldItem);
@@ -3591,6 +3837,9 @@ export const BattleScreen: React.FC<Props> = ({
               if (chosen === 'sleep') sleepTurnsRef.current[attackingEnemy.uid] = 1 + Math.floor(Math.random() * 3);
               pushLog(`🍄 Effect Spore aplicou ${chosen} em ${attackingEnemy.name}!`);
             }
+          } else if (/poison point/i.test(defAbility) && !isStatusImmune('poison', attackingEnemy.types) && Math.random() < 0.3) {
+            eSt = 'poison';
+            pushLog(`☠️ Poison Point de ${p.name} envenenou ${attackingEnemy.name}!`);
           }
         }
         if (eHp > 0 && /gooey/i.test(defAbility)) {
@@ -3599,11 +3848,47 @@ export const BattleScreen: React.FC<Props> = ({
           setEnemyStages(ns);
           pushLog(`💧 Gooey reduziu a Velocidade de ${attackingEnemy.name}!`);
         }
+        if (eHp > 0 && /cursed body/i.test(defAbility) && Math.random() < 0.3) {
+          enemyDisabledRef.current = { moveId: bestMove.id, turns: 4 };
+          pushLog(`👻 Cursed Body de ${p.name} desabilitou ${bestMove.name} de ${attackingEnemy.name} por 4 turnos!`);
+        }
+        if (/perish body/i.test(defAbility)) {
+          if (perishPlayerRef.current === 0) perishPlayerRef.current = 3;
+          if (perishEnemyRef.current === 0) perishEnemyRef.current = 3;
+          pushLog(`🎵 Perish Body amaldiçoou ${attackingEnemy.name} e ${p.name} (3 turnos)!`);
+        }
         const contactUpdatedE = enemiesRef.current.map((en) =>
           en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: eHp }, status: eSt } : en
         );
         enemiesRef.current = contactUpdatedE;
         setEnemies(contactUpdatedE);
+      }
+
+      // Aprisionamento parcial do jogador (espelho PvP)
+      if (
+        (bestMove.effect === 'trap' || TRAP_MOVE_IDS_PVE.has(bestMove.id)) &&
+        updatedParty[pIdx].stats.hp > 0 &&
+        playerSubHpRef.current <= 0
+      ) {
+        const trapTurnsE = bestMove.id === 'thousandwaves' ? 3 : heldItemKey(attackingEnemy.heldItem) === 'gripclaw' ? 5 : 4 + Math.floor(Math.random() * 2);
+        playerTrapRef.current = { turns: trapTurnsE, sourceItem: attackingEnemy.heldItem };
+        pushLog(`🌀 ${p.name} ficou preso por ${trapTurnsE} turnos!`);
+      }
+
+      // Emergency Exit / Wimp Out do jogador (espelho PvP): abre troca forçada e encerra a ação do inimigo
+      if (
+        updatedParty[pIdx].stats.hp > 0 &&
+        updatedParty[pIdx].stats.hp + actualDamage > p.stats.maxHp / 2 &&
+        updatedParty[pIdx].stats.hp <= p.stats.maxHp / 2 &&
+        /emergency exit|wimp out/i.test(defAbility) &&
+        partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg)
+      ) {
+        pushLog(`🚨 ${defAbility} de ${p.name} forçou a troca!`);
+        setForcedSwitch(true);
+        setShowSwitch(true);
+        setBusy(false);
+        onDone(false, 900);
+        return;
       }
 
       if (updatedParty[pIdx].stats.hp <= 0) {
@@ -4179,6 +4464,53 @@ export const BattleScreen: React.FC<Props> = ({
       else {
         tauntEnemyRef.current = 3;
         pushLog(`😤 ${p.name} provocou ${e.name} com Taunt!`);
+      }
+      statusVfx('p2');
+      onDone(true, 780);
+      return;
+    }
+    if (move.effect === 'disable') {
+      const lastE = enemyLastMoveRef.current[e.uid];
+      if (!lastE || lastE === 'disable') {
+        pushLog(`${move.name} falhou!`);
+      } else {
+        enemyDisabledRef.current = { moveId: lastE, turns: 4 };
+        pushLog(`🚫 ${move.name} desabilitou ${ALL_MOVES[lastE]?.name || lastE} de ${e.name} por 4 turnos!`);
+      }
+      statusVfx('p2');
+      onDone(true, 780);
+      return;
+    }
+    if (move.effect === 'trick_room' || move.effect === 'wonder_room' || move.effect === 'magic_room' || move.effect === 'gravity') {
+      const roomField = move.effect === 'trick_room' ? 'trick' : move.effect === 'wonder_room' ? 'wonder' : move.effect === 'magic_room' ? 'magic' : 'gravity';
+      const roomLabel = move.effect === 'trick_room' ? 'Trick Room' : move.effect === 'wonder_room' ? 'Wonder Room' : move.effect === 'magic_room' ? 'Magic Room' : 'Gravity';
+      if (roomTurnsRef.current[roomField] > 0) {
+        roomTurnsRef.current[roomField] = 0;
+        pushLog(`🌌 ${p.name} desligou ${roomLabel}!`);
+      } else {
+        roomTurnsRef.current[roomField] = 5;
+        pushLog(`🌌 ${p.name} ativou ${roomLabel} por 5 turnos!`);
+        if (move.effect === 'trick_room') {
+          // Room Service: consome e sobe +2 Spe (jogador e inimigo ativos)
+          if (heldItemKey(p.heldItem) === 'roomservice') {
+            const nsP = applyStageChange(playerStagesRef.current, { spe: 2 });
+            playerStagesRef.current = nsP;
+            setPlayerStages(nsP);
+            const npRoomSvc = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
+            partyRef.current = npRoomSvc;
+            onUpdateParty(npRoomSvc);
+            pushLog(`🛎️ Room Service de ${p.name} elevou sua Velocidade!`);
+          }
+          if (heldItemKey(e.heldItem) === 'roomservice') {
+            const nsE = applyStageChange(enemyStagesRef.current, { spe: 2 });
+            enemyStagesRef.current = nsE;
+            setEnemyStages(nsE);
+            const neRoomSvc = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
+            enemiesRef.current = neRoomSvc;
+            setEnemies(neRoomSvc);
+            pushLog(`🛎️ Room Service de ${e.name} elevou sua Velocidade!`);
+          }
+        }
       }
       statusVfx('p2');
       onDone(true, 780);
@@ -4978,6 +5310,7 @@ export const BattleScreen: React.FC<Props> = ({
       !move.isZMove &&
       !sheerForceActive &&
       actualDamage > 0 &&
+      roomTurnsRef.current.magic <= 0 &&
       hasHeldItem(p.heldItem, 'lifeorb') &&
       !/magic guard/i.test(atkAbility);
     const contactProtected = protectsFromContactEffects(atkAbility, p.heldItem);
@@ -5233,6 +5566,9 @@ export const BattleScreen: React.FC<Props> = ({
                 if (chosen === 'sleep') sleepTurnsRef.current[p.uid] = 1 + Math.floor(Math.random() * 3);
                 pushLog(`🍄 Effect Spore aplicou ${chosen} em ${p.name}!`);
               }
+            } else if (/poison point/i.test(defAbility) && !isStatusImmune('poison', atkTypes) && Math.random() < 0.3) {
+              pSt = 'poison';
+              pushLog(`☠️ Poison Point de ${e.name} envenenou ${p.name}!`);
             }
           }
           if (pHp > 0 && /gooey/i.test(defAbility)) {
@@ -5241,6 +5577,15 @@ export const BattleScreen: React.FC<Props> = ({
             setPlayerStages(ns);
             pushLog(`💧 Gooey reduziu a Velocidade de ${p.name}!`);
           }
+          if (pHp > 0 && /cursed body/i.test(defAbility) && Math.random() < 0.3) {
+            playerDisabledRef.current = { moveId: move.id, turns: 4 };
+            pushLog(`👻 Cursed Body de ${e.name} desabilitou ${move.name} de ${p.name} por 4 turnos!`);
+          }
+          if (/perish body/i.test(defAbility)) {
+            if (perishPlayerRef.current === 0) perishPlayerRef.current = 3;
+            if (perishEnemyRef.current === 0) perishEnemyRef.current = 3;
+            pushLog(`🎵 Perish Body amaldiçoou ${p.name} e ${e.name} (3 turnos)!`);
+          }
           if (pHp !== (partyRef.current[pIdx]?.stats.hp ?? pHp) || pSt !== (partyRef.current[pIdx]?.status ?? pSt)) {
             const contactP = partyRef.current.map((pk, idx) =>
               idx === pIdx ? { ...pk, stats: { ...pk.stats, hp: pHp }, status: pSt } : pk
@@ -5248,6 +5593,25 @@ export const BattleScreen: React.FC<Props> = ({
             partyRef.current = contactP;
             onUpdateParty(contactP);
           }
+        }
+
+        // Aprisionamento parcial (espelho PvP): Wrap/Fire Spin/Whirlpool/Sand Tomb/Infestation/Bind/Thousand Waves
+        if ((move.effect === 'trap' || TRAP_MOVE_IDS_PVE.has(move.id)) && nextEnemyHp > 0 && enemySubHpRef.current <= 0) {
+          const trapTurnsP = move.id === 'thousandwaves' ? 3 : heldItemKey(p.heldItem) === 'gripclaw' ? 5 : 4 + Math.floor(Math.random() * 2);
+          enemyTrapRef.current = { turns: trapTurnsP, sourceItem: p.heldItem };
+          pushLog(`🌀 ${e.name} ficou preso por ${trapTurnsP} turnos!`);
+        }
+
+        // Emergency Exit / Wimp Out do inimigo (espelho PvP): troca forçada ao cruzar 50% HP
+        if (
+          nextEnemyHp > 0 &&
+          nextEnemyHp + actualDamage > e.stats.maxHp / 2 &&
+          nextEnemyHp <= e.stats.maxHp / 2 &&
+          /emergency exit|wimp out/i.test(defAbility) &&
+          enemiesRef.current.some((en, i) => i !== eIdx && en.stats.hp > 0)
+        ) {
+          pushLog(`🚨 ${defAbility} de ${e.name} forçou a troca!`);
+          enemyPivotRetarget();
         }
 
         if (isCrashImmune) {
@@ -5354,6 +5718,10 @@ export const BattleScreen: React.FC<Props> = ({
       pushLog(`${player.name} usou Fake Out, mas falhou!`);
       return;
     }
+    if (!isPlayerTurn2 && !move.isZMove && move.id !== 'struggle' && playerDisabledRef.current?.moveId === move.id) {
+      pushLog(`🚫 ${move.name} está desabilitado para ${player.name}! Escolha outro golpe.`);
+      return;
+    }
     setZArmed(false);
     if (!isPlayerTurn2 && battle.mode !== 'pvp') setCommandView('root');
     setBusy(true);
@@ -5402,7 +5770,16 @@ export const BattleScreen: React.FC<Props> = ({
     };
     const pPriority = orderPriority(move, pAb, player);
     const ePriority = enemyBest ? orderPriority(enemyBest, eAb, enemy) : 0;
-    const playerFirst = pPriority !== ePriority ? pPriority > ePriority : pSpe !== eSpe ? pSpe > eSpe : Math.random() < 0.5;
+    const playerFirst =
+      pPriority !== ePriority
+        ? pPriority > ePriority
+        : roomTurnsRef.current.trick > 0
+        ? pSpe !== eSpe
+          ? pSpe < eSpe
+          : Math.random() < 0.5
+        : pSpe !== eSpe
+        ? pSpe > eSpe
+        : Math.random() < 0.5;
 
     const finishTurnWithDoT = () => {
       playerTurnsOnFieldRef.current += 1;
@@ -5417,6 +5794,18 @@ export const BattleScreen: React.FC<Props> = ({
     if (playerRechargeRef.current === player.uid) {
       playerRechargeRef.current = null;
       pushLog(`😵 ${player.name} está recarregando!`);
+      schedule(() => {
+        executeEnemyAttack((playerAlive, delayNext = 0) => {
+          if (!playerAlive) return;
+          schedule(finishTurnWithDoT, delayNext);
+        });
+      }, 650);
+      return;
+    }
+
+    // Truant (espelho PvP): vadio a cada dois turnos em campo
+    if (!isPlayerTurn2 && /truant/i.test(pAb) && playerTurnsOnFieldRef.current % 2 === 1) {
+      pushLog(`🥱 ${player.name} está vadiando (Truant) e não atacou!`);
       schedule(() => {
         executeEnemyAttack((playerAlive, delayNext = 0) => {
           if (!playerAlive) return;
@@ -5777,6 +6166,26 @@ export const BattleScreen: React.FC<Props> = ({
   const handleSwitchToIndex = (idx: number) => {
     const pk = party[idx];
     if (!pk || pk.isEgg || pk.stats.hp <= 0 || idx === activeIdx) return;
+    // Trapping (espelho PvP): troca voluntária bloqueada (pivot/faint forçado escapam)
+    if (!pivotPendingRef.current) {
+      if (playerTrapRef.current && playerTrapRef.current.turns > 0) {
+        pushLog(`🌀 ${party[activeIdx]?.name || 'Seu Pokémon'} está preso e não pode trocar!`);
+        return;
+      }
+      const curMon = party[activeIdx];
+      const trapper = enemiesRef.current.find((en) => {
+        if (en.stats.hp <= 0 || !curMon) return false;
+        const ea = en.ability || '';
+        if (/shadow tag/i.test(ea)) return !curMon.types.includes('Ghost');
+        if (/arena trap/i.test(ea)) return isMonGrounded(curMon, isMegaRef.current) && !curMon.types.includes('Ghost');
+        if (/magnet pull/i.test(ea)) return isMonGrounded(curMon, isMegaRef.current) && curMon.types.includes('Steel');
+        return false;
+      });
+      if (trapper) {
+        pushLog(`🚫 ${trapper.ability} de ${trapper.name} impede a troca!`);
+        return;
+      }
+    }
     const outgoingIdxPursuit = activeIdx;
     const outgoingSubHpBefore = playerSubHpRef.current;
     sound.playClick();
@@ -5795,6 +6204,8 @@ export const BattleScreen: React.FC<Props> = ({
     playerKingsShieldRef.current = false;
     playerFlinchRef.current = false;
     playerProtectCountRef.current = 0;
+    playerDisabledRef.current = null;
+    playerTrapRef.current = null;
     if (pendingBatonPassPlayerRef.current) {
       const bpSnap = pendingBatonPassPlayerRef.current;
       pendingBatonPassPlayerRef.current = null;
