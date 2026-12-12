@@ -746,7 +746,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
     },
   ],
   // === JOHTO ===
-  'johto_goldenrod:joh_gym': [
+  'johto_ecruteak:ecr_gym': [
     {
       id: 'johto_joh_t1', name: 'Médium Martha', role: 'trainer', x: 12, y: 10, dir: 'left', sightRange: 5,
       jacketColor: '#6d28d9', hairColor: '#1e293b', hairStyle: 'bob',
@@ -1194,7 +1194,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
   ],
 
   // === UNOVA ===
-  'unova_nimbasa:uno_gym': [
+  'unova_opelucid:ope_gym': [
     {
       id: 'unova_uno_t1', name: 'Veterano Olav', role: 'trainer', x: 12, y: 10, dir: 'left', sightRange: 5,
       jacketColor: '#9f1239', hairColor: '#cbd5e1', jacketStyle: 'coat',
@@ -1290,7 +1290,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
   ],
 
   // === KALOS ===
-  'kalos_lumiose:kal_gym': [
+  'kalos_anistar:ani_gym': [
     {
       id: 'kalos_kal_t1', name: 'Psíquica Paschal', role: 'trainer', x: 11, y: 10, dir: 'left', sightRange: 5,
       jacketColor: '#6d28d9', hairColor: '#f0abfc', hairStyle: 'bob',
@@ -1553,7 +1553,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
   ],
 
   // === CASAS & SANTUÁRIOS REGIONAIS ===
-  'johto_blackthorn:bla_house': [
+  'johto_blackthorn:bla_gym': [
     {
       id: 'bla_house_clair', name: 'Líder Clair', role: 'gym_leader', x: 7, y: 3, dir: 'down', badgeId: 'rising',
       jacketColor: '#2563eb', hairColor: '#0284c7', hairStyle: 'long',
@@ -1994,7 +1994,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 4500, rewardGems: 35,
     },
   ],
-  'hoenn_route101:rust_gym': [
+  'hoenn_rustboro:rus_gym': [
     {
       id: 'hoenn_roxanne', name: 'Líder Roxanne', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#78350f', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'stone',
@@ -2006,7 +2006,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 2500, rewardGems: 25,
     },
   ],
-  'hoenn_route101:pet_gym': [
+  'hoenn_petalburg:pet_gym': [
     {
       id: 'hoenn_norman', name: 'Líder Norman', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#d97706', hairColor: '#292524', jacketStyle: 'vest', badgeId: 'balance',
@@ -2018,7 +2018,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 5000, rewardGems: 35,
     },
   ],
-  'hoenn_slateport:dew_gym': [
+  'hoenn_dewford:dew_gym': [
     {
       id: 'hoenn_brawly', name: 'Líder Brawly', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#ea580c', hairColor: '#1c1917', hatStyle: 'bandana', hatColor: '#f97316', badgeId: 'knuckle',
@@ -2066,7 +2066,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 5500, rewardGems: 40,
     },
   ],
-  'hoenn_lilycove:mos_gym': [
+  'hoenn_mossdeep:mos_gym': [
     {
       id: 'hoenn_tate_liza', name: 'Líderes Tate & Liza', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#a855f7', hairColor: '#fef08a', badgeId: 'mind',
@@ -2078,7 +2078,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 7000, rewardGems: 50,
     },
   ],
-  'sinnoh_route209:ore_gym': [
+  'sinnoh_oreburgh:ore_gym': [
     {
       id: 'sinnoh_roark', name: 'Líder Roark', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#b45309', hairColor: '#1c1917', hatStyle: 'bandana', hatColor: '#78350f', badgeId: 'coal',
@@ -2090,7 +2090,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 2500, rewardGems: 25,
     },
   ],
-  'sinnoh_route209:fant_gym': [
+  'sinnoh_hearthome:hea_gym': [
     {
       id: 'sinnoh_fantina', name: 'Líder Fantina', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#7c3aed', hairColor: '#581c87', hairStyle: 'long', badgeId: 'relic',
@@ -2102,7 +2102,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 5000, rewardGems: 35,
     },
   ],
-  'sinnoh_eterna_forest:ete_gym': [
+  'sinnoh_eterna:ete_gym': [
     {
       id: 'sinnoh_gardenia', name: 'Líder Gardenia', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#65a30d', hairColor: '#3f6212', hairStyle: 'long', badgeId: 'forest',
@@ -2126,7 +2126,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 4000, rewardGems: 30,
     },
   ],
-  'sinnoh_veilstone:wait_gym': [
+  'sinnoh_pastoria:pas_gym': [
     {
       id: 'sinnoh_wake', name: 'Líder Crasher Wake', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#0284c7', hairColor: '#0c4a6e', jacketStyle: 'vest', badgeId: 'fen',
@@ -2138,7 +2138,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 4500, rewardGems: 35,
     },
   ],
-  'sinnoh_iron_island:can_gym': [
+  'sinnoh_canalave:can_gym': [
     {
       id: 'sinnoh_byron', name: 'Líder Byron', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#64748b', hairColor: '#292524', hairStyle: 'long', badgeId: 'mine',
@@ -2162,7 +2162,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 7000, rewardGems: 50,
     },
   ],
-  'unova_route4:stri_gym': [
+  'unova_striaton:str_gym': [
     {
       id: 'unova_cilan', name: 'Líder Cilan', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#65a30d', hairColor: '#3f6212', hairStyle: 'short', badgeId: 'trio',
@@ -2174,7 +2174,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 2500, rewardGems: 25,
     },
   ],
-  'unova_pinwheel:nac_gym': [
+  'unova_nacrene:nac_gym': [
     {
       id: 'unova_lenora', name: 'Líder Lenora', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#d97706', hairColor: '#1c1917', hairStyle: 'long', badgeId: 'basic',
@@ -2210,7 +2210,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 4500, rewardGems: 35,
     },
   ],
-  'unova_nimbasa:clay_gym': [
+  'unova_driftveil:dri_gym': [
     {
       id: 'unova_clay', name: 'Líder Clay', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#a16207', hairColor: '#1c1917', hatStyle: 'bandana', hatColor: '#78350f', badgeId: 'quake',
@@ -2222,7 +2222,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 5000, rewardGems: 40,
     },
   ],
-  'unova_chargestone:sky_gym': [
+  'unova_mistralton:mis_gym': [
     {
       id: 'unova_skyla', name: 'Líder Skyla', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#0ea5e9', hairColor: '#f97316', hairStyle: 'long', badgeId: 'jet',
@@ -2234,7 +2234,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 6000, rewardGems: 45,
     },
   ],
-  'unova_chargestone:bry_gym': [
+  'unova_icirrus:ici_gym': [
     {
       id: 'unova_brycen', name: 'Líder Brycen', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#38bdf8', hairColor: '#e2e8f0', badgeId: 'freeze',
@@ -2258,7 +2258,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 2500, rewardGems: 25,
     },
   ],
-  'kalos_route5:gra_gym': [
+  'kalos_cyllage:cyl_gym': [
     {
       id: 'kalos_grant', name: 'Líder Grant', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#b45309', hairColor: '#1c1917', badgeId: 'cliff',
@@ -2282,7 +2282,7 @@ const BUILDING_NPCS: Record<string, MapNpc[]> = {
       rewardMoney: 4500, rewardGems: 35,
     },
   ],
-  'kalos_shalour:ram_gym': [
+  'kalos_coumarine:cou_gym': [
     {
       id: 'kalos_ramos', name: 'Líder Ramos', role: 'gym_leader', x: 8, y: 2, dir: 'down',
       jacketColor: '#65a30d', hairColor: '#a16207', hairStyle: 'long', jacketStyle: 'vest', badgeId: 'plant',
