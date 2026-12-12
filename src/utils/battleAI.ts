@@ -33,6 +33,7 @@ export interface AiCombatantView {
   turnsOnField?: number;
   flashFireBoosted?: boolean;
   battleBondActive?: boolean;
+  substituteHp?: number;
 }
 
 export interface AiScreens {
@@ -154,9 +155,17 @@ export function estimateAiDamagePct(
   if (move.category === 'status' || move.power <= 0) return { pct: 0, ko: false, eff: 1 };
   const calc = calcInput(atk, def, move, ctx, fixedRoll);
   let damage = calc.damage;
-  // Final Gambit: dano fixo = HP atual do usuário x eficácia
-  if (move.id === 'finalgambit') {
-    damage = calc.eff > 0 ? Math.floor(atk.stats.hp * calc.eff) : 0;
+  // Dano fixo (Final Gambit/Nature's Madness/Endeavor/Seismic Toss/Sonic Boom...)
+  const FIXED_AI = new Set(['finalgambit', 'naturesmadness', 'superfang', 'endeavor', 'seismictoss', 'nightshade', 'sonicboom', 'dragonrage']);
+  if (FIXED_AI.has(move.id)) {
+    let fixed = 0;
+    if (move.id === 'finalgambit') fixed = Math.floor(atk.stats.hp * calc.eff);
+    else if (move.id === 'naturesmadness' || move.id === 'superfang') fixed = Math.floor(def.stats.hp * 0.5);
+    else if (move.id === 'endeavor') fixed = Math.max(0, atk.stats.hp - def.stats.hp);
+    else if (move.id === 'seismictoss' || move.id === 'nightshade') fixed = atk.level;
+    else if (move.id === 'sonicboom') fixed = 20;
+    else if (move.id === 'dragonrage') fixed = 40;
+    damage = calc.eff > 0 ? fixed : 0;
     const pct = Math.min(200, (damage / Math.max(1, def.stats.maxHp)) * 100);
     return { pct, ko: damage >= def.stats.hp && damage > 0, eff: calc.eff };
   }
@@ -311,7 +320,9 @@ export function scoreAiMoves(atk: AiCombatantView, def: AiCombatantView, ctx: Ai
         if ((ctx.defenderTeamAlive ?? 3) <= 2 && relevant.includes('spe')) score += 10;
       }
     } else if (eff && STATUS_INFLICT.has(eff)) {
-      if (def.status !== 'none' || def.stats.hp <= 0) {
+      if ((def.substituteHp ?? 0) > 0) {
+        score = 4; // status não atravessa o Substitute
+      } else if (def.status !== 'none' || def.stats.hp <= 0) {
         score = eff === 'toxic' && def.status === 'poison' ? 18 : 3;
       } else if (statusImmune(eff, def)) {
         score = 1;

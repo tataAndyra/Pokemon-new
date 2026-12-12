@@ -1163,16 +1163,28 @@ export const BattleScreen: React.FC<Props> = ({
       semiInvulnerableTarget,
     });
 
+    // Dano fixo (Final Gambit/Nature's Madness/Endeavor/Seismic Toss/Sonic Boom...)
+    const FIXED_PVE = new Set(['finalgambit', 'naturesmadness', 'superfang', 'endeavor', 'seismictoss', 'nightshade', 'sonicboom', 'dragonrage']);
+    let fixedDamage: number | undefined;
+    if (FIXED_PVE.has(move.id) && calc.eff > 0) {
+      if (move.id === 'finalgambit') fixedDamage = Math.floor(attacker.stats.hp * calc.eff);
+      else if (move.id === 'naturesmadness' || move.id === 'superfang') fixedDamage = Math.floor(defender.stats.hp * 0.5);
+      else if (move.id === 'endeavor') fixedDamage = Math.max(0, attacker.stats.hp - defender.stats.hp);
+      else if (move.id === 'seismictoss' || move.id === 'nightshade') fixedDamage = attacker.level;
+      else if (move.id === 'sonicboom') fixedDamage = 20;
+      else if (move.id === 'dragonrage') fixedDamage = 40;
+    } else if (FIXED_PVE.has(move.id)) {
+      fixedDamage = 0;
+    }
     return {
-      // Final Gambit: dano fixo = HP atual do usuário x eficácia
-      damage: move.id === 'finalgambit' ? (calc.eff > 0 ? Math.floor(attacker.stats.hp * calc.eff) : 0) : calc.damage,
+      damage: fixedDamage ?? calc.damage,
       eff: calc.eff,
       crit: calc.crit,
       missed: false,
       makesContact: calc.makesContact,
       ignoresAbility: calc.ignoresAbility,
       sheerForceActive: calc.sheerForceActive,
-      consumedResistBerry: move.id === 'finalgambit' ? undefined : calc.consumedResistBerry,
+      consumedResistBerry: fixedDamage !== undefined ? undefined : calc.consumedResistBerry,
       moveType: calc.moveType,
     };
   };

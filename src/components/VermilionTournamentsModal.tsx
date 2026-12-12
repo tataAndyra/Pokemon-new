@@ -16,6 +16,7 @@ interface Props {
   onLeaveVermilionLobby: () => void;
   onOpenPokepaste: () => void;
   onOpenFactoryTeams: () => void;
+  onOpenTeamBuilder?: () => void;
   onClose: () => void;
 }
 
@@ -39,6 +40,7 @@ export const VermilionTournamentsModal: React.FC<Props> = ({
   onLeaveVermilionLobby,
   onOpenPokepaste,
   onOpenFactoryTeams,
+  onOpenTeamBuilder,
   onClose,
 }) => {
   const [now, setNow] = useState(() => Date.now());
@@ -230,6 +232,17 @@ export const VermilionTournamentsModal: React.FC<Props> = ({
                   >
                     Times de Fábrica
                   </button>
+                  {onOpenTeamBuilder && (
+                    <button
+                      onClick={() => {
+                        sound.playClick();
+                        onOpenTeamBuilder();
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-[11px] font-bold cursor-pointer"
+                    >
+                      Editor de Time
+                    </button>
+                  )}
                 </div>
               </div>
 

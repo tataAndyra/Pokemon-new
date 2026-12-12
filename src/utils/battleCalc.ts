@@ -617,8 +617,8 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   // 6. Type effectiveness
   baseDamage = Math.floor(baseDamage * eff);
 
-  // 7. Burn halving (Gen 6+ Facade & Guts ignore burn halving)
-  if (attacker.status === 'burn' && isPhys && moveIdKey !== 'facade' && !/guts/i.test(attacker.ability)) {
+  // 7. Burn halving (Gen 6+ Facade, Guts e criticos ignoram a reducão por queimadura)
+  if (!crit && attacker.status === 'burn' && isPhys && moveIdKey !== 'facade' && !/guts/i.test(attacker.ability)) {
     baseDamage = applyMod4096(baseDamage, 2048);
   }
 

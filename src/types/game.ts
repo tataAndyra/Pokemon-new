@@ -151,6 +151,7 @@ export interface Move {
     | 'leech_seed'
     | 'final_gambit'
     | 'tailwind'
+    | 'substitute'
     | 'rampage';
   isZMove?: boolean;
   isSpread?: boolean;
@@ -550,6 +551,7 @@ export type ActiveModal =
   | 'horde_radar'
   | 'pokepaste'
   | 'factory_teams'
+  | 'teambuilder'
   | 'vermilion_tournaments'
   | 'crafting'
   | 'move_tutor'

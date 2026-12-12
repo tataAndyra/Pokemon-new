@@ -12,6 +12,7 @@ import {
   Eye,
   Info,
   KeyRound,
+  Hammer,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -49,6 +50,7 @@ interface Props {
   onStartTournament: (tournamentId: string) => void;
   onOpenPokepaste: () => void;
   onOpenFactoryTeams: () => void;
+  onOpenTeamBuilder?: () => void;
   onOpenVermilionInfo: () => void;
   onClose: () => void;
 }
@@ -83,6 +85,7 @@ export const PvPArena: React.FC<Props> = ({
   onStartTournament,
   onOpenPokepaste,
   onOpenFactoryTeams,
+  onOpenTeamBuilder,
   onOpenVermilionInfo,
   onClose,
 }) => {
@@ -176,7 +179,7 @@ export const PvPArena: React.FC<Props> = ({
         )}
 
         {/* Team Management & Info Action Bar */}
-        <div className="mx-5 mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
+        <div className="mx-5 mt-3 grid grid-cols-2 xl:grid-cols-4 gap-2 shrink-0">
           <button
             onClick={() => {
               sound.playClick();
@@ -197,6 +200,18 @@ export const PvPArena: React.FC<Props> = ({
             <ShieldCheck className="w-4 h-4 shrink-0" />
             Times de Fábrica
           </button>
+          {onOpenTeamBuilder && (
+            <button
+              onClick={() => {
+                sound.playClick();
+                onOpenTeamBuilder();
+              }}
+              className="px-3.5 py-2.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
+            >
+              <Hammer className="w-4 h-4 shrink-0" />
+              Editor de Time
+            </button>
+          )}
           <button
             onClick={() => {
               sound.playClick();

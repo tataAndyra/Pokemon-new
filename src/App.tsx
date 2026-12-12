@@ -115,6 +115,7 @@ import { BagInventory } from './components/BagInventory';
 import { Pokedex } from './components/Pokedex';
 import { PvPArena } from './components/PvPArena';
 import { PokepasteModal } from './components/PokepasteModal';
+import { TeamBuilderModal } from './components/TeamBuilderModal';
 import { FactoryTeamsModal } from './components/FactoryTeamsModal';
 import { VermilionTournamentsModal } from './components/VermilionTournamentsModal';
 import { ShowdownPvPBattle } from './components/ShowdownPvPBattle';
@@ -3791,6 +3792,10 @@ export default function App() {
             setTeamModalReturnTo('pvp');
             setActiveModal('factory_teams');
           }}
+          onOpenTeamBuilder={() => {
+            setTeamModalReturnTo('pvp');
+            setActiveModal('teambuilder');
+          }}
           onOpenVermilionInfo={() => {
             setVermilionModalMode('info');
             setActiveModal('vermilion_tournaments');
@@ -3806,6 +3811,18 @@ export default function App() {
             updatePvpTeam(imported);
             addNotification(`📋 Equipe PvP importada com sucesso (${imported.length} Pokémon)!`);
           }}
+          onClose={() => setActiveModal(teamModalReturnTo)}
+        />
+      )}
+
+      {activeModal === 'teambuilder' && (
+        <TeamBuilderModal
+          currentTeam={pvpTeam}
+          onImportTeam={(imported) => {
+            updatePvpTeam(imported);
+            addNotification(`🛠️ Equipe PvP salva com sucesso (${imported.length} Pokémon)!`);
+          }}
+          onOpenPokepaste={() => setActiveModal('pokepaste')}
           onClose={() => setActiveModal(teamModalReturnTo)}
         />
       )}
@@ -3837,6 +3854,10 @@ export default function App() {
           onOpenFactoryTeams={() => {
             setTeamModalReturnTo('vermilion_tournaments');
             setActiveModal('factory_teams');
+          }}
+          onOpenTeamBuilder={() => {
+            setTeamModalReturnTo('vermilion_tournaments');
+            setActiveModal('teambuilder');
           }}
           onClose={() => setActiveModal(vermilionModalMode === 'info' ? 'pvp' : null)}
         />

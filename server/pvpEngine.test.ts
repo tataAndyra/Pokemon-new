@@ -6,8 +6,9 @@ import { POKEMON_SPECIES } from '../src/data/pokemonData.ts';
 import { calculateStats } from '../src/data/typeChart.ts';
 import type { Move, PokemonInstance, StatBlock } from '../src/types/game.ts';
 import type { PvpRoomStateView, PvpServerMessage } from '../src/types/pvp.ts';
-import { scoreAiMoves, type AiCombatantView } from '../src/utils/battleAI.ts';
+import { scoreAiMoves, estimateAiDamagePct, type AiCombatantView } from '../src/utils/battleAI.ts';
 import { parsePokepasteDetailed } from '../src/utils/pokepaste.ts';
+import { calculateShowdownDamage, type CalcCombatant } from '../src/utils/battleCalc.ts';
 
 class MockSocket {
   public readyState = 1;
@@ -2146,6 +2147,170 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Thunderbolt conectou no turno 2');
   r.engine.dispose();
   console.log('✓ Test 36 passed: Tailwind dobra a velocidade e inverte a ordem');
+}
+
+// 37. Substitute: absorve dano/status, quebra sob pressão
+{
+  const sendMove37 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 37a: dano absorvido pelo sub (HP do defensor intacto no turno seguinte)
+  {
+    const lax = makeMon(143, [ALL_MOVES.substitute, ALL_MOVES.bodyslam], { evs: { hp: 252, spe: 252, atk: 0 } });
+    const zam = makeMon(65, [ALL_MOVES.psychic]);
+    const r = setupRoom([lax], [zam], 0.1);
+    sendMove37(r, 2, 0); sendMove37(r, 1, 0); // T1: Psychic acerta (sem sub), Snorlax levanta o sub
+    let st = r.ws1.lastRoomState()!;
+    const hpAfterT1 = st.p1.team[0].hp;
+    assert.ok(hpAfterT1 > 0 && hpAfterT1 < st.p1.team[0].maxHp, 'turno 1 sem sub: dano entra');
+    // T2: Psychic bate no sub (Alakazam mais rápido) — HP do Snorlax não muda
+    sendMove37(r, 2, 0); sendMove37(r, 1, 1);
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].hp, hpAfterT1, 'Substitute absorve o Psychic do turno 2');
+    assert.ok(st.logs.some((l) => l.text.includes('Substitute')), 'log do Substitute absorvendo');
+    r.engine.dispose();
+    console.log('✓ Test 37a passed: Substitute absorve dano no PvP');
+  }
+
+  // 37b: Toxic é bloqueado pelo Substitute
+  {
+    const lax = makeMon(143, [ALL_MOVES.substitute, ALL_MOVES.bodyslam], { evs: { hp: 252, spe: 252, atk: 0 } });
+    const shuckle = makeMon(213, [ALL_MOVES.toxic]);
+    const r = setupRoom([lax], [shuckle], 0.1);
+    sendMove37(r, 1, 0); sendMove37(r, 2, 0); // Snorlax (mais rápido) levanta o sub antes do Toxic
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].status, 'none', 'Toxic não atravessa o Substitute');
+    r.engine.dispose();
+    console.log('✓ Test 37b passed: Substitute bloqueia status');
+  }
+
+  // 37c: dano repetido quebra o Substitute e volta a acertar o mon
+  {
+    const lax = makeMon(143, [ALL_MOVES.substitute, ALL_MOVES.bodyslam], { evs: { hp: 252, spe: 252, atk: 0 } });
+    const zam = makeMon(248, [ALL_MOVES.stoneedge]);
+    const r = setupRoom([lax], [zam], 0.1);
+    sendMove37(r, 2, 0); sendMove37(r, 1, 0); // T1: sub criado
+    let st = r.ws1.lastRoomState()!;
+    const hpAfterT1 = st.p1.team[0].hp;
+    sendMove37(r, 2, 0); sendMove37(r, 1, 1); // T2: quebra o sub
+    sendMove37(r, 2, 0); sendMove37(r, 1, 1); // T3: dano volta ao Snorlax
+    st = r.ws1.lastRoomState()!;
+    assert.ok(st.p1.team[0].hp < hpAfterT1, 'após quebrar, o dano volta a entrar no Snorlax');
+    r.engine.dispose();
+    console.log('✓ Test 37c passed: Substitute quebra sob dano repetido');
+  }
+}
+
+// 38. Dano fixo: Nature's Madness / Seismic Toss / Sonic Boom / Endeavor
+{
+  const sendMove38 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 38a: Nature's Madness tira metade do HP atual
+  {
+    const chansey = makeMon(113, [ALL_MOVES.naturesmadness], { evs: { hp: 252 } });
+    const snorlax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+    const r = setupRoom([chansey], [snorlax], 0.1);
+    sendMove38(r, 1, 0); sendMove38(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(
+      st.p2.team[0].hp,
+      st.p2.team[0].maxHp - Math.floor(st.p2.team[0].maxHp * 0.5),
+      "Nature's Madness causa metade do HP atual"
+    );
+    r.engine.dispose();
+    console.log("✓ Test 38a passed: Nature's Madness causa metade do HP atual");
+  }
+
+  // 38b: Seismic Toss causa dano igual ao nível (100)
+  {
+    const machamp = makeMon(68, [ALL_MOVES.seismictoss]);
+    const snorlax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+    const r = setupRoom([machamp], [snorlax], 0.1);
+    sendMove38(r, 1, 0); sendMove38(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp - 100, 'Seismic Toss causa 100 de dano no nível 100');
+    r.engine.dispose();
+    console.log('✓ Test 38b passed: Seismic Toss causa dano = nível');
+  }
+
+  // 38c: Sonic Boom em Ghost = 0 (imunidade Normal), sem dano
+  {
+    const chansey = makeMon(113, [ALL_MOVES.sonicboom], { evs: { hp: 252 } });
+    const gengar = makeMon(94, [ALL_MOVES.growl]);
+    const r = setupRoom([chansey], [gengar], 0.1);
+    sendMove38(r, 1, 0); sendMove38(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp, 'Sonic Boom nao acerta Ghost (imune)');
+    r.engine.dispose();
+    console.log('✓ Test 38c passed: Sonic Boom respeita imunidade');
+  }
+
+  // 38d: Endeavor via estimativa da IA (iguala HP)
+  {
+    const mkView = (mon: PokemonInstance, hpPct: number): AiCombatantView => {
+      const maxHp = mon.stats.maxHp ?? mon.stats.hp;
+      return {
+        name: mon.name, level: mon.level, types: mon.types,
+        stats: { ...mon.stats, hp: Math.max(1, Math.floor(maxHp * hpPct)), maxHp },
+        stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+        status: mon.status, ability: mon.ability, heldItem: mon.heldItem, moves: mon.moves,
+        effectiveSpe: mon.stats.spe, turnsOnField: 1,
+      };
+    };
+    const attacker = mkView(makeMon(68, [ALL_MOVES.endeavor]), 0.9);
+    const defender = mkView(makeMon(143, [ALL_MOVES.bodyslam]), 0.3);
+    const est = estimateAiDamagePct(attacker, defender, ALL_MOVES.endeavor, {}, 85);
+    const expectedPct = ((attacker.stats.hp - defender.stats.hp) / defender.stats.maxHp) * 100;
+    assert.ok(Math.abs(est.pct - expectedPct) < 0.6, `Endeavor deve igualar o HP (esperado ~${expectedPct.toFixed(1)}%, veio ${est.pct.toFixed(1)}%)`);
+    console.log('✓ Test 38d passed: Endeavor iguala o HP (estimativa da IA)');
+  }
+}
+
+// 39. Auditoria de cálculo: burn/clima/crítico/Choice Band/Adaptability (razões exatas)
+{
+  const combatant = (speciesId: number, opts?: { status?: 'none' | 'burn'; ability?: string; heldItem?: string; stages?: Partial<{ atk: number; spa: number; def: number; spd: number; spe: number }> }): CalcCombatant => {
+    const sp = POKEMON_SPECIES.find((s) => s.id === speciesId)!;
+    const stats = calculateStats(sp, 100, { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 }, { hp: 0, atk: 252, def: 0, spa: 252, spd: 0, spe: 252 }, 'Jolly');
+    return {
+      name: sp.name,
+      level: 100,
+      types: sp.types,
+      stats,
+      stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, ...opts?.stages },
+      status: opts?.status || 'none',
+      ability: opts?.ability || sp.ability,
+      heldItem: opts?.heldItem,
+      effectiveSpe: stats.spe,
+    };
+  };
+  const dmg = (atk: CalcCombatant, def: CalcCombatant, moveId: keyof typeof ALL_MOVES, weather: 'none' | 'sun' | 'rain' = 'none', forceCrit = false) =>
+    calculateShowdownDamage({ attacker: atk, defender: def, move: ALL_MOVES[moveId], weather, terrain: 'none', fixedRoll: 85, forceCrit, rng: () => 0.5 }).damage;
+
+  const garchomp = combatant(445);
+  const snorlax = combatant(143);
+  const eqBase = dmg(garchomp, snorlax, 'earthquake');
+  // Burn corta dano físico pela metade
+  const eqBurn = dmg(combatant(445, { status: 'burn' }), snorlax, 'earthquake');
+  assert.ok(Math.abs(eqBurn * 2 - eqBase) <= 2, `burn deve cortar o físico pela metade (base ${eqBase}, burn ${eqBurn})`);
+  // Choice Band +50% no físico
+  const eqBand = dmg(combatant(445, { heldItem: 'Choice Band' }), snorlax, 'earthquake');
+  assert.ok(Math.abs(eqBand / eqBase - 1.5) < 0.03, `Choice Band deve dar x1.5 (base ${eqBase}, band ${eqBand})`);
+  // Clima: chuva fortalece Water e enfraquece Fire
+  const surfNone = dmg(combatant(350), snorlax, 'surf');
+  const surfRain = dmg(combatant(350), snorlax, 'surf', 'rain');
+  assert.ok(Math.abs(surfRain / surfNone - 1.5) < 0.03, `chuva deve dar x1.5 em Water (none ${surfNone}, rain ${surfRain})`);
+  const flameNone = dmg(combatant(59), snorlax, 'flamethrower');
+  const flameRain = dmg(combatant(59), snorlax, 'flamethrower', 'rain');
+  assert.ok(Math.abs(flameRain / flameNone - 0.5) < 0.03, `chuva deve cortar Fire pela metade (none ${flameNone}, rain ${flameRain})`);
+  // Crítico ignora burn + queda de ataque
+  const critClean = dmg(garchomp, snorlax, 'earthquake', 'none', true);
+  const critBurnedDropped = dmg(combatant(445, { status: 'burn', stages: { atk: -2 } }), snorlax, 'earthquake', 'none', true);
+  assert.equal(critBurnedDropped, critClean, 'critico deve ignorar burn e queda de ataque');
+  // Adaptability: STAB x2 em vez de x1.5
+  const eqAdapt = dmg(combatant(445, { ability: 'Adaptability' }), snorlax, 'earthquake');
+  assert.ok(Math.abs(eqAdapt / eqBase - 2 / 1.5) < 0.03, `Adaptability deve dar STAB x2 (base ${eqBase}, adapt ${eqAdapt})`);
+  console.log('✓ Test 39 passed: auditoria de calculo (burn, clima, critico, Choice Band, Adaptability)');
 }
 
 

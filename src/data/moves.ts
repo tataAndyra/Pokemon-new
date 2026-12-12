@@ -193,6 +193,14 @@ export const ALL_MOVES: Record<string, Move> = {
   selfdestruct: { id: 'selfdestruct', name: 'Self-Destruct', type: 'Normal', category: 'physical', power: 200, accuracy: 100, pp: 5, maxPp: 5, description: 'O usuário explode e desmaia.' },
   mistyexplosion: { id: 'mistyexplosion', name: 'Misty Explosion', type: 'Fairy', category: 'special', power: 100, accuracy: 100, pp: 5, maxPp: 5, description: 'Explode em névoa feérica; o usuário desmaia. Mais forte sob Misty Terrain.' },
   tailwind: { id: 'tailwind', name: 'Tailwind', type: 'Flying', category: 'status', power: 0, accuracy: 100, pp: 15, maxPp: 15, effect: 'tailwind', description: 'Vento forte dobra a Velocidade da equipe por 4 turnos.' },
+  substitute: { id: 'substitute', name: 'Substitute', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'substitute', description: 'Cria um substituto com 25% do HP máximo que absorve golpes e status.' },
+  naturesmadness: { id: 'naturesmadness', name: "Nature's Madness", type: 'Fairy', category: 'special', power: 1, accuracy: 90, pp: 10, maxPp: 10, description: 'Causa dano igual a metade do HP atual do alvo.' },
+  endeavor: { id: 'endeavor', name: 'Endeavor', type: 'Normal', category: 'physical', power: 1, accuracy: 100, pp: 5, maxPp: 5, description: 'Iguala o HP do alvo ao HP atual do usuário.' },
+  seismictoss: { id: 'seismictoss', name: 'Seismic Toss', type: 'Fighting', category: 'physical', power: 1, accuracy: 100, pp: 20, maxPp: 20, description: 'Causa dano igual ao nível do usuário.' },
+  nightshade: { id: 'nightshade', name: 'Night Shade', type: 'Ghost', category: 'special', power: 1, accuracy: 100, pp: 15, maxPp: 15, description: 'Causa dano igual ao nível do usuário.' },
+  sonicboom: { id: 'sonicboom', name: 'Sonic Boom', type: 'Normal', category: 'physical', power: 1, accuracy: 90, pp: 20, maxPp: 20, description: 'Ressoa e causa exatamente 20 de dano.' },
+  dragonrage: { id: 'dragonrage', name: 'Dragon Rage', type: 'Dragon', category: 'special', power: 1, accuracy: 100, pp: 10, maxPp: 10, description: 'Libera fúria draconiana causando exatamente 40 de dano.' },
+  superfang: { id: 'superfang', name: 'Super Fang', type: 'Normal', category: 'physical', power: 1, accuracy: 90, pp: 10, maxPp: 10, description: 'Morde causando dano igual a metade do HP atual do alvo.' },
 
   // === MOVES DE 2 TURNOS & SEMI-INVULNERÁVEIS ===
   fly: { id: 'fly', name: 'Fly', type: 'Flying', category: 'physical', power: 90, accuracy: 95, pp: 15, maxPp: 15, description: 'Voa alto no 1º turno (semi-invulnerável) e ataca no 2º.' },

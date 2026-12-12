@@ -89,6 +89,7 @@ interface BattlePokemon extends PokemonInstance {
   focusSashUsed?: boolean;
   sitrusUsed?: boolean;
   balloonPopped?: boolean;
+  substituteHp?: number;
   choiceLockedMoveId?: string;
   chargingMove?: {
     moveId: string;
@@ -1842,6 +1843,7 @@ export class PvpServerEngine {
       balloonPopped: mon.balloonPopped,
       flashFireBoosted: mon.flashFireBoosted,
       battleBondActive: mon.battleBondActive,
+      substituteHp: mon.substituteHp ?? 0,
     };
   }
 
@@ -2803,6 +2805,7 @@ export class PvpServerEngine {
       prev.atkStage = 0;
       prev.choiceLockedMoveId = undefined;
       prev.seededBySide = undefined;
+      prev.substituteHp = 0;
       prev.rampageMoveId = undefined;
       prev.rampageTurnsLeft = undefined;
       prev.chargingMove = undefined;
@@ -4056,6 +4059,42 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    // Substitute protege o usuário de golpes/status (exceto golpes de som)
+    const SOUND_SUB_BYPASS = new Set(['bugbuzz', 'chatter', 'echoedvoice', 'hypervoice', 'relicsong', 'round', 'snarl', 'snore', 'uproar']);
+    if (move.effect === 'substitute') {
+      if (attacker.substituteHp && attacker.substituteHp > 0) {
+        const failMsg = `${move.name} já está ativo!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      const subCost = Math.floor(attacker.stats.maxHp / 4);
+      if (attacker.stats.hp <= subCost) {
+        const failMsg = `${attacker.name} não tem HP suficiente para ${move.name}!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      attacker.stats.hp -= subCost;
+      attacker.substituteHp = subCost;
+      const subMsg = `🎭 ${attacker.name} criou um Substitute!`;
+      this.addLog(room, subMsg, 'effective');
+      events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', hpAfter: attacker.stats.hp, maxHp: attacker.stats.maxHp, label: subMsg });
+      return { triggeredPivot: false };
+    }
+    if (
+      move.category === 'status' &&
+      !isSelfOrFieldMove &&
+      defender.substituteHp &&
+      defender.substituteHp > 0 &&
+      !SOUND_SUB_BYPASS.has(move.id)
+    ) {
+      const blockedMsg = `🎭 O Substitute de ${defender.name} bloqueou ${move.name}!`;
+      this.addLog(room, blockedMsg, 'system');
+      events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: blockedMsg });
+      return { triggeredPivot: false };
+    }
+
     // Heal moves (weather-dependent Synthesis/Moonlight/Morning Sun + standard 50%)
     if (move.effect === 'heal') {
       const effWeather = this.getEffectiveWeather(room);
@@ -4736,9 +4775,17 @@ export class PvpServerEngine {
       else if (move.category === 'special' && defSide.lightScreenTurns > 0) damage = Math.max(1, Math.floor(damage / 2));
     }
 
-    // Final Gambit: dano fixo = HP atual do usuário x eficácia (ignora defesa/telas/berry)
-    if (move.id === 'finalgambit') {
-      damage = eff > 0 ? Math.max(1, Math.floor(attacker.stats.hp * eff)) : 0;
+    // Dano fixo (Final Gambit/Nature's Madness/Endeavor/Seismic Toss/...): ignora defesa/telas/berry
+    const FIXED_DAMAGE_MOVES = new Set(['finalgambit', 'naturesmadness', 'superfang', 'endeavor', 'seismictoss', 'nightshade', 'sonicboom', 'dragonrage']);
+    if (FIXED_DAMAGE_MOVES.has(move.id)) {
+      let fixed = 0;
+      if (move.id === 'finalgambit') fixed = Math.floor(attacker.stats.hp * eff);
+      else if (move.id === 'naturesmadness' || move.id === 'superfang') fixed = Math.floor(defender.stats.hp * 0.5);
+      else if (move.id === 'endeavor') fixed = Math.max(0, attacker.stats.hp - defender.stats.hp);
+      else if (move.id === 'seismictoss' || move.id === 'nightshade') fixed = attacker.level;
+      else if (move.id === 'sonicboom') fixed = 20;
+      else if (move.id === 'dragonrage') fixed = 40;
+      damage = eff > 0 ? fixed : 0;
     }
 
     // Golpe multi-hit canônico (Gen 7): ex. Water Shuriken 2-5; Skill Link=máx; Battle Bond=3. Quebra Sturdy/Focus Sash.
@@ -4763,7 +4810,7 @@ export class PvpServerEngine {
       damage = Math.max(1, damage * multiHitCount);
     }
 
-    if (calc.consumedResistBerry && move.id !== 'finalgambit' && !/unnerve/i.test(attacker.ability)) {
+    if (calc.consumedResistBerry && !FIXED_DAMAGE_MOVES.has(move.id) && !(defender.substituteHp && defender.substituteHp > 0) && !/unnerve/i.test(attacker.ability)) {
       const berryName = defender.heldItem;
       this.consumeHeldItem(defender);
       const bMsg = `🍒 ${defender.name} reduziu o dano com ${berryName}!`;
@@ -4775,7 +4822,7 @@ export class PvpServerEngine {
     const wasFullHp = defender.stats.hp === defender.stats.maxHp;
     const hasSturdy = !ignoresAbility && /sturdy/i.test(defender.ability);
     const hasSash = hasItemKeyFn(defender.heldItem, 'focussash');
-    if (multiHitCount <= 1 && damage >= defender.stats.hp && wasFullHp && (hasSash || hasSturdy)) {
+    if (multiHitCount <= 1 && damage >= defender.stats.hp && wasFullHp && (hasSash || hasSturdy) && !(defender.substituteHp && defender.substituteHp > 0)) {
       damage = Math.max(0, defender.stats.hp - 1);
       this.addLog(
         room,
@@ -4787,7 +4834,21 @@ export class PvpServerEngine {
     const prevDefHp = defender.stats.hp;
     defender.stats.hp = Math.max(0, prevDefHp - damage);
     const actualDamage = Math.max(0, prevDefHp - defender.stats.hp);
-    const illusionBroken = Boolean(defender.illusionActive && actualDamage > 0);
+    // Substitute absorve o dano (exceto golpes de som): HP do defensor fica intacto
+    const subAbsorbed = Boolean(
+      defender.substituteHp && defender.substituteHp > 0 && actualDamage > 0 && !SOUND_SUB_BYPASS.has(move.id)
+    );
+    if (subAbsorbed) {
+      defender.stats.hp = prevDefHp;
+      defender.substituteHp = Math.max(0, (defender.substituteHp ?? 0) - actualDamage);
+      const subHitMsg =
+        defender.substituteHp > 0
+          ? `🎭 O Substitute de ${defender.name} absorveu o ataque!`
+          : `🎭 O Substitute de ${defender.name} se despedaçou!`;
+      this.addLog(room, subHitMsg, 'effective');
+      events.push({ kind: 'status', side: defSideKey, targetSide: defSideKey, moveType: 'Normal', moveName: 'Substitute', damage: actualDamage, hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: subHitMsg });
+    }
+    const illusionBroken = Boolean(defender.illusionActive && actualDamage > 0 && !subAbsorbed);
     if (illusionBroken) {
       defender.illusionActive = false;
       this.addLog(room, `🎭 A ilusão de ${defender.name} foi revelada!`, 'status');
@@ -4830,7 +4891,7 @@ export class PvpServerEngine {
     this.addLog(room, dmgSummary, eff >= 2 ? 'effective' : 'damage');
 
     // Knock Off item removal
-    if (move.effect === 'knock_off' && hasRemovableItem && defender.stats.hp > 0) {
+    if (move.effect === 'knock_off' && hasRemovableItem && defender.stats.hp > 0 && !subAbsorbed) {
       const removed = defender.heldItem;
       defender.heldItem = undefined;
       defender.choiceLockedMoveId = undefined;
@@ -4842,6 +4903,7 @@ export class PvpServerEngine {
 
     // Magician: golpe de contato rouba o item do alvo (se o usuário estiver sem item)
     if (
+      !subAbsorbed &&
       /magician/i.test(attacker.ability) &&
       makesContact &&
       actualDamage > 0 &&
@@ -4974,7 +5036,7 @@ export class PvpServerEngine {
     }
 
     // Contact abilities & Rocky Helmet (only on contact moves, bypassed by Long Reach / Protective Pads, damage blocked by Magic Guard)
-    if (makesContact && !protectsFromContactEffects(attacker.ability, attacker.heldItem) && attacker.stats.hp > 0) {
+    if (!subAbsorbed && makesContact && !protectsFromContactEffects(attacker.ability, attacker.heldItem) && attacker.stats.hp > 0) {
       if (/rough skin|iron barbs/i.test(defender.ability) && !/magic guard/i.test(attacker.ability)) {
         const chip = Math.max(1, Math.floor(attacker.stats.maxHp / 8));
         attacker.stats.hp = Math.max(0, attacker.stats.hp - chip);
@@ -5027,6 +5089,7 @@ export class PvpServerEngine {
 
     // Sitrus Berry trigger
     if (
+      !subAbsorbed &&
       defender.stats.hp > 0 &&
       defender.stats.hp <= defender.stats.maxHp * 0.5 &&
       hasItemKeyFn(defender.heldItem, 'sitrusberry', 'oranberry')
@@ -5041,7 +5104,7 @@ export class PvpServerEngine {
     }
 
     // Starf Berry / Leppa Berry / Enigma Berry (pós-dano)
-    if (defender.stats.hp > 0 && defender.stats.hp <= defender.stats.maxHp * 0.25 && hasItemKeyFn(defender.heldItem, 'starfberry')) {
+    if (!subAbsorbed && defender.stats.hp > 0 && defender.stats.hp <= defender.stats.maxHp * 0.25 && hasItemKeyFn(defender.heldItem, 'starfberry')) {
       const starStats = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
       const pick = starStats[Math.floor(this.rng() * starStats.length)];
       const gained = this.adjustStage(defender, pick, 2);
@@ -5051,7 +5114,7 @@ export class PvpServerEngine {
         this.addLog(room, sMsg, 'effective');
         events.push({ kind: 'buff', side: defSideKey, targetSide: defSideKey, moveType: 'Normal', moveName: 'Starf Berry', stagesAfter: { ...defender.stages }, label: sMsg });
       }
-    } else if (defender.stats.hp > 0 && hasItemKeyFn(defender.heldItem, 'leppaberry')) {
+    } else if (!subAbsorbed && defender.stats.hp > 0 && hasItemKeyFn(defender.heldItem, 'leppaberry')) {
       const depleted = defender.moves.find((m) => m.pp <= 0);
       if (depleted) {
         depleted.pp = Math.min(depleted.maxPp, depleted.pp + 10);
@@ -5060,7 +5123,7 @@ export class PvpServerEngine {
         this.addLog(room, lMsg, 'effective');
         events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: 'Leppa Berry', label: lMsg });
       }
-    } else if (defender.stats.hp > 0 && eff >= 2 && hasItemKeyFn(defender.heldItem, 'enigmaberry')) {
+    } else if (!subAbsorbed && defender.stats.hp > 0 && eff >= 2 && hasItemKeyFn(defender.heldItem, 'enigmaberry')) {
       const heal = Math.max(1, Math.floor(defender.stats.maxHp * 0.25));
       defender.stats.hp = Math.min(defender.stats.maxHp, defender.stats.hp + heal);
       this.consumeHeldItem(defender);
@@ -5070,13 +5133,13 @@ export class PvpServerEngine {
     }
 
     // Air Balloon pop & Weakness Policy (pós-dano)
-    if (defender.heldItem && damage > 0 && !defender.balloonPopped && hasItemKeyFn(defender.heldItem, 'airballoon')) {
+    if (!subAbsorbed && defender.heldItem && damage > 0 && !defender.balloonPopped && hasItemKeyFn(defender.heldItem, 'airballoon')) {
       defender.balloonPopped = true;
       this.consumeHeldItem(defender);
       const bMsg = `🎈 O Air Balloon de ${defender.name} estourou!`;
       this.addLog(room, bMsg, 'effective');
       events.push({ kind: 'status', side: defSideKey, targetSide: defSideKey, moveType: 'Normal', moveName: 'Air Balloon', label: bMsg });
-    } else if (defender.stats.hp > 0 && eff >= 2 && hasItemKeyFn(defender.heldItem, 'weaknesspolicy')) {
+    } else if (!subAbsorbed && defender.stats.hp > 0 && eff >= 2 && hasItemKeyFn(defender.heldItem, 'weaknesspolicy')) {
       this.consumeHeldItem(defender);
       const g1 = this.adjustStage(defender, 'atk', 2);
       const g2 = this.adjustStage(defender, 'spa', 2);
@@ -5088,7 +5151,7 @@ export class PvpServerEngine {
     }
 
     // Justified & Rattled hit-reaction abilities
-    if (defender.stats.hp > 0 && !ignoresAbility) {
+    if (!subAbsorbed && defender.stats.hp > 0 && !ignoresAbility) {
       if (/justified/i.test(defender.ability) && moveType === 'Dark') {
         const g = this.adjustStage(defender, 'atk', 1);
         if (g > 0) {
@@ -5109,7 +5172,7 @@ export class PvpServerEngine {
 
     // Secondary effects (suppressed by Sheer Force or defender Shield Dust)
     const secondaryEffectsApply =
-      defender.stats.hp > 0 && !sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defender.ability));
+      !subAbsorbed && defender.stats.hp > 0 && !sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defender.ability));
     const graceMult = /serene grace/i.test(attacker.ability) ? 2 : 1;
     if (secondaryEffectsApply) {
       if (move.effect === 'flinch' && !/inner focus/i.test(defender.ability)) {
