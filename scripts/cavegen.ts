@@ -579,6 +579,167 @@ report('Burned Tower', burned, [[6, 17]], [
   ['sábio (10,10)', 10, 10], ['Raikou (16,2)', 16, 2], ['Suicune (22,2)', 22, 2], ['Entei (28,2)', 28, 2], ['item oeste (3,13)', 3, 13],
 ]);
 
+// ---- Mansão Pokémon 1F: entrada sul (8,9) -> NW (cientista) e NE (escada 2F); ramo SE item ----
+const mansion1 = build(32, 20, [
+  { x: 4, y: 7, w: 9, h: 5 },     // sala de entrada (spawn (8,9))
+  { x: 8, y: 12, w: 2, h: 7 },    // corredor sul p/ saída
+  { x: 5, y: 17, w: 8, h: 3 },    // sala de saída (P (8,19)(9,19))
+  { x: 1, y: 8, w: 4, h: 2 },     // corredor oeste
+  { x: 2, y: 5, w: 2, h: 3 },     // poço p/ sala NW
+  { x: 1, y: 1, w: 8, h: 5 },     // sala NW (cientista)
+  { x: 13, y: 8, w: 8, h: 2 },    // corredor leste
+  { x: 21, y: 5, w: 10, h: 5 },   // sala NE-mid
+  { x: 28, y: 2, w: 2, h: 4 },    // poço p/ escada
+  { x: 24, y: 1, w: 7, h: 2 },    // sala da escada (P (30,1))
+  { x: 24, y: 10, w: 2, h: 4 },   // ramo SE
+  { x: 21, y: 14, w: 8, h: 4 },   // sala SE (item)
+], { '8,19': 'P', '9,19': 'P', '30,1': 'P', '3,2': '^', '26,6': '*' });
+report('Mansion 1F', mansion1, [[8, 9]], [
+  ['caretaker (10,9)', 10, 9], ['cientista (4,3)', 4, 3], ['escada (30,1)', 30, 1], ['item SE (24,15)', 24, 15], ['saída (8,19)', 8, 19],
+]);
+
+// ---- Mansão Pokémon 2F: NW (desce) -> SW (bibliotecária) -> ME (pesquisador) -> NE (desce B1F) ----
+const mansion2 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (escada desce (1,1), spawn (2,1))
+  { x: 3, y: 5, w: 2, h: 8 },     // poço oeste
+  { x: 2, y: 13, w: 10, h: 4 },   // sala SW (bibliotecária)
+  { x: 12, y: 14, w: 7, h: 2 },   // corredor leste
+  { x: 18, y: 10, w: 12, h: 4 },  // sala do meio-leste (pesquisador)
+  { x: 27, y: 5, w: 2, h: 6 },    // poço leste
+  { x: 21, y: 1, w: 10, h: 4 },   // sala NE (escada B1F (30,1), item)
+], { '1,1': 'P', '30,1': 'P', '25,11': '^' });
+report('Mansion 2F', mansion2, [[2, 1]], [
+  ['bibliotecária (5,14)', 5, 14], ['pesquisador (24,11)', 24, 11], ['escada B1F (30,1)', 30, 1], ['item NE (29,3)', 29, 3],
+]);
+
+// ---- Mansão Pokémon B1F: NW entrada -> sala profunda (chefe); ramo NE item ----
+const mansionB = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (escada sobe (1,1), spawn (2,1))
+  { x: 9, y: 2, w: 11, h: 2 },    // corredor do topo
+  { x: 20, y: 1, w: 9, h: 4 },    // sala NE (item)
+  { x: 14, y: 4, w: 2, h: 6 },    // poço central
+  { x: 8, y: 10, w: 15, h: 6 },   // sala profunda (chefe + assistente)
+], { '1,1': 'P', '21,4': '*', '10,12': '^' });
+report('Mansion B1F', mansionB, [[2, 1]], [
+  ['chefe (16,14)', 16, 14], ['assistente (20,13)', 20, 13], ['item NE (27,2)', 27, 2],
+]);
+
+// ---- Usina Elétrica: entrada sul (8,9) -> NW item / altar Zapdos NE / sala SE engenheiro ----
+const plant = build(32, 20, [
+  { x: 4, y: 7, w: 9, h: 5 },     // sala de entrada (spawn (8,9))
+  { x: 8, y: 12, w: 2, h: 7 },    // corredor sul p/ saída
+  { x: 5, y: 17, w: 8, h: 3 },    // sala de saída (P (8,19)(9,19))
+  { x: 1, y: 8, w: 4, h: 2 },     // corredor oeste
+  { x: 2, y: 5, w: 2, h: 3 },     // poço p/ sala NW
+  { x: 1, y: 1, w: 8, h: 5 },     // sala NW (item)
+  { x: 13, y: 8, w: 6, h: 2 },    // corredor leste
+  { x: 18, y: 4, w: 2, h: 5 },    // poço norte
+  { x: 16, y: 1, w: 10, h: 4 },   // altar do Zapdos (NE)
+  { x: 24, y: 5, w: 2, h: 9 },    // poço leste
+  { x: 20, y: 14, w: 10, h: 4 },  // sala SE (engenheiro)
+], { '8,19': 'P', '9,19': 'P', '17,1': '*', '18,1': '*', '26,15': '^' });
+report('Power Plant', plant, [[8, 9]], [
+  ['guia (11,9)', 11, 9], ['item NW (3,2)', 3, 2], ['Zapdos (20,2)', 20, 2], ['engenheiro (25,15)', 25, 15], ['saída (8,19)', 8, 19],
+]);
+
+// ---- Esconderijo Rocket: entrada oeste (2,6) -> meio -> escritório do Giovanni (NE) ----
+const hideout = build(32, 20, [
+  { x: 1, y: 4, w: 7, h: 6 },     // sala de entrada (spawn (2,6))
+  { x: 2, y: 10, w: 2, h: 8 },    // corredor sul p/ saída
+  { x: 1, y: 16, w: 7, h: 4 },    // sala de saída (P (1,19)(2,19)) + ramo SW
+  { x: 8, y: 6, w: 9, h: 2 },     // corredor leste
+  { x: 14, y: 1, w: 9, h: 5 },    // sala do meio-norte (cientista)
+  { x: 23, y: 3, w: 2, h: 2 },    // corredor do escritório
+  { x: 25, y: 1, w: 6, h: 4 },    // escritório do Giovanni (NE)
+  { x: 20, y: 6, w: 2, h: 5 },    // poço leste
+  { x: 17, y: 11, w: 9, h: 4 },   // sala SE (rocket2)
+  { x: 8, y: 12, w: 9, h: 2 },    // corredor sul-oeste
+  { x: 1, y: 12, w: 7, h: 4 },    // sala SW (rocket1 + item)
+], { '1,19': 'P', '2,19': 'P', '18,2': '^', '27,15': '*' });
+report('Rocket Hideout', hideout, [[2, 6]], [
+  ['rocket1 SW (5,13)', 5, 13], ['item SW (3,14)', 3, 14], ['cientista (16,3)', 16, 3], ['Giovanni (27,3)', 27, 3], ['rocket2 SE (24,14)', 24, 14], ['saída (1,19)', 1, 19],
+]);
+
+// ---- QG Rocket (Mahogany): entrada sul (8,11) -> oeste -> escritório da Protona (NW); ramo NE ----
+const rocketHQ = build(32, 20, [
+  { x: 4, y: 9, w: 9, h: 5 },     // sala de entrada (spawn (8,11))
+  { x: 8, y: 14, w: 2, h: 5 },    // corredor sul p/ saída
+  { x: 5, y: 17, w: 8, h: 3 },    // sala de saída (P (8,19)(9,19))
+  { x: 4, y: 5, w: 2, h: 5 },     // poço oeste
+  { x: 1, y: 6, w: 9, h: 4 },     // sala do meio-oeste (rocket1)
+  { x: 4, y: 1, w: 10, h: 3 },    // escritório da Protona (NW)
+  { x: 4, y: 3, w: 2, h: 3 },     // ligação poço -> escritório
+  { x: 13, y: 11, w: 7, h: 2 },   // corredor leste
+  { x: 20, y: 12, w: 8, h: 4 },   // sala SE (rocket2)
+  { x: 24, y: 5, w: 2, h: 8 },    // poço nordeste
+  { x: 20, y: 1, w: 10, h: 4 },   // sala NE (dead-end, minério)
+], { '8,19': 'P', '9,19': 'P', '28,2': '*', '6,3': '^' });
+report('Rocket HQ', rocketHQ, [[8, 11]], [
+  ['rocket1 (4,8)', 4, 8], ['Protona (6,2)', 6, 2], ['estoque (9,2)', 9, 2], ['rocket2 (24,13)', 24, 13], ['shopkeeper entrada (11,11)', 11, 11], ['saída (8,19)', 8, 19],
+]);
+
+// ---- Silph Co 1F: lobby sul (spawn (6,9)) -> NE escadas; ramo NW item ----
+const silph1 = build(32, 20, [
+  { x: 2, y: 6, w: 10, h: 5 },    // lobby (spawn (6,9))
+  { x: 6, y: 11, w: 2, h: 8 },    // corredor sul p/ saída
+  { x: 4, y: 17, w: 7, h: 3 },    // sala de saída (P (6,19)(7,19))
+  { x: 2, y: 3, w: 2, h: 4 },     // poço oeste
+  { x: 1, y: 1, w: 8, h: 3 },     // sala NW (item)
+  { x: 12, y: 8, w: 8, h: 2 },    // corredor leste
+  { x: 18, y: 3, w: 2, h: 6 },    // poço norte
+  { x: 17, y: 1, w: 14, h: 3 },   // sala NE (rocket + escada (30,1))
+], { '6,19': 'P', '7,19': 'P', '30,1': 'P', '24,2': '^' });
+report('Silph 1F', silph1, [[6, 9]], [
+  ['recepção (9,9)', 9, 9], ['item NW (3,2)', 3, 2], ['rocket NE (21,2)', 21, 2], ['escada (30,1)', 30, 1], ['saída (6,19)', 6, 19],
+]);
+
+// ---- Silph Co 2F: NW desce -> meio (rocket) -> NE escada; ramo SE item ----
+const silph2 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (desce (1,1), spawn (2,1))
+  { x: 3, y: 5, w: 2, h: 6 },     // poço oeste
+  { x: 1, y: 11, w: 12, h: 4 },   // sala do meio (rocket)
+  { x: 13, y: 12, w: 8, h: 2 },   // corredor leste
+  { x: 20, y: 6, w: 2, h: 7 },    // poço leste
+  { x: 17, y: 1, w: 14, h: 5 },   // sala NE (escada (30,1))
+  { x: 27, y: 6, w: 2, h: 4 },    // ramo SE
+  { x: 22, y: 10, w: 9, h: 4 },   // sala SE (item)
+], { '1,1': 'P', '30,1': 'P', '24,2': '^' });
+report('Silph 2F', silph2, [[2, 1]], [
+  ['rocket meio (6,11)', 6, 11], ['escada (30,1)', 30, 1], ['item SE (27,11)', 27, 11],
+]);
+
+// ---- Silph Co 3F: NW desce -> meio-oeste item -> executivo SE -> saída sul ----
+const silph3 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (desce (1,1), spawn (2,1))
+  { x: 3, y: 5, w: 2, h: 6 },     // poço oeste
+  { x: 2, y: 11, w: 11, h: 4 },   // sala meio-oeste (item)
+  { x: 13, y: 12, w: 7, h: 2 },   // corredor leste
+  { x: 20, y: 10, w: 10, h: 5 },  // sala do executivo (SE)
+  { x: 20, y: 15, w: 2, h: 3 },   // corredor p/ saída
+  { x: 16, y: 17, w: 8, h: 3 },   // sala de saída (P (19,19)(20,19))
+], { '1,1': 'P', '19,19': 'P', '20,19': 'P', '25,11': '^' });
+report('Silph 3F', silph3, [[2, 1]], [
+  ['item meio-oeste (4,13)', 4, 13], ['executivo (24,11)', 24, 11], ['saída (19,19)', 19, 19],
+]);
+
+// ---- Chargestone Cave (Unova): entrada leste (Nimbasa) -> meio -> altar NW do Thundurus; ramos NE/S ----
+const charge = build(32, 20, [
+  { x: 24, y: 8, w: 8, h: 5 },    // sala leste (entrada (30,10), saída P (31,10)(31,11))
+  { x: 15, y: 10, w: 10, h: 2 },  // corredor oeste
+  { x: 9, y: 8, w: 7, h: 5 },     // sala do meio (Skyla + cientista)
+  { x: 9, y: 3, w: 2, h: 6 },     // poço norte
+  { x: 2, y: 1, w: 12, h: 4 },    // altar NW (Thundurus)
+  { x: 11, y: 13, w: 2, h: 4 },   // poço sul
+  { x: 7, y: 17, w: 10, h: 3 },   // sala sul (ace)
+  { x: 27, y: 4, w: 2, h: 5 },    // ramo NE
+  { x: 23, y: 1, w: 8, h: 3 },    // sala NE (item)
+], {
+  '31,10': 'P', '31,11': 'P', '12,9': '~', '13,9': '~', '4,2': '*', '20,13': '^',
+});
+report('Chargestone', charge, [[30, 10]], [
+  ['Skyla meio (15,9)', 15, 9], ['cientista meio (12,10)', 12, 10], ['Thundurus (6,2)', 6, 2], ['ace sul (11,18)', 11, 18], ['item NE (27,2)', 27, 2], ['saída (31,10)', 31, 10],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -586,5 +747,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   meteor, origin, pillar, sealed,
   tower1, tower2, tower3, towerRoof,
   tin1, tin2, tin3, tinRoof: towerRoof, sprout1, sprout2, sprout3, burned,
+  mansion1, mansion2, mansionB, plant, hideout, rocketHQ, silph1, silph2, silph3, charge,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');

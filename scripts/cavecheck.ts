@@ -24,6 +24,11 @@ function bfs(z: any, sx: number, sy: number, smashOk = false) {
 const EXTRA_SPAWNS: Record<string, [number, number][]> = {
   kanto_pokemon_tower_1f: [[6, 8]],
   kanto_power_plant: [[8, 9]],
+  johto_sprout_tower_1f: [[6, 9]],
+  kanto_silph_co_1f: [[6, 9]],
+  kanto_cinnabar_mansion_1f: [[8, 9]],
+  johto_rocket_hq: [[8, 11]],
+  kanto_rocket_hideout: [[2, 6]],
 };
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : [
   'kanto_rock_tunnel', 'johto_dark_cave', 'kanto_diglett_cave', 'johto_slowpoke_well',
