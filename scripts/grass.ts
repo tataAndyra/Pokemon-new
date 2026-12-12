@@ -178,6 +178,15 @@ const RECTS: Record<string, [number, number, number, number][]> = {
     [1, 1, 8, 6], [11, 1, 18, 6], [1, 9, 8, 10], [11, 9, 18, 10],
     [1, 12, 8, 14], [11, 12, 18, 14],
   ],
+  // ---- Kanto (cidades com pool morta) ----
+  kanto_pewter: [
+    [1, 1, 9, 5], [21, 1, 30, 5], [11, 6, 16, 8],
+    [1, 15, 9, 17], [21, 15, 30, 17],
+  ],
+  kanto_saffron: [
+    [1, 1, 9, 5], [21, 1, 30, 5], [11, 6, 16, 8],
+    [1, 15, 9, 17], [21, 15, 30, 17],
+  ],
 };
 
 const lines = readFileSync(FILE, 'utf8').split('\n');
