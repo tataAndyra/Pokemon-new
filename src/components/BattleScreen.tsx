@@ -685,6 +685,9 @@ export const BattleScreen: React.FC<Props> = ({
   const enemyTrapRef = useRef<{ turns: number; sourceItem?: string } | null>(null);
   const roomTurnsRef = useRef({ trick: 0, wonder: 0, magic: 0, gravity: 0 });
   const TRAP_MOVE_IDS_PVE = new Set(['wrap', 'firespin', 'whirlpool', 'sandtomb', 'infestation', 'bind', 'thousandwaves']);
+  const DANCE_MOVE_IDS_PVE = new Set(['swordsdance', 'dragondance', 'quiverdance', 'petaldance', 'fierydance', 'featherdance', 'revelationdance', 'teeterdance', 'petalblizzard', 'relicsong']);
+  const playerLastBerryRef = useRef<string | null>(null);
+  const enemyLastBerryRef = useRef<string | null>(null);
   const enemyLastMoveRef = useRef<Record<string, string>>({});
   const playerLastMoveRef = useRef<string>('');
   const playerEndureRef = useRef(false);
@@ -703,6 +706,8 @@ export const BattleScreen: React.FC<Props> = ({
     if (!mon || mon.uid !== uid) return;
     const key = heldItemKey(mon.heldItem);
     if (key !== 'persimberry' && key !== 'lumberry') return;
+    if (side === 'me') playerLastBerryRef.current = key;
+    else enemyLastBerryRef.current = key;
     delete confusionTurnsRef.current[uid];
     const cleaned = list.map((m, i) => (i === idx ? { ...m, heldItem: undefined } : m));
     if (side === 'me') {
@@ -1427,6 +1432,7 @@ export const BattleScreen: React.FC<Props> = ({
       perishEnemyRef.current = 0;
       enemyDisabledRef.current = null;
       enemyTrapRef.current = null;
+      enemyLastBerryRef.current = null;
       enemySubHpRef.current = 0;
     }
     if (entryHaz.speDrop) {
@@ -1442,6 +1448,7 @@ export const BattleScreen: React.FC<Props> = ({
     perishPlayerRef.current = 0;
     playerDisabledRef.current = null;
     playerTrapRef.current = null;
+    playerLastBerryRef.current = null;
     playerSubHpRef.current = 0;
     setPlayerCharging(null);
     setPlayerFainting(true);
@@ -1469,6 +1476,7 @@ export const BattleScreen: React.FC<Props> = ({
     perishEnemyRef.current = 0;
     enemyDisabledRef.current = null;
     enemyTrapRef.current = null;
+    enemyLastBerryRef.current = null;
     enemySubHpRef.current = 0;
     const faintedMon = updatedEnemies[faintedIdx];
     if (faintedMon && enemyChargingRef.current?.uid === faintedMon.uid) {
@@ -2206,6 +2214,7 @@ export const BattleScreen: React.FC<Props> = ({
           if (playerDied || enemyDied) return;
           const cur = partyRef.current[pIdx];
           if (!cur || cur.stats.hp <= 0 || cur.status === 'none') return;
+          playerLastBerryRef.current = pKey;
           const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, status: 'none' as const, heldItem: undefined } : pk));
           partyRef.current = nextP;
           onUpdateParty(nextP);
@@ -2266,6 +2275,7 @@ export const BattleScreen: React.FC<Props> = ({
           if (playerDied || enemyDied) return;
           const cur = enemiesRef.current[eIdx];
           if (!cur || cur.stats.hp <= 0 || cur.status === 'none') return;
+          enemyLastBerryRef.current = eKey;
           const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, status: 'none' as const, heldItem: undefined } : en));
           enemiesRef.current = nextE;
           setEnemies(nextE);
@@ -2317,6 +2327,40 @@ export const BattleScreen: React.FC<Props> = ({
         }, delay + 80);
         delay += 420;
       }
+    }
+
+    // Harvest: regenera a berry consumida (50%, garantido sob sol) — espelho PvP
+    if (p && p.stats.hp > 0 && /harvest/i.test(pAbility)) {
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const cur = partyRef.current[pIdx];
+        if (!cur || cur.uid !== p.uid || cur.stats.hp <= 0 || heldItemKey(cur.heldItem) || !playerLastBerryRef.current) return;
+        if (!/harvest/i.test(getEffectiveAbility(cur, isMegaRef.current))) return;
+        const berryId = playerLastBerryRef.current;
+        if (effWeather !== 'sun' && Math.random() >= 0.5) return;
+        playerLastBerryRef.current = null;
+        const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: berryId } : pk));
+        partyRef.current = nextP;
+        onUpdateParty(nextP);
+        pushLog(`🌾 Harvest de ${cur.name} regenerou ${BERRY_MAP[berryId]?.name || berryId}!`);
+      }, delay + 80);
+      delay += 420;
+    }
+    if (e && e.stats.hp > 0 && /harvest/i.test(e.ability || '')) {
+      schedule(() => {
+        if (playerDied || enemyDied) return;
+        const cur = enemiesRef.current[eIdx];
+        if (!cur || cur.uid !== e.uid || cur.stats.hp <= 0 || heldItemKey(cur.heldItem) || !enemyLastBerryRef.current) return;
+        if (!/harvest/i.test(cur.ability || '')) return;
+        const berryId = enemyLastBerryRef.current;
+        if (effWeather !== 'sun' && Math.random() >= 0.5) return;
+        enemyLastBerryRef.current = null;
+        const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: berryId } : en));
+        enemiesRef.current = nextE;
+        setEnemies(nextE);
+        pushLog(`🌾 Harvest de ${cur.name} regenerou ${BERRY_MAP[berryId]?.name || berryId}!`);
+      }, delay + 80);
+      delay += 420;
     }
 
     // White Herb: restaura estágios negativos no fim do turno (consome o item)
@@ -2384,7 +2428,7 @@ export const BattleScreen: React.FC<Props> = ({
     }, delay + 60);
   };
 
-  const executeEnemyAttack = (onDone: (playerSurvived: boolean, delayNextMs?: number) => void) => {
+  const executeEnemyAttack = (onDone: (playerSurvived: boolean, delayNextMs?: number) => void, forcedMove?: Move, isDancerCopy = false) => {
     const curParty = partyRef.current;
     const pIdx = activeIdxRef.current;
     const p = curParty[pIdx];
@@ -2472,10 +2516,11 @@ export const BattleScreen: React.FC<Props> = ({
       }
     }
 
-    let bestMove =
-      isResolvingChargeTurn && enemyChargingRef.current
-        ? enemyChargingRef.current.move
-        : pickBestEnemyMove(attackingEnemy, p);
+    let bestMove = forcedMove
+      ? forcedMove
+      : isResolvingChargeTurn && enemyChargingRef.current
+      ? enemyChargingRef.current.move
+      : pickBestEnemyMove(attackingEnemy, p);
     if (isResolvingChargeTurn) setEnemyCharging(null);
     if (!bestMove) {
       onDone(true, 0);
@@ -2489,23 +2534,23 @@ export const BattleScreen: React.FC<Props> = ({
     } else if (hasHeldItem(attackingEnemy.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && choiceLockRef.current[attackingEnemy.uid]) {
       forcedIdE = choiceLockRef.current[attackingEnemy.uid];
     }
-    if (forcedIdE && forcedIdE !== bestMove.id && ALL_MOVES[forcedIdE] && attackingEnemy.moves.some((m) => m.id === forcedIdE && m.pp > 0)) {
+    if (!isDancerCopy && forcedIdE && forcedIdE !== bestMove.id && ALL_MOVES[forcedIdE] && attackingEnemy.moves.some((m) => m.id === forcedIdE && m.pp > 0)) {
       bestMove = ALL_MOVES[forcedIdE];
       pushLog(`${rageE && rageE.turnsLeft > 0 ? `😵 ${attackingEnemy.name} está em fúria` : `🔒 ${attackingEnemy.name} está travado pelo item Choice`} e repete ${bestMove.name}!`);
     }
-    if (hasHeldItem(attackingEnemy.heldItem, 'assaultvest') && bestMove.category === 'status') {
+    if (!isDancerCopy && hasHeldItem(attackingEnemy.heldItem, 'assaultvest') && bestMove.category === 'status') {
       const altE = attackingEnemy.moves.find((m) => m.pp > 0 && ALL_MOVES[m.id] && ALL_MOVES[m.id].category !== 'status');
       if (altE) bestMove = ALL_MOVES[altE.id];
     }
     // Encore/Taunt do lado inimigo
-    if (!rageE) {
+    if (!rageE && !isDancerCopy) {
       const encE = encoredRef.current[attackingEnemy.uid];
       if (encE && encE.turns > 0) {
         const encMoveE = attackingEnemy.moves.find((m) => m.id === encE.moveId && m.pp > 0);
         if (encMoveE && encMoveE.id !== bestMove.id) bestMove = encMoveE;
       }
     }
-    if (tauntEnemyRef.current > 0 && bestMove.category === 'status') {
+    if (!isDancerCopy && tauntEnemyRef.current > 0 && bestMove.category === 'status') {
       const altTauntE = attackingEnemy.moves.find((m) => m.pp > 0 && m.category !== 'status');
       if (altTauntE) bestMove = altTauntE;
     }
@@ -3601,6 +3646,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (consumedResistBerry && damage > 0) {
       const heldBerry = BERRY_MAP[consumedResistBerry];
       heldConsumedNote = `${p.name} comeu ${heldBerry?.name || consumedResistBerry} e reduziu o dano!`;
+      playerLastBerryRef.current = heldItemKey(consumedResistBerry);
       nextHeldItem = undefined;
     }
 
@@ -3682,14 +3728,17 @@ export const BattleScreen: React.FC<Props> = ({
             if (curesStatusP) nextStatus = 'none';
             if (curesConfP) delete confusionTurnsRef.current[p.uid];
             updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
             heldConsumedNote = `${pk.name} comeu sua ${bDef.name} e se recuperou!`;
           } else if ((bKey === 'sitrusberry' || bKey === 'oranberry') && nextHp <= Math.floor(pk.stats.maxHp * 0.5)) {
             const healAmt = bKey === 'sitrusberry' ? Math.max(20, Math.floor(pk.stats.maxHp * 0.25)) : 20;
             nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
             updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
             heldConsumedNote = `${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
           } else if (bKey === 'starfberry' && nextHp <= Math.floor(pk.stats.maxHp * 0.25)) {
             updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
             const starStats = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
             const pick = starStats[Math.floor(Math.random() * starStats.length)];
             const nsStar = applyStageChange(playerStagesRef.current, { [pick]: 2 });
@@ -3698,12 +3747,14 @@ export const BattleScreen: React.FC<Props> = ({
             heldConsumedNote = `⭐ ${pk.name} comeu Starf Berry! ${pick.toUpperCase()} subiu muito (+2)!`;
           } else if (bKey === 'leppaberry' && pk.moves.some((m) => m.pp <= 0)) {
             updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
             nextMoves = pk.moves.map((m) => (m.pp <= 0 ? { ...m, pp: Math.min(m.maxPp, m.pp + 10) } : m));
             heldConsumedNote = `🍒 ${pk.name} comeu Leppa Berry e restaurou PP!`;
           } else if (bKey === 'enigmaberry' && eff >= 2) {
             const healAmt = Math.max(1, Math.floor(pk.stats.maxHp * 0.25));
             nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
             updatedHeld = undefined;
+            playerLastBerryRef.current = bKey;
             heldConsumedNote = `🍒 ${pk.name} comeu Enigma Berry e recuperou +${healAmt} HP!`;
           }
           if (balloonPopPlayer) {
@@ -3970,7 +4021,8 @@ export const BattleScreen: React.FC<Props> = ({
   const executePlayerAttack = (
     move: Move,
     onDone: (enemySurvived: boolean, delayNextMs?: number) => void,
-    baseMoveId?: string
+    baseMoveId?: string,
+    opts?: { dancerCopy?: boolean }
   ) => {
     const curParty = partyRef.current;
     const pIdx = activeIdxRef.current;
@@ -3984,7 +4036,7 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
-    if (hasHeldItem(p.heldItem, 'assaultvest') && move.category === 'status') {
+    if (!opts?.dancerCopy && hasHeldItem(p.heldItem, 'assaultvest') && move.category === 'status') {
       pushLog(`Assault Vest impede ${p.name} de usar golpes de Status!`);
       onDone(true, 620);
       return;
@@ -3997,13 +4049,13 @@ export const BattleScreen: React.FC<Props> = ({
     } else if (hasHeldItem(p.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && choiceLockRef.current[p.uid]) {
       forcedIdP = choiceLockRef.current[p.uid];
     }
-    if (forcedIdP && forcedIdP !== (baseMoveId || move.id) && ALL_MOVES[forcedIdP] && p.moves.some((m) => m.id === forcedIdP && m.pp > 0)) {
+    if (!opts?.dancerCopy && forcedIdP && forcedIdP !== (baseMoveId || move.id) && ALL_MOVES[forcedIdP] && p.moves.some((m) => m.id === forcedIdP && m.pp > 0)) {
       move = ALL_MOVES[forcedIdP];
       baseMoveId = forcedIdP;
       pushLog(`${rageP && rageP.turnsLeft > 0 ? `😵 ${p.name} está em fúria` : `🔒 ${p.name} está travado pelo item Choice`} e repete ${move.name}!`);
     }
     // Encore força a repetição; Taunt impede golpes de status
-    if (!rageP) {
+    if (!rageP && !opts?.dancerCopy) {
       const encP = encoredRef.current[p.uid];
       if (encP && encP.turns > 0) {
         const encMove = p.moves.find((m) => m.id === encP.moveId && m.pp > 0);
@@ -4014,7 +4066,7 @@ export const BattleScreen: React.FC<Props> = ({
         }
       }
     }
-    if (tauntPlayerRef.current > 0 && move.category === 'status') {
+    if (!opts?.dancerCopy && tauntPlayerRef.current > 0 && move.category === 'status') {
       pushLog(`😤 ${p.name} não pode usar ${move.name} por causa do Taunt!`);
       onDone(true, 620);
       return;
@@ -4172,7 +4224,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     const ppTargetId = move.isZMove ? baseMoveId : move.id;
-    if (!isResolvingChargeTurn && ppTargetId && ppTargetId !== 'struggle') {
+    if (!opts?.dancerCopy && !isResolvingChargeTurn && ppTargetId && ppTargetId !== 'struggle') {
       const ppParty = partyRef.current.map((pk, idx) =>
         idx === pIdx
           ? {
@@ -5365,6 +5417,7 @@ export const BattleScreen: React.FC<Props> = ({
           nextEnemyItem = e.heldItem;
           pushLog(enemySubHpRef.current > 0 ? `🎭 O Substitute de ${e.name} absorveu o ataque!` : `🎭 O Substitute de ${e.name} se despedaçou!`);
         }
+        if (!subAbsorbedP && consumedResistBerry) enemyLastBerryRef.current = heldItemKey(consumedResistBerry);
         if (!subAbsorbedP && enemyEndureRef.current && nextEnemyHp <= 0) {
           nextEnemyHp = 1;
           pushLog(`🛡️ ${e.name} aguentou o golpe graças a Endure e ficou com 1 HP!`);
@@ -5412,14 +5465,17 @@ export const BattleScreen: React.FC<Props> = ({
             if (curesStatusE) nextEnemyStatus = 'none';
             if (curesConfE) delete confusionTurnsRef.current[e.uid];
             nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
             enemyBerryNote = `🍒 ${e.name} comeu ${bDefE.name} e se recuperou!`;
           } else if ((eBKey === 'sitrusberry' || eBKey === 'oranberry') && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.5)) {
             const healAmt = eBKey === 'sitrusberry' ? Math.max(20, Math.floor(e.stats.maxHp * 0.25)) : 20;
             nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
             nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
             enemyBerryNote = `🍒 ${e.name} comeu ${bDefE?.name || 'Berry'} e recuperou +${healAmt} HP!`;
           } else if (eBKey === 'starfberry' && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.25)) {
             nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
             const starStatsE = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
             const pickE = starStatsE[Math.floor(Math.random() * starStatsE.length)];
             const nsStarE = applyStageChange(enemyStagesRef.current, { [pickE]: 2 });
@@ -5428,12 +5484,14 @@ export const BattleScreen: React.FC<Props> = ({
             enemyBerryNote = `⭐ ${e.name} comeu Starf Berry! ${pickE.toUpperCase()} subiu muito (+2)!`;
           } else if (eBKey === 'leppaberry' && e.moves.some((m) => m.pp <= 0)) {
             nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
             nextEnemyMoves = e.moves.map((m) => (m.pp <= 0 ? { ...m, pp: Math.min(m.maxPp, m.pp + 10) } : m));
             enemyBerryNote = `🍒 ${e.name} comeu Leppa Berry e restaurou PP!`;
           } else if (eBKey === 'enigmaberry' && eff >= 2) {
             const healAmt = Math.max(1, Math.floor(e.stats.maxHp * 0.25));
             nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
             nextEnemyItem = undefined;
+            enemyLastBerryRef.current = eBKey;
             enemyBerryNote = `🍒 ${e.name} comeu Enigma Berry e recuperou +${healAmt} HP!`;
           }
         }
@@ -5833,6 +5891,22 @@ export const BattleScreen: React.FC<Props> = ({
         move,
         (enemyAlive, delayNext = 0) => {
           if (!enemyAlive) return;
+          // Dancer do inimigo copia a dança do jogador antes do ataque dele (espelho PvP)
+          if (DANCE_MOVE_IDS_PVE.has(move.id) && /dancer/i.test(eAb) && (enemiesRef.current[enemyIdxRef.current]?.stats.hp || 0) > 0) {
+            pushLog(`💃 Dancer de ${enemy.name} copiou ${move.name}!`);
+            schedule(() => {
+              executeEnemyAttack((copyPlayerAlive, copyDelay = 0) => {
+                if (!copyPlayerAlive) return;
+                schedule(() => {
+                  executeEnemyAttack((playerAlive, delayAfter = 0) => {
+                    if (!playerAlive) return;
+                    schedule(finishTurnWithDoT, delayAfter);
+                  });
+                }, copyDelay);
+              }, ALL_MOVES[move.id], true);
+            }, delayNext);
+            return;
+          }
           if (move.effect === 'pivot' || move.effect === 'baton_pass') {
             schedule(() => {
               if (!tryPivotSwitch(false)) schedule(finishTurnWithDoT, 0);
@@ -5851,6 +5925,32 @@ export const BattleScreen: React.FC<Props> = ({
     } else {
       executeEnemyAttack((playerAlive, delayNext = 0) => {
         if (!playerAlive) return;
+        // Dancer do jogador copia a dança do inimigo antes do próprio golpe (espelho PvP)
+        if (enemyBest && DANCE_MOVE_IDS_PVE.has(enemyBest.id) && /dancer/i.test(pAb)) {
+          pushLog(`💃 Dancer de ${player.name} copiou ${enemyBest.name}!`);
+          schedule(() => {
+            executePlayerAttack(ALL_MOVES[enemyBest.id], (copyEnemyAlive, copyDelay = 0) => {
+              if (!copyEnemyAlive) return;
+              schedule(() => {
+                executePlayerAttack(
+                  move,
+                  (enemyAlive, delayAfter = 0) => {
+                    if (!enemyAlive) return;
+                    if (move.effect === 'pivot' || move.effect === 'baton_pass') {
+                      schedule(() => {
+                        if (!tryPivotSwitch(true)) schedule(finishTurnWithDoT, 0);
+                      }, delayAfter);
+                      return;
+                    }
+                    schedule(finishTurnWithDoT, delayAfter);
+                  },
+                  baseMoveId
+                );
+              }, copyDelay);
+            }, undefined, { dancerCopy: true });
+          }, delayNext);
+          return;
+        }
         schedule(() => {
           executePlayerAttack(
             move,
@@ -6206,6 +6306,7 @@ export const BattleScreen: React.FC<Props> = ({
     playerProtectCountRef.current = 0;
     playerDisabledRef.current = null;
     playerTrapRef.current = null;
+    playerLastBerryRef.current = null;
     if (pendingBatonPassPlayerRef.current) {
       const bpSnap = pendingBatonPassPlayerRef.current;
       pendingBatonPassPlayerRef.current = null;
