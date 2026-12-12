@@ -65,7 +65,7 @@ export const AudioControlButton: React.FC<Props> = ({
           setOpen((v) => !v);
         }}
         title="Controle de Volume (Música e Efeitos)"
-        className={`px-2 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${
+        className={`min-w-11 min-h-11 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition ${
           open
             ? 'bg-slate-800 border-sky-400/70 text-sky-200'
             : allMuted

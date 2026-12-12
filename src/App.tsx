@@ -4196,7 +4196,7 @@ export default function App() {
 
       {activeModal === 'pause' && (
         <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl flex flex-col gap-2.5 text-center">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full max-h-[92dvh] overflow-y-auto shadow-2xl flex flex-col gap-2.5 text-center">
             <h2 className="font-display font-bold text-xl text-white">Menu de Pausa</h2>
             <p className="text-xs text-slate-400">
               {customization.name} · {badges.length}/{BADGES.length} Insígnias · {caughtSpeciesIds.length} Pokédex
@@ -4417,7 +4417,7 @@ export default function App() {
         if (!mon || !evoSp) return null;
         return (
           <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4">
-            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
+            <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
               <div className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Evolução</div>
               <div className="text-lg font-black text-white mb-1">O que? {mon.name} está evoluindo!</div>
               <div className="text-sm text-slate-300 mb-4">{mon.name} pode evoluir para <span className="font-bold text-emerald-300">{evoSp.name}</span>. Deseja evoluir?</div>
@@ -4463,7 +4463,7 @@ export default function App() {
         const full = (mon.moves || []).length >= 4;
         return (
           <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4">
-            <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
+            <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
               <div className="text-xs font-bold uppercase tracking-widest text-sky-300 mb-2">Aprender golpe</div>
               <div className="text-lg font-black text-white mb-1">{mon.name} quer aprender {move.name}</div>
               <div className="text-sm text-slate-300 mb-3">
@@ -4530,18 +4530,18 @@ export default function App() {
       />
 
       {/* DEV MODE: acesso total p/ teste — só dono/localhost, botão acima do chat */}
-      {isDevOwner && (
+      {isDevOwner && !activeBattle && !activeModal && (
         <>
       <button
         type="button"
         onClick={() => setShowDevPanel((s) => !s)}
-        className="fixed bottom-24 right-4 z-[80] rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
+        className="fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+96px)] right-4 z-[80] min-h-11 min-w-11 rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
         title="Modo DEV: insígnias, teleporte e recursos"
       >
         🛠️ DEV
       </button>
       {showDevPanel && (
-        <div className="fixed bottom-40 right-4 z-[80] w-[320px] max-w-[92vw] max-h-[70vh] overflow-y-auto rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
+        <div className="fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+64px)] right-4 z-[80] w-[320px] max-w-[92vw] max-h-[calc(100dvh-180px)] overflow-y-auto rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
           <div className="flex items-center justify-between mb-1">
             <div className="font-black text-sm">🛠️ MODO DEV</div>
             <button type="button" onClick={() => setShowDevPanel(false)} className="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">×</button>

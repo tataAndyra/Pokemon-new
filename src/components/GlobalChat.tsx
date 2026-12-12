@@ -206,13 +206,13 @@ export const GlobalChat: React.FC<Props> = ({
         (inBattle || coarsePointer) && !isOpen ? 'bottom-2 right-2' : 'bottom-4 right-4'
       }`}
     >
-      {!isOpen &&
-        (inBattle || coarsePointer ? (
+      {!isOpen && !inBattle &&
+        (coarsePointer ? (
           <button
             onClick={() => setIsOpen(true)}
             title="Abrir Chat Multilíngue"
             aria-label="Abrir Chat Multilíngue"
-            className="relative w-10 h-10 sm:w-4 sm:h-4 rounded-full bg-sky-600/25 hover:bg-sky-500/75 border border-sky-300/40 hover:border-sky-300/80 opacity-70 sm:opacity-25 hover:opacity-95 transition-all duration-200 flex items-center justify-center cursor-pointer touch-none"
+            className="relative w-11 h-11 sm:w-11 sm:h-11 rounded-full bg-sky-600/25 hover:bg-sky-500/75 border border-sky-300/40 hover:border-sky-300/80 opacity-70 sm:opacity-25 hover:opacity-95 transition-all duration-200 flex items-center justify-center cursor-pointer touch-none"
           >
             <MessageSquare className="w-4 h-4 text-sky-200" />
             {unreadCount > 0 && (

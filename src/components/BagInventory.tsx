@@ -714,7 +714,7 @@ export const BagInventory: React.FC<Props> = ({
       onClick={onClose}
     >
       <div
-        className="bg-slate-900 border border-slate-700/90 rounded-2xl max-w-[740px] w-full max-h-[82vh] flex flex-col overflow-hidden shadow-2xl"
+        className="bg-slate-900 border border-slate-700/90 rounded-2xl max-w-[740px] w-full max-h-[82dvh] flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Mini Backpack Header */}
@@ -835,7 +835,7 @@ export const BagInventory: React.FC<Props> = ({
         {/* Two-Pane Compact Mini Backpack Body */}
         <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
           {/* Left: Owned Item List */}
-          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-800 overflow-y-auto p-2.5 flex flex-col gap-1.5 max-h-[210px] md:max-h-none bg-slate-950/35">
+          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-800 overflow-y-auto p-2.5 flex flex-col gap-1.5 max-h-[38dvh] md:max-h-none bg-slate-950/35">
             {filteredItems.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center px-4 py-8 text-xs text-slate-400">
                 <span>Nenhum item nesta categoria.</span>

@@ -581,7 +581,10 @@ export const BattleScreen: React.FC<Props> = ({
   const [playerLunge, setPlayerLunge] = useState(false);
   const [enemyLungeIdx, setEnemyLungeIdx] = useState<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const [stageSize, setStageSize] = useState({ width: 960, height: 440 });
+  const [stageSize, setStageSize] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 960,
+    height: typeof window !== 'undefined' ? Math.max(200, Math.floor(window.innerHeight * 0.4)) : 440,
+  }));
 
   useEffect(() => {
     setArenaImgError(false);
@@ -7015,7 +7018,7 @@ export const BattleScreen: React.FC<Props> = ({
   const playerFallbackSrc = getPokemonFallbackUrl(player.speciesId, player.shiny, playerFormOpts);
 
   return (
-    <div className={`h-dvh w-screen bg-slate-950 text-slate-100 flex flex-col p-2.5 sm:p-4 overflow-hidden ${screenShake ? 'animate-shake' : ''}`}>
+    <div className={`h-dvh w-screen bg-slate-950 text-slate-100 flex flex-col p-2.5 sm:p-4 overflow-y-auto ${screenShake ? 'animate-shake' : ''}`}>
       <div className="max-w-5xl w-full mx-auto flex flex-col gap-2 sm:gap-3 flex-1 min-h-0">
         {/* Compact Top Battle Header */}
         <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/90 border border-slate-700/80 rounded-xl shrink-0 shadow-lg">
@@ -7376,7 +7379,7 @@ export const BattleScreen: React.FC<Props> = ({
         {/* 2.5D Perspective Battle Stage */}
         <div
           ref={stageRef}
-          className={`relative flex-1 min-h-0 rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl ${
+          className={`relative flex-1 min-h-[clamp(110px,26dvh,260px)] rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl ${
             isArenaPvP
               ? 'bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950'
               : 'bg-gradient-to-b from-sky-900/80 via-emerald-950/75 to-slate-950'
@@ -8163,7 +8166,7 @@ export const BattleScreen: React.FC<Props> = ({
       {/* Bag Modal */}
       {showBag && (
         <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5 max-w-md w-full max-h-[85vh] overflow-y-auto shadow-2xl flex flex-col gap-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5 max-w-md w-full max-h-[85dvh] overflow-y-auto shadow-2xl flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display font-bold text-lg text-white">Mochila de Batalha</h3>
               <span className="text-[10px] font-mono text-slate-400">

@@ -6516,7 +6516,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           <button
             onClick={() => { sound.playClick(); onOpenModal('team'); }}
             title="Abrir Equipe & PC"
-            className="pointer-events-auto bg-slate-950/88 hover:bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shadow-lg flex items-center gap-2 cursor-pointer transition"
+            className="pointer-events-auto bg-slate-950/88 hover:bg-slate-900 border border-slate-700/80 rounded-xl min-w-11 min-h-11 px-3 shadow-lg flex items-center gap-2 cursor-pointer transition"
           >
             {party.map((pk) => {
               const hpPct = Math.max(0, Math.min(100, (pk.stats.hp / Math.max(1, pk.stats.maxHp)) * 100));
@@ -6562,7 +6562,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       )}
 
       {/* Top-Right: Gold Rush active chip + 3h Horde Outbreak Radar Chip */}
-      <div className="pointer-events-none absolute top-3 right-3 z-20 flex items-center gap-2">
+      <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-wrap justify-end items-center gap-2 max-w-[58vw]">
         {goldRushEndsAt > hudNowMs && (
           <button
             onClick={() => { sound.playClick(); onOpenModal('profile'); }}
@@ -6708,70 +6708,70 @@ export const OverworldCanvas: React.FC<Props> = ({
             <button
               onClick={() => { sound.playClick(); onOpenModal('fly_map'); }}
               title={`Mapa Regional [${formatKeyLabel(settings.overworldHotkeys.map)}]`}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition cursor-pointer"
             >
               <MapIcon className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Mapa [{formatKeyLabel(settings.overworldHotkeys.map)}]</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('team'); }}
               title="Equipe Ativa (use o PC no Centro Pokémon para guardar/retirar Pokémon)"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <Users className="w-3.5 h-3.5 text-amber-400" /> <span className="hidden xl:inline">Equipe</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenSocialPanel?.(); }}
               title="Social: jogadores online e amigos (Trading)"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 text-emerald-400" /> <span className="hidden xl:inline">Social</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('bag'); }}
               title={`Inventário [${formatKeyLabel(settings.overworldHotkeys.bag)}]`}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <Backpack className="w-3.5 h-3.5 text-cyan-400" /> <span className="hidden xl:inline">Inventário [{formatKeyLabel(settings.overworldHotkeys.bag)}]</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('crafting'); }}
               title="Forja & Upgrade de Varas, Picaretas e Materiais"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer"
             >
               <Hammer className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Forja</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('pokedex'); }}
               title="Pokédex"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 text-rose-400" /> <span className="hidden xl:inline">Dex</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('pvp'); }}
               title="Arena PvP Ranqueada"
-              className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:brightness-110 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer shadow"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:brightness-110 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer shadow"
             >
               <Swords className="w-3.5 h-3.5" /> <span>PvP</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('events'); }}
               title="Eventos & Raids Sazonais"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-orange-300 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-orange-300 flex items-center gap-1.5 transition cursor-pointer"
             >
               <Flame className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Eventos</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('profile'); }}
               title="Perfil & Insígnias"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
             >
               <User className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Perfil</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('options'); }}
               title="Opções & Hotkeys"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer"
+              className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Opções</span>
             </button>
