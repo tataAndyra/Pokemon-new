@@ -3125,6 +3125,54 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
   },
 
+  sevii_mt_ember: {
+    id: 'sevii_mt_ember', name: 'Mt. Ember', subtitle: 'Ilhas Sevii · Vulcão da Ilha 1, lar do Moltres',
+    region: 'kanto', width: 32, height: 20, requiredBadges: 7,
+    palette: { ...KANTO_CAVE_PALETTE },
+    tiles: parseTiles([
+      '################################',
+      '####............################',
+      '####..**........################',
+      '####............################',
+      '####............################',
+      '########..######################',
+      '########..######################',
+      '########............############',
+      '########..........^...##########',
+      '########..............##########',
+      '########..............##########',
+      '###############..###..##########',
+      '###############..####.........##',
+      '###############..####.........##',
+      '###############..####.........##',
+      '###########...................##',
+      '###########..........###########',
+      '###########..........###########',
+      '###########..........###########',
+      '###############PP###############',
+    ]),
+    buildings: [],
+    signs: [{ x: 15, y: 16, title: 'Mt. Ember', text: 'O vulcão da Ilha 1 ruge há séculos. No cume, o altar de pedra guarda o pássaro de fogo lendário: Moltres desperta aqui.' }],
+    portals: [
+      { x: 15, y: 19, targetZoneId: 'sevii_kindle_road', targetX: 24, targetY: 15, label: 'Sair → Kindle Road' },
+      { x: 16, y: 19, targetZoneId: 'sevii_kindle_road', targetX: 24, targetY: 15, label: 'Sair → Kindle Road' },
+    ],
+    npcs: [
+      { id: 'ember_hiker', name: 'Montanhista Kenta', role: 'trainer', x: 12, y: 8, dir: 'down', sightRange: 3, jacketColor: '#78350f', hairColor: '#1e293b', dialogue: ['O vulcão testou meus Pokémon de pedra por dentro... Os teus aguentam o calor do cume?'], team: [{ speciesId: 77, level: 31 }, { speciesId: 95, level: 32 }], rewardMoney: 3000 },
+      { id: 'ember_moltres_boss', name: 'Altar do Ember', role: 'trainer', x: 10, y: 2, dir: 'down', jacketColor: '#b91c1c', hairColor: '#fed7aa', hairStyle: 'long', jacketStyle: 'kimono', dialogue: ['Chamas eternas dançam sobre o altar do vulcão...', 'Moltres Nv.100 aguarda quem tem TODAS as insígnias e um Pokémon Nv.100.', 'Dizem que, após 30 vitórias, o altar pode gerar um Ovo do Moltres...'], team: [{ speciesId: 146, level: 100 }], rewardMoney: 25000, rewardGems: 250 },
+      { id: 'ember_keeper', name: 'Guardião do Ember', role: 'guide', x: 26, y: 14, dir: 'left', jacketColor: '#57534e', hairColor: '#292524', dialogue: ['Suprimentos dos escaladores, guardados na sala leste. Toma esta Hiper Poção antes do cume!'], giftItemId: 'hyperpotion' },
+    ],
+    wildPool: [
+      { speciesId: 77, minLv: 30, maxLv: 35, weight: 30, terrain: 'grass' },
+      { speciesId: 58, minLv: 29, maxLv: 34, weight: 25, terrain: 'grass' },
+      { speciesId: 218, minLv: 30, maxLv: 35, weight: 20, terrain: 'grass' },
+      { speciesId: 78, minLv: 32, maxLv: 37, weight: 10, terrain: 'grass' },
+      { speciesId: 38, minLv: 32, maxLv: 37, weight: 10, terrain: 'grass' },
+      { speciesId: 146, minLv: 50, maxLv: 50, weight: 300, terrain: 'grass' },
+    ],
+    isInterior: true, parentZoneId: 'sevii_kindle_road',
+  } as WorldMapZone,
+
   sevii_kindle_road: {
     id: 'sevii_kindle_road',
     name: 'Kindle Road',
@@ -3150,7 +3198,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#.............====.............#',
       '#..=========================...#',
       '#..=========================...#',
-      '#..=========================...#',
+      '#..=====================P===...#',
       '#.............====.............#',
       '#.............====.............#',
       '#.............====.............#',
@@ -3161,11 +3209,12 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: 'kindle_spa', kind: 'house', x: 3, y: 12, w: 6, h: 3, label: 'Ember Spa (One Island)', accentColor: '#f59e0b' },
     ],
     signs: [
-      { x: 12, y: 16, title: 'Kindle Road', text: 'Norte: Mt. Ember — pedras frágeis exigem HM06 (Rock Smash). Sul: One Island & Ember Spa.' },
+      { x: 12, y: 16, title: 'Kindle Road', text: 'Leste: trilha vulcânica para o Mt. Ember. Norte: grama alta atrás de pedras frágeis (HM06 Rock Smash). Sul: One Island & Ember Spa.' },
     ],
     portals: [
       { x: 15, y: 19, targetZoneId: 'sevii_one_island', targetX: 15, targetY: 15, label: 'Sul → One Island (Town)' },
       { x: 16, y: 19, targetZoneId: 'sevii_one_island', targetX: 16, targetY: 15, label: 'Sul → One Island (Town)' },
+      { x: 24, y: 14, targetZoneId: 'sevii_mt_ember', targetX: 15, targetY: 18, label: 'Norte → Mt. Ember (trilha vulcânica)' },
     ],
     npcs: [
       {
@@ -3567,7 +3616,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       {
         id: 'berry_lostelle', name: 'Lostelle', role: 'guide', x: 4, y: 4, dir: 'down',
         jacketColor: '#f43f5e', hairColor: '#92400e', hairStyle: 'long',
-        dialogue: ['A-ajuda...! Um Hypno selvagem está me seguindo desde que eu colhi essas Berries!', 'Ele está mais assustado do que eu... mas mesmo assim me dá medo!'],
+        dialogue: ['A-ajuda...! Um Hypno selvagem está me seguindo desde que eu colhi essas Berries!', 'Ele está mais assustado do que eu... mas mesmo assim me dá medo!'], giftItemId: 'lumberry',
       },
       {
         id: 'berry_hypno', name: 'Hypno Selvagem', role: 'trainer', x: 8, y: 4, dir: 'left',
@@ -14350,7 +14399,7 @@ export const ZONE_ORDER = [
   'kanto_route22_victory',
   'kanto_indigo',
   'sevii_one_island',
-  'sevii_kindle_road',
+  'sevii_kindle_road', 'sevii_mt_ember',
   'sevii_two_island',
   'sevii_three_island', 'sevii_four_island', 'sevii_five_island', 'sevii_six_island', 'sevii_seven_island',
   'sevii_berry_forest',

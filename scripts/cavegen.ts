@@ -1060,6 +1060,22 @@ const sevii7 = build(32, 20, [
 });
 report('Sevii 7', sevii7, [[2, 9]], [['ruínas (24,4)', 24, 4], ['oeste (0,9)', 0, 9], ['ferry (18,18)', 18, 18]]);
 
+// ---- Mt. Ember (Sevii): subida vulcânica até o altar do Moltres ----
+const mtEmber = build(32, 20, [
+  { x: 11, y: 15, w: 10, h: 4 },   // sala sul (entrada Kindle Road)
+  { x: 15, y: 10, w: 2, h: 6 },    // poço central
+  { x: 8, y: 7, w: 12, h: 4 },     // sala do meio (montanhista)
+  { x: 8, y: 3, w: 2, h: 5 },      // poço norte
+  { x: 4, y: 1, w: 12, h: 4 },     // câmara do cume (Moltres)
+  { x: 20, y: 8, w: 2, h: 4 },     // ramo leste
+  { x: 21, y: 12, w: 9, h: 4 },    // sala leste (item, sobrepõe o poço)
+], {
+  '15,19': 'P', '16,19': 'P', '6,2': '*', '7,2': '*', '18,8': '^',
+});
+report('Mt Ember', mtEmber, [[15, 18]], [
+  ['montanhista (12,8)', 12, 8], ['Moltres (10,2)', 10, 2], ['item leste (26,14)', 26, 14], ['saída (15,19)', 15, 19],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -1074,5 +1090,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   tower4f, tower5f, tower6f,
   oreburghMine, terminus, diglettTunnel, sevii4, sevii5,
   coronetInt, kalosVR, unovaVR, poniCanyon, lanakilaInt, sevii6, sevii7,
+  mtEmber,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
