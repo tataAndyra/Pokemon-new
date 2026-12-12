@@ -468,10 +468,75 @@ report('Sealed Chamber', sealed, [[3, 17]], [
   ['arqueólogo (24,6)', 24, 6], ['item NW (5,2)', 5, 2], ['P entrada (2,18)', 2, 18], ['meio (5,8)', 5, 8],
 ]);
 
+// ---- Pokémon Tower (Lavender): subida em espiral por andar, escadas nos cantos ----
+const tower1 = build(32, 20, [
+  { x: 2, y: 6, w: 9, h: 5 },     // sala de entrada (spawn (6,8) do App)
+  { x: 5, y: 11, w: 2, h: 7 },    // corredor sul p/ saída
+  { x: 3, y: 17, w: 7, h: 3 },    // sala de saída (P (5,19)(6,19))
+  { x: 11, y: 8, w: 7, h: 2 },    // corredor leste
+  { x: 17, y: 3, w: 2, h: 6 },    // poço norte
+  { x: 14, y: 1, w: 11, h: 3 },   // sala do topo
+  { x: 25, y: 2, w: 6, h: 2 },    // corredor NE (escada (30,1))
+  { x: 1, y: 13, w: 5, h: 4 },    // ramo SW (item)
+  { x: 1, y: 14, w: 5, h: 1 },
+], {
+  '5,19': 'P', '6,19': 'P', '30,1': 'P', '20,2': '^', '4,7': 'o',
+});
+report('Tower 1F', tower1, [[6, 8]], [
+  ['saída (5,19)', 5, 19], ['escada 2F (30,1)', 30, 1], ['treinador topo (20,2)', 20, 2], ['acolyte (6,9)', 6, 9], ['item SW (3,14)', 3, 14],
+]);
+
+const tower2 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (escada desce (1,1))
+  { x: 3, y: 5, w: 2, h: 6 },     // poço oeste
+  { x: 1, y: 11, w: 12, h: 4 },   // sala do meio (channeler)
+  { x: 13, y: 12, w: 8, h: 2 },   // corredor leste
+  { x: 20, y: 6, w: 2, h: 7 },    // poço leste
+  { x: 20, y: 1, w: 11, h: 5 },   // sala NE (escada sobe (30,1))
+  { x: 24, y: 14, w: 7, h: 4 },   // ramo SE (item)
+  { x: 21, y: 13, w: 4, h: 2 },
+], {
+  '1,1': 'P', '30,1': 'P', '22,3': '^',
+});
+report('Tower 2F', tower2, [[1, 1]], [
+  ['escada sobe (30,1)', 30, 1], ['channeler (10,12)', 10, 12], ['item SE (27,15)', 27, 15],
+]);
+
+const tower3 = build(32, 20, [
+  { x: 1, y: 1, w: 8, h: 4 },     // NW (escada desce (1,1))
+  { x: 9, y: 2, w: 10, h: 2 },    // corredor do topo
+  { x: 19, y: 1, w: 12, h: 4 },   // sala NE (escada sobe (30,1))
+  { x: 27, y: 5, w: 2, h: 6 },    // poço leste
+  { x: 16, y: 10, w: 14, h: 4 },  // sala do meio (Alma)
+  { x: 4, y: 12, w: 12, h: 2 },   // corredor oeste
+  { x: 1, y: 13, w: 6, h: 4 },    // sala SW (item)
+], {
+  '1,1': 'P', '30,1': 'P', '22,11': '^', '5,14': '~',
+});
+report('Tower 3F', tower3, [[1, 1]], [
+  ['escada sobe (30,1)', 30, 1], ['Alma (22,11)', 22, 11], ['item SW (3,14)', 3, 14],
+]);
+
+const towerRoof = build(32, 20, [
+  { x: 3, y: 16, w: 8, h: 3 },    // sala sul (spawn (6,18), saída (5,18))
+  { x: 10, y: 12, w: 2, h: 5 },   // poço
+  { x: 6, y: 8, w: 10, h: 5 },    // sala do meio
+  { x: 15, y: 4, w: 2, h: 5 },    // poço norte
+  { x: 12, y: 1, w: 11, h: 4 },   // altar do topo (Fuji)
+  { x: 4, y: 9, w: 4, h: 2 },     // ramo oeste
+  { x: 1, y: 7, w: 5, h: 5 },     // sala oeste (item)
+], {
+  '6,18': 'P', '5,18': 'P', '18,2': '*', '19,2': '*',
+});
+report('Tower Roof', towerRoof, [[7, 17]], [
+  ['Fuji (17,2)', 17, 2], ['item oeste (3,8)', 3, 8], ['desce (6,18)', 6, 18],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
   seafoam_b1: sf1, seafoam_b2: seafoamFloor('SE'), seafoam_b3: seafoamFloor('SW'), seafoam_b4: sf4,
   meteor, origin, pillar, sealed,
+  tower1, tower2, tower3, towerRoof,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');

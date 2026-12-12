@@ -19,11 +19,13 @@ export interface TransportStop {
 }
 
 /**
- * Rotas maritimas CANONICAS.
- * - S.S. Aqua: Olivine (Johto) <-> Vermilion (Kanto).
+ * Rotas maritimas.
+ * - S.S. Aqua: Olivine (Johto) <-> Vermilion (Kanto) (canonica).
  * - S.S. Tidal: Slateport <-> Lilycove (Hoenn) (intra-regional).
  * - Seagallop: Vermilion <-> Ilhas Sevii 1-3 (Hi-Speed 7, requer Tri-Pass).
- * Sem balsas intercontinentais nao-canonicas.
+ * - Rede inter-regional (Fase A): Hoenn -> Sinnoh (Canalave) -> Unova (Castelia)
+ *   -> Kalos (Lumiose) -> Alola (Melemele), com gates por total de insígnias.
+ *   Os portais de borda de mapa continuam como atalho terrestre.
  */
 export const BOAT_ROUTES: TransportStop[] = [
   {
@@ -62,8 +64,8 @@ export const BOAT_ROUTES: TransportStop[] = [
     ticketPrice: 300,
     arrivalX: 15,
     arrivalY: 14,
-    description: 'Porto de Hoenn. S.S. Tidal (rota intra-regional).',
-    connectionsLabel: 'Lilycove (S.S. Tidal)',
+    description: 'Porto de Hoenn. S.S. Tidal (rota intra-regional) e ferry inter-regional para Johto/Sinnoh.',
+    connectionsLabel: 'Lilycove (S.S. Tidal) · Johto/Kanto · Sinnoh (Canalave)',
   },
   {
     zoneId: 'hoenn_lilycove',
@@ -77,6 +79,58 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalY: 13,
     description: 'Baia oriental de Hoenn. S.S. Tidal (rota intra-regional).',
     connectionsLabel: 'Slateport (S.S. Tidal)',
+  },
+  {
+    zoneId: 'sinnoh_canalave',
+    title: 'Porto Canalave',
+    stationName: 'Terminal Marítimo de Canalave',
+    region: 'sinnoh',
+    regionLabel: 'Sinnoh',
+    requiredBadges: 8,
+    ticketPrice: 1000,
+    arrivalX: 15,
+    arrivalY: 14,
+    description: 'Porto de Canalave (Sinnoh). Balsas inter-regionais ligam Hoenn a Sinnoh pelo oceano norte.',
+    connectionsLabel: 'Hoenn (Slateport/Lilycove) · Unova (Castelia)',
+  },
+  {
+    zoneId: 'unova_castelia',
+    title: 'Porto Castelia',
+    stationName: 'Pier Skyarrow - Castelia City',
+    region: 'unova',
+    regionLabel: 'Unova',
+    requiredBadges: 16,
+    ticketPrice: 1500,
+    arrivalX: 15,
+    arrivalY: 14,
+    description: 'Castelia (Unova) é a grande cidade portuária: balsas para Sinnoh e voos para Kalos partem daqui.',
+    connectionsLabel: 'Sinnoh (Canalave) · Kalos (Lumiose)',
+  },
+  {
+    zoneId: 'kalos_lumiose',
+    title: 'Aeroporto Lumiose (Prism Tower Line)',
+    stationName: 'Aeroporto Internacional de Lumiose',
+    region: 'kalos',
+    regionLabel: 'Kalos',
+    requiredBadges: 24,
+    ticketPrice: 2000,
+    arrivalX: 15,
+    arrivalY: 14,
+    description: 'Hub aéreo de Kalos: voos diretos para Unova e Alola, com trens para o resto do continente.',
+    connectionsLabel: 'Unova (Castelia) · Alola (Melemele)',
+  },
+  {
+    zoneId: 'alola_melemele',
+    title: 'Aeroporto Hau\'oli (Melemele)',
+    stationName: 'Aeroporto Internacional de Hau\'oli',
+    region: 'alola',
+    regionLabel: 'Alola',
+    requiredBadges: 32,
+    ticketPrice: 2500,
+    arrivalX: 15,
+    arrivalY: 14,
+    description: 'Porta aérea de Alola: voos de Kalos chegam à Ilha Melemele, terra dos Grandes Trials.',
+    connectionsLabel: 'Kalos (Lumiose)',
   },
 ];
 
