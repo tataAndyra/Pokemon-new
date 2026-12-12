@@ -812,6 +812,57 @@ report('LH Topo', lhTop, [[2, 1]], [
   ['Jasmine (24,11)', 24, 11], ['Amphy (20,11)', 20, 11], ['tutor (28,11)', 28, 11], ['saída (2,19)', 2, 19], ['item SW (3,14)', 3, 14],
 ]);
 
+// ---- NOVAS CAVES 2: Oreburgh Gate, Union Cave, Glittering Cave ----
+const oreburghGate = build(32, 20, [
+  { x: 11, y: 15, w: 10, h: 4 },   // sala sul (entrada Oreburgh)
+  { x: 15, y: 10, w: 2, h: 6 },   // poço central
+  { x: 4, y: 7, w: 12, h: 4 },    // sala do meio (minerador)
+  { x: 16, y: 8, w: 6, h: 2 },    // corredor leste
+  { x: 21, y: 4, w: 9, h: 4 },    // sala profunda NE (item)
+  { x: 5, y: 3, w: 2, h: 5 },     // ramo NW
+  { x: 2, y: 1, w: 9, h: 3 },     // sala NW (item)
+  { x: 13, y: 1, w: 6, h: 3 },    // sala norte (saída)
+  { x: 10, y: 2, w: 4, h: 2 },    // ligação NW -> sala norte
+], {
+  '15,0': 'P', '16,0': 'P', '28,4': '*', '9,7': '^',
+});
+report('Oreburgh Gate', oreburghGate, [[15, 17]], [
+  ['minerador (8,8)', 8, 8], ['item NE (27,5)', 27, 5], ['item NW (5,2)', 5, 2], ['saída (15,0)', 15, 0],
+]);
+
+const unionCave = build(32, 20, [
+  { x: 11, y: 1, w: 10, h: 4 },   // sala norte (entrada)
+  { x: 11, y: 5, w: 2, h: 5 },    // poço oeste
+  { x: 4, y: 10, w: 10, h: 4 },   // sala do meio-oeste (montanhista)
+  { x: 14, y: 12, w: 7, h: 2 },   // corredor leste
+  { x: 20, y: 13, w: 2, h: 4 },   // poço leste
+  { x: 12, y: 17, w: 10, h: 3 },  // sala sul (saída)
+  { x: 21, y: 2, w: 6, h: 2 },    // ramo NE
+  { x: 27, y: 1, w: 4, h: 4 },    // sala NE (item)
+  { x: 3, y: 6, w: 2, h: 5 },     // ramo NW (sobrepõe a sala do meio)
+  { x: 1, y: 3, w: 6, h: 3 },     // sala NW (item)
+], {
+  '15,0': 'P', '16,0': 'P', '15,19': 'P', '16,19': 'P', '29,1': '*', '9,10': '^',
+});
+report('Union Cave', unionCave, [[15, 2]], [
+  ['montanhista (8,11)', 8, 11], ['item NE (28,2)', 28, 2], ['item NW (3,4)', 3, 4], ['saída sul (15,19)', 15, 19], ['spawn sul (15,17)', 15, 17],
+]);
+
+const glittering = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },     // sala oeste (entrada Ambrette)
+  { x: 8, y: 9, w: 7, h: 2 },     // corredor leste
+  { x: 15, y: 7, w: 7, h: 5 },    // sala do meio (mochileiro)
+  { x: 20, y: 3, w: 2, h: 5 },    // poço norte
+  { x: 14, y: 1, w: 11, h: 4 },   // sala profunda (cristais)
+  { x: 16, y: 12, w: 2, h: 4 },   // ramo sul
+  { x: 12, y: 16, w: 9, h: 3 },   // sala sul (minério)
+], {
+  '0,9': 'P', '20,1': '*', '21,1': '*', '17,8': '^', '14,17': '~',
+});
+report('Glittering Cave', glittering, [[2, 9]], [
+  ['mochileiro (18,9)', 18, 9], ['profunda (22,2)', 22, 2], ['sala sul (16,17)', 16, 17], ['saída (0,9)', 0, 9],
+]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -822,5 +873,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   mansion1, mansion2, mansionB, plant, hideout, rocketHQ, silph1, silph2, silph3, charge,
   wayward, connecting, verdant,
   dept1, dept2, dept3, dept4, lh1, lh2, lh3, lhTop,
+  oreburghGate, unionCave, glittering,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
