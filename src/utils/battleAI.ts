@@ -153,7 +153,9 @@ export function estimateAiDamagePct(
   fixedRoll = 90,
 ): { pct: number; ko: boolean; eff: number } {
   if (move.category === 'status' || move.power <= 0) return { pct: 0, ko: false, eff: 1 };
-  const calc = calcInput(atk, def, move, ctx, fixedRoll);
+  const calcMove =
+    move.id === 'trumpcard' ? { ...move, power: Math.max(40, (move.maxPp - move.pp + 1) * 40) } : move;
+  const calc = calcInput(atk, def, calcMove, ctx, fixedRoll);
   let damage = calc.damage;
   // Dano fixo (Final Gambit/Nature's Madness/Endeavor/Seismic Toss/Sonic Boom...)
   const FIXED_AI = new Set(['finalgambit', 'naturesmadness', 'superfang', 'endeavor', 'seismictoss', 'nightshade', 'sonicboom', 'dragonrage']);
@@ -397,6 +399,14 @@ export function scoreAiMoves(atk: AiCombatantView, def: AiCombatantView, ctx: Ai
       score = defIsSetupHeavy ? 34 : 8;
     } else if (key === 'trick' || key === 'switcheroo') {
       score = hasHeldItem(atk.heldItem, 'choiceband', 'choicespecs', 'choicescarf') && !def.heldItem ? 36 : 10;
+    } else if (eff === 'pain_split') {
+      score = atk.stats.hp < def.stats.hp ? 48 : 6;
+    } else if (eff === 'perish_song') {
+      score = (ctx.attackerTeamAlive ?? 2) > (ctx.defenderTeamAlive ?? 2) ? 34 : 14;
+    } else if (eff === 'memento') {
+      score = hpRatio < 0.35 ? 34 : 8;
+    } else if (eff === 'healing_wish') {
+      score = hpRatio < 0.35 && (ctx.attackerTeamAlive ?? 2) > 1 ? 44 : 6;
     } else if (key === 'tailwind') {
       score = atk.effectiveSpe < def.effectiveSpe ? 30 : 12;
     } else if (key === 'safeguard' || key === 'mist') {

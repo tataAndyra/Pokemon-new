@@ -90,6 +90,7 @@ interface BattlePokemon extends PokemonInstance {
   sitrusUsed?: boolean;
   balloonPopped?: boolean;
   substituteHp?: number;
+  perishTurns?: number;
   choiceLockedMoveId?: string;
   chargingMove?: {
     moveId: string;
@@ -113,6 +114,7 @@ interface BattleSide {
   reflectTurns: number;
   lightScreenTurns: number;
   tailwindTurns: number;
+  pendingWishHeal?: boolean;
   safeguardTurns: number;
   mistTurns: number;
   protectedThisTurn: boolean;
@@ -2806,6 +2808,7 @@ export class PvpServerEngine {
       prev.choiceLockedMoveId = undefined;
       prev.seededBySide = undefined;
       prev.substituteHp = 0;
+      prev.perishTurns = 0;
       prev.rampageMoveId = undefined;
       prev.rampageTurnsLeft = undefined;
       prev.chargingMove = undefined;
@@ -2855,6 +2858,17 @@ export class PvpServerEngine {
     incoming.turnsActive = 0;
     incoming.flashFireBoosted = false;
     incoming.unburdenActive = false;
+    incoming.substituteHp = 0;
+    incoming.perishTurns = 0;
+    // Healing Wish/Lunar Dance pending: entra totalmente curado
+    if (s.pendingWishHeal) {
+      s.pendingWishHeal = false;
+      incoming.stats.hp = incoming.stats.maxHp;
+      incoming.status = 'none';
+      incoming.sleepTurns = undefined;
+      incoming.toxicCounter = undefined;
+      incoming.confusedTurns = undefined;
+    }
 
     const switchText =
       mode === 'entrada'
@@ -3326,6 +3340,18 @@ export class PvpServerEngine {
 
       pk.turnsActive += 1;
 
+      // Perish Song: contagem regressiva e desmaio ao zerar
+      if (pk.perishTurns && pk.perishTurns > 0) {
+        pk.perishTurns -= 1;
+        if (pk.perishTurns <= 0) {
+          pk.stats.hp = 0;
+          const perFaintMsg = `🎵 A contagem do Perish Song terminou e ${pk.name} desmaiou!`;
+          this.addLog(room, perFaintMsg, 'system');
+          events.push({ kind: 'faint', side: sideKey, pokemonName: pk.name, hpAfter: 0, maxHp: pk.stats.maxHp, label: perFaintMsg });
+          return;
+        }
+      }
+
       // Grassy Terrain heals 1/16 maxHP per turn for grounded Pokémon
       if (
         effTerrain === 'grassy' &&
@@ -3739,6 +3765,12 @@ export class PvpServerEngine {
       }
     }
 
+    // Trump Card: poder = 40 x (PPs maximos - PPs restantes apos este uso)
+    if (move.id === 'trumpcard' && !isZMove && !wasCharging) {
+      const srcMove = attacker.moves[usedMoveIndex];
+      if (srcMove) move = { ...move, power: Math.max(40, (srcMove.maxPp - srcMove.pp) * 40) };
+    }
+
     if (move.recharge && !isZMove) attacker.recharging = true;
 
     // Two-turn move Charge Phase (Turn 1) unless already charging, Z-Move, weather bypass, or Power Herb
@@ -3964,6 +3996,7 @@ export class PvpServerEngine {
       isFieldEffectMove ||
       move.effect === 'defog' ||
       move.effect === 'heal' ||
+      move.effect === 'healing_wish' ||
       Boolean(move.effect?.startsWith('buff_'));
 
     // Psychic Terrain blocks opponent priority moves (> 0) targeting grounded defenders
@@ -4060,7 +4093,7 @@ export class PvpServerEngine {
     }
 
     // Substitute protege o usuário de golpes/status (exceto golpes de som)
-    const SOUND_SUB_BYPASS = new Set(['bugbuzz', 'chatter', 'echoedvoice', 'hypervoice', 'relicsong', 'round', 'snarl', 'snore', 'uproar']);
+    const SOUND_SUB_BYPASS = new Set(['bugbuzz', 'chatter', 'echoedvoice', 'hypervoice', 'perishsong', 'relicsong', 'round', 'snarl', 'snore', 'uproar']);
     if (move.effect === 'substitute') {
       if (attacker.substituteHp && attacker.substituteHp > 0) {
         const failMsg = `${move.name} já está ativo!`;
@@ -4218,6 +4251,56 @@ export class PvpServerEngine {
           label: msg,
         });
       }
+      return { triggeredPivot: false };
+    }
+
+    // Perish Song: ambos os ativos desmaiam em 3 turnos (som ignora o Substitute)
+    if (move.effect === 'perish_song') {
+      attacker.perishTurns = 3;
+      if (defender.stats.hp > 0) defender.perishTurns = 3;
+      const perMsg = `🎵 ${attacker.name} cantou Perish Song! Todos os Pokémon em campo desmaiam em 3 turnos!`;
+      this.addLog(room, perMsg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: perMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Pain Split: soma os HPs e divide igualmente
+    if (move.effect === 'pain_split') {
+      const avg = Math.floor((attacker.stats.hp + defender.stats.hp) / 2);
+      attacker.stats.hp = Math.min(attacker.stats.maxHp, avg);
+      defender.stats.hp = Math.min(defender.stats.maxHp, avg);
+      const psMsg = `💔 ${attacker.name} dividiu a dor com ${defender.name}! Ambos ficaram com ${Math.min(defender.stats.maxHp, avg)} HP.`;
+      this.addLog(room, psMsg, 'effective');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: psMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Memento: usuário desmaia e reduz Atk/SpA do alvo em -2
+    if (move.effect === 'memento') {
+      const memIgnores = /(mold breaker|teravolt|turboblaze)/i.test(attacker.ability) || /sunsteelstrike|moongeistbeam/.test(move.id);
+      this.applyOpponentStatDrop(room, atkSideKey, defSideKey, defender, 'atk', -2, memIgnores, events, `🖤 ${defender.name} teve o Ataque drasticamente reduzido (-2 Atk)!`);
+      this.applyOpponentStatDrop(room, atkSideKey, defSideKey, defender, 'spa', -2, memIgnores, events, `🖤 ${defender.name} teve o Sp. Atk drasticamente reduzido (-2 SpA)!`);
+      attacker.stats.hp = 0;
+      const memMsg = `🖤 ${attacker.name} se sacrificou com Memento e desmaiou!`;
+      this.addLog(room, memMsg, 'system');
+      events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: memMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Healing Wish / Lunar Dance: desmaia e o próximo entra curado (falha sem banco)
+    if (move.effect === 'healing_wish') {
+      const hasBench = atkSide.team.some((p, i) => i !== atkSide.activeIdx && p.stats.hp > 0);
+      if (!hasBench) {
+        const failMsg = `${move.name} falhou (não há Pokémon no banco)!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      atkSide.pendingWishHeal = true;
+      attacker.stats.hp = 0;
+      const wishMsg = `✨ ${attacker.name} usou ${move.name} e desmaiou para curar o substituto!`;
+      this.addLog(room, wishMsg, 'system');
+      events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: wishMsg });
       return { triggeredPivot: false };
     }
 
@@ -5546,6 +5629,7 @@ export class PvpServerEngine {
           formName: maskIllusion ? lastAlive!.formName : pk.formName,
           choiceLockedMoveId: revealAll ? pk.choiceLockedMoveId : undefined,
           confusedTurns: pk.confusedTurns,
+          perishTurns: pk.perishTurns ?? 0,
           seededBySide: pk.seededBySide,
           rampageMoveId: pk.rampageMoveId,
           rampageTurnsLeft: revealAll ? pk.rampageTurnsLeft : undefined,

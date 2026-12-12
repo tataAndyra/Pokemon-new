@@ -1127,6 +1127,7 @@ export const BattleScreen: React.FC<Props> = ({
     const atkSpeEff = Math.floor(atkEffStats.spe * stageMult(atkStagesObj.spe) * (attacker.status === 'paralyze' ? 0.5 : 1));
     const defSpeEff = Math.floor(defEffStats.spe * stageMult(defStagesObj.spe) * (defender.status === 'paralyze' ? 0.5 : 1));
 
+    const trumpMove = move.id === 'trumpcard' ? { ...move, power: Math.max(40, (move.maxPp - move.pp + 1) * 40) } : move;
     const calc = calculateShowdownDamage({
       attacker: {
         name: attacker.name,
@@ -1151,7 +1152,7 @@ export const BattleScreen: React.FC<Props> = ({
         evolvesTo: Boolean(defSp?.evolvesTo),
         effectiveSpe: defSpeEff,
       },
-      move,
+      move: trumpMove,
       weather: effWeather,
       terrain: pveTerrainRef.current,
       attackerGrounded: isMonGrounded(attacker, attackerMega, atkTypes),

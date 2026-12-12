@@ -152,6 +152,10 @@ export interface Move {
     | 'final_gambit'
     | 'tailwind'
     | 'substitute'
+    | 'pain_split'
+    | 'perish_song'
+    | 'healing_wish'
+    | 'memento'
     | 'rampage';
   isZMove?: boolean;
   isSpread?: boolean;

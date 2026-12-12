@@ -2313,6 +2313,107 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   console.log('✓ Test 39 passed: auditoria de calculo (burn, clima, critico, Choice Band, Adaptability)');
 }
 
+// 40. Perish Song: contagem de 3 turnos e desmaio de ambos os ativos
+{
+  const sendMove40 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const blissey = makeMon(242, [ALL_MOVES.perishsong, ALL_MOVES.growl], { evs: { hp: 252 } });
+  const snorlax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const bench1 = makeMon(129, [ALL_MOVES.growl]);
+  const bench2 = makeMon(129, [ALL_MOVES.growl]);
+  const r = setupRoom([blissey, bench1], [snorlax, bench2], 0.1);
+  sendMove40(r, 1, 0); sendMove40(r, 2, 0); // T1: Perish Song (conta 3 -> 2 no EOT)
+  sendMove40(r, 1, 1); sendMove40(r, 2, 0); // T2: 2 -> 1
+  sendMove40(r, 1, 1); sendMove40(r, 2, 0); // T3: 1 -> 0, ambos desmaiam
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].hp, 0, 'usuário desmaia ao fim da contagem');
+  assert.equal(st.p2.team[0].hp, 0, 'alvo desmaia ao fim da contagem');
+  r.engine.dispose();
+  console.log('✓ Test 40 passed: Perish Song derruba os dois ativos em 3 turnos');
+}
+
+// 41. Pain Split: HP somado e dividido igualmente
+{
+  const sendMove41 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const chansey = makeMon(113, [ALL_MOVES.painsplit], { evs: { hp: 252, spe: 0, atk: 0 } });
+  const snorlax = makeMon(143, [ALL_MOVES.tackle], { evs: { hp: 252, spe: 252, atk: 0 } });
+  const r = setupRoom([chansey], [snorlax], 0.1);
+  // Snorlax (mais rápido) bate primeiro; Chansey divide a dor em seguida
+  sendMove41(r, 2, 0); sendMove41(r, 1, 0);
+  const st = r.ws1.lastRoomState()!;
+  const chanseyHp = st.p1.team[0].hp;
+  const snorlaxHp = st.p2.team[0].hp;
+  const tackleDmg = calculateShowdownDamage({
+    attacker: { name: snorlax.name, level: 100, types: snorlax.types, stats: snorlax.stats, stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, status: 'none', ability: snorlax.ability, effectiveSpe: snorlax.stats.spe },
+    defender: { name: chansey.name, level: 100, types: chansey.types, stats: chansey.stats, stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, status: 'none', ability: chansey.ability, effectiveSpe: chansey.stats.spe },
+    move: ALL_MOVES.tackle, weather: 'none', terrain: 'none', fixedRoll: 86, forceCrit: false, rng: () => 0.1,
+  }).damage;
+  const expectedAvg = Math.floor(((st.p1.team[0].maxHp - tackleDmg) + st.p2.team[0].maxHp) / 2);
+  assert.equal(chanseyHp, expectedAvg, 'Chansey fica com a média exata dos dois HPs');
+  assert.equal(snorlaxHp, Math.min(st.p2.team[0].maxHp, expectedAvg), 'Snorlax fica com a média (limitada ao máximo)');
+  r.engine.dispose();
+  console.log('✓ Test 41 passed: Pain Split divide o HP entre os dois');
+}
+
+// 42. Healing Wish: usuário desmaia e o próximo entra curado; Memento cai Atk/SpA -2
+{
+  const sendMove42 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // Healing Wish
+  {
+    const chansey = makeMon(113, [ALL_MOVES.healingwish], { evs: { hp: 252 } });
+    const snorlax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+    const venu = makeMon(3, [ALL_MOVES.growl]);
+    const r = setupRoom([chansey, snorlax], [venu], 0.1);
+    sendMove42(r, 1, 0); sendMove42(r, 2, 0);
+    let st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].hp, 0, 'usuário do Healing Wish desmaia');
+    assert.equal(st.phase, 'forced_switch', 'entra o substituto com a cura pendente');
+    r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: st.roomId, action: { type: 'switch', index: 1 } }));
+    st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.activeIdx, 1, 'substituto em campo');
+    assert.equal(st.p1.team[1].hp, st.p1.team[1].maxHp, 'substituto entra com HP cheio');
+    r.engine.dispose();
+    console.log('✓ Test 42a passed: Healing Wish desmaia o usuário e cura o substituto');
+  }
+
+  // Memento
+  {
+    const chansey = makeMon(113, [ALL_MOVES.memento], { evs: { hp: 252 } });
+    const snorlax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+    const bench = makeMon(129, [ALL_MOVES.growl]);
+    const r = setupRoom([chansey, bench], [snorlax], 0.1);
+    sendMove42(r, 1, 0); sendMove42(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].hp, 0, 'usuário do Memento desmaia');
+    assert.equal(st.p2.team[0].stages?.atk, -2, 'Atk do alvo cai -2');
+    assert.equal(st.p2.team[0].stages?.spa, -2, 'SpA do alvo cai -2');
+    r.engine.dispose();
+    console.log('✓ Test 42b passed: Memento derruba o usuário e reduz Atk/SpA do alvo');
+  }
+}
+
+// 43. Trump Card: poder cresce 40 por PP gasto
+{
+  const sendMove43 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const chansey = makeMon(113, [ALL_MOVES.trumpcard], { evs: { hp: 252 } });
+  const snorlax = makeMon(143, [ALL_MOVES.tackle], { evs: { hp: 252 } });
+  const r = setupRoom([chansey], [snorlax], 0.1);
+  sendMove43(r, 1, 0); sendMove43(r, 2, 0);
+  let st = r.ws1.lastRoomState()!;
+  const dmg1 = st.p2.team[0].maxHp - st.p2.team[0].hp;
+  sendMove43(r, 1, 0); sendMove43(r, 2, 0);
+  st = r.ws1.lastRoomState()!;
+  const dmg2 = st.p2.team[0].maxHp - st.p2.team[0].hp - dmg1;
+  assert.ok(dmg1 > 0, 'Trump Card causa dano no primeiro uso');
+  assert.ok(dmg2 > dmg1 * 1.7 && dmg2 < dmg1 * 2.3, `segundo uso deve dobrar o poder (t1 ${dmg1} -> t2 ${dmg2})`);
+  r.engine.dispose();
+  console.log('✓ Test 43 passed: Trump Card dobra o poder no segundo uso');
+}
+
 
 
 

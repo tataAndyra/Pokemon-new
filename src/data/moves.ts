@@ -201,6 +201,12 @@ export const ALL_MOVES: Record<string, Move> = {
   sonicboom: { id: 'sonicboom', name: 'Sonic Boom', type: 'Normal', category: 'physical', power: 1, accuracy: 90, pp: 20, maxPp: 20, description: 'Ressoa e causa exatamente 20 de dano.' },
   dragonrage: { id: 'dragonrage', name: 'Dragon Rage', type: 'Dragon', category: 'special', power: 1, accuracy: 100, pp: 10, maxPp: 10, description: 'Libera fúria draconiana causando exatamente 40 de dano.' },
   superfang: { id: 'superfang', name: 'Super Fang', type: 'Normal', category: 'physical', power: 1, accuracy: 90, pp: 10, maxPp: 10, description: 'Morde causando dano igual a metade do HP atual do alvo.' },
+  perishsong: { id: 'perishsong', name: 'Perish Song', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 5, maxPp: 5, effect: 'perish_song', description: 'Ambos os Pokémon ativos desmaiam após 3 turnos.' },
+  painsplit: { id: 'painsplit', name: 'Pain Split', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'pain_split', description: 'Soma o HP dos dois e divide igualmente entre eles.' },
+  healingwish: { id: 'healingwish', name: 'Healing Wish', type: 'Psychic', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'healing_wish', description: 'O usuário desmaia; o próximo Pokémon entra totalmente curado.' },
+  lunardance: { id: 'lunardance', name: 'Lunar Dance', type: 'Psychic', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'healing_wish', description: 'O usuário desmaia; o próximo Pokémon entra totalmente curado.' },
+  memento: { id: 'memento', name: 'Memento', type: 'Dark', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'memento', description: 'O usuário desmaia e reduz Atk/SpA do alvo em -2.' },
+  trumpcard: { id: 'trumpcard', name: 'Trump Card', type: 'Normal', category: 'physical', power: 40, accuracy: 100, pp: 5, maxPp: 5, description: 'Poder aumenta em 40 para cada PP já gasto do golpe.' },
 
   // === MOVES DE 2 TURNOS & SEMI-INVULNERÁVEIS ===
   fly: { id: 'fly', name: 'Fly', type: 'Flying', category: 'physical', power: 90, accuracy: 95, pp: 15, maxPp: 15, description: 'Voa alto no 1º turno (semi-invulnerável) e ataca no 2º.' },

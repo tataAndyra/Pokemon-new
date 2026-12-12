@@ -154,6 +154,7 @@ export interface PvpPokemonView {
   formName?: string;
   choiceLockedMoveId?: string;
   confusedTurns?: number;
+  perishTurns?: number;
   seededBySide?: 'p1' | 'p2';
   rampageMoveId?: string;
   rampageTurnsLeft?: number;
