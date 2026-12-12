@@ -675,6 +675,18 @@ export const BattleScreen: React.FC<Props> = ({
   const perishEnemyRef = useRef(0);
   const pendingWishPlayerRef = useRef(false);
   const pendingWishEnemyRef = useRef(false);
+  const tauntPlayerRef = useRef(0);
+  const tauntEnemyRef = useRef(0);
+  const encoredRef = useRef<Record<string, { moveId: string; turns: number }>>({});
+  const enemyLastMoveRef = useRef<Record<string, string>>({});
+  const playerLastMoveRef = useRef<string>('');
+  const playerEndureRef = useRef(false);
+  const enemyEndureRef = useRef(false);
+  const playerDmgPhysTurnRef = useRef(0);
+  const playerDmgSpecTurnRef = useRef(0);
+  const enemyDmgPhysTurnRef = useRef(0);
+  const enemyDmgSpecTurnRef = useRef(0);
+  const enemyPursuitConsumedRef = useRef(false);
   const pendingBatonPassPlayerRef = useRef<{ stages: { atk: number; def: number; spa: number; spd: number; spe: number }; sub: number; perish: number } | null>(null);
   const pendingBatonPassEnemyRef = useRef<{ stages: { atk: number; def: number; spa: number; spd: number; spe: number }; sub: number; perish: number } | null>(null);
   const tryCureConfusionBerry = (side: 'me' | 'opp', uid: string) => {
@@ -1181,7 +1193,7 @@ export const BattleScreen: React.FC<Props> = ({
     });
 
     // Dano fixo (Final Gambit/Nature's Madness/Endeavor/Seismic Toss/Sonic Boom...)
-    const FIXED_PVE = new Set(['finalgambit', 'naturesmadness', 'superfang', 'endeavor', 'seismictoss', 'nightshade', 'sonicboom', 'dragonrage']);
+    const FIXED_PVE = new Set(['finalgambit', 'naturesmadness', 'superfang', 'endeavor', 'seismictoss', 'nightshade', 'sonicboom', 'dragonrage', 'counter', 'mirrorcoat', 'metalburst']);
     let fixedDamage: number | undefined;
     if (FIXED_PVE.has(move.id) && calc.eff > 0) {
       if (move.id === 'finalgambit') fixedDamage = Math.floor(attacker.stats.hp * calc.eff);
@@ -1190,6 +1202,13 @@ export const BattleScreen: React.FC<Props> = ({
       else if (move.id === 'seismictoss' || move.id === 'nightshade') fixedDamage = attacker.level;
       else if (move.id === 'sonicboom') fixedDamage = 20;
       else if (move.id === 'dragonrage') fixedDamage = 40;
+      else if (move.id === 'counter' || move.id === 'mirrorcoat' || move.id === 'metalburst') {
+        const atkIsPlayer = attacker.uid === partyRef.current[activeIdxRef.current]?.uid;
+        const takenPhys = atkIsPlayer ? playerDmgPhysTurnRef.current : enemyDmgPhysTurnRef.current;
+        const takenSpec = atkIsPlayer ? playerDmgSpecTurnRef.current : enemyDmgSpecTurnRef.current;
+        const taken = move.id === 'counter' ? takenPhys : move.id === 'mirrorcoat' ? takenSpec : takenPhys + takenSpec;
+        fixedDamage = Math.floor(taken * (move.id === 'metalburst' ? 1.5 : 2) * calc.eff);
+      }
     } else if (FIXED_PVE.has(move.id)) {
       fixedDamage = 0;
     }
@@ -1523,6 +1542,17 @@ export const BattleScreen: React.FC<Props> = ({
     }
     if (playerTailwindRef.current > 0) playerTailwindRef.current -= 1;
     if (enemyTailwindRef.current > 0) enemyTailwindRef.current -= 1;
+    if (tauntPlayerRef.current > 0) tauntPlayerRef.current -= 1;
+    if (tauntEnemyRef.current > 0) tauntEnemyRef.current -= 1;
+    for (const encUid of Object.keys(encoredRef.current)) {
+      const encRec = encoredRef.current[encUid];
+      if (encRec) {
+        encRec.turns -= 1;
+        if (encRec.turns <= 0) delete encoredRef.current[encUid];
+      }
+    }
+    playerEndureRef.current = false;
+    enemyEndureRef.current = false;
 
     const pAbility = p ? getEffectiveAbility(p, isMegaRef.current) : '';
     const effWeather = getEffectiveWeather();
@@ -1894,6 +1924,57 @@ export const BattleScreen: React.FC<Props> = ({
       }
     }
 
+    if (effWeather === 'hail') {
+      const spH = p ? POKEMON_SPECIES.find((s) => s.id === p.speciesId) : undefined;
+      const pTypesH = isMegaRef.current && spH?.megaTypes ? spH.megaTypes : p?.types || [];
+      const pImmuneHail =
+        pTypesH.includes('Ice') ||
+        /(magic guard|ice body|overcoat)/i.test(pAbility);
+      if (p && p.stats.hp > 0 && !pImmuneHail) {
+        const chipH = Math.max(1, Math.floor(p.stats.maxHp / 16));
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const latestP = partyRef.current[pIdx];
+          if (!latestP || latestP.stats.hp <= 0) return;
+          const nextHp = Math.max(0, latestP.stats.hp - chipH);
+          const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
+          partyRef.current = nextP;
+          onUpdateParty(nextP);
+          sound.playHit();
+          pushLog(`🌨️ ${latestP.name} sofreu ${chipH} de dano do granizo!`);
+          if (nextHp <= 0) {
+            playerDied = true;
+            handlePlayerFaintTransition(nextP, latestP.name);
+          }
+        }, delay + 120);
+        delay += 420;
+      }
+      const eAbH = e?.ability || '';
+      const eImmuneHail =
+        !e ||
+        e.types.includes('Ice') ||
+        /(magic guard|ice body|overcoat)/i.test(eAbH);
+      if (e && e.stats.hp > 0 && !eImmuneHail) {
+        const chipHE = Math.max(1, Math.floor(e.stats.maxHp / 16));
+        schedule(() => {
+          if (playerDied || enemyDied) return;
+          const latestE = enemiesRef.current[eIdx];
+          if (!latestE || latestE.stats.hp <= 0) return;
+          const nextHp = Math.max(0, latestE.stats.hp - chipHE);
+          const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
+          enemiesRef.current = nextE;
+          setEnemies(nextE);
+          sound.playHit();
+          pushLog(`🌨️ ${latestE.name} sofreu ${chipHE} de dano do granizo!`);
+          if (nextHp <= 0) {
+            enemyDied = true;
+            handleEnemyFaintTransition(nextE, eIdx, latestE.name);
+          }
+        }, delay + 120);
+        delay += 420;
+      }
+    }
+
     if (curTerrain === 'grassy') {
       schedule(() => {
         if (playerDied || enemyDied) return;
@@ -2121,6 +2202,12 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
+    if (enemyPursuitConsumedRef.current) {
+      enemyPursuitConsumedRef.current = false;
+      onDone(true, 0);
+      return;
+    }
+
     const chargedMon = enemyChargingRef.current
       ? livingEnemies.find((e) => e.uid === enemyChargingRef.current!.uid)
       : undefined;
@@ -2209,6 +2296,19 @@ export const BattleScreen: React.FC<Props> = ({
       const altE = attackingEnemy.moves.find((m) => m.pp > 0 && ALL_MOVES[m.id] && ALL_MOVES[m.id].category !== 'status');
       if (altE) bestMove = ALL_MOVES[altE.id];
     }
+    // Encore/Taunt do lado inimigo
+    if (!rageE) {
+      const encE = encoredRef.current[attackingEnemy.uid];
+      if (encE && encE.turns > 0) {
+        const encMoveE = attackingEnemy.moves.find((m) => m.id === encE.moveId && m.pp > 0);
+        if (encMoveE && encMoveE.id !== bestMove.id) bestMove = encMoveE;
+      }
+    }
+    if (tauntEnemyRef.current > 0 && bestMove.category === 'status') {
+      const altTauntE = attackingEnemy.moves.find((m) => m.pp > 0 && m.category !== 'status');
+      if (altTauntE) bestMove = altTauntE;
+    }
+    enemyLastMoveRef.current[attackingEnemy.uid] = bestMove.id;
     if (bestMove.effect === 'rampage') {
       const r = rampageRef.current[attackingEnemy.uid];
       if (!r || r.moveId !== bestMove.id) {
@@ -2390,9 +2490,9 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
-    if (bestMove.effect === 'weather_sun' || bestMove.effect === 'weather_rain' || bestMove.effect === 'weather_sand') {
-      const nextW: BattleWeatherKind = bestMove.effect === 'weather_sun' ? 'sun' : bestMove.effect === 'weather_rain' ? 'rain' : 'sand';
-      setWeatherState(nextW, hasHeldItem(workingEnemy.heldItem, nextW === 'sun' ? 'heatrock' : nextW === 'rain' ? 'damprock' : 'smoothrock') ? 8 : 5);
+    if (bestMove.effect === 'weather_sun' || bestMove.effect === 'weather_rain' || bestMove.effect === 'weather_sand' || bestMove.effect === 'weather_hail') {
+      const nextW: BattleWeatherKind = bestMove.effect === 'weather_sun' ? 'sun' : bestMove.effect === 'weather_rain' ? 'rain' : bestMove.effect === 'weather_hail' ? 'hail' : 'sand';
+      setWeatherState(nextW, hasHeldItem(workingEnemy.heldItem, nextW === 'sun' ? 'heatrock' : nextW === 'rain' ? 'damprock' : nextW === 'hail' ? 'icyrock' : 'smoothrock') ? 8 : 5);
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -2444,6 +2544,20 @@ export const BattleScreen: React.FC<Props> = ({
       });
       schedule(() => setPveVfx(null), 700);
     };
+    if (bestMove.effect === 'aurora_veil') {
+      if (getEffectiveWeather() !== 'hail') {
+        pushLog(`${bestMove.name} falhou (sem granizo)!`);
+      } else if (enemyScreensRef.current.reflect > 0 && enemyScreensRef.current.light > 0) {
+        pushLog(`${bestMove.name} já está ativo!`);
+      } else {
+        const veilTurnsE = hasHeldItem(workingEnemy.heldItem, 'lightclay') ? 8 : 5;
+        enemyScreensRef.current = { ...enemyScreensRef.current, reflect: veilTurnsE, light: veilTurnsE };
+        pushLog(`🌌 ${workingEnemy.name} ergueu Aurora Veil!`);
+      }
+      statusVfxE('p2');
+      onDone(true, 760);
+      return;
+    }
     if (bestMove.effect === 'reflect' || bestMove.effect === 'light_screen' || bestMove.effect === 'safeguard' || bestMove.effect === 'mist') {
       const field = bestMove.effect === 'reflect' ? 'reflect' : bestMove.effect === 'light_screen' ? 'light' : bestMove.effect === 'safeguard' ? 'safeguard' : 'mist';
       if (enemyScreensRef.current[field] > 0) {
@@ -2573,6 +2687,81 @@ export const BattleScreen: React.FC<Props> = ({
         pendingBatonPassEnemyRef.current = null;
       }
       onDone(bpResult !== 'fainted', 760);
+      return;
+    }
+
+    if (bestMove.effect === 'encore') {
+      const lastP = playerLastMoveRef.current;
+      if (!lastP || lastP === 'encore') {
+        pushLog(`${bestMove.name} falhou!`);
+      } else {
+        encoredRef.current[p.uid] = { moveId: lastP, turns: 3 };
+        pushLog(`🎶 ${p.name} foi forçado a repetir ${ALL_MOVES[lastP]?.name || lastP}!`);
+      }
+      statusVfxE('p1');
+      onDone(true, 760);
+      return;
+    }
+    if (bestMove.effect === 'taunt') {
+      if (playerSubHpRef.current > 0) pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+      else {
+        tauntPlayerRef.current = 3;
+        pushLog(`😤 ${workingEnemy.name} provocou ${p.name} com Taunt!`);
+      }
+      statusVfxE('p1');
+      onDone(true, 760);
+      return;
+    }
+    if (bestMove.effect === 'trick') {
+      const unswappableE = (it?: string) => Boolean(it && (isMegaStoneItem(it) || isZCrystalItem(it)));
+      if (unswappableE(workingEnemy.heldItem) || unswappableE(p.heldItem)) {
+        pushLog(`${bestMove.name} falhou (item não pode ser trocado)!`);
+      } else {
+        const tmpItemE = workingEnemy.heldItem;
+        const nextEnemiesTrickE = enemiesRef.current.map((en, i) => (i === atkIndex ? { ...en, heldItem: p.heldItem } : en));
+        const nextPartyTrickE = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: tmpItemE } : pk));
+        enemiesRef.current = nextEnemiesTrickE;
+        setEnemies(nextEnemiesTrickE);
+        partyRef.current = nextPartyTrickE;
+        onUpdateParty(nextPartyTrickE);
+        delete choiceLockRef.current[p.uid];
+        delete choiceLockRef.current[workingEnemy.uid];
+        pushLog(`🎩 ${workingEnemy.name} trocou de item com ${p.name}!`);
+      }
+      statusVfxE('p1');
+      onDone(true, 760);
+      return;
+    }
+    if (bestMove.effect === 'roar' || bestMove.id === 'whirlwind') {
+      const benchAliveP = partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg);
+      if (!benchAliveP) {
+        pushLog(`${bestMove.name} falhou (${p.name} não tem para onde trocar)!`);
+        statusVfxE('p1');
+        onDone(true, 760);
+        return;
+      }
+      pushLog(`🌪️ ${workingEnemy.name} usou ${bestMove.name} e expulsou ${p.name}!`);
+      setForcedSwitch(true);
+      setShowSwitch(true);
+      setBusy(false);
+      return;
+    }
+    if (bestMove.effect === 'haze') {
+      const zeroStH = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+      enemyStagesRef.current = zeroStH;
+      setEnemyStages(zeroStH);
+      playerStagesRef.current = zeroStH;
+      setPlayerStages(zeroStH);
+      pushLog(`🌫️ ${workingEnemy.name} usou ${bestMove.name}! Os atributos voltaram ao normal!`);
+      statusVfxE('p1');
+      onDone(true, 760);
+      return;
+    }
+    if (bestMove.effect === 'endure') {
+      enemyEndureRef.current = true;
+      pushLog(`🛡️ ${workingEnemy.name} se prepara para aguentar tudo neste turno!`);
+      statusVfxE('p2');
+      onDone(true, 760);
       return;
     }
 
@@ -3177,6 +3366,10 @@ export const BattleScreen: React.FC<Props> = ({
     const rockyHelmetHit = triggersContact && hasHeldItem(p.heldItem, 'rockyhelmet') && !/magic guard/i.test(atkAbility);
     const subAbsorbedE = playerSubHpRef.current > 0 && actualDamage > 0 && !SOUND_SUB_BYPASS_PVE.has(bestMove.id);
     if (subAbsorbedE) playerSubHpRef.current = Math.max(0, playerSubHpRef.current - actualDamage);
+    if (!subAbsorbedE && actualDamage > 0) {
+      if (bestMove.category === 'physical') playerDmgPhysTurnRef.current += actualDamage;
+      else if (bestMove.category === 'special') playerDmgSpecTurnRef.current += actualDamage;
+    }
     const balloonPopPlayer = !subAbsorbedE && actualDamage > 0 && bestMove.category !== 'status' && hasHeldItem(nextHeldItem, 'airballoon');
     const policyHitPlayer = actualDamage > 0 && eff >= 2 && hasHeldItem(nextHeldItem, 'weaknesspolicy');
     const impactDelay = 350;
@@ -3195,6 +3388,7 @@ export const BattleScreen: React.FC<Props> = ({
       const updatedParty = partyRef.current.map((pk, idx) => {
         if (idx !== pIdx) return pk;
         let nextHp = subAbsorbedE ? pk.stats.hp : Math.max(0, pk.stats.hp - damage);
+        if (!subAbsorbedE && playerEndureRef.current && nextHp <= 0) nextHp = 1;
         let nextStatus = pk.status;
         let updatedHeld = nextHeldItem;
         if (!subAbsorbedE && playerScreensRef.current.safeguard <= 0 && !sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility)) && actualDamage > 0) {
@@ -3500,6 +3694,24 @@ export const BattleScreen: React.FC<Props> = ({
       baseMoveId = forcedIdP;
       pushLog(`${rageP && rageP.turnsLeft > 0 ? `😵 ${p.name} está em fúria` : `🔒 ${p.name} está travado pelo item Choice`} e repete ${move.name}!`);
     }
+    // Encore força a repetição; Taunt impede golpes de status
+    if (!rageP) {
+      const encP = encoredRef.current[p.uid];
+      if (encP && encP.turns > 0) {
+        const encMove = p.moves.find((m) => m.id === encP.moveId && m.pp > 0);
+        if (encMove && encMove.id !== move.id) {
+          move = encMove;
+          baseMoveId = encMove.id;
+          pushLog(`🎶 ${p.name} foi forçado a repetir ${move.name} (Encore)!`);
+        }
+      }
+    }
+    if (tauntPlayerRef.current > 0 && move.category === 'status') {
+      pushLog(`😤 ${p.name} não pode usar ${move.name} por causa do Taunt!`);
+      onDone(true, 620);
+      return;
+    }
+    playerLastMoveRef.current = move.id;
     if (move.effect === 'rampage') {
       const r = rampageRef.current[p.uid];
       if (!r || r.moveId !== move.id) {
@@ -3730,9 +3942,9 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
 
-    if (move.effect === 'weather_sun' || move.effect === 'weather_rain' || move.effect === 'weather_sand') {
-      const nextW: BattleWeatherKind = move.effect === 'weather_sun' ? 'sun' : move.effect === 'weather_rain' ? 'rain' : 'sand';
-      setWeatherState(nextW, hasHeldItem(p.heldItem, nextW === 'sun' ? 'heatrock' : nextW === 'rain' ? 'damprock' : 'smoothrock') ? 8 : 5);
+    if (move.effect === 'weather_sun' || move.effect === 'weather_rain' || move.effect === 'weather_sand' || move.effect === 'weather_hail') {
+      const nextW: BattleWeatherKind = move.effect === 'weather_sun' ? 'sun' : move.effect === 'weather_rain' ? 'rain' : move.effect === 'weather_hail' ? 'hail' : 'sand';
+      setWeatherState(nextW, hasHeldItem(p.heldItem, nextW === 'sun' ? 'heatrock' : nextW === 'rain' ? 'damprock' : nextW === 'hail' ? 'icyrock' : 'smoothrock') ? 8 : 5);
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -3746,7 +3958,9 @@ export const BattleScreen: React.FC<Props> = ({
           ? `${p.name} usou ${move.name}! ☀️ O Sol ficou intenso!`
           : nextW === 'rain'
           ? `${p.name} usou ${move.name}! 🌧️ Começou a chover forte!`
-          : `${p.name} usou ${move.name}! 🏜️ Uma tempestade de areia começou!`
+          : nextW === 'hail'
+            ? `${p.name} usou ${move.name}! 🌨️ Começou a granizar!`
+            : `${p.name} usou ${move.name}! 🏜️ Uma tempestade de areia começou!`
       );
       onDone(true, 780);
       return;
@@ -3790,6 +4004,20 @@ export const BattleScreen: React.FC<Props> = ({
       });
       schedule(() => setPveVfx(null), 700);
     };
+    if (move.effect === 'aurora_veil') {
+      if (getEffectiveWeather() !== 'hail') {
+        pushLog(`${move.name} falhou (sem granizo)!`);
+      } else if (playerScreensRef.current.reflect > 0 && playerScreensRef.current.light > 0) {
+        pushLog(`${move.name} já está ativo!`);
+      } else {
+        const veilTurns = hasHeldItem(p.heldItem, 'lightclay') ? 8 : 5;
+        playerScreensRef.current = { ...playerScreensRef.current, reflect: veilTurns, light: veilTurns };
+        pushLog(`🌌 ${p.name} ergueu Aurora Veil!`);
+      }
+      statusVfx('p1');
+      onDone(true, 780);
+      return;
+    }
     if (move.effect === 'reflect' || move.effect === 'light_screen' || move.effect === 'safeguard' || move.effect === 'mist') {
       const field = move.effect === 'reflect' ? 'reflect' : move.effect === 'light_screen' ? 'light' : move.effect === 'safeguard' ? 'safeguard' : 'mist';
       if (playerScreensRef.current[field] > 0) {
@@ -3906,6 +4134,79 @@ export const BattleScreen: React.FC<Props> = ({
       }
       pendingBatonPassPlayerRef.current = { stages: { ...playerStagesRef.current }, sub: playerSubHpRef.current, perish: perishPlayerRef.current };
       pushLog(`🏃 ${p.name} passou o bastão!`);
+      statusVfx('p1');
+      onDone(true, 780);
+      return;
+    }
+
+    if (move.effect === 'encore') {
+      const lastE = enemyLastMoveRef.current[e.uid];
+      if (!lastE || lastE === 'encore') {
+        pushLog(`${move.name} falhou!`);
+      } else {
+        encoredRef.current[e.uid] = { moveId: lastE, turns: 3 };
+        pushLog(`🎶 ${e.name} foi forçado a repetir ${ALL_MOVES[lastE]?.name || lastE}!`);
+      }
+      statusVfx('p2');
+      onDone(true, 780);
+      return;
+    }
+    if (move.effect === 'taunt') {
+      if (enemySubHpRef.current > 0) pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+      else {
+        tauntEnemyRef.current = 3;
+        pushLog(`😤 ${p.name} provocou ${e.name} com Taunt!`);
+      }
+      statusVfx('p2');
+      onDone(true, 780);
+      return;
+    }
+    if (move.effect === 'trick') {
+      const unswappableP = (it?: string) => Boolean(it && (isMegaStoneItem(it) || isZCrystalItem(it)));
+      if (unswappableP(p.heldItem) || unswappableP(e.heldItem)) {
+        pushLog(`${move.name} falhou (item não pode ser trocado)!`);
+      } else {
+        const tmpItemP = p.heldItem;
+        const nextPartyTrick = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: e.heldItem } : pk));
+        const nextEnemiesTrick = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: tmpItemP } : en));
+        partyRef.current = nextPartyTrick;
+        onUpdateParty(nextPartyTrick);
+        enemiesRef.current = nextEnemiesTrick;
+        setEnemies(nextEnemiesTrick);
+        delete choiceLockRef.current[p.uid];
+        delete choiceLockRef.current[e.uid];
+        pushLog(`🎩 ${p.name} trocou de item com ${e.name}!`);
+      }
+      statusVfx('p2');
+      onDone(true, 780);
+      return;
+    }
+    if (move.effect === 'roar' || move.id === 'whirlwind') {
+      const benchAliveE = enemiesRef.current.some((en, i) => i !== eIdx && en.stats.hp > 0);
+      if (!benchAliveE) {
+        pushLog(`${move.name} falhou (${e.name} não tem para onde trocar)!`);
+      } else {
+        pushLog(`🌪️ ${p.name} usou ${move.name} e expulsou ${e.name}!`);
+        enemyPivotRetarget();
+      }
+      statusVfx('p2');
+      onDone(true, 780);
+      return;
+    }
+    if (move.effect === 'haze') {
+      const zeroStH = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+      playerStagesRef.current = zeroStH;
+      setPlayerStages(zeroStH);
+      enemyStagesRef.current = zeroStH;
+      setEnemyStages(zeroStH);
+      pushLog(`🌫️ ${p.name} usou ${move.name}! Os atributos voltaram ao normal!`);
+      statusVfx('p2');
+      onDone(true, 780);
+      return;
+    }
+    if (move.effect === 'endure') {
+      playerEndureRef.current = true;
+      pushLog(`🛡️ ${p.name} se prepara para aguentar tudo neste turno!`);
       statusVfx('p1');
       onDone(true, 780);
       return;
@@ -4687,6 +4988,14 @@ export const BattleScreen: React.FC<Props> = ({
           nextEnemyItem = e.heldItem;
           pushLog(enemySubHpRef.current > 0 ? `🎭 O Substitute de ${e.name} absorveu o ataque!` : `🎭 O Substitute de ${e.name} se despedaçou!`);
         }
+        if (!subAbsorbedP && enemyEndureRef.current && nextEnemyHp <= 0) {
+          nextEnemyHp = 1;
+          pushLog(`🛡️ ${e.name} aguentou o golpe graças a Endure e ficou com 1 HP!`);
+        }
+        if (!subAbsorbedP && actualDamage > 0) {
+          if (move.category === 'physical') enemyDmgPhysTurnRef.current += actualDamage;
+          else if (move.category === 'special') enemyDmgSpecTurnRef.current += actualDamage;
+        }
         if (actualDamage > 0 && !subAbsorbedP) {
           if (!sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility))) {
             if (move.effect === 'burn' && nextEnemyStatus === 'none' && enemyScreensRef.current.safeguard <= 0 && !isStatusImmune('burn', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'burn';
@@ -4993,6 +5302,10 @@ export const BattleScreen: React.FC<Props> = ({
       pushLog(`${move.name} está sem PP!`);
       return;
     }
+    playerDmgPhysTurnRef.current = 0;
+    playerDmgSpecTurnRef.current = 0;
+    enemyDmgPhysTurnRef.current = 0;
+    enemyDmgSpecTurnRef.current = 0;
     if (move.id === 'fakeout' && playerTurnsOnFieldRef.current > 0) {
       pushLog(`${player.name} usou Fake Out, mas falhou!`);
       return;
@@ -5420,6 +5733,8 @@ export const BattleScreen: React.FC<Props> = ({
   const handleSwitchToIndex = (idx: number) => {
     const pk = party[idx];
     if (!pk || pk.isEgg || pk.stats.hp <= 0 || idx === activeIdx) return;
+    const outgoingIdxPursuit = activeIdx;
+    const outgoingSubHpBefore = playerSubHpRef.current;
     sound.playClick();
     setPveVfx(null);
     setPlayerCharging(null);
@@ -5484,6 +5799,32 @@ export const BattleScreen: React.FC<Props> = ({
       const nextSt = applyStageChange(playerStagesRef.current, { spe: -1 });
       playerStagesRef.current = nextSt;
       setPlayerStages(nextSt);
+    }
+    // Pursuit: o Pokémon inimigo ativo acerta quem está saindo, com poder dobrado
+    const pursuitAllowed = !forcedSwitch || pivotPendingRef.current === 'before';
+    const enemyActiveForPursuit = enemiesRef.current[enemyIdxRef.current];
+    const pursuitMovePve = enemyActiveForPursuit?.moves.find((m) => m.id === 'pursuit' && m.pp > 0);
+    if (pursuitAllowed && enemyActiveForPursuit && pursuitMovePve && outgoingIdxPursuit !== idx) {
+      const outgoingMon = partyRef.current[outgoingIdxPursuit];
+      if (outgoingMon && outgoingMon.stats.hp > 0) {
+        const pursuitCalc = computeDamage(enemyActiveForPursuit, outgoingMon, { ...pursuitMovePve, power: 80 }, enemyStagesRef.current, zeroStages, false, false);
+        enemyPursuitConsumedRef.current = true;
+        const nextEnemiesPursuit = enemiesRef.current.map((en, i) =>
+          i === enemyIdxRef.current ? { ...en, moves: en.moves.map((m) => (m.id === 'pursuit' ? { ...m, pp: Math.max(0, m.pp - 1) } : m)) } : en
+        );
+        enemiesRef.current = nextEnemiesPursuit;
+        setEnemies(nextEnemiesPursuit);
+        if (outgoingSubHpBefore > 0) {
+          pushLog(`🎭 O Substitute de ${outgoingMon.name} absorveu o Pursuit de ${enemyActiveForPursuit.name}!`);
+        } else {
+          const nextPartyPursuit = partyRef.current.map((pk2, i) =>
+            i === outgoingIdxPursuit ? { ...pk2, stats: { ...pk2.stats, hp: Math.max(0, pk2.stats.hp - pursuitCalc.damage) } } : pk2
+          );
+          partyRef.current = nextPartyPursuit;
+          onUpdateParty(nextPartyPursuit);
+          pushLog(`🎯 ${enemyActiveForPursuit.name} usou Pursuit em ${outgoingMon.name} que saía! ${pursuitCalc.damage} de dano.`);
+        }
+      }
     }
     applyEntryAbility(entryHaz.mon, false);
     const pivotBefore = pivotPendingRef.current === 'before';

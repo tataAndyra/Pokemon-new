@@ -2,7 +2,7 @@ import type { ElementType, Move, StatBlock, StatusCondition } from '../types/gam
 import { doesMoveMakeContact } from '../data/moves.ts';
 import { getTypeEffectiveness } from '../data/typeChart.ts';
 
-export type BattleWeatherKind = 'none' | 'sun' | 'rain' | 'sand';
+export type BattleWeatherKind = 'none' | 'sun' | 'rain' | 'sand' | 'hail';
 export type BattleTerrainKind = 'none' | 'electric' | 'psychic' | 'grassy' | 'misty';
 
 export interface CalcStages {
@@ -129,7 +129,7 @@ const KNOWN_HELD_ITEM_KEYS = new Set<string>([
   'leftovers', 'blacksludge', 'lifeorb', 'choiceband', 'choicespecs', 'choicescarf', 'airballoon',
   'focussash', 'assaultvest', 'expertbelt', 'rockyhelmet', 'whiteherb', 'weaknesspolicy',
   'heavydutyboots', 'shellbell', 'flameorb', 'toxicorb', 'bigroot', 'powerherb', 'protectivepads',
-  'heatrock', 'damprock', 'smoothrock', 'terrainextender', 'metalcoat', 'eviolite',
+  'heatrock', 'damprock', 'smoothrock', 'icyrock', 'terrainextender', 'metalcoat', 'eviolite',
   'machobrace', 'powerweight', 'powerbracer', 'powerbelt', 'powerlens', 'powerband', 'poweranklet',
   'electricseed', 'grassyseed', 'mistyseed', 'psychicseed',
   'oranberry', 'sitrusberry', 'cheriberry', 'chestoberry', 'pechaberry', 'rawstberry', 'aspearberry',
@@ -563,6 +563,9 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
 
   let defStat = Math.floor((usesPhysDef ? defender.stats.def : defender.stats.spd) * statStageMultiplier(effDefStage));
   if (!usesPhysDef && weather === 'sand' && defender.types.includes('Rock')) {
+    defStat = applyMod4096(defStat, 6144);
+  }
+  if (!usesPhysDef && weather === 'hail' && defender.types.includes('Ice')) {
     defStat = applyMod4096(defStat, 6144);
   }
   let defMod = 4096;

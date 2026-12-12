@@ -241,7 +241,7 @@ export interface PvpTurnAnimationEvent {
   stickyWebTarget?: boolean;
   clearToxicSpikesOnly?: boolean;
   clearHazardSide?: 'p1' | 'p2' | 'both';
-  weatherAfter?: 'none' | 'sun' | 'rain' | 'sand';
+  weatherAfter?: 'none' | 'sun' | 'rain' | 'sand' | 'hail';
   terrainAfter?: 'none' | 'electric' | 'psychic' | 'grassy' | 'misty';
   label?: string;
 }
@@ -256,7 +256,7 @@ export interface PvpRoomStateView {
   phase: 'team_preview' | 'battle' | 'forced_switch' | 'finished';
   turn: number;
   turnDeadline: number;
-  weather?: 'none' | 'sun' | 'rain' | 'sand';
+  weather?: 'none' | 'sun' | 'rain' | 'sand' | 'hail';
   terrain?: 'none' | 'electric' | 'psychic' | 'grassy' | 'misty';
   mySide: 'p1' | 'p2' | 'spectator';
   p1: PvpSideView;

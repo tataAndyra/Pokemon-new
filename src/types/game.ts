@@ -164,6 +164,8 @@ export interface Move {
     | 'baton_pass'
     | 'endure'
     | 'destiny_bond'
+    | 'weather_hail'
+    | 'aurora_veil'
     | 'rampage';
   isZMove?: boolean;
   isSpread?: boolean;

@@ -2570,6 +2570,48 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   console.log('✓ Test 51 passed: Pursuit acerta quem troca antes da troca');
 }
 
+// 52. Banlist por formato (Gen7 SM): OU rejeita Kyogre; LC rejeita Garchomp, aceita Gible
+{
+  const tryQueue = (speciesId: number, format: string) => {
+    const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.5 });
+    const ws = new MockSocket();
+    const c1 = engine.registerConnection(ws as unknown as WebSocket);
+    engine.handleMessage(c1, JSON.stringify({ type: 'auth:hello', name: 'Tester' }));
+    const mon = makeMon(speciesId, [ALL_MOVES.tackle]);
+    engine.handleMessage(c1, JSON.stringify({ type: 'queue:join', format, team: [mon] }));
+    const errs = ws.messages.filter((m) => m.type === 'error').map((m) => (m as { message?: string }).message || '');
+    engine.dispose();
+    return errs;
+  };
+  const errOu = tryQueue(382, 'ou');
+  assert.ok(errOu.some((t) => t.includes('banido')), `Kyogre deve ser rejeitado no OU (erros: ${errOu.join(' | ')})`);
+  const errLcBad = tryQueue(445, 'lc');
+  assert.ok(errLcBad.some((t) => t.includes('LC')), 'Garchomp (estágio final) deve ser rejeitado no LC');
+  const errLcOk = tryQueue(443, 'lc');
+  assert.ok(!errLcOk.some((t) => t.includes('LC') || t.includes('banido')), 'Gible deve ser aceito no LC');
+  console.log('✓ Test 52 passed: banlist OU/LC rejeita time inválido no servidor');
+}
+
+// 53. Hail + Aurora Veil: granizo fere não-Gelo e o Veil ergue as duas telas
+{
+  const sendMove53 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const abomasnow = makeMon(460, [ALL_MOVES.hail, ALL_MOVES.auroraveil, ALL_MOVES.growl]);
+  const snorlax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const r = setupRoom([abomasnow], [snorlax], 0.1);
+  sendMove53(r, 1, 0); sendMove53(r, 2, 0); // T1: Hail
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.weather, 'hail', 'Hail invocado');
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'granizo fere Snorlax (não-Gelo)');
+  assert.equal(st.p1.team[0].hp, st.p1.team[0].maxHp, 'Abomasnow (Gelo) imune ao granizo');
+  sendMove53(r, 1, 1); sendMove53(r, 2, 0); // T2: Aurora Veil
+  st = r.ws1.lastRoomState()!;
+  assert.ok((st.p1.reflectTurns ?? 0) > 0, 'Reflect ativo via Aurora Veil');
+  assert.ok((st.p1.lightScreenTurns ?? 0) > 0, 'Light Screen ativo via Aurora Veil');
+  r.engine.dispose();
+  console.log('✓ Test 53 passed: Hail fere não-Gelo e Aurora Veil ergue as telas');
+}
+
 
 
 

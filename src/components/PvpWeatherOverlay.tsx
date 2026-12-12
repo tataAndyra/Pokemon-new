@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 interface Props {
-  weather?: 'none' | 'sun' | 'rain' | 'sand';
+  weather?: 'none' | 'sun' | 'rain' | 'sand' | 'hail';
   terrain?: 'none' | 'electric' | 'psychic' | 'grassy' | 'misty';
   width: number;
   height: number;
@@ -138,6 +138,24 @@ export const PvpWeatherOverlay: React.FC<Props> = ({
           ctx.arc(g.x, g.y, g.r * 2.4, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (weather === 'hail') {
+        const tint = ctx.createLinearGradient(0, 0, 0, height);
+        tint.addColorStop(0, 'rgba(170, 205, 240, 0.16)');
+        tint.addColorStop(1, 'rgba(120, 160, 210, 0.08)');
+        ctx.fillStyle = tint;
+        ctx.fillRect(0, 0, width, height);
+        ctx.strokeStyle = 'rgba(240, 250, 255, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < 110; i++) {
+          const rx = ((i * 37.7) % 997) / 997;
+          const ry = ((i * 91.3) % 997) / 997;
+          const y = ((ry * height + t * (520 + rx * 260)) % (height + 40)) - 20;
+          const x = ((rx * width - t * 55) % (width + 40) + width + 40) % (width + 40) - 20;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 3, y + 11);
+        }
+        ctx.stroke();
       } else if (weather === 'rain') {
         const tint = ctx.createLinearGradient(0, 0, 0, height);
         tint.addColorStop(0, 'rgba(15, 45, 92, 0.20)');

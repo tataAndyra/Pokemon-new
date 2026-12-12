@@ -53,7 +53,7 @@ import type {
   PvpVermilionScheduleSlot,
 } from '../src/types/pvp.ts';
 
-type WeatherKind = 'none' | 'sun' | 'rain' | 'sand';
+type WeatherKind = 'none' | 'sun' | 'rain' | 'sand' | 'hail';
 type TerrainKind = 'none' | 'electric' | 'psychic' | 'grassy' | 'misty';
 
 interface BattlePokemon extends PokemonInstance {
@@ -294,6 +294,28 @@ function emptyStages(): PvpStatStages {
 function stageMultiplier(stage: number): number {
   const s = clamp(stage, -6, 6);
   return s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
+}
+
+/** Espécies banidas do OU (e abaixo) na Gen7 SM — formato Ubers/Randbat escapam. */
+const OU_BANNED_SPECIES = new Set([
+  150, 249, 250, 257, 382, 383, 384, 386, 483, 484, 487, 491, 493, 578, 643, 644, 649, 681, 716, 717, 791, 792, 800, 802,
+]);
+
+/** Valida o time para o formato (Gen7 SM). Retorna a mensagem de erro ou null. */
+function validateTeamForFormat(team: unknown[], format: PvpFormat): string | null {
+  if (format === 'ubers' || format === 'random' || format === 'doubles') return null;
+  const list = Array.isArray(team) ? team : [];
+  for (const raw of list.slice(0, 6)) {
+    const spId = (raw as { speciesId?: number })?.speciesId;
+    const sp = POKEMON_SPECIES.find((s) => s.id === spId);
+    if (!sp) continue;
+    if (format === 'lc') {
+      if (!sp.evolvesTo) return `${sp.name} não é legal em LC (apenas primeiro estágio de evolução).`;
+      continue;
+    }
+    if (OU_BANNED_SPECIES.has(sp.id)) return `${sp.name} é banido neste formato (Gen7 SM).`;
+  }
+  return null;
 }
 
 function normalizeMoveKey(raw: string): string {
@@ -1077,6 +1099,11 @@ export class PvpServerEngine {
           this.sendError(clientId, 'Finalize ou saia da sua batalha atual primeiro.');
           return;
         }
+        const banErrQ = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], msg.format);
+        if (banErrQ) {
+          this.sendError(clientId, banErrQ);
+          return;
+        }
         client.status = 'queue';
         client.queueFormat = msg.format;
         client.queueTeam = Array.isArray(msg.team) ? msg.team : [];
@@ -1106,6 +1133,11 @@ export class PvpServerEngine {
             return;
           }
         }
+        const banErrAi = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], msg.format);
+        if (banErrAi) {
+          this.sendError(clientId, banErrAi);
+          return;
+        }
         client.queueTeam = Array.isArray(msg.team) ? msg.team : [];
         this.createAiRoom(client, msg.format);
         return;
@@ -1119,6 +1151,11 @@ export class PvpServerEngine {
         }
         if (target.status === 'battle') {
           this.sendError(clientId, `${target.name} já está em batalha.`);
+          return;
+        }
+        const banErrCh = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], msg.format);
+        if (banErrCh) {
+          this.sendError(clientId, banErrCh);
           return;
         }
         const chId = uid('chg');
@@ -1154,6 +1191,13 @@ export class PvpServerEngine {
         if (!challenger || challenger.status === 'battle') {
           this.challenges.delete(msg.challengeId);
           this.sendError(clientId, 'Desafiante não está mais disponível.');
+          this.broadcastLobbyAll();
+          return;
+        }
+        const banErrAcc = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], ch.format);
+        if (banErrAcc) {
+          this.challenges.delete(msg.challengeId);
+          this.sendError(clientId, banErrAcc);
           this.broadcastLobbyAll();
           return;
         }
@@ -2668,6 +2712,23 @@ export class PvpServerEngine {
           label: msg,
         });
       }
+    } else if (/snow warning/i.test(mon.ability)) {
+      if (room.weather.kind !== 'hail') {
+        const hailTurns = hasItemKeyFn(mon.heldItem, 'icyrock') ? 8 : 5;
+        room.weather = { kind: 'hail', turns: hailTurns };
+        const effW = this.getEffectiveWeather(room);
+        const msg = `🌨️ Snow Warning de ${mon.name} invocou granizo!`;
+        this.addLog(room, msg, 'effective');
+        events.push({
+          kind: 'buff',
+          side: sideKey,
+          targetSide: sideKey,
+          moveType: 'Ice',
+          moveName: 'Snow Warning',
+          weatherAfter: effW,
+          label: msg,
+        });
+      }
     }
 
     const terrainMeta: Record<Exclude<TerrainKind, 'none'>, { regex: RegExp; moveName: string; moveType: ElementType; msg: string }> = {
@@ -3506,6 +3567,16 @@ export class PvpServerEngine {
           const msg = `🌪️ A tempestade de areia feriu ${pk.name} (-${sandChip} HP)!`;
           this.addLog(room, msg, 'damage');
           events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Rock', damage: sandChip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp, label: msg });
+        }
+      } else if (pk.stats.hp > 0 && effWeather === 'hail') {
+        const hailTypes = this.getEffectiveTypes(s, pk);
+        const immuneToHail = hailTypes.includes('Ice') || /(magic guard|ice body|overcoat)/i.test(pk.ability);
+        if (!immuneToHail) {
+          const hailChip = Math.max(1, Math.floor(pk.stats.maxHp / 16));
+          pk.stats.hp = Math.max(0, pk.stats.hp - hailChip);
+          const msg = `🌨️ O granizo feriu ${pk.name} (-${hailChip} HP)!`;
+          this.addLog(room, msg, 'damage');
+          events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Ice', damage: hailChip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp, label: msg });
         }
       } else if (pk.stats.hp > 0 && effWeather === 'sun' && /solar power/i.test(pk.ability)) {
         const solarChip = Math.max(1, Math.floor(pk.stats.maxHp / 8));
@@ -4533,6 +4604,30 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    // Aurora Veil: só sob granizo; ergue Reflect + Light Screen juntos
+    if (move.effect === 'aurora_veil') {
+      const atkRoomSide = room[atkSideKey];
+      if (this.getEffectiveWeather(room) !== 'hail') {
+        const failMsg = `${move.name} falhou (sem granizo)!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      if (atkRoomSide.reflectTurns > 0 && atkRoomSide.lightScreenTurns > 0) {
+        const failMsg = `${move.name} já está ativo no seu lado do campo!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      const veilTurns = hasItemKeyFn(attacker.heldItem, 'lightclay') ? 8 : 5;
+      atkRoomSide.reflectTurns = veilTurns;
+      atkRoomSide.lightScreenTurns = veilTurns;
+      const veilMsg = `🌌 ${attacker.name} ergueu Aurora Veil! Reflect e Light Screen por ${veilTurns} turnos!`;
+      this.addLog(room, veilMsg, 'effective');
+      events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: veilMsg });
+      return { triggeredPivot: false };
+    }
+
     // Telas/barreiras: Reflect, Light Screen, Safeguard, Mist (5 turnos; 8 com Light Clay nas telas de dano)
     if (move.effect === 'reflect' || move.effect === 'light_screen' || move.effect === 'safeguard' || move.effect === 'mist') {
       const atkRoomSide = room[atkSideKey];
@@ -4624,11 +4719,11 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    // Field Weather & Terrain moves (Sunny Day, Rain Dance, Sandstorm, Electric/Psychic/Grassy/Misty Terrain)
-    if (move.effect && /^(weather_(sun|rain|sand)|(electric|psychic|grassy|misty)_terrain)$/.test(move.effect)) {
+    // Field Weather & Terrain moves (Sunny Day, Rain Dance, Sandstorm, Hail, Electric/Psychic/Grassy/Misty Terrain)
+    if (move.effect && /^(weather_(sun|rain|sand|hail)|(electric|psychic|grassy|misty)_terrain)$/.test(move.effect)) {
       if (move.effect.startsWith('weather_')) {
         const wKind = move.effect.replace('weather_', '') as Exclude<WeatherKind, 'none'>;
-        const rockKey = wKind === 'sun' ? 'heatrock' : wKind === 'rain' ? 'damprock' : 'smoothrock';
+        const rockKey = wKind === 'sun' ? 'heatrock' : wKind === 'rain' ? 'damprock' : wKind === 'hail' ? 'icyrock' : 'smoothrock';
         const wTurns = hasItemKeyFn(attacker.heldItem, rockKey) ? 8 : 5;
         room.weather = { kind: wKind, turns: wTurns };
         const effW = this.getEffectiveWeather(room);
@@ -4637,7 +4732,9 @@ export class PvpServerEngine {
             ? `☀️ ${attacker.name} invocou Sol Intenso com ${move.name}!`
             : wKind === 'rain'
             ? `🌧️ ${attacker.name} invocou Chuva Intensa com ${move.name}!`
-            : `🌪️ ${attacker.name} ergueu uma Tempestade de Areia com ${move.name}!`;
+            : wKind === 'hail'
+              ? `🌨️ ${attacker.name} invocou Granizo com ${move.name}!`
+              : `🌪️ ${attacker.name} ergueu uma Tempestade de Areia com ${move.name}!`;
         this.addLog(room, wText, 'effective');
         events.push({
           kind: 'buff',
