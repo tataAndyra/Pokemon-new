@@ -2612,6 +2612,21 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   console.log('✓ Test 53 passed: Hail fere não-Gelo e Aurora Veil ergue as telas');
 }
 
+// 54. Mist (PvP): queda de atributo do lado protegido é bloqueada
+{
+  const sendMove54 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const umbreon = makeMon(197, [ALL_MOVES.mist, ALL_MOVES.growl]);
+  const snorlax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const r = setupRoom([umbreon], [snorlax], 0.1);
+  sendMove54(r, 1, 0); // Mist primeiro (Umbreon mais rápido)
+  sendMove54(r, 2, 0); // Growl não derruba o Ataque sob Mist
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].stages?.atk, 0, 'Mist bloqueia a queda de Ataque do Growl');
+  r.engine.dispose();
+  console.log('✓ Test 54 passed: Mist bloqueia quedas de atributo no PvP');
+}
+
 
 
 

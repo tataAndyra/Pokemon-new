@@ -670,7 +670,7 @@ export const BattleScreen: React.FC<Props> = ({
   const enemyTailwindRef = useRef(0);
   const playerSubHpRef = useRef(0);
   const enemySubHpRef = useRef(0);
-  const SOUND_SUB_BYPASS_PVE = new Set(['bugbuzz', 'chatter', 'echoedvoice', 'hypervoice', 'perishsong', 'relicsong', 'round', 'snarl', 'snore', 'uproar']);
+  const SOUND_SUB_BYPASS_PVE = new Set(['bugbuzz', 'chatter', 'echoedvoice', 'hypervoice', 'perishsong', 'relicsong', 'round', 'snarl', 'snore', 'swagger', 'flatter', 'uproar']);
   const perishPlayerRef = useRef(0);
   const perishEnemyRef = useRef(0);
   const pendingWishPlayerRef = useRef(false);
@@ -1283,6 +1283,8 @@ export const BattleScreen: React.FC<Props> = ({
     const ranked = scoreAiMoves(atkView, defView, {
       weather: effWeather,
       terrain: pveTerrainRef.current,
+      defenderScreens: { reflect: playerScreensRef.current.reflect > 0, lightScreen: playerScreensRef.current.light > 0, auroraVeil: false },
+      attackerScreens: { reflect: enemyScreensRef.current.reflect > 0, lightScreen: enemyScreensRef.current.light > 0, auroraVeil: false },
       defenderSideHazards: hazardsOf(playerHazardsRef.current),
       ownSideHazards: hazardsOf(enemyHazardsRef.current),
       turn: enemyTurnsOnFieldRef.current + 1,
@@ -3027,6 +3029,16 @@ export const BattleScreen: React.FC<Props> = ({
         onDone(true, 700);
         return;
       }
+      if (playerScreensRef.current.safeguard > 0) {
+        pushLog(`${p.name} está protegido por Safeguard!`);
+        onDone(true, 700);
+        return;
+      }
+      if (playerSubHpRef.current > 0 && !SOUND_SUB_BYPASS_PVE.has(bestMove.id)) {
+        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+        onDone(true, 700);
+        return;
+      }
       if (bestMove.id === 'swagger' || bestMove.id === 'flatter') {
         const boostStat = bestMove.id === 'swagger' ? 'atk' : 'spa';
         const ns = applyStageChange(playerStagesRef.current, { [boostStat]: 2 });
@@ -3067,6 +3079,16 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => setPveVfx(null), 700);
         pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
         onDone(true, 780);
+        return;
+      }
+      if (playerScreensRef.current.mist > 0) {
+        pushLog(`🌫️ Mist de ${p.name} bloqueou ${bestMove.name}!`);
+        onDone(true, 700);
+        return;
+      }
+      if (playerSubHpRef.current > 0) {
+        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+        onDone(true, 700);
         return;
       }
       const pInvuln =
@@ -3399,7 +3421,7 @@ export const BattleScreen: React.FC<Props> = ({
           if (bestMove.effect === 'freeze' && nextStatus === 'none' && !isStatusImmune('freeze', defTypes) && Math.random() < stChance) nextStatus = 'freeze';
         }
         if (resolvedMoveType === 'Fire' && nextStatus === 'freeze') nextStatus = 'none';
-        if (bestMove.effect === 'confusion' && !confusionTurnsRef.current[p.uid] && !/own tempo/i.test(defAbility) && Math.random() < getConfusionChance(bestMove.id) * graceMult) {
+        if (bestMove.effect === 'confusion' && playerScreensRef.current.safeguard <= 0 && !confusionTurnsRef.current[p.uid] && !/own tempo/i.test(defAbility) && Math.random() < getConfusionChance(bestMove.id) * graceMult) {
           confusionTurnsRef.current[p.uid] = rollConfusionTurns(); tryCureConfusionBerry('me', p.uid);
           pushLog(`${p.name} ficou confuso!`);
         }
@@ -3478,6 +3500,7 @@ export const BattleScreen: React.FC<Props> = ({
         };
         if (
           bestMove.effect &&
+          playerScreensRef.current.mist <= 0 &&
           ['drop_atk', 'drop_def', 'drop_spa', 'drop_spd', 'drop_spe'].includes(bestMove.effect) &&
           Math.random() < getSecondaryDropChance(bestMove.id, bestMove.effect) * graceMult
         ) {
@@ -4415,6 +4438,16 @@ export const BattleScreen: React.FC<Props> = ({
         onDone(true, 700);
         return;
       }
+      if (enemyScreensRef.current.safeguard > 0) {
+        pushLog(`${e.name} está protegido por Safeguard!`);
+        onDone(true, 700);
+        return;
+      }
+      if (enemySubHpRef.current > 0 && !SOUND_SUB_BYPASS_PVE.has(move.id)) {
+        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+        onDone(true, 700);
+        return;
+      }
       if (move.id === 'swagger' || move.id === 'flatter') {
         const boostStat = move.id === 'swagger' ? 'atk' : 'spa';
         const ns = applyStageChange(enemyStagesRef.current, { [boostStat]: 2 });
@@ -4533,6 +4566,16 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => setPveVfx(null), 700);
         pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
         onDone(true, 780);
+        return;
+      }
+      if (enemyScreensRef.current.mist > 0) {
+        pushLog(`🌫️ Mist de ${e.name} bloqueou ${move.name}!`);
+        onDone(true, 700);
+        return;
+      }
+      if (enemySubHpRef.current > 0) {
+        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+        onDone(true, 700);
         return;
       }
       const targetInvuln =
@@ -4679,6 +4722,7 @@ export const BattleScreen: React.FC<Props> = ({
             }
             if (
               move.effect &&
+              enemyScreensRef.current.mist <= 0 &&
               ['drop_atk', 'drop_def', 'drop_spa', 'drop_spd', 'drop_spe'].includes(move.effect) &&
               Math.random() < getSecondaryDropChance(move.id, move.effect) * graceMult
             ) {
@@ -5004,7 +5048,7 @@ export const BattleScreen: React.FC<Props> = ({
             if (move.effect === 'freeze' && nextEnemyStatus === 'none' && enemyScreensRef.current.safeguard <= 0 && !isStatusImmune('freeze', e.types) && Math.random() < getSecondaryStatusChance(move.id) * graceMult) nextEnemyStatus = 'freeze';
           }
           if (resolvedMoveType === 'Fire' && nextEnemyStatus === 'freeze') nextEnemyStatus = 'none';
-          if (move.effect === 'confusion' && !confusionTurnsRef.current[e.uid] && !/own tempo/i.test(defAbility) && Math.random() < getConfusionChance(move.id) * graceMult) {
+          if (move.effect === 'confusion' && enemyScreensRef.current.safeguard <= 0 && !confusionTurnsRef.current[e.uid] && !/own tempo/i.test(defAbility) && Math.random() < getConfusionChance(move.id) * graceMult) {
             confusionTurnsRef.current[e.uid] = rollConfusionTurns(); tryCureConfusionBerry('opp', e.uid);
             pushLog(`${e.name} ficou confuso!`);
           }
