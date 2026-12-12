@@ -7,6 +7,7 @@ import { calculateStats } from '../src/data/typeChart.ts';
 import type { Move, PokemonInstance, StatBlock } from '../src/types/game.ts';
 import type { PvpRoomStateView, PvpServerMessage } from '../src/types/pvp.ts';
 import { scoreAiMoves, type AiCombatantView } from '../src/utils/battleAI.ts';
+import { parsePokepasteDetailed } from '../src/utils/pokepaste.ts';
 
 class MockSocket {
   public readyState = 1;
@@ -1903,6 +1904,104 @@ Jolly Nature
     const weavile = makeMon(461, [ALL_MOVES.iciclecrash]);
     assert.notEqual(bestMoveId(dnite, weavile), 'dragondance', 'IA não deve Dragon Dance e morrer antes');
     console.log('✓ Test 31f passed: IA não seta sob KO iminente mais lenta');
+  }
+}
+
+// 32. Hoopa-Unbound: pokepaste, Hyperspace Fury atravessa Protect e Magician rouba item
+{
+  const sendMove32 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  const paste = `Hoopa-Unbound @ Choice Band
+Ability: Magician
+Adamant Nature
+EVs: 252 Atk / 4 SpD / 252 Spe
+- Drain Punch
+- Fire Punch
+- Gunk Shot
+- Hyperspace Fury`;
+
+  // 32a: importação da forma Unbound completa (stats/tipos/golpes)
+  {
+    const r = parsePokepasteDetailed(paste);
+    assert.equal(r.team.length, 1, 'Hoopa-Unbound deve ser importado');
+    assert.deepEqual(r.warnings, [], 'sem warnings na importação');
+    const m = r.team[0];
+    assert.equal(m.speciesId, 720, 'espécie Hoopa');
+    assert.equal(m.formId, 10086, 'forma Unbound');
+    assert.deepEqual(m.types, ['Psychic', 'Dark'], 'tipos Psychic/Dark');
+    assert.equal(m.ability, 'Magician', 'habilidade Magician');
+    assert.equal(m.heldItem, 'Choice Band', 'item Choice Band');
+    assert.equal(m.stats.atk, 460, 'Atk de Unbound (160 base, Adamant, 252 EVs)');
+    assert.deepEqual(
+      m.moves.map((x) => x.id),
+      ['drainpunch', 'firepunch', 'gunkshot', 'hyperspacefury'],
+      'golpes do paste resolvidos'
+    );
+    const hf = m.moves[3];
+    assert.equal(hf.type, 'Dark', 'Hyperspace Fury é Dark');
+    assert.equal(hf.category, 'physical', 'Hyperspace Fury é físico');
+    assert.equal(hf.power, 100, 'Hyperspace Fury tem 100 de poder');
+    console.log('✓ Test 32a passed: Hoopa-Unbound importa do pokepaste com stats/tipos/golpes certos');
+  }
+
+  // 32b: Hyperspace Fury atravessa Protect
+  {
+    const hoopa = parsePokepasteDetailed(paste).team[0];
+    const gren = makeMon(658, [ALL_MOVES.protect, ALL_MOVES.icebeam]);
+    const r = setupRoom([hoopa], [gren], 0.1);
+    sendMove32(r, 2, 0); // Greninja Protect (prioridade)
+    sendMove32(r, 1, 3); // Hoopa Hyperspace Fury
+    const st = r.ws1.lastRoomState()!;
+    assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Hyperspace Fury deve atravessar Protect e causar dano');
+    r.engine.dispose();
+    console.log('✓ Test 32b passed: Hyperspace Fury atravessa Protect no PvP');
+  }
+
+  // 32c: Magician rouba o item em golpe de contato (sem item equipado)
+  {
+    const hoopaNoItem = { ...parsePokepasteDetailed(paste).team[0], heldItem: undefined };
+    const lax = makeMon(143, [ALL_MOVES.bodyslam], { heldItem: 'Leftovers', evs: { hp: 252 } });
+    const r = setupRoom([hoopaNoItem], [lax], 0.1);
+    sendMove32(r, 1, 0); // Drain Punch (contato)
+    sendMove32(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].heldItem, 'Leftovers', 'Magician deve roubar o Leftovers do alvo');
+    assert.ok(!st.p2.team[0].heldItem, 'alvo fica sem item após o roubo');
+    r.engine.dispose();
+    console.log('✓ Test 32c passed: Magician rouba item em contato no PvP');
+  }
+
+  // 32d: outras formas competitivas importam com stats/tipos próprios
+  {
+    const wash = parsePokepasteDetailed(`Rotom-Wash @ Leftovers
+Ability: Levitate
+EVs: 252 HP / 4 SpA / 252 Spe
+- Hydro Pump`).team[0];
+    assert.equal(wash.formId, 10009, 'Rotom-Wash formId');
+    assert.deepEqual(wash.types, ['Electric', 'Water'], 'Rotom-Wash tipos');
+    assert.equal(wash.stats.def, 250, 'Rotom-Wash Def base 107');
+    const gir = parsePokepasteDetailed(`Giratina-Origin @ Leftovers
+Ability: Levitate
+EVs: 252 HP / 4 Atk / 252 Spe
+- Dragon Claw`).team[0];
+    assert.equal(gir.formId, 10007, 'Giratina-Origin formId');
+    assert.equal(gir.ability, 'Levitate', 'Giratina-Origin tem Levitate');
+    const deo = parsePokepasteDetailed(`Deoxys-Speed @ Focus Sash
+Ability: Pressure
+Jolly Nature
+EVs: 252 Atk / 4 SpD / 252 Spe
+- Superpower`).team[0];
+    assert.equal(deo.formId, 10003, 'Deoxys-Speed formId');
+    assert.equal(deo.stats.spe, 504, 'Deoxys-Speed Spe base 180 (Jolly)');
+    const sky = parsePokepasteDetailed(`Shaymin-Sky @ Life Orb
+Ability: Serene Grace
+Timid Nature
+EVs: 252 SpA / 4 SpD / 252 Spe
+- Seed Flare`).team[0];
+    assert.equal(sky.formId, 10006, 'Shaymin-Sky formId');
+    assert.deepEqual(sky.types, ['Grass', 'Flying'], 'Shaymin-Sky tipos');
+    console.log('✓ Test 32d passed: Rotom-Wash/Giratina-Origin/Deoxys-Speed/Shaymin-Sky importam como formas próprias');
   }
 }
 

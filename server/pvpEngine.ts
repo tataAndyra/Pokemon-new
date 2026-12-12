@@ -3985,7 +3985,7 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    const bypassesProtect = Boolean(twoTurnCfg?.bypassProtect);
+    const bypassesProtect = Boolean(twoTurnCfg?.bypassProtect) || move.id === 'hyperspacefury';
     if (bypassesProtect && defSide.protectedThisTurn) {
       defSide.protectedThisTurn = false;
       this.addLog(room, `👻 ${move.name} atravessou a proteção de ${defender.name}!`, 'effective');
@@ -4783,6 +4783,25 @@ export class PvpServerEngine {
       const knockMsg = `💥 ${attacker.name} derrubou ${removed} de ${defender.name}!`;
       this.addLog(room, knockMsg, 'effective');
       events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveType: 'Dark', moveName: 'Knock Off', label: knockMsg });
+    }
+
+    // Magician: golpe de contato rouba o item do alvo (se o usuário estiver sem item)
+    if (
+      /magician/i.test(attacker.ability) &&
+      makesContact &&
+      actualDamage > 0 &&
+      defender.stats.hp > 0 &&
+      !attacker.heldItem &&
+      hasRemovableItem
+    ) {
+      const stolen = defender.heldItem;
+      attacker.heldItem = stolen;
+      defender.heldItem = undefined;
+      defender.choiceLockedMoveId = undefined;
+      if (/unburden/i.test(defender.ability)) defender.unburdenActive = true;
+      const magMsg = `🎩 Magician de ${attacker.name} roubou ${stolen} de ${defender.name}!`;
+      this.addLog(room, magMsg, 'effective');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveType: 'Psychic', moveName: 'Magician', label: magMsg });
     }
 
     // Drain healing (based on actual HP dealt, never overkill damage)

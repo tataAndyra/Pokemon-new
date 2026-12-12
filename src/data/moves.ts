@@ -183,7 +183,11 @@ export const ALL_MOVES: Record<string, Move> = {
   sacredsword: { id: 'sacredsword', name: 'Sacred Sword', type: 'Fighting', category: 'physical', power: 90, accuracy: 100, pp: 15, maxPp: 15, description: 'Corte sagrado que ignora alterações defensivas do alvo.' },
   smartstrike: { id: 'smartstrike', name: 'Smart Strike', type: 'Steel', category: 'physical', power: 70, accuracy: 100, pp: 10, maxPp: 10, description: 'Estocada metálica infalível com chifre afiado.' },
   fleurcannon: { id: 'fleurcannon', name: 'Fleur Cannon', type: 'Fairy', category: 'special', power: 130, accuracy: 90, pp: 5, maxPp: 5, effect: 'drop_self_spa', description: 'Canhão feérico supremo de Magearna; reduz SpA em -2.' },
+  seedflare: { id: 'seedflare', name: 'Seed Flare', type: 'Grass', category: 'special', power: 120, accuracy: 85, pp: 5, maxPp: 5, effect: 'drop_spd', description: 'Golpe assinatura de Shaymin-Sky; pode reduzir drasticamente a SpD do alvo.' },
   icepunch: { id: 'icepunch', name: 'Ice Punch', type: 'Ice', category: 'physical', power: 75, accuracy: 100, pp: 15, maxPp: 15, effect: 'freeze', description: 'Soco glacial que pode congelar o oponente.' },
+  firepunch: { id: 'firepunch', name: 'Fire Punch', type: 'Fire', category: 'physical', power: 75, accuracy: 100, pp: 15, maxPp: 15, effect: 'burn', description: 'Soco flamejante que pode queimar o oponente.' },
+  thunderpunch: { id: 'thunderpunch', name: 'Thunder Punch', type: 'Electric', category: 'physical', power: 75, accuracy: 100, pp: 15, maxPp: 15, effect: 'paralyze', description: 'Soco elétrico que pode paralisar o oponente.' },
+  hyperspacefury: { id: 'hyperspacefury', name: 'Hyperspace Fury', type: 'Dark', category: 'physical', power: 100, accuracy: 100, pp: 5, maxPp: 5, description: 'Golpe assinatura de Hoopa-Unbound; atravessa Protect e golpes de proteção.' },
 
   // === MOVES DE 2 TURNOS & SEMI-INVULNERÁVEIS ===
   fly: { id: 'fly', name: 'Fly', type: 'Flying', category: 'physical', power: 90, accuracy: 95, pp: 15, maxPp: 15, description: 'Voa alto no 1º turno (semi-invulnerável) e ataca no 2º.' },

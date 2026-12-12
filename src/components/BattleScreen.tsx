@@ -2703,7 +2703,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     // Check player Protect / King's Shield
-    if (playerProtectRef.current && twoTurnCfg?.bypassProtect) {
+    if ((playerProtectRef.current && twoTurnCfg?.bypassProtect) || (playerProtectRef.current && bestMove.id === 'hyperspacefury')) {
       playerProtectRef.current = false;
       playerKingsShieldRef.current = false;
       pushLog(`👻 ${bestMove.name} atravessou a proteção de ${p.name}!`);
@@ -4042,7 +4042,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     // Single target Protect check (Phantom Force / Shadow Force & Z-Moves break Protect)
-    if (enemyProtectRef.current && !move.isZMove && twoTurnCfg?.bypassProtect) {
+    if (enemyProtectRef.current && !move.isZMove && (twoTurnCfg?.bypassProtect || move.id === 'hyperspacefury')) {
       enemyProtectRef.current = false;
       enemyKingsShieldRef.current = false;
       pushLog(`👻 ${move.name} atravessou a proteção de ${e.name}!`);
@@ -4276,6 +4276,21 @@ export const BattleScreen: React.FC<Props> = ({
             pushLog(`${e.name} ficou confuso!`);
           }
           if (move.effect === 'knock_off' && isRemovableItem(nextEnemyItem)) nextEnemyItem = undefined;
+          // Magician: golpe de contato rouba o item do alvo (se o usuário estiver sem item)
+          if (
+            /magician/i.test(atkAbility) &&
+            doesMoveMakeContact(move, atkAbility) &&
+            nextEnemyHp > 0 &&
+            !p.heldItem &&
+            isRemovableItem(nextEnemyItem)
+          ) {
+            const stolenItem = nextEnemyItem;
+            nextEnemyItem = undefined;
+            const nextPartyMag = partyRef.current.map((pk, i) => (i === activeIdxRef.current ? { ...pk, heldItem: stolenItem } : pk));
+            partyRef.current = nextPartyMag;
+            onUpdateParty(nextPartyMag);
+            pushLog(`🎩 Magician de ${p.name} roubou ${stolenItem} de ${e.name}!`);
+          }
         }
 
         if (nextEnemyHp > 0 && nextEnemyItem) {

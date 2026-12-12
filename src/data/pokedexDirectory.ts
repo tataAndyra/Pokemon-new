@@ -361,7 +361,7 @@ const TYPE_MAP_OVERRIDE: Record<number, [ElementType, ElementType?]> = {
   704: ['Dragon'], 705: ['Dragon'],
   708: ['Ghost', 'Grass'], 709: ['Ghost', 'Grass'], 710: ['Ghost', 'Grass'], 711: ['Ghost', 'Grass'],
   712: ['Ice'], 713: ['Ice'], 714: ['Flying', 'Dragon'],
-  718: ['Dragon', 'Ground'], 719: ['Rock', 'Fairy'], 720: ['Psychic', 'Ghost'], 721: ['Fire', 'Water'],
+  718: ['Dragon', 'Ground'], 719: ['Rock', 'Fairy'], 720: ['Psychic', 'Dark'], 721: ['Fire', 'Water'],
 
   // === ALOLA (GEN 7) — tipos canônicos para as espécies ausentes do rawSpeciesList ===
   731: ['Normal', 'Flying'], 732: ['Normal', 'Flying'],

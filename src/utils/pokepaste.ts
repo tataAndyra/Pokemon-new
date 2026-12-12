@@ -9,18 +9,18 @@ export interface PokepasteParseResult {
 }
 
 function resolveAlternateFormId(raw: string, speciesId: number): number | undefined {
-  const clean = raw.trim().toLowerCase();
-  if (speciesId === 641 && /-therian\b/.test(clean)) return 10019;
-  if (speciesId === 642 && /-therian\b/.test(clean)) return 10020;
-  if (speciesId === 645 && /-therian\b/.test(clean)) return 10021;
-  return undefined;
+  const compact = raw.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  const found = Object.values(ALTERNATE_FORM_META).find(
+    (f) => f.baseSpeciesId === speciesId && f.name.toLowerCase().replace(/[^a-z0-9]/g, '') === compact
+  );
+  return found?.formId;
 }
 
 function normalizeSpeciesQuery(raw: string): string {
   return raw
     .trim()
     .replace(/\s+\((M|F)\)$/i, '')
-    .replace(/-(Mega(-[XY])?|Alola|Galar|Therian|Incarnate|Ash|Origin|Sky|Blade|Shield)$/i, '')
+    .replace(/-(Mega(-[XY])?|Alola|Galar|Therian|Incarnate|Ash|Origin|Sky|Blade|Shield|Unbound|Confined|Heat|Wash|Frost|Fan|Mow|Attack|Defense|Speed|Resolute|Pirouette|Zen|Midnight|Dusk|Noon)$/i, '')
     .trim();
 }
 
@@ -32,6 +32,9 @@ function findSpecies(query: string): PokemonSpecies | undefined {
   return (
     POKEMON_SPECIES.find((s) => s.name.toLowerCase() === lower || s.id.toString() === cleaned) ||
     POKEMON_SPECIES.find((s) => s.name.toLowerCase().replace(/[^a-z0-9]/g, '') === compact) ||
+    // "Hoopa-Unbound" / "Rotom-Wash": nome da espécie seguido de sufixo de forma
+    POKEMON_SPECIES.find((s) => lower.startsWith(s.name.toLowerCase() + '-')) ||
+    POKEMON_SPECIES.find((s) => compact.startsWith(s.name.toLowerCase().replace(/[^a-z0-9]/g, ''))) ||
     POKEMON_SPECIES.find((s) => s.name.toLowerCase().includes(lower))
   );
 }
@@ -256,6 +259,11 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
 
     const formId = resolveAlternateFormId(speciesQuery, foundSpecies.id);
     const formMeta = formId ? ALTERNATE_FORM_META[formId] : undefined;
+    if (!formMeta && speciesQuery.toLowerCase().startsWith(foundSpecies.name.toLowerCase() + '-')) {
+      warnings.push(
+        `Forma "${speciesQuery}" ainda sem dados próprios no jogo; importado como ${foundSpecies.name} (forma base).`
+      );
+    }
 
     let ability = formMeta?.ability || foundSpecies.ability || 'Pressure';
     let isHiddenAbility = false;
