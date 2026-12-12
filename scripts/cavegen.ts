@@ -953,6 +953,113 @@ const sevii5 = build(32, 20, [
 });
 report('Sevii 5', sevii5, [[15, 18]], [['saída sul (15,19)', 15, 19], ['prado (25,5)', 25, 5]]);
 
+// ---- NOVAS CAVES 4: Coronet interior, Victory Roads, Poni Canyon, Lanakila, Sevii 6/7 ----
+function serpentineWest(entryRoom: Rect, midRoom: Rect, deepRoom: Rect, branchRoom?: Rect): string[] {
+  const rects: Rect[] = [
+    entryRoom,
+    { x: entryRoom.x + entryRoom.w, y: entryRoom.y + 2, w: 8, h: 2 },
+    midRoom,
+    { x: midRoom.x + midRoom.w, y: midRoom.y + 2, w: 6, h: 2 },
+    deepRoom,
+  ];
+  if (branchRoom) rects.push(branchRoom);
+  return build(32, 20, rects, {});
+}
+const coronetInt = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },     // sala oeste (entrada)
+  { x: 8, y: 9, w: 8, h: 2 },     // corredor leste
+  { x: 16, y: 7, w: 7, h: 5 },    // sala do meio (montanhista)
+  { x: 23, y: 9, w: 6, h: 2 },    // corredor leste
+  { x: 24, y: 13, w: 7, h: 5 },   // sala profunda SE (item) via poço abaixo
+  { x: 27, y: 11, w: 2, h: 3 },
+  { x: 20, y: 3, w: 2, h: 5 },    // poço norte
+  { x: 14, y: 1, w: 12, h: 4 },   // Pilar Lança (altar Dialga/Palkia)
+], {
+  '0,5': 'P', '15,0': 'P', '16,0': 'P', '18,9': '^', '27,15': '*',
+});
+report('Mt Coronet Interior', coronetInt, [[2, 9]], [
+  ['montanhista meio (18,9)', 18, 9], ['altar (20,2)', 20, 2], ['sala SE (27,15)', 27, 15], ['saída norte (15,0)', 15, 0],
+]);
+
+const kalosVR = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },
+  { x: 8, y: 9, w: 8, h: 2 },
+  { x: 16, y: 7, w: 7, h: 5 },
+  { x: 23, y: 9, w: 6, h: 2 },
+  { x: 24, y: 13, w: 7, h: 5 },
+  { x: 27, y: 11, w: 2, h: 3 },
+  { x: 20, y: 3, w: 2, h: 5 },
+  { x: 14, y: 1, w: 12, h: 4 },
+], { '0,9': 'P', '18,9': '^', '27,15': '*' });
+report('Kalos Victory Road', kalosVR, [[2, 9]], [['ace meio (18,9)', 18, 9], ['profunda (27,15)', 27, 15], ['norte (20,2)', 20, 2]]);
+
+const unovaVR = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },
+  { x: 8, y: 9, w: 8, h: 2 },
+  { x: 16, y: 7, w: 7, h: 5 },
+  { x: 23, y: 9, w: 6, h: 2 },
+  { x: 24, y: 13, w: 7, h: 5 },
+  { x: 27, y: 11, w: 2, h: 3 },
+  { x: 20, y: 3, w: 2, h: 5 },
+  { x: 14, y: 1, w: 12, h: 4 },
+], { '0,9': 'P', '18,9': '^', '27,15': '*' });
+report('Unova Victory Road', unovaVR, [[2, 9]], [['ace meio (18,9)', 18, 9], ['profunda (27,15)', 27, 15]]);
+
+const poniCanyon = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },
+  { x: 8, y: 9, w: 8, h: 2 },
+  { x: 16, y: 7, w: 7, h: 5 },
+  { x: 23, y: 9, w: 6, h: 2 },
+  { x: 24, y: 13, w: 7, h: 5 },
+  { x: 27, y: 11, w: 2, h: 3 },
+  { x: 20, y: 3, w: 2, h: 5 },
+  { x: 14, y: 1, w: 12, h: 4 },
+], { '0,9': 'P', '18,9': '^', '27,15': '*' });
+report('Vast Poni Canyon', poniCanyon, [[2, 9]], [['ace meio (18,9)', 18, 9], ['profunda (27,15)', 27, 15]]);
+
+const lanakilaInt = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },
+  { x: 8, y: 9, w: 8, h: 2 },
+  { x: 16, y: 7, w: 7, h: 5 },
+  { x: 23, y: 9, w: 6, h: 2 },
+  { x: 24, y: 13, w: 7, h: 5 },
+  { x: 27, y: 11, w: 2, h: 3 },
+  { x: 20, y: 3, w: 2, h: 5 },
+  { x: 14, y: 1, w: 12, h: 4 },
+], { '0,9': 'P', '17,8': '^', '27,15': '*' });
+report('Mt Lanakila Interior', lanakilaInt, [[2, 9]], [['ace meio (18,9)', 18, 9], ['profunda (27,15)', 27, 15]]);
+
+const sevii6 = build(32, 20, [
+  { x: 0, y: 0, w: 32, h: 20, ch: '.' },
+  { x: 0, y: 0, w: 32, h: 1, ch: '#' },
+  { x: 0, y: 19, w: 32, h: 1, ch: '#' },
+  { x: 0, y: 0, w: 1, h: 20, ch: '#' },
+  { x: 31, y: 0, w: 1, h: 20, ch: '#' },
+  { x: 3, y: 12, w: 7, h: 5, ch: '~' },    // lagoa oeste
+  { x: 1, y: 9, w: 30, h: 2, ch: '=' },
+  { x: 15, y: 1, w: 2, h: 18, ch: '=' },
+  { x: 22, y: 2, w: 8, h: 5, ch: '^' },    // ruínas ao norte
+], {
+  '15,19': 'P', '16,19': 'P', '31,9': 'P', '18,17': '*',
+});
+report('Sevii 6', sevii6, [[15, 18]], [['ruínas (26,4)', 26, 4], ['saída sul (15,19)', 15, 19], ['leste (31,9)', 31, 9]]);
+
+const sevii7 = build(32, 20, [
+  { x: 0, y: 0, w: 32, h: 20, ch: '.' },
+  { x: 0, y: 0, w: 32, h: 1, ch: '#' },
+  { x: 0, y: 19, w: 32, h: 1, ch: '#' },
+  { x: 0, y: 0, w: 1, h: 20, ch: '#' },
+  { x: 31, y: 0, w: 1, h: 20, ch: '#' },
+  { x: 24, y: 12, w: 7, h: 5, ch: '~' },   // lagoa SE
+  { x: 1, y: 9, w: 30, h: 2, ch: '=' },
+  { x: 15, y: 1, w: 2, h: 18, ch: '=' },
+  { x: 20, y: 2, w: 9, h: 5, ch: '^' },    // ruínas ao norte
+  { x: 16, y: 16, w: 5, h: 3, ch: 'S' },   // praia do ferry
+], {
+  '0,9': 'P', '18,18': 'P', '24,4': '*',
+});
+report('Sevii 7', sevii7, [[2, 9]], [['ruínas (24,4)', 24, 4], ['oeste (0,9)', 0, 9], ['ferry (18,18)', 18, 18]]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -966,5 +1073,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   oreburghGate, unionCave, glittering,
   tower4f, tower5f, tower6f,
   oreburghMine, terminus, diglettTunnel, sevii4, sevii5,
+  coronetInt, kalosVR, unovaVR, poniCanyon, lanakilaInt, sevii6, sevii7,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
