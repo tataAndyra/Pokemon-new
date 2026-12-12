@@ -863,6 +863,14 @@ report('Glittering Cave', glittering, [[2, 9]], [
   ['mochileiro (18,9)', 18, 9], ['profunda (22,2)', 22, 2], ['sala sul (16,17)', 16, 17], ['saída (0,9)', 0, 9],
 ]);
 
+// ---- Pokémon Tower 4F/5F/6F (andares que faltavam entre o 3F e o topo) ----
+const tower4f = redeco(tower2, { '6,2': '*', '24,3': '~', '13,12': '^' });
+const tower5f = redeco(tower3, { '5,2': '*', '25,3': '~', '12,13': '^' });
+const tower6f = redeco(tower2, { '7,2': '*', '26,3': '~', '14,11': '^' });
+report('Tower 4F seed', tower4f, [[2, 1]], [['item SE (27,15)', 27, 15]]);
+report('Tower 5F seed', tower5f, [[2, 1]], [['item SW (3,14)', 3, 14]]);
+report('Tower 6F seed', tower6f, [[2, 1]], [['item SE (27,15)', 27, 15]]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -874,5 +882,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   wayward, connecting, verdant,
   dept1, dept2, dept3, dept4, lh1, lh2, lh3, lhTop,
   oreburghGate, unionCave, glittering,
+  tower4f, tower5f, tower6f,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
