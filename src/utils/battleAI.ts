@@ -154,6 +154,12 @@ export function estimateAiDamagePct(
   if (move.category === 'status' || move.power <= 0) return { pct: 0, ko: false, eff: 1 };
   const calc = calcInput(atk, def, move, ctx, fixedRoll);
   let damage = calc.damage;
+  // Final Gambit: dano fixo = HP atual do usuário x eficácia
+  if (move.id === 'finalgambit') {
+    damage = calc.eff > 0 ? Math.floor(atk.stats.hp * calc.eff) : 0;
+    const pct = Math.min(200, (damage / Math.max(1, def.stats.maxHp)) * 100);
+    return { pct, ko: damage >= def.stats.hp && damage > 0, eff: calc.eff };
+  }
   // Telas cortam pela metade (como nas engines)
   if (!calc.crit && !move.isZMove && damage > 0) {
     const scr = ctx.defenderScreens;
@@ -263,6 +269,9 @@ export function scoreAiMoves(atk: AiCombatantView, def: AiCombatantView, ctx: Ai
       if (eff === 'recoil' && hpRatio < 0.4) score *= 0.7;
       // Explosão/Last Resort suicida: só compensa mal e sem dano melhor
       if ((key === 'explosion' || key === 'selfdestruct' || key === 'mistyexplosion') && hpRatio < 0.35 && est.pct < 45) score += 25;
+      // Suicidas (Final Gambit/Explosion) que não derrubam custam um Pokémon inteiro
+      const isSelfKo = key === 'explosion' || key === 'selfdestruct' || key === 'mistyexplosion' || key === 'finalgambit';
+      if (isSelfKo && !ko) score *= (ctx.attackerTeamAlive ?? 2) > 1 ? 0.35 : 0.8;
       results.push({ move, score, expectedDamagePct: est.pct * accF, ko });
       continue;
     }

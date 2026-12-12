@@ -149,6 +149,8 @@ export interface Move {
     | 'weather_rain'
     | 'weather_sand'
     | 'leech_seed'
+    | 'final_gambit'
+    | 'tailwind'
     | 'rampage';
   isZMove?: boolean;
   isSpread?: boolean;

@@ -111,6 +111,7 @@ interface BattleSide {
   stickyWeb: boolean;
   reflectTurns: number;
   lightScreenTurns: number;
+  tailwindTurns: number;
   safeguardTurns: number;
   mistTurns: number;
   protectedThisTurn: boolean;
@@ -1646,7 +1647,7 @@ export class PvpServerEngine {
         spikes: 0,
         toxicSpikes: 0,
         stickyWeb: false,
-        reflectTurns: 0,
+        reflectTurns: 0, tailwindTurns: 0,
         lightScreenTurns: 0,
         safeguardTurns: 0,
         mistTurns: 0,
@@ -1669,7 +1670,7 @@ export class PvpServerEngine {
         spikes: 0,
         toxicSpikes: 0,
         stickyWeb: false,
-        reflectTurns: 0,
+        reflectTurns: 0, tailwindTurns: 0,
         lightScreenTurns: 0,
         safeguardTurns: 0,
         mistTurns: 0,
@@ -1746,7 +1747,7 @@ export class PvpServerEngine {
         spikes: 0,
         toxicSpikes: 0,
         stickyWeb: false,
-        reflectTurns: 0,
+        reflectTurns: 0, tailwindTurns: 0,
         lightScreenTurns: 0,
         safeguardTurns: 0,
         mistTurns: 0,
@@ -1769,7 +1770,7 @@ export class PvpServerEngine {
         spikes: 0,
         toxicSpikes: 0,
         stickyWeb: false,
-        reflectTurns: 0,
+        reflectTurns: 0, tailwindTurns: 0,
         lightScreenTurns: 0,
         safeguardTurns: 0,
         mistTurns: 0,
@@ -2217,7 +2218,8 @@ export class PvpServerEngine {
 
     const spe1 = this.getEffectiveSpeed(room, room.p1, p1Mon);
     const spe2 = this.getEffectiveSpeed(room, room.p2, p2Mon);
-    const entryOrder: ('p1' | 'p2')[] = spe2 > spe1 ? ['p2', 'p1'] : ['p1', 'p2'];
+    const entryOrder: ('p1' | 'p2')[] =
+      spe2 > spe1 || (spe1 === spe2 && this.rng() < 0.5) ? ['p2', 'p1'] : ['p1', 'p2'];
     entryOrder.forEach((sideKey) => {
       this.triggerEntryAbilities(room, sideKey, events);
     });
@@ -2404,6 +2406,7 @@ export class PvpServerEngine {
   private getEffectiveSpeed(room: BattleRoom, side: BattleSide, pk: BattlePokemon): number {
     let spe = pk.stats.spe;
     spe = Math.floor(spe * stageMultiplier(pk.stages.spe));
+    if (side.tailwindTurns > 0) spe = Math.floor(spe * 2);
     const weather = this.getEffectiveWeather(room);
     if (weather === 'sun' && /chlorophyll/i.test(pk.ability)) spe = Math.floor(spe * 2);
     if (weather === 'rain' && /swift swim/i.test(pk.ability)) spe = Math.floor(spe * 2);
@@ -3098,12 +3101,11 @@ export class PvpServerEngine {
     room.p2.plannedMoveForTurn = resolvePlannedMove('p2', a2);
     room.p2.plannedWasZMove = a2.type === 'move' && Boolean(a2.zMove);
 
-    // 1. Handle Switches first (faster Pokémon's trainer switches first)
+    // 1. Handle Switches first (faster Pokémon's trainer switches first; empate = sorteio)
+    const switchSpe1 = this.getEffectiveSpeed(room, room.p1, room.p1.team[room.p1.activeIdx]);
+    const switchSpe2 = this.getEffectiveSpeed(room, room.p2, room.p2.team[room.p2.activeIdx]);
     const switchOrder: ('p1' | 'p2')[] =
-      this.getEffectiveSpeed(room, room.p2, room.p2.team[room.p2.activeIdx]) >
-      this.getEffectiveSpeed(room, room.p1, room.p1.team[room.p1.activeIdx])
-        ? ['p2', 'p1']
-        : ['p1', 'p2'];
+      switchSpe2 > switchSpe1 || (switchSpe1 === switchSpe2 && this.rng() < 0.5) ? ['p2', 'p1'] : ['p1', 'p2'];
 
     for (const sideKey of switchOrder) {
       const act = sideKey === 'p1' ? a1 : a2;
@@ -3124,11 +3126,10 @@ export class PvpServerEngine {
 
     // 2. Handle Mega Evolutions declared this turn (faster mega-evolves first)
     const megaSides: ('p1' | 'p2')[] = [];
+    const megaSpe1 = this.getEffectiveSpeed(room, room.p1, room.p1.team[room.p1.activeIdx]);
+    const megaSpe2 = this.getEffectiveSpeed(room, room.p2, room.p2.team[room.p2.activeIdx]);
     const megaOrder: ('p1' | 'p2')[] =
-      this.getEffectiveSpeed(room, room.p2, room.p2.team[room.p2.activeIdx]) >
-      this.getEffectiveSpeed(room, room.p1, room.p1.team[room.p1.activeIdx])
-        ? ['p2', 'p1']
-        : ['p1', 'p2'];
+      megaSpe2 > megaSpe1 || (megaSpe1 === megaSpe2 && this.rng() < 0.5) ? ['p2', 'p1'] : ['p1', 'p2'];
     for (const sideKey of megaOrder) {
       const act = sideKey === 'p1' ? a1 : a2;
       if (act.type === 'move' && act.mega && this.applyMegaEvolution(room, sideKey, events)) {
@@ -3308,6 +3309,7 @@ export class PvpServerEngine {
       const s = room[sideKey];
       if (s.reflectTurns > 0) s.reflectTurns -= 1;
       if (s.lightScreenTurns > 0) s.lightScreenTurns -= 1;
+      if (s.tailwindTurns > 0) s.tailwindTurns -= 1;
       if (s.safeguardTurns > 0) s.safeguardTurns -= 1;
       if (s.mistTurns > 0) s.mistTurns -= 1;
     }
@@ -3996,6 +3998,7 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    const selfKoMove = move.id === 'finalgambit' || move.id === 'explosion' || move.id === 'selfdestruct' || move.id === 'mistyexplosion';
     const bypassesProtect = Boolean(twoTurnCfg?.bypassProtect) || move.id === 'hyperspacefury';
     if (bypassesProtect && defSide.protectedThisTurn) {
       defSide.protectedThisTurn = false;
@@ -4042,6 +4045,13 @@ export class PvpServerEngine {
           events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: `${attacker.name} desmaiou!` });
           this.addLog(room, `${attacker.name} desmaiou!`, 'system');
         }
+      }
+      // Golpes suicidas (Final Gambit/Explosion) desmaiam o usuário mesmo bloqueados
+      if (selfKoMove && attacker.stats.hp > 0) {
+        attacker.stats.hp = 0;
+        const selfMsg = `💥 ${attacker.name} se sacrificou com ${move.name} e desmaiou!`;
+        this.addLog(room, selfMsg, 'system');
+        events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: selfMsg });
       }
       return { triggeredPivot: false };
     }
@@ -4172,6 +4182,22 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    // Tailwind: dobra a velocidade da equipe por 4 turnos (Gen 7)
+    if (move.effect === 'tailwind') {
+      const atkRoomSide = room[atkSideKey];
+      if (atkRoomSide.tailwindTurns > 0) {
+        const failMsg = `${move.name} já está ativo no seu lado do campo!`;
+        this.addLog(room, failMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: failMsg });
+        return { triggeredPivot: false };
+      }
+      atkRoomSide.tailwindTurns = 4;
+      const twMsg = `🌪️ ${attacker.name} levantou Tailwind! A Velocidade da equipe dobra por 4 turnos!`;
+      this.addLog(room, twMsg, 'effective');
+      events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: twMsg });
+      return { triggeredPivot: false };
+    }
+
     // Telas/barreiras: Reflect, Light Screen, Safeguard, Mist (5 turnos; 8 com Light Clay nas telas de dano)
     if (move.effect === 'reflect' || move.effect === 'light_screen' || move.effect === 'safeguard' || move.effect === 'mist') {
       const atkRoomSide = room[atkSideKey];
@@ -4209,6 +4235,7 @@ export class PvpServerEngine {
         roomSide.stickyWeb = false;
         roomSide.reflectTurns = 0;
         roomSide.lightScreenTurns = 0;
+        roomSide.tailwindTurns = 0;
         roomSide.safeguardTurns = 0;
         roomSide.mistTurns = 0;
       }
@@ -4608,6 +4635,12 @@ export class PvpServerEngine {
           events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp });
         }
       }
+      if (selfKoMove && attacker.stats.hp > 0) {
+        attacker.stats.hp = 0;
+        const selfMsg = `💥 ${attacker.name} se sacrificou com ${move.name} e desmaiou!`;
+        this.addLog(room, selfMsg, 'system');
+        events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: selfMsg });
+      }
       return { triggeredPivot: false };
     }
 
@@ -4631,6 +4664,12 @@ export class PvpServerEngine {
         maxHp: defender.stats.maxHp,
         label: dMsg,
       });
+      if (selfKoMove && attacker.stats.hp > 0) {
+        attacker.stats.hp = 0;
+        const selfMsg = `💥 ${attacker.name} se sacrificou com ${move.name} e desmaiou!`;
+        this.addLog(room, selfMsg, 'system');
+        events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: selfMsg });
+      }
       return { triggeredPivot: false };
     }
 
@@ -4697,6 +4736,11 @@ export class PvpServerEngine {
       else if (move.category === 'special' && defSide.lightScreenTurns > 0) damage = Math.max(1, Math.floor(damage / 2));
     }
 
+    // Final Gambit: dano fixo = HP atual do usuário x eficácia (ignora defesa/telas/berry)
+    if (move.id === 'finalgambit') {
+      damage = eff > 0 ? Math.max(1, Math.floor(attacker.stats.hp * eff)) : 0;
+    }
+
     // Golpe multi-hit canônico (Gen 7): ex. Water Shuriken 2-5; Skill Link=máx; Battle Bond=3. Quebra Sturdy/Focus Sash.
     const mh = move.multiHit;
     let multiHitCount = 1;
@@ -4719,7 +4763,7 @@ export class PvpServerEngine {
       damage = Math.max(1, damage * multiHitCount);
     }
 
-    if (calc.consumedResistBerry && !/unnerve/i.test(attacker.ability)) {
+    if (calc.consumedResistBerry && move.id !== 'finalgambit' && !/unnerve/i.test(attacker.ability)) {
       const berryName = defender.heldItem;
       this.consumeHeldItem(defender);
       const bMsg = `🍒 ${defender.name} reduziu o dano com ${berryName}!`;
@@ -4919,6 +4963,14 @@ export class PvpServerEngine {
         events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: `${attacker.name} desmaiou!` });
         this.addLog(room, `${attacker.name} desmaiou!`, 'system');
       }
+    }
+
+    // Golpes suicidas desmaiam o usuário após causar o dano
+    if (selfKoMove && attacker.stats.hp > 0) {
+      attacker.stats.hp = 0;
+      const selfMsg = `💥 ${attacker.name} se sacrificou com ${move.name} e desmaiou!`;
+      this.addLog(room, selfMsg, 'system');
+      events.push({ kind: 'faint', side: atkSideKey, pokemonName: attacker.name, hpAfter: 0, maxHp: attacker.stats.maxHp, label: selfMsg });
     }
 
     // Contact abilities & Rocky Helmet (only on contact moves, bypassed by Long Reach / Protective Pads, damage blocked by Magic Guard)
@@ -5390,6 +5442,7 @@ export class PvpServerEngine {
       stickyWeb: side.stickyWeb,
       reflectTurns: side.reflectTurns,
       lightScreenTurns: side.lightScreenTurns,
+      tailwindTurns: side.tailwindTurns,
       safeguardTurns: side.safeguardTurns,
       mistTurns: side.mistTurns,
       readyAction: Boolean(side.pendingAction),

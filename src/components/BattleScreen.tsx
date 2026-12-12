@@ -1164,14 +1164,15 @@ export const BattleScreen: React.FC<Props> = ({
     });
 
     return {
-      damage: calc.damage,
+      // Final Gambit: dano fixo = HP atual do usuário x eficácia
+      damage: move.id === 'finalgambit' ? (calc.eff > 0 ? Math.floor(attacker.stats.hp * calc.eff) : 0) : calc.damage,
       eff: calc.eff,
       crit: calc.crit,
       missed: false,
       makesContact: calc.makesContact,
       ignoresAbility: calc.ignoresAbility,
       sheerForceActive: calc.sheerForceActive,
-      consumedResistBerry: calc.consumedResistBerry,
+      consumedResistBerry: move.id === 'finalgambit' ? undefined : calc.consumedResistBerry,
       moveType: calc.moveType,
     };
   };

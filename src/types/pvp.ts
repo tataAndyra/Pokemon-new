@@ -177,6 +177,7 @@ export interface PvpSideView {
   stickyWeb?: boolean;
   reflectTurns?: number;
   lightScreenTurns?: number;
+  tailwindTurns?: number;
   safeguardTurns?: number;
   mistTurns?: number;
   readyAction: boolean;

@@ -2030,6 +2030,124 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   console.log('✓ Test 33 passed: servidor clampa EVs (<=510) e mascara velocidade p/ oponente');
 }
 
+// 34. Final Gambit (dano = HP atual + usuário desmaia) e Explosion (usuário desmaia)
+{
+  const sendMove34 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // 34a: dano igual ao HP atual derruba o alvo e o usuário desmaia junto
+  {
+    const chansey = makeMon(113, [ALL_MOVES.finalgambit], { evs: { hp: 252 } });
+    const snorlax = makeMon(143, [ALL_MOVES.bodyslam], { evs: { hp: 252 } });
+    const bench1 = makeMon(129, [ALL_MOVES.growl]);
+    const bench2 = makeMon(129, [ALL_MOVES.growl]);
+    const r = setupRoom([chansey, bench1], [snorlax, bench2], 0.1);
+    sendMove34(r, 1, 0); sendMove34(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].hp, 0, 'Final Gambit causa dano igual ao HP atual (derruba Snorlax)');
+    assert.equal(st.p1.team[0].hp, 0, 'usuário do Final Gambit desmaia');
+    assert.equal(st.phase, 'forced_switch', 'os dois lados trocam após o sacrifício');
+    r.engine.dispose();
+    console.log('✓ Test 34a passed: Final Gambit causa dano = HP atual e desmaia o usuário');
+  }
+
+  // 34b: contra alvo imune (Ghost) não causa dano, mas o usuário desmaia mesmo assim
+  {
+    const chansey = makeMon(113, [ALL_MOVES.finalgambit], { evs: { hp: 252 } });
+    const gengar = makeMon(94, [ALL_MOVES.shadowball]);
+    const bench = makeMon(129, [ALL_MOVES.growl]);
+    const r = setupRoom([chansey, bench], [gengar], 0.1);
+    sendMove34(r, 1, 0); sendMove34(r, 2, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp, 'Ghost imune: nenhum dano');
+    assert.equal(st.p1.team[0].hp, 0, 'usuário desmaia mesmo sem causar dano');
+    r.engine.dispose();
+    console.log('✓ Test 34b passed: Final Gambit em alvo imune desmaia o usuário sem dano');
+  }
+
+  // 34c: Explosion causa o dano e desmaia o usuário
+  {
+    const snorlax = makeMon(143, [ALL_MOVES.explosion]);
+    const blissey = makeMon(242, [ALL_MOVES.growl], { evs: { hp: 252 } });
+    const bench = makeMon(129, [ALL_MOVES.growl]);
+    const r = setupRoom([snorlax, bench], [blissey], 0.1);
+    sendMove34(r, 2, 0); sendMove34(r, 1, 0);
+    const st = r.ws1.lastRoomState()!;
+    assert.equal(st.p1.team[0].hp, 0, 'usuário da Explosion desmaia');
+    assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Explosion causa dano ao alvo');
+    r.engine.dispose();
+    console.log('✓ Test 34c passed: Explosion causa dano e desmaia o usuário');
+  }
+}
+
+// 35. Speed tie exato: sorteio 50/50 (rng decide quem age primeiro)
+{
+  const sendMove35 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  // Mirror de Explosion (ambos desmaiam): a ordem nos logs revela quem venceu o empate
+  const firstAttacker = (r: ReturnType<typeof setupRoom>) => {
+    const st = r.ws1.lastRoomState()!;
+    const logs = st.logs.map((l) => l.text);
+    const iAsh = logs.findIndex((t) => t.includes('Ash usou Explosion'));
+    const iGary = logs.findIndex((t) => t.includes('Gary usou Explosion'));
+    // Quem age primeiro derruba o outro antes de ele atacar: um dos logs pode faltar
+    if (iAsh !== -1 && iGary === -1) return 'p1';
+    if (iGary !== -1 && iAsh === -1) return 'p2';
+    return iAsh < iGary ? 'p1' : 'p2';
+  };
+
+  // rng alto (>= 0.5): P1 vence o empate e age primeiro
+  {
+    const a1 = makeMon(65, [ALL_MOVES.explosion]);
+    const a2 = makeMon(65, [ALL_MOVES.explosion]);
+    const r = setupRoom([a1], [a2], 0.9);
+    sendMove35(r, 1, 0); sendMove35(r, 2, 0);
+    assert.equal(firstAttacker(r), 'p1', 'com rng>=0.5 o P1 vence o speed tie e age primeiro');
+    r.engine.dispose();
+    console.log('✓ Test 35a passed: speed tie com rng alto favorece P1');
+  }
+
+  // rng baixo (< 0.5): P2 vence o empate e age primeiro
+  {
+    const a1 = makeMon(65, [ALL_MOVES.explosion]);
+    const a2 = makeMon(65, [ALL_MOVES.explosion]);
+    const r = setupRoom([a1], [a2], 0.1);
+    sendMove35(r, 1, 0); sendMove35(r, 2, 0);
+    assert.equal(firstAttacker(r), 'p2', 'com rng<0.5 o P2 vence o speed tie e age primeiro');
+    r.engine.dispose();
+    console.log('✓ Test 35b passed: speed tie com rng baixo favorece P2 (sorteio real)');
+  }
+}
+
+// 36. Tailwind: dobra a velocidade da equipe por 4 turnos (Gen 7)
+{
+  const sendMove36 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+
+  const jolteon = makeMon(135, [ALL_MOVES.tailwind, ALL_MOVES.thunderbolt], { evs: { hp: 252, spe: 0 } });
+  const alakazam = makeMon(65, [ALL_MOVES.psychic]);
+  const r = setupRoom([jolteon], [alakazam], 0.1);
+  // Turno 1: Alakazam é mais rápido e bate primeiro; Jolteon levanta Tailwind
+  sendMove36(r, 1, 0); sendMove36(r, 2, 0);
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.tailwindTurns, 3, 'Tailwind ativo por 4 turnos (3 restantes após o EOT)');
+  const jolteonHpAfterT1 = st.p1.team[0].hp;
+  assert.ok(jolteonHpAfterT1 > 0 && jolteonHpAfterT1 < st.p1.team[0].maxHp, 'Alakazam bateu primeiro no turno 1');
+  // Turno 2: com Tailwind, Jolteon (base mais lenta) age primeiro — confiro a ordem nos logs
+  sendMove36(r, 1, 1); sendMove36(r, 2, 0);
+  st = r.ws1.lastRoomState()!;
+  const texts36 = st.logs.map((l) => l.text);
+  const lastJolteon = texts36.lastIndexOf(texts36.find((t) => t.includes('Jolteon') && t.includes('usou Thunderbolt')) ?? '');
+  const idxJolteonT2 = texts36.reduce((acc, t, i) => (t.includes('Jolteon') && t.includes('usou Thunderbolt') ? i : acc), -1);
+  const idxAlakazamT2 = texts36.reduce((acc, t, i) => (t.includes('Alakazam') && t.includes('usou Psychic') ? i : acc), -1);
+  assert.ok(idxJolteonT2 > 0 && idxAlakazamT2 > 0 && idxJolteonT2 < idxAlakazamT2, 'Jolteon age antes de Alakazam no turno 2 graças ao Tailwind');
+  void lastJolteon;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Thunderbolt conectou no turno 2');
+  r.engine.dispose();
+  console.log('✓ Test 36 passed: Tailwind dobra a velocidade e inverte a ordem');
+}
+
 
 
 

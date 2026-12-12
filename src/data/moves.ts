@@ -188,6 +188,11 @@ export const ALL_MOVES: Record<string, Move> = {
   firepunch: { id: 'firepunch', name: 'Fire Punch', type: 'Fire', category: 'physical', power: 75, accuracy: 100, pp: 15, maxPp: 15, effect: 'burn', description: 'Soco flamejante que pode queimar o oponente.' },
   thunderpunch: { id: 'thunderpunch', name: 'Thunder Punch', type: 'Electric', category: 'physical', power: 75, accuracy: 100, pp: 15, maxPp: 15, effect: 'paralyze', description: 'Soco elétrico que pode paralisar o oponente.' },
   hyperspacefury: { id: 'hyperspacefury', name: 'Hyperspace Fury', type: 'Dark', category: 'physical', power: 100, accuracy: 100, pp: 5, maxPp: 5, description: 'Golpe assinatura de Hoopa-Unbound; atravessa Protect e golpes de proteção.' },
+  finalgambit: { id: 'finalgambit', name: 'Final Gambit', type: 'Fighting', category: 'physical', power: 1, accuracy: 100, pp: 5, maxPp: 5, effect: 'final_gambit', description: 'O usuário desmaia e causa dano igual ao HP atual dele.' },
+  explosion: { id: 'explosion', name: 'Explosion', type: 'Normal', category: 'physical', power: 250, accuracy: 100, pp: 5, maxPp: 5, description: 'Explode violentamente; o usuário desmaia.' },
+  selfdestruct: { id: 'selfdestruct', name: 'Self-Destruct', type: 'Normal', category: 'physical', power: 200, accuracy: 100, pp: 5, maxPp: 5, description: 'O usuário explode e desmaia.' },
+  mistyexplosion: { id: 'mistyexplosion', name: 'Misty Explosion', type: 'Fairy', category: 'special', power: 100, accuracy: 100, pp: 5, maxPp: 5, description: 'Explode em névoa feérica; o usuário desmaia. Mais forte sob Misty Terrain.' },
+  tailwind: { id: 'tailwind', name: 'Tailwind', type: 'Flying', category: 'status', power: 0, accuracy: 100, pp: 15, maxPp: 15, effect: 'tailwind', description: 'Vento forte dobra a Velocidade da equipe por 4 turnos.' },
 
   // === MOVES DE 2 TURNOS & SEMI-INVULNERÁVEIS ===
   fly: { id: 'fly', name: 'Fly', type: 'Flying', category: 'physical', power: 90, accuracy: 95, pp: 15, maxPp: 15, description: 'Voa alto no 1º turno (semi-invulnerável) e ataca no 2º.' },
