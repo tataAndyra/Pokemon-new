@@ -871,6 +871,88 @@ report('Tower 4F seed', tower4f, [[2, 1]], [['item SE (27,15)', 27, 15]]);
 report('Tower 5F seed', tower5f, [[2, 1]], [['item SW (3,14)', 3, 14]]);
 report('Tower 6F seed', tower6f, [[2, 1]], [['item SE (27,15)', 27, 15]]);
 
+// ---- NOVAS CAVES 3: Oreburgh Mine, Terminus Cave, Diglett's Tunnel + Sevii 4/5 ----
+const oreburghMine = build(32, 20, [
+  { x: 11, y: 15, w: 10, h: 4 },   // sala sul (entrada Oreburgh)
+  { x: 11, y: 10, w: 2, h: 6 },    // poço central
+  { x: 4, y: 7, w: 12, h: 4 },     // sala do meio (minerador)
+  { x: 16, y: 8, w: 6, h: 2 },     // corredor leste
+  { x: 21, y: 4, w: 9, h: 4 },     // sala profunda NE (item)
+  { x: 5, y: 3, w: 2, h: 5 },      // ramo NW
+  { x: 2, y: 1, w: 9, h: 3 },      // sala NW (item)
+  { x: 13, y: 1, w: 6, h: 3 },     // sala norte (saída)
+  { x: 10, y: 2, w: 4, h: 2 },     // ligação NW -> norte
+], {
+  '15,0': 'P', '16,0': 'P', '28,4': '*', '9,7': '^',
+});
+report('Oreburgh Mine', oreburghMine, [[15, 17]], [
+  ['minerador (8,8)', 8, 8], ['item NE (27,5)', 27, 5], ['item NW (5,2)', 5, 2], ['saída (15,0)', 15, 0],
+]);
+
+const terminus = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },     // sala oeste (entrada Snowbelle)
+  { x: 8, y: 9, w: 8, h: 2 },     // corredor leste
+  { x: 16, y: 7, w: 7, h: 5 },    // sala do meio (ace)
+  { x: 23, y: 9, w: 8, h: 2 },    // corredor leste
+  { x: 27, y: 10, w: 2, h: 3 },   // poço p/ sala profunda
+  { x: 24, y: 13, w: 7, h: 5 },   // sala profunda SE (item)
+  { x: 20, y: 3, w: 2, h: 5 },    // ramo norte
+  { x: 16, y: 1, w: 11, h: 3 },   // sala norte (Zygarde lore, item)
+], {
+  '0,9': 'P', '17,8': '^', '20,1': '*',
+});
+report('Terminus Cave', terminus, [[2, 9]], [
+  ['ace meio (18,9)', 18, 9], ['profunda SE (27,15)', 27, 15], ['norte (22,2)', 22, 2], ['saída (0,9)', 0, 9],
+]);
+
+const diglettTunnel = build(32, 20, [
+  { x: 1, y: 7, w: 7, h: 5 },     // sala oeste (entrada Rota 1)
+  { x: 8, y: 9, w: 8, h: 2 },     // corredor leste
+  { x: 16, y: 7, w: 7, h: 5 },    // sala do meio (mochileiro)
+  { x: 23, y: 9, w: 8, h: 2 },    // corredor leste
+  { x: 27, y: 10, w: 2, h: 3 },   // poço p/ sala profunda
+  { x: 24, y: 13, w: 7, h: 5 },   // sala profunda SE (item)
+  { x: 20, y: 3, w: 2, h: 5 },    // ramo norte
+  { x: 16, y: 1, w: 11, h: 3 },   // sala norte (Dugtrio)
+], {
+  '0,9': 'P', '17,8': '^', '24,16': '*',
+});
+report("Diglett's Tunnel", diglettTunnel, [[2, 9]], [
+  ['mochileiro (18,9)', 18, 9], ['item SE (27,15)', 27, 15], ['norte (22,2)', 22, 2], ['saída (0,9)', 0, 9],
+]);
+
+// Sevii 4/5: ilhas externas (base grama + caminhos + lagoa)
+const sevii4 = build(32, 20, [
+  { x: 0, y: 0, w: 32, h: 20, ch: '.' },
+  { x: 0, y: 0, w: 32, h: 1, ch: '#' },
+  { x: 0, y: 19, w: 32, h: 1, ch: '#' },
+  { x: 0, y: 0, w: 1, h: 20, ch: '#' },
+  { x: 31, y: 0, w: 1, h: 20, ch: '#' },
+  { x: 20, y: 12, w: 8, h: 5, ch: '~' },   // lagoa Treasure Beach
+  { x: 1, y: 9, w: 30, h: 2, ch: '=' },    // caminho leste-oeste
+  { x: 14, y: 1, w: 2, h: 18, ch: '=' },   // caminho norte-sul
+  { x: 28, y: 8, w: 3, h: 6, ch: 'S' },    // praia
+], {
+  '0,9': 'P', '15,0': 'P', '16,0': 'P', '12,19': 'P', '13,19': 'P',
+  '5,5': ',', '6,4': ',', '26,6': ',', '25,7': ',',
+});
+report('Sevii 4', sevii4, [[15, 17]], [['oeste (0,9)', 0, 9], ['norte (15,0)', 15, 0], ['ferry sul (12,19)', 12, 19], ['praia (27,10)', 27, 10]]);
+
+const sevii5 = build(32, 20, [
+  { x: 0, y: 0, w: 32, h: 20, ch: '.' },
+  { x: 0, y: 0, w: 32, h: 1, ch: '#' },
+  { x: 0, y: 19, w: 32, h: 1, ch: '#' },
+  { x: 0, y: 0, w: 1, h: 20, ch: '#' },
+  { x: 31, y: 0, w: 1, h: 20, ch: '#' },
+  { x: 3, y: 12, w: 7, h: 5, ch: '~' },    // lago dos Meadows
+  { x: 1, y: 9, w: 30, h: 2, ch: '=' },
+  { x: 15, y: 1, w: 2, h: 18, ch: '=' },
+  { x: 22, y: 3, w: 8, h: 6, ch: ',' },    // prado alto
+], {
+  '15,19': 'P', '16,19': 'P', '10,5': ',', '11,5': ',',
+});
+report('Sevii 5', sevii5, [[15, 18]], [['saída sul (15,19)', 15, 19], ['prado (25,5)', 25, 5]]);
+
 // Exporta as linhas para o aplicador (evita transcrição manual)
 import { writeFileSync } from 'fs';
 writeFileSync('scripts/cave_rows.json', JSON.stringify({
@@ -883,5 +965,6 @@ writeFileSync('scripts/cave_rows.json', JSON.stringify({
   dept1, dept2, dept3, dept4, lh1, lh2, lh3, lhTop,
   oreburghGate, unionCave, glittering,
   tower4f, tower5f, tower6f,
+  oreburghMine, terminus, diglettTunnel, sevii4, sevii5,
 }, null, 2));
 console.log('wrote scripts/cave_rows.json');
