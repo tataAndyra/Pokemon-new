@@ -39,6 +39,15 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : [
   'kanto_seafoam_b1f', 'kanto_seafoam_b2f', 'kanto_seafoam_b3f', 'kanto_seafoam_b4f',
   'hoenn_meteor_falls', 'hoenn_cave_of_origin', 'hoenn_sky_pillar', 'hoenn_sealed_chamber',
   'kanto_pokemon_tower_1f', 'kanto_pokemon_tower_2f', 'kanto_pokemon_tower_3f', 'kanto_pokemon_tower_roof',
+  'johto_tin_tower_1f', 'johto_tin_tower_2f', 'johto_tin_tower_3f', 'johto_tin_tower_roof',
+  'johto_sprout_tower_1f', 'johto_sprout_tower_2f', 'johto_sprout_tower_3f', 'johto_burned_tower',
+  'kanto_dept_1f', 'kanto_dept_2f', 'kanto_dept_3f', 'kanto_dept_4f',
+  'johto_lighthouse_1f', 'johto_lighthouse_2f', 'johto_lighthouse_3f', 'johto_lighthouse_top',
+  'sinnoh_wayward_cave', 'kalos_connecting_cave', 'alola_verdant_cavern',
+  'sinnoh_oreburgh_gate', 'johto_union_cave', 'kalos_glittering_cave',
+  'kanto_cinnabar_mansion_1f', 'kanto_cinnabar_mansion_2f', 'kanto_cinnabar_mansion_b1f',
+  'kanto_power_plant', 'kanto_rocket_hideout', 'johto_rocket_hq',
+  'kanto_silph_co_1f', 'kanto_silph_co_2f', 'kanto_silph_co_3f', 'unova_chargestone',
 ];
 let fails = 0;
 for (const id of ids) {
