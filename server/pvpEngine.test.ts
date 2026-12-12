@@ -59,7 +59,7 @@ function makeMon(
   };
 }
 
-function setupRoom(p1Team: PokemonInstance[], p2Team: PokemonInstance[], rngVal = 0.9) {
+function setupRoom(p1Team: PokemonInstance[], p2Team: PokemonInstance[], rngVal = 0.9, format: string = 'ou') {
   const engine = new PvpServerEngine({ skipScheduler: true, rng: () => rngVal });
   const ws1 = new MockSocket();
   const ws2 = new MockSocket();
@@ -69,7 +69,7 @@ function setupRoom(p1Team: PokemonInstance[], p2Team: PokemonInstance[], rngVal 
   engine.handleMessage(c1, JSON.stringify({ type: 'auth:hello', name: 'Ash' }));
   engine.handleMessage(c2, JSON.stringify({ type: 'auth:hello', name: 'Gary' }));
 
-  engine.handleMessage(c1, JSON.stringify({ type: 'room:create_private', format: 'ou', team: p1Team }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'room:create_private', format, team: p1Team }));
   const created = ws1.messages.find((m) => m.type === 'room:created_private');
   assert.ok(created && created.type === 'room:created_private');
 
@@ -2481,7 +2481,7 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   const zam = makeMon(65, [ALL_MOVES.calmmind, ALL_MOVES.batonpass]);
   const gengar = makeMon(94, [ALL_MOVES.growl]);
   const venu = makeMon(3, [ALL_MOVES.growl]);
-  const r = setupRoom([zam, gengar], [venu], 0.1);
+  const r = setupRoom([zam, gengar], [venu], 0.1, 'ubers');
   sendMove46(r, 1, 0); sendMove46(r, 2, 0); // Calm Mind (+1 SpA/SpD)
   sendMove46(r, 1, 1); sendMove46(r, 2, 0); // Baton Pass -> pivô
   let st = r.ws1.lastRoomState()!;
@@ -2523,6 +2523,51 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   assert.equal(hpEvent!.eff, 2, 'Hidden Power com IVs 31 = Dark, super efetivo em Psychic');
   r.engine.dispose();
   console.log('✓ Test 48 passed: Hidden Power deriva o tipo dos IVs');
+}
+
+// 49. Baton Pass banido no formato OU da Gen7 SM (só Ubers/Randbat escapam)
+{
+  const sendMove49 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const zam = makeMon(65, [ALL_MOVES.batonpass, ALL_MOVES.psychic]);
+  const gengar = makeMon(94, [ALL_MOVES.growl]);
+  const venu = makeMon(3, [ALL_MOVES.growl]);
+  const r = setupRoom([zam, gengar], [venu], 0.1);
+  sendMove49(r, 1, 0); sendMove49(r, 2, 0);
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.activeIdx, 0, 'Baton Pass banido: usuário continua em campo (sem pivô)');
+  assert.ok(st.logs.some((l) => l.text.includes('banido')), 'log do banimento do Baton Pass');
+  r.engine.dispose();
+  console.log('✓ Test 49 passed: Baton Pass banido no OU (Gen7 SM)');
+}
+
+// 50. Z-Move NÃO fura Protect na Gen7
+{
+  const zam = makeMon(65, [ALL_MOVES.psychic], { heldItem: 'Psychium Z' });
+  const gren = makeMon(658, [ALL_MOVES.protect, ALL_MOVES.icebeam]);
+  const r = setupRoom([zam], [gren], 0.1);
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0, zMove: true } }));
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp, 'Z-Move bloqueado pelo Protect na Gen7');
+  r.engine.dispose();
+  console.log('✓ Test 50 passed: Z-Move é bloqueado por Protect na Gen7');
+}
+
+// 51. Pursuit: acerta quem troca (poder dobrado) antes da troca
+{
+  const zam = makeMon(65, [ALL_MOVES.psychic]);
+  const magikarp = makeMon(129, [ALL_MOVES.growl]);
+  const weavile = makeMon(461, [ALL_MOVES.pursuit]);
+  const r = setupRoom([zam, magikarp], [weavile], 0.1);
+  r.engine.handleMessage(r.c1, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'switch', index: 1 } }));
+  r.engine.handleMessage(r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p1.team[0].hp < st.p1.team[0].maxHp, 'Pursuit acertou o Alakazam que saía');
+  assert.equal(st.p1.activeIdx, 1, 'troca concluída após o Pursuit');
+  assert.equal(st.p1.team[1].hp, st.p1.team[1].maxHp, 'banco entra intacto (Pursuit consumido)');
+  r.engine.dispose();
+  console.log('✓ Test 51 passed: Pursuit acerta quem troca antes da troca');
 }
 
 

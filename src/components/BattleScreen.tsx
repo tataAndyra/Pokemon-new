@@ -675,6 +675,8 @@ export const BattleScreen: React.FC<Props> = ({
   const perishEnemyRef = useRef(0);
   const pendingWishPlayerRef = useRef(false);
   const pendingWishEnemyRef = useRef(false);
+  const pendingBatonPassPlayerRef = useRef<{ stages: { atk: number; def: number; spa: number; spd: number; spe: number }; sub: number; perish: number } | null>(null);
+  const pendingBatonPassEnemyRef = useRef<{ stages: { atk: number; def: number; spa: number; spd: number; spe: number }; sub: number; perish: number } | null>(null);
   const tryCureConfusionBerry = (side: 'me' | 'opp', uid: string) => {
     const idx = side === 'me' ? activeIdxRef.current : enemyIdxRef.current;
     const list = side === 'me' ? partyRef.current : enemiesRef.current;
@@ -2548,6 +2550,31 @@ export const BattleScreen: React.FC<Props> = ({
       handleEnemyFaintTransition(nextEnemiesWish, atkIndex, workingEnemy.name);
       return;
     }
+    if (bestMove.effect === 'baton_pass') {
+      const hasBenchBpE = enemiesRef.current.some((en, i) => i !== atkIndex && en.stats.hp > 0);
+      if (!hasBenchBpE) {
+        pushLog(`${bestMove.name} falhou (não há Pokémon no banco)!`);
+        statusVfxE('p2');
+        onDone(true, 760);
+        return;
+      }
+      pendingBatonPassEnemyRef.current = { stages: { ...enemyStagesRef.current }, sub: enemySubHpRef.current, perish: perishEnemyRef.current };
+      pushLog(`🏃 ${workingEnemy.name} passou o bastão!`);
+      statusVfxE('p2');
+      const bpResult = enemyPivotRetarget();
+      if (bpResult === 'switched' && pendingBatonPassEnemyRef.current) {
+        const bpSnap = pendingBatonPassEnemyRef.current;
+        pendingBatonPassEnemyRef.current = null;
+        enemyStagesRef.current = { ...bpSnap.stages };
+        setEnemyStages({ ...bpSnap.stages });
+        enemySubHpRef.current = bpSnap.sub;
+        perishEnemyRef.current = bpSnap.perish;
+      } else {
+        pendingBatonPassEnemyRef.current = null;
+      }
+      onDone(bpResult !== 'fainted', 760);
+      return;
+    }
 
     if (
       bestMove.effect === 'stealth_rock' ||
@@ -3869,6 +3896,20 @@ export const BattleScreen: React.FC<Props> = ({
       handlePlayerFaintTransition(nextPartyWish, p.name);
       return;
     }
+    if (move.effect === 'baton_pass') {
+      const hasBenchBp = partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg);
+      if (!hasBenchBp) {
+        pushLog(`${move.name} falhou (não há Pokémon no banco)!`);
+        statusVfx('p1');
+        onDone(true, 780);
+        return;
+      }
+      pendingBatonPassPlayerRef.current = { stages: { ...playerStagesRef.current }, sub: playerSubHpRef.current, perish: perishPlayerRef.current };
+      pushLog(`🏃 ${p.name} passou o bastão!`);
+      statusVfx('p1');
+      onDone(true, 780);
+      return;
+    }
 
     if (
       move.effect === 'stealth_rock' ||
@@ -4420,7 +4461,7 @@ export const BattleScreen: React.FC<Props> = ({
       enemyProtectRef.current = false;
       enemyKingsShieldRef.current = false;
       pushLog(`👻 ${move.name} atravessou a proteção de ${e.name}!`);
-    } else if (enemyProtectRef.current && !move.isZMove) {
+    } else if (enemyProtectRef.current) {
       setPveVfx({
         id: ++pveVfxIdRef.current,
         attackerSide: 'opp',
@@ -5046,7 +5087,7 @@ export const BattleScreen: React.FC<Props> = ({
         move,
         (enemyAlive, delayNext = 0) => {
           if (!enemyAlive) return;
-          if (move.effect === 'pivot') {
+          if (move.effect === 'pivot' || move.effect === 'baton_pass') {
             schedule(() => {
               if (!tryPivotSwitch(false)) schedule(finishTurnWithDoT, 0);
             }, delayNext);
@@ -5069,7 +5110,7 @@ export const BattleScreen: React.FC<Props> = ({
             move,
             (enemyAlive, delayAfter = 0) => {
               if (!enemyAlive) return;
-              if (move.effect === 'pivot') {
+              if (move.effect === 'pivot' || move.effect === 'baton_pass') {
                 schedule(() => {
                   if (!tryPivotSwitch(true)) schedule(finishTurnWithDoT, 0);
                 }, delayAfter);
@@ -5395,6 +5436,14 @@ export const BattleScreen: React.FC<Props> = ({
     playerKingsShieldRef.current = false;
     playerFlinchRef.current = false;
     playerProtectCountRef.current = 0;
+    if (pendingBatonPassPlayerRef.current) {
+      const bpSnap = pendingBatonPassPlayerRef.current;
+      pendingBatonPassPlayerRef.current = null;
+      playerStagesRef.current = { ...bpSnap.stages };
+      setPlayerStages({ ...bpSnap.stages });
+      playerSubHpRef.current = bpSnap.sub;
+      perishPlayerRef.current = bpSnap.perish;
+    }
     const outgoing = party[activeIdx];
     if (outgoing) {
       delete toxicCountersRef.current[outgoing.uid];

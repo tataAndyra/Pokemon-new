@@ -1974,6 +1974,7 @@ export class PvpServerEngine {
       if (lockedIdx !== -1 && idx !== lockedIdx) return false;
       if (hasAssaultVest && s.move.category === 'status') return false;
       if ((aiMon.tauntTurns || 0) > 0 && s.move.category === 'status') return false;
+      if (s.move.id === 'batonpass' && room.format !== 'ubers' && room.format !== 'random') return false;
       return true;
     });
 
@@ -3179,9 +3180,18 @@ export class PvpServerEngine {
     const switchOrder: ('p1' | 'p2')[] =
       switchSpe2 > switchSpe1 || (switchSpe1 === switchSpe2 && this.rng() < 0.5) ? ['p2', 'p1'] : ['p1', 'p2'];
 
+    const pursuitActedSides = new Set<'p1' | 'p2'>();
     for (const sideKey of switchOrder) {
       const act = sideKey === 'p1' ? a1 : a2;
       if (act.type === 'switch') {
+        // Pursuit: quem vai sair é atingido antes da troca, com o dobro do poder
+        const oppKey: 'p1' | 'p2' = sideKey === 'p1' ? 'p2' : 'p1';
+        const oppAct = oppKey === 'p1' ? a1 : a2;
+        const oppPlanned = oppKey === 'p1' ? room.p1.plannedMoveForTurn : room.p2.plannedMoveForTurn;
+        if (oppAct.type === 'move' && oppPlanned?.id === 'pursuit' && !pursuitActedSides.has(oppKey)) {
+          pursuitActedSides.add(oppKey);
+          this.executeSingleAttack(room, oppKey, sideKey, oppAct, events, 80);
+        }
         room[sideKey].actedThisTurn = true;
         this.performSwitch(room, sideKey, act.index, events, 'normal');
       }
@@ -3214,8 +3224,8 @@ export class PvpServerEngine {
 
     // 3. Determine attack execution order (priority -> effective speed -> RNG tie-break)
     const attackers: PendingTurnStep[] = [];
-    if (a1.type === 'move') attackers.push({ sideKey: 'p1', act: a1 });
-    if (a2.type === 'move') attackers.push({ sideKey: 'p2', act: a2 });
+    if (a1.type === 'move' && !pursuitActedSides.has('p1')) attackers.push({ sideKey: 'p1', act: a1 });
+    if (a2.type === 'move' && !pursuitActedSides.has('p2')) attackers.push({ sideKey: 'p2', act: a2 });
 
     if (attackers.length === 2) {
       const getMoveObj = (sideKey: 'p1' | 'p2', act: Extract<PvpBattleAction, { type: 'move' }>): Move | undefined => {
@@ -3654,7 +3664,8 @@ export class PvpServerEngine {
     atkSideKey: 'p1' | 'p2',
     defSideKey: 'p1' | 'p2',
     act: Extract<PvpBattleAction, { type: 'move' }>,
-    events: PvpTurnAnimationEvent[]
+    events: PvpTurnAnimationEvent[],
+    forcePower?: number
   ): { triggeredPivot: boolean } {
     const atkSide = room[atkSideKey];
     const defSide = room[defSideKey];
@@ -3853,6 +3864,8 @@ export class PvpServerEngine {
       events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status', label: tauntMsg });
       return { triggeredPivot: false };
     }
+
+    if (forcePower) move = { ...move, power: forcePower };
 
     if (move.recharge && !isZMove) attacker.recharging = true;
 
@@ -4129,7 +4142,7 @@ export class PvpServerEngine {
     const blockedByStandardProtect =
       !bypassesProtect && defSide.protectedThisTurn && defSide.protectedKind !== 'king_shield' && !isSelfOrFieldMove;
 
-    if ((blockedByStandardProtect || blockedByKingsShield) && !isZMove) {
+    if (blockedByStandardProtect || blockedByKingsShield) {
       const msg = `🛡️ ${defender.name} se protegeu do golpe ${move.name}!`;
       this.addLog(room, msg, 'effective');
       events.push({
@@ -4478,8 +4491,14 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    // Baton Pass: troca passando boosts/Substitute/Perish ao substituto
+    // Baton Pass: troca passando boosts/Substitute/Perish ao substituto (banido na Gen7 SM fora de Ubers/Randbat)
     if (move.effect === 'baton_pass') {
+      if (room.format !== 'ubers' && room.format !== 'random') {
+        const banMsg = `🚫 Baton Pass é banido neste formato na Gen 7 SM!`;
+        this.addLog(room, banMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: banMsg });
+        return { triggeredPivot: false };
+      }
       const hasBench = atkSide.team.some((p, i) => i !== atkSide.activeIdx && p.stats.hp > 0);
       if (!hasBench) {
         const failMsg = `${move.name} falhou (não há Pokémon no banco)!`;

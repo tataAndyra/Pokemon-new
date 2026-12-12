@@ -223,6 +223,7 @@ export const ALL_MOVES: Record<string, Move> = {
   counter: { id: 'counter', name: 'Counter', type: 'Fighting', category: 'physical', power: 1, accuracy: 100, pp: 20, maxPp: 20, description: 'Devolve o dobro do dano físico sofrido neste turno.' },
   mirrorcoat: { id: 'mirrorcoat', name: 'Mirror Coat', type: 'Psychic', category: 'special', power: 1, accuracy: 100, pp: 20, maxPp: 20, description: 'Devolve o dobro do dano especial sofrido neste turno.' },
   metalburst: { id: 'metalburst', name: 'Metal Burst', type: 'Fighting', category: 'physical', power: 1, accuracy: 100, pp: 10, maxPp: 10, description: 'Devolve 1,5x o dano sofrido neste turno.' },
+  pursuit: { id: 'pursuit', name: 'Pursuit', type: 'Dark', category: 'physical', power: 40, accuracy: 100, pp: 20, maxPp: 20, description: 'Se o alvo trocar, atinge o Pokémon que sai com o dobro do poder.' },
 
   // === MOVES DE 2 TURNOS & SEMI-INVULNERÁVEIS ===
   fly: { id: 'fly', name: 'Fly', type: 'Flying', category: 'physical', power: 90, accuracy: 95, pp: 15, maxPp: 15, description: 'Voa alto no 1º turno (semi-invulnerável) e ataca no 2º.' },
