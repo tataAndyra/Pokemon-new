@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Item, PokemonInstance, StatBlock } from '../types/game';
 import { POKEMON_SPECIES, TM_HM_BY_ITEM_ID, canSpeciesLearnTmHm, VITAMIN_EV_STAT } from '../data/pokemonData';
+import { ALL_MOVES } from '../data/moves';
 import { calculateStats, TYPE_COLORS } from '../data/typeChart';
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { getHpBarGradient, getStatusUi } from '../utils/battleUi';
@@ -44,20 +45,61 @@ interface Props {
 type BagTab = 'all' | 'heal' | 'balls' | 'tms' | 'gear' | 'keys';
 type ActionMode = 'use' | 'equip';
 
-const POTION_HEAL_MAP: Record<string, { hp: number; full?: boolean }> = {
-  potion: { hp: 50 },
-  superpotion: { hp: 100 },
+export interface PotionEffect {
+  hp?: number;
+  full?: boolean;
+  fullHpOnly?: boolean;
+  cure?: PokemonInstance['status'] | 'all';
+  revivePct?: number;
+  ppAll?: number | 'full';
+  ppOne?: number | 'full';
+  ppUpStages?: number;
+}
+
+export const POTION_HEAL_MAP: Record<string, PotionEffect> = {
+  potion: { hp: 20 },
+  superpotion: { hp: 60 },
   hyperpotion: { hp: 200 },
+  maxpotion: { hp: 99999, fullHpOnly: true },
   fullrestore: { hp: 99999, full: true },
+  freshwater: { hp: 50 },
+  sodapop: { hp: 60 },
+  lemonade: { hp: 80 },
+  antidote: { cure: 'poison' },
+  paralyzeheal: { cure: 'paralyze' },
+  burnheal: { cure: 'burn' },
+  iceheal: { cure: 'freeze' },
+  awakening: { cure: 'sleep' },
+  fullheal: { cure: 'all' },
+  revive: { revivePct: 50 },
+  maxrevive: { revivePct: 100 },
+  ether: { ppOne: 10 },
+  maxether: { ppOne: 'full' },
+  elixir: { ppAll: 10 },
+  maxelixir: { ppAll: 'full' },
+  ppup: { ppUpStages: 1 },
+  ppmax: { ppUpStages: 2 },
+};
+
+export const moveBaseMaxPp = (move: PokemonInstance['moves'][number]) => ALL_MOVES[move.id]?.maxPp ?? move.maxPp;
+
+export const movePpEligible = (pot: PotionEffect, move: PokemonInstance['moves'][number]) => {
+  if (pot.ppUpStages) return move.maxPp < Math.floor(moveBaseMaxPp(move) * 1.6);
+  if (pot.ppOne || pot.ppAll) return move.pp < move.maxPp;
+  return false;
 };
 
 // Evolução por pedra canônica (Gen 7 SM/USUM; também Gen1/Gen2 onde aplicável). Pedras disponíveis no jogo.
 const STONE_EVOLUTION_MAP: Record<string, Record<number, number>> = {
   firestone: { 37: 38, 58: 59, 133: 136, 513: 514 }, // Vulpix→Ninetales, Growlithe→Arcanine, Eevee→Flareon, Pansear→Simisear
-  waterstone: { 61: 62, 90: 91, 120: 121, 133: 134, 271: 272, 515: 516 }, // Poliwhirl→Poliwrath, Shellder→Cloyster, Staryu→Starmie, Eevee→Vaporeon, Lombre→Ludicolo, Panpour→Simipour
-  thunderstone: { 25: 26, 133: 135, 603: 604 }, // Pikachu→Raichu, Eevee→Jolteon, Eelektrik→Eelektross (Gen7; Charjabug→Vikavolt por nível)
-  leafstone: { 44: 45, 70: 71, 102: 103, 274: 275, 511: 512 }, // Gloom→Vileplume, Weepinbell→Victreebel, Exeggcute→Exeggutor, Nuzleaf→Shiftry, Pansage→Simisage
+  waterstone: { 61: 62, 79: 80, 90: 91, 120: 121, 133: 134, 271: 272, 515: 516 }, // Poliwhirl→Poliwrath, Slowpoke→Slowbro, Shellder→Cloyster, Staryu→Starmie, Eevee→Vaporeon, Lombre→Ludicolo, Panpour→Simipour
+  thunderstone: { 25: 26, 81: 82, 133: 135, 603: 604 }, // Pikachu→Raichu, Magnemite→Magneton, Eevee→Jolteon, Eelektrik→Eelektross (Charjabug→Vikavolt por nível no cânone)
+  leafstone: { 44: 45, 70: 71, 102: 103, 133: 470, 274: 275, 511: 512 }, // Gloom→Vileplume, Weepinbell→Victreebel, Exeggcute→Exeggutor, Eevee→Leafeon, Nuzleaf→Shiftry, Pansage→Simisage
   moonstone: { 30: 31, 33: 34, 35: 36, 39: 40, 300: 301, 517: 518 }, // Nidorina→Nidoqueen, Nidorino→Nidoking, Clefairy→Clefable, Jigglypuff→Wigglytuff, Skitty→Delcatty, Munna→Musharna
+  sunstone: { 44: 182, 191: 192, 546: 547, 548: 549, 694: 695 }, // Gloom→Bellossom, Sunkern→Sunflora, Cottonee→Whimsicott, Petilil→Lilligant, Helioptile→Heliolisk
+  shinystone: { 315: 407, 176: 468, 572: 573, 669: 670 }, // Roselia→Roserade, Togetic→Togekiss, Minccino→Cinccino, Floette→Florges
+  duskstone: { 198: 430, 200: 429, 609: 485, 680: 681 }, // Murkrow→Honchkrow, Misdreavus→Mismagius, Lampent→Chandelure, Doublade→Aegislash
+  ovalstone: { 440: 113 }, // Happiny→Chansey
 };
 
 const HEAL_BERRY_IDS = new Set([
@@ -74,7 +116,7 @@ const HEAL_BERRY_IDS = new Set([
 ]);
 
 function getSellPrice(item: Item): number {
-  if (item.id === 'starpiece') return 1500;
+  if (item.id === 'starpiece') return 9800;
   if (item.price > 0) return Math.max(25, Math.floor(item.price * 0.5));
   if (item.gemPrice && item.gemPrice > 0) return Math.max(150, item.gemPrice * 25);
   if (item.rarity === 'legendary') return 900;
@@ -122,6 +164,7 @@ export const BagInventory: React.FC<Props> = ({
   const [actionMode, setActionMode] = useState<ActionMode>('use');
   const [feedback, setFeedback] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
   const [pendingTmTarget, setPendingTmTarget] = useState<{ pokemonUid: string; itemId: string } | null>(null);
+  const [pendingPpTarget, setPendingPpTarget] = useState<{ pokemonUid: string; itemId: string } | null>(null);
 
   const isKeyUnlocked = (item: Item) =>
     item.count > 0 ||
@@ -228,6 +271,7 @@ export const BagInventory: React.FC<Props> = ({
 
   useEffect(() => {
     setPendingTmTarget(null);
+    setPendingPpTarget(null);
     if (!selectedItem) return;
     if (canUseOnPokemon) {
       setActionMode('use');
@@ -260,15 +304,28 @@ export const BagInventory: React.FC<Props> = ({
     if (item.category === 'potion') {
       const pot = POTION_HEAL_MAP[item.id];
       if (!pot) return { ok: false, hint: 'Indisponível' };
+      if (pot.revivePct) {
+        return pk.stats.hp <= 0 ? { ok: true, hint: 'Reviver' } : { ok: false, hint: 'Não desmaiado' };
+      }
       if (pk.stats.hp <= 0) return { ok: false, hint: 'Desmaiado' };
-      if (pot.full) {
-        if (pk.stats.hp >= pk.stats.maxHp && pk.status === 'none') {
+      if (pot.cure) {
+        const matches = pot.cure === 'all' ? pk.status !== 'none' : pk.status === pot.cure || (pot.cure === 'poison' && pk.status === 'toxic');
+        return matches ? { ok: true, hint: 'Curar' } : { ok: false, hint: 'Sem efeito' };
+      }
+      if (pot.ppOne || pot.ppUpStages) {
+        return pk.moves.some((m) => movePpEligible(pot, m)) ? { ok: true, hint: 'Escolher golpe' } : { ok: false, hint: 'PP cheio' };
+      }
+      if (pot.ppAll) {
+        return pk.moves.some((m) => movePpEligible(pot, m)) ? { ok: true, hint: 'Restaurar PP' } : { ok: false, hint: 'PP cheio' };
+      }
+      if (pot.full || pot.fullHpOnly) {
+        if (pk.stats.hp >= pk.stats.maxHp && (pot.fullHpOnly || pk.status === 'none')) {
           return { ok: false, hint: 'Saudável' };
         }
         return { ok: true, hint: 'Restaurar' };
       }
       if (pk.stats.hp >= pk.stats.maxHp) return { ok: false, hint: 'HP cheio' };
-      return { ok: true, hint: `+${Math.min(pot.hp, pk.stats.maxHp - pk.stats.hp)} HP` };
+      return { ok: true, hint: `+${Math.min(pot.hp ?? 0, pk.stats.maxHp - pk.stats.hp)} HP` };
     }
 
     if (item.category === 'berry') {
@@ -352,20 +409,69 @@ export const BagInventory: React.FC<Props> = ({
     if (item.category === 'potion') {
       const pot = POTION_HEAL_MAP[item.id];
       if (!pot) return;
-      if (pk.stats.hp <= 0) {
-        pushFeedback(`${pk.name} está desmaiado! Recupere no Centro Pokémon.`, 'warn');
+      if (pot.revivePct) {
+        if (pk.stats.hp > 0) {
+          pushFeedback(`${pk.name} não está desmaiado.`, 'warn');
+          return;
+        }
+        sound.playHeal();
+        onConsumeItem(item.id, 1);
+        const revivedHp = Math.max(1, Math.floor(pk.stats.maxHp * (pot.revivePct / 100)));
+        updatePartyPokemon({ ...pk, status: 'none', stats: { ...pk.stats, hp: revivedHp } });
+        pushFeedback(`${item.name} reviveu ${pk.name} com ${revivedHp} HP!`);
         return;
       }
-      if (pot.full) {
-        if (pk.stats.hp >= pk.stats.maxHp && pk.status === 'none') {
-          pushFeedback(`${pk.name} já está com HP e status perfeitos.`, 'warn');
+      if (pk.stats.hp <= 0) {
+        pushFeedback(`${pk.name} está desmaiado! Use um Revive ou o Centro Pokémon.`, 'warn');
+        return;
+      }
+      if (pot.cure) {
+        const matches = pot.cure === 'all' ? pk.status !== 'none' : pk.status === pot.cure || (pot.cure === 'poison' && pk.status === 'toxic');
+        if (!matches) {
+          pushFeedback(`${item.name} não tem efeito em ${pk.name}.`, 'warn');
+          return;
+        }
+        sound.playHeal();
+        onConsumeItem(item.id, 1);
+        updatePartyPokemon({ ...pk, status: 'none' });
+        pushFeedback(`${item.name} curou o status de ${pk.name}!`);
+        return;
+      }
+      if (pot.ppOne || pot.ppUpStages) {
+        if (!pk.moves.some((m) => movePpEligible(pot, m))) {
+          pushFeedback(`Nenhum golpe de ${pk.name} precisa de ${item.name}.`, 'warn');
+          return;
+        }
+        sound.playClick();
+        setPendingPpTarget((prev) =>
+          prev && prev.pokemonUid === pk.uid && prev.itemId === item.id ? null : { pokemonUid: pk.uid, itemId: item.id }
+        );
+        return;
+      }
+      if (pot.ppAll) {
+        if (!pk.moves.some((m) => movePpEligible(pot, m))) {
+          pushFeedback(`Os PP de ${pk.name} já estão cheios.`, 'warn');
           return;
         }
         sound.playHeal();
         onConsumeItem(item.id, 1);
         updatePartyPokemon({
           ...pk,
-          status: 'none',
+          moves: pk.moves.map((m) => ({ ...m, pp: pot.ppAll === 'full' ? m.maxPp : Math.min(m.maxPp, m.pp + (pot.ppAll as number)) })),
+        });
+        pushFeedback(`${item.name} restaurou os PP de ${pk.name}!`);
+        return;
+      }
+      if (pot.full || pot.fullHpOnly) {
+        if (pk.stats.hp >= pk.stats.maxHp && (pot.fullHpOnly || pk.status === 'none')) {
+          pushFeedback(`${pk.name} já está perfeito.`, 'warn');
+          return;
+        }
+        sound.playHeal();
+        onConsumeItem(item.id, 1);
+        updatePartyPokemon({
+          ...pk,
+          status: pot.full ? 'none' : pk.status,
           stats: { ...pk.stats, hp: pk.stats.maxHp },
         });
         pushFeedback(`${item.name} restaurou ${pk.name} completamente!`);
@@ -376,7 +482,7 @@ export const BagInventory: React.FC<Props> = ({
         pushFeedback(`${pk.name} já está com o HP cheio.`, 'warn');
         return;
       }
-      const nextHp = Math.min(pk.stats.maxHp, pk.stats.hp + pot.hp);
+      const nextHp = Math.min(pk.stats.maxHp, pk.stats.hp + (pot.hp ?? 0));
       const healed = nextHp - pk.stats.hp;
       sound.playHeal();
       onConsumeItem(item.id, 1);
@@ -539,6 +645,32 @@ export const BagInventory: React.FC<Props> = ({
           : { pokemonUid: pk.uid, itemId: item.id }
       );
     }
+  };
+
+  const handleApplyPpToMove = (pk: PokemonInstance, moveIdx: number) => {
+    if (!selectedItem) return;
+    const pot = POTION_HEAL_MAP[selectedItem.id];
+    if (!pot) return;
+    const target = pk.moves[moveIdx];
+    if (!target || !movePpEligible(pot, target)) {
+      pushFeedback(`Este golpe não precisa de ${selectedItem.name}.`, 'warn');
+      return;
+    }
+    const nextMoves = pk.moves.map((mv, idx) => {
+      if (idx !== moveIdx) return mv;
+      if (pot.ppUpStages) {
+        const base = moveBaseMaxPp(mv);
+        const delta = Math.min(Math.floor(base * 0.2) * pot.ppUpStages, Math.floor(base * 1.6) - mv.maxPp);
+        return { ...mv, maxPp: mv.maxPp + delta, pp: Math.min(mv.maxPp + delta, mv.pp + delta) };
+      }
+      if (pot.ppOne === 'full') return { ...mv, pp: mv.maxPp };
+      return { ...mv, pp: Math.min(mv.maxPp, mv.pp + (pot.ppOne as number)) };
+    });
+    sound.playHeal();
+    onConsumeItem(selectedItem.id, 1);
+    updatePartyPokemon({ ...pk, moves: nextMoves });
+    setPendingPpTarget(null);
+    pushFeedback(`${selectedItem.name} aplicado em ${target.name} de ${pk.name}!`);
   };
 
   const handleReplaceTmMove = (pk: PokemonInstance, slotIdx: number) => {
@@ -980,6 +1112,11 @@ export const BagInventory: React.FC<Props> = ({
                             pendingTmTarget?.pokemonUid === pk.uid &&
                             pendingTmTarget?.itemId === selectedItem.id &&
                             Boolean(selectedTmEntry);
+                          const selectedPot = POTION_HEAL_MAP[selectedItem.id];
+                          const isPickingPpSlot =
+                            pendingPpTarget?.pokemonUid === pk.uid &&
+                            pendingPpTarget?.itemId === selectedItem.id &&
+                            Boolean(selectedPot && (selectedPot.ppOne || selectedPot.ppUpStages));
 
                           return (
                             <div key={pk.uid} className="flex flex-col gap-1.5">
@@ -994,7 +1131,7 @@ export const BagInventory: React.FC<Props> = ({
                                   }
                                 }}
                                 className={`px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2.5 transition ${
-                                  isPickingTmSlot
+                                  isPickingTmSlot || isPickingPpSlot
                                     ? 'bg-slate-800 border-amber-400/70 cursor-pointer'
                                     : targetState.ok
                                     ? 'bg-slate-950/90 border-slate-800 hover:border-emerald-400/70 hover:bg-slate-800/70 cursor-pointer'
@@ -1142,6 +1279,50 @@ export const BagInventory: React.FC<Props> = ({
                                         </div>
                                       </button>
                                     ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {isPickingPpSlot && selectedPot && (
+                                <div className="bg-slate-900/95 border border-emerald-500/40 rounded-xl p-2.5 flex flex-col gap-2">
+                                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                                    <span className="font-bold text-emerald-200">
+                                      Escolha o golpe para aplicar {selectedItem.name}:
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPendingPpTarget(null)}
+                                      className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 cursor-pointer"
+                                    >
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-1.5">
+                                    {pk.moves.map((mv, slotIdx) => {
+                                      const eligible = movePpEligible(selectedPot, mv);
+                                      return (
+                                        <button
+                                          key={`${pk.uid}-pp-${mv.id}-${slotIdx}`}
+                                          type="button"
+                                          disabled={!eligible}
+                                          onClick={() => handleApplyPpToMove(pk, slotIdx)}
+                                          className="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-emerald-500/15 border border-slate-800 hover:border-emerald-400/60 text-left transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                        >
+                                          <div className="flex items-center justify-between gap-1">
+                                            <span className="text-[11px] font-bold text-white truncate">{mv.name}</span>
+                                            <span
+                                              className="px-1.5 py-0.5 rounded text-[9px] font-bold text-white shrink-0"
+                                              style={{ backgroundColor: TYPE_COLORS[mv.type] }}
+                                            >
+                                              {mv.type}
+                                            </span>
+                                          </div>
+                                          <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                                            PP {mv.pp}/{mv.maxPp}
+                                          </div>
+                                        </button>
+                                      );
+                                    })}
                                   </div>
                                 </div>
                               )}

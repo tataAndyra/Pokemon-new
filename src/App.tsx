@@ -499,8 +499,23 @@ export default function App() {
     if (partyRef.current.length < 6) setParty([...partyRef.current, egg]);
     else setPcBox((b) => [...b, egg]);
   };
+  // Repel (canônico): passos restantes sem encontros abaixo do nível do líder
+  const [repelSteps, setRepelSteps] = useState<number>(() => {
+    try { return Math.max(0, Number(localStorage.getItem('pkm_repel_steps_v1')) || 0); } catch { return 0; }
+  });
+  const repelStepsRef = useRef(repelSteps);
+  useEffect(() => {
+    repelStepsRef.current = repelSteps;
+    try { localStorage.setItem('pkm_repel_steps_v1', String(repelSteps)); } catch { /* sem storage */ }
+  }, [repelSteps]);
   const handleStepTaken = () => {
     setTotalSteps((s) => s + 1);
+    if (repelStepsRef.current > 0) {
+      const nextRepel = repelStepsRef.current - 1;
+      repelStepsRef.current = nextRepel;
+      setRepelSteps(nextRepel);
+      if (nextRepel === 0) addNotification('🛡️ O efeito do Repel acabou!');
+    }
     const currentParty = partyRef.current;
     if (!currentParty.some((p) => p.isEgg)) return;
     const flameBodyActive = currentParty.some(
@@ -2192,7 +2207,7 @@ export default function App() {
     return pool[0];
   };
 
-  const spawnWildBattle = (terrain: 'grass' | 'horde' | 'water', isOutbreakSpot = false) => {
+  const spawnWildBattle = (terrain: 'grass' | 'horde' | 'water', isOutbreakSpot = false, fromFishing = false) => {
     if (partyRef.current.length === 0) {
       handleEmptyPartyWarning();
       return;
@@ -2249,6 +2264,8 @@ export default function App() {
     const minLv = triggerOutbreak && zoneOutbreak ? zoneOutbreak.minLv : baseEntry.minLv;
     const maxLv = triggerOutbreak && zoneOutbreak ? zoneOutbreak.maxLv : baseEntry.maxLv;
     const baseLv = rollWildLevelWithAbility(minLv, maxLv, fieldFx.levelBias);
+    // Repel canônico: encontro abaixo do nível do líder é descartado (pesca e outbreak escapam)
+    if (!fromFishing && !triggerOutbreak && repelStepsRef.current > 0 && baseLv < leadMon.level) return;
 
     let syncedAny = false;
     let foundHeldAny = false;
@@ -3489,6 +3506,7 @@ export default function App() {
           battle={activeBattle}
           party={party}
           inventory={inventory}
+          caughtSpeciesIds={caughtSpeciesIds}
           customization={customization}
           spriteMode={spriteMode}
           onUpdateParty={setParty}
@@ -3633,7 +3651,7 @@ export default function App() {
               return;
             }
             addNotification(`🎣 [${rod.name}] Fisgou! Um Pokémon aquático saltou da água!`);
-            spawnWildBattle('water');
+            spawnWildBattle('water', false, true);
           }}
           onPortalEnter={handlePortalEnter}
           onOpenModal={setActiveModal}
@@ -3719,7 +3737,25 @@ export default function App() {
             } else if (toolId.includes('pickaxe')) {
               setActiveModal(null);
               setPendingToolUse('pickaxe');
+            } else if (toolId === 'repel' || toolId === 'superrepel' || toolId === 'maxrepel') {
+              if (repelStepsRef.current > 0) {
+                addNotification(`🛡️ Já há um Repel ativo (${repelStepsRef.current} passos restantes). Espere acabar para usar outro.`);
+                return;
+              }
+              const repelTotal = toolId === 'repel' ? 100 : toolId === 'superrepel' ? 200 : 250;
+              const repelLead = partyRef.current.find((p) => !p.isEgg && p.stats.hp > 0);
+              consumeItem(toolId, 1);
+              repelStepsRef.current = repelTotal;
+              setRepelSteps(repelTotal);
+              setActiveModal(null);
+              sound.playClick();
+              addNotification(`🛡️ ${toolId === 'repel' ? 'Repel' : toolId === 'superrepel' ? 'Super Repel' : 'Max Repel'} aplicado! ${repelTotal} passos sem encontros abaixo do Nv.${repelLead?.level ?? '?'}${repelLead ? ` de ${repelLead.name}` : ''} (pesca continua funcionando).`);
             } else if (toolId === 'escaperope') {
+              // Escape Rope canônico: só funciona dentro de cavernas/torres/mansões (interiores)
+              if (!activeInteriorZone && !WORLD_ZONES[currentZoneId]?.isInterior) {
+                addNotification('🪢 Você não pode usar Escape Rope aqui fora. Use-o dentro de uma caverna, torre ou mansão.');
+                return;
+              }
               // Escape Rope canônico: volta instantaneamente ao ÚLTIMO Centro Pokémon usado.
               const cp = lastPokeCenterRef.current;
               const zoneId = cp?.zoneId || 'kanto_pallet';

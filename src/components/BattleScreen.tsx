@@ -43,6 +43,8 @@ import { type ActiveVfxEffect, PvpMoveVfx } from './PvpMoveVfx';
 import { ChevronLeft, Sparkles, Zap, RefreshCw, Backpack, Shield, Flame, Snowflake, Swords, Settings, ArrowLeft, Footprints, Sun, CloudRain, Wind } from 'lucide-react';
 import { AudioControlButton } from './AudioControlButton';
 import { ItemIcon } from './ItemIcon';
+import { POTION_HEAL_MAP, movePpEligible, moveBaseMaxPp } from './BagInventory';
+import { getDayPhase } from '../utils/environment';
 import { OptionsModal } from './OptionsModal';
 import { formatKeyLabel, matchesHotkey, useGameSettings } from '../utils/settings';
 
@@ -439,6 +441,7 @@ interface Props {
   battle: BattleContext;
   party: PokemonInstance[];
   inventory: Item[];
+  caughtSpeciesIds?: number[];
   customization?: TrainerCustomization;
   spriteMode?: SpriteMode;
   onUpdateParty: (newParty: PokemonInstance[]) => void;
@@ -461,6 +464,7 @@ export const BattleScreen: React.FC<Props> = ({
   battle,
   party,
   inventory,
+  caughtSpeciesIds = [],
   customization,
   spriteMode = '3d_showdown',
   onUpdateParty,
@@ -6014,7 +6018,21 @@ export const BattleScreen: React.FC<Props> = ({
     setPokeballThrown(ballId);
     sound.playBallThrow();
 
-    const mult = ballId === 'masterball' ? 100 : ballId === 'ultraball' ? 2.0 : ballId === 'greatball' ? 1.5 : 1;
+    const sp = POKEMON_SPECIES.find((s) => s.id === enemy.speciesId);
+    const spTypes = sp?.types ?? [];
+    const ULTRA_BEAST_IDS = new Set([793, 795, 796, 798, 803, 804, 805]);
+    let mult = 1;
+    if (ballId === 'masterball') mult = 100;
+    else if (ballId === 'ultraball') mult = 2.0;
+    else if (ballId === 'greatball') mult = 1.5;
+    else if (ballId === 'diveball') mult = battle.terrain === 'water' ? 3.5 : 1;
+    else if (ballId === 'netball') mult = spTypes.some((t) => t === 'Water' || t === 'Bug') ? 3.5 : 1;
+    else if (ballId === 'nestball') mult = Math.max(1, (41 - enemy.level) / 10);
+    else if (ballId === 'quickball') mult = playerTurnsOnFieldRef.current === 0 ? 5 : 1;
+    else if (ballId === 'timerball') mult = Math.min(4, 1 + playerTurnsOnFieldRef.current * 0.3);
+    else if (ballId === 'repeatball') mult = caughtSpeciesIds.includes(enemy.speciesId) ? 3.5 : 1;
+    else if (ballId === 'duskball') { const ph = getDayPhase(); mult = ph === 'night' || ph === 'dusk' ? 3 : 1; }
+    else if (ballId === 'beastball') mult = ULTRA_BEAST_IDS.has(enemy.speciesId) ? 5 : 0.1;
     const statusMult =
       enemy.status === 'sleep' || enemy.status === 'freeze'
         ? 1.4
@@ -6023,7 +6041,6 @@ export const BattleScreen: React.FC<Props> = ({
         : 1;
     const hasCatchingCharm = (inventory.find((i) => i.id === 'catchingcharm')?.count || 0) > 0;
     const charmMult = hasCatchingCharm ? 1.15 : 1;
-    const sp = POKEMON_SPECIES.find((s) => s.id === enemy.speciesId);
     const baseRate = sp?.catchRate || 45;
     const hpFactor = (3 * enemy.stats.maxHp - 2 * enemy.stats.hp) / (3 * enemy.stats.maxHp);
     const chance =
@@ -6031,8 +6048,7 @@ export const BattleScreen: React.FC<Props> = ({
         ? 1
         : Math.min(0.92, Math.max(0.015, (hpFactor * baseRate * mult * statusMult * charmMult) / 255));
 
-    const ballName =
-      ballId === 'masterball' ? 'Master Ball' : ballId === 'ultraball' ? 'Ultra Ball' : ballId === 'greatball' ? 'Great Ball' : 'Poké Ball';
+    const ballName = inventory.find((i) => i.id === ballId)?.name || 'Poké Ball';
     pushLog(`Você arremessou uma ${ballName}!`);
     setCaptureStage('throwing');
 
@@ -6065,7 +6081,14 @@ export const BattleScreen: React.FC<Props> = ({
                   const defeatedOthers = enemiesRef.current.filter(
                     (en, idx) => idx !== enemyIdxRef.current && en.stats.hp <= 0
                   );
-                  onCatchPokemon(enemy, defeatedOthers, [...participatedRef.current]);
+                  const caughtMon = ballId === 'healball' || ballId === 'luxuryball'
+                    ? {
+                        ...enemy,
+                        ...(ballId === 'healball' ? { stats: { ...enemy.stats, hp: enemy.stats.maxHp }, status: 'none' as const } : {}),
+                        ...(ballId === 'luxuryball' ? { friendship: 220 } : {}),
+                      }
+                    : enemy;
+                  onCatchPokemon(caughtMon, defeatedOthers, [...participatedRef.current]);
                 }, 900);
               } else {
                 setCaptureStage('escaped');
@@ -6088,25 +6111,87 @@ export const BattleScreen: React.FC<Props> = ({
 
   const handleUsePotion = (itemId: string) => {
     if (busy) return;
+    const pot = POTION_HEAL_MAP[itemId];
+    const activePk = partyRef.current[activeIdxRef.current];
+    const itemName = inventory.find((i) => i.id === itemId)?.name || itemId;
+    if (!pot || !activePk) return;
+    // Guardas canônicas: sem efeito = não consome nem gasta o turno
+    if (pot.revivePct) {
+      if (activePk.stats.hp > 0) { pushLog(`${itemName} não tem efeito: ${activePk.name} não está desmaiado.`); return; }
+    } else if (activePk.stats.hp <= 0) {
+      pushLog(`${activePk.name} está desmaiado! Use um Revive ou troque de Pokémon.`);
+      return;
+    } else if (pot.cure) {
+      const matches = pot.cure === 'all' ? activePk.status !== 'none' : activePk.status === pot.cure || (pot.cure === 'poison' && activePk.status === 'toxic');
+      if (!matches) { pushLog(`${itemName} não tem efeito em ${activePk.name}.`); return; }
+    } else if (pot.ppOne || pot.ppUpStages) {
+      if (!activePk.moves.some((m) => movePpEligible(pot, m))) { pushLog(`Nenhum golpe de ${activePk.name} precisa de ${itemName}.`); return; }
+    } else if (pot.ppAll) {
+      if (!activePk.moves.some((m) => movePpEligible(pot, m))) { pushLog(`Os PP de ${activePk.name} já estão cheios.`); return; }
+    } else if (pot.full || pot.fullHpOnly) {
+      if (activePk.stats.hp >= activePk.stats.maxHp && (pot.fullHpOnly || activePk.status === 'none')) {
+        pushLog(`${activePk.name} já está perfeito.`);
+        return;
+      }
+    } else if (activePk.stats.hp >= activePk.stats.maxHp) {
+      pushLog(`${activePk.name} já está com o HP cheio.`);
+      return;
+    }
     setShowBag(false);
     if (battle.mode !== 'pvp') setCommandView('root');
     setBusy(true);
     onConsumeItem(itemId);
     sound.playHeal();
-    const heal =
-      itemId === 'fullrestore' ? 9999 : itemId === 'hyperpotion' ? 200 : itemId === 'superpotion' ? 100 : 50;
-    const updated = partyRef.current.map((pk, idx) =>
-      idx === activeIdxRef.current
-        ? {
-            ...pk,
-            stats: { ...pk.stats, hp: Math.min(pk.stats.maxHp, pk.stats.hp + heal) },
-            status: itemId === 'fullrestore' ? ('none' as const) : pk.status,
-          }
-        : pk
-    );
+    const updated = partyRef.current.map((pk, idx) => {
+      if (idx !== activeIdxRef.current) return pk;
+      if (pot.revivePct) {
+        return { ...pk, status: 'none' as const, stats: { ...pk.stats, hp: Math.max(1, Math.floor(pk.stats.maxHp * (pot.revivePct / 100))) } };
+      }
+      if (pot.cure) {
+        delete toxicCountersRef.current[pk.uid];
+        delete sleepTurnsRef.current[pk.uid];
+        return { ...pk, status: 'none' as const };
+      }
+      if (pot.ppAll) {
+        return { ...pk, moves: pk.moves.map((m) => ({ ...m, pp: pot.ppAll === 'full' ? m.maxPp : Math.min(m.maxPp, m.pp + (pot.ppAll as number)) })) };
+      }
+      if (pot.ppOne || pot.ppUpStages) {
+        // Em batalha o alvo é o golpe mais gasto (PP Up: o primeiro golpe que ainda aceita estágio)
+        let targetIdx = pk.moves.findIndex((m) => movePpEligible(pot, m));
+        if (pot.ppOne) {
+          let worst = Infinity;
+          pk.moves.forEach((m, i) => {
+            if (!movePpEligible(pot, m)) return;
+            const frac = m.maxPp > 0 ? m.pp / m.maxPp : 0;
+            if (frac < worst) { worst = frac; targetIdx = i; }
+          });
+        }
+        return {
+          ...pk,
+          moves: pk.moves.map((m, i) => {
+            if (i !== targetIdx) return m;
+            if (pot.ppUpStages) {
+              const base = moveBaseMaxPp(m);
+              const delta = Math.min(Math.floor(base * 0.2) * pot.ppUpStages, Math.floor(base * 1.6) - m.maxPp);
+              return { ...m, maxPp: m.maxPp + delta, pp: Math.min(m.maxPp + delta, m.pp + delta) };
+            }
+            return { ...m, pp: pot.ppOne === 'full' ? m.maxPp : Math.min(m.maxPp, m.pp + (pot.ppOne as number)) };
+          }),
+        };
+      }
+      if (pot.full) {
+        delete toxicCountersRef.current[pk.uid];
+        delete sleepTurnsRef.current[pk.uid];
+        return { ...pk, status: 'none' as const, stats: { ...pk.stats, hp: pk.stats.maxHp } };
+      }
+      if (pot.fullHpOnly) {
+        return { ...pk, stats: { ...pk.stats, hp: pk.stats.maxHp } };
+      }
+      const heal = pot.hp ?? 0;
+      return { ...pk, stats: { ...pk.stats, hp: Math.min(pk.stats.maxHp, pk.stats.hp + heal) } };
+    });
     partyRef.current = updated;
     onUpdateParty(updated);
-    const itemName = inventory.find((i) => i.id === itemId)?.name || itemId;
     pushLog(`Você usou ${itemName} em ${player.name}!`);
     schedule(() => {
       executeEnemyAttack((alive) => {
