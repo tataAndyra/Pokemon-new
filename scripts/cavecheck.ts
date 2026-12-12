@@ -48,6 +48,12 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : [
   'kanto_cinnabar_mansion_1f', 'kanto_cinnabar_mansion_2f', 'kanto_cinnabar_mansion_b1f',
   'kanto_power_plant', 'kanto_rocket_hideout', 'johto_rocket_hq',
   'kanto_silph_co_1f', 'kanto_silph_co_2f', 'kanto_silph_co_3f', 'unova_chargestone',
+  'kanto_pokemon_tower_4f', 'kanto_pokemon_tower_5f', 'kanto_pokemon_tower_6f',
+  'sinnoh_oreburgh_mine', 'kalos_terminus_cave', 'alola_diglett_tunnel',
+  'sevii_four_island', 'sevii_five_island', 'sevii_six_island', 'sevii_seven_island', 'sevii_mt_ember',
+  'sinnoh_coronet_interior', 'kalos_victory_road', 'unova_victory_road',
+  'alola_vast_poni_canyon', 'alola_lanakila_interior',
+  'sinnoh_old_chateau', 'sinnoh_iron_island_interior', 'kalos_frost_cavern', 'alola_resolution_cave',
 ];
 let fails = 0;
 for (const id of ids) {
