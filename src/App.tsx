@@ -2534,7 +2534,12 @@ export default function App() {
       if (activeEv) {
         setDialogue({
           speaker: npc.name,
-          lines: [...activeEv.introLines, 'Vou abrir o painel do evento — resgate seu presente e boa caçada!'],
+          lines: [
+            ...(settings.uiLanguage === 'en' && activeEv.introLinesEn ? activeEv.introLinesEn : activeEv.introLines),
+            settings.uiLanguage === 'en'
+              ? 'I\'ll open the event panel — claim your gift and happy hunting!'
+              : 'Vou abrir o painel do evento — resgate seu presente e boa caçada!',
+          ],
           index: 0,
           onComplete: () => setActiveModal('events'),
         });

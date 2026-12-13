@@ -39,6 +39,9 @@ export interface SeasonalEventDef {
   easterBased?: boolean;
   description: string;
   introLines: string[];
+  windowLabelEn?: string;
+  descriptionEn?: string;
+  introLinesEn?: string[];
   gift: SeasonalGiftItem[];
   giftLabel: string;
   hubZoneId?: string;
@@ -59,6 +62,7 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     shortName: 'Natal',
     icon: '🎄',
     windowLabel: '1 a 26 de dezembro',
+    windowLabelEn: 'December 1–26',
     startMonth: 12,
     startDay: 1,
     endMonth: 12,
@@ -69,6 +73,13 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
       '🎄 Ho ho ho! O Evento de Natal começou!',
       'A Vila Nevada está aberta — pegue seu presente aqui no Centro e viaje até a vila para caçar Pokémon de gelo!',
       'Capture 5 espécies diferentes do evento na Floresta Natalina para despertar o Regice no altar ao norte. Boa caça!',
+    ],
+    descriptionEn:
+      'The Snow Village opens its doors: hunt ice Pokémon in the Christmas Forest, complete the event Pokédex (5 species) and awaken Regice at the altar to the north. Santa also hands out a gift at any Pokémon Center.',
+    introLinesEn: [
+      '🎄 Ho ho ho! The Christmas Event has begun!',
+      'Snow Village is open — grab your gift here at the Center and travel to the village to hunt ice Pokémon!',
+      'Catch 5 different species from the event in the Christmas Forest to awaken Regice at the north altar. Happy hunting!',
     ],
     gift: [
       { itemId: 'rarecandy', count: 2 },
@@ -112,6 +123,7 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     shortName: 'Halloween',
     icon: '🎃',
     windowLabel: '20 a 31 de outubro',
+    windowLabelEn: 'October 20–31',
     startMonth: 10,
     startDay: 20,
     endMonth: 10,
@@ -121,6 +133,12 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     introLines: [
       '🎃 Buuuh! O Halloween chegou aos Centros Pokémon!',
       'Pegue seu presente assombrado comigo e viaje para a Clareira Sombria pela tela de eventos!',
+    ],
+    descriptionEn:
+      'Spooks haunt the Pokémon Centers: grab your haunted gift of Dusk Balls and Rare Candies, hunt ghosts in the Gloomy Clearing and awaken Darkrai at the northeast altar.',
+    introLinesEn: [
+      '🎃 Boo! Halloween has arrived at the Pokémon Centers!',
+      'Grab your haunted gift from me and travel to the Gloomy Clearing through the events screen!',
     ],
     gift: [
       { itemId: 'duskball', count: 3 },
@@ -141,6 +159,7 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     shortName: 'Páscoa',
     icon: '🐰',
     windowLabel: 'Sexta-feira Santa à Segunda de Páscoa',
+    windowLabelEn: 'Good Friday to Easter Monday',
     startMonth: 4,
     startDay: 1,
     endMonth: 4,
@@ -151,6 +170,12 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     introLines: [
       '🐰 A Páscoa chegou! O Coelho deixou presentes nos Centros Pokémon!',
       'Resgate o seu aqui comigo e viaje para a Ilha dos Ovos pela tela de eventos!',
+    ],
+    descriptionEn:
+      'The Easter Bunny hid gifts in Pokémon Centers: lucky eggs, Cherish Balls and Rare Candies. Hunt across the Egg Island meadow and awaken Shaymin at the flower altar.',
+    introLinesEn: [
+      '🐰 Easter is here! The Bunny left gifts at the Pokémon Centers!',
+      'Claim yours here and travel to Egg Island through the events screen!',
     ],
     gift: [
       { itemId: 'cherishball', count: 1 },
@@ -172,6 +197,7 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     shortName: 'Namorados',
     icon: '💝',
     windowLabel: '10 a 14 de fevereiro',
+    windowLabelEn: 'February 10–14',
     startMonth: 2,
     startDay: 10,
     endMonth: 2,
@@ -181,6 +207,12 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     introLines: [
       '💝 O Dia dos Namorados encheu os Centros de corações!',
       'Pegue seu presente romântico aqui comigo — capturas com carinho rendem mais!',
+    ],
+    descriptionEn:
+      'The air is full of hearts at Pokémon Centers: romantic gifts with Luxury Balls and Cherish Balls for trainer couples.',
+    introLinesEn: [
+      '💝 Valentine\'s Day filled the Centers with hearts!',
+      'Grab your romantic gift from me — catches made with love go smoother!',
     ],
     gift: [
       { itemId: 'luxuryball', count: 2 },
@@ -201,6 +233,7 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     shortName: 'Verão',
     icon: '☀️',
     windowLabel: '21 de junho a 15 de julho',
+    windowLabelEn: 'June 21 – July 15',
     startMonth: 6,
     startDay: 21,
     endMonth: 7,
@@ -210,6 +243,12 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     introLines: [
       '☀️ O Verão chegou aos Centros Pokémon!',
       'Resgate seu presente de verão aqui comigo e viaje para a Praia de Verão pela tela de eventos!',
+    ],
+    descriptionEn:
+      'Sun, beach and Dive Balls at Pokémon Centers: hunt the dunes and the sea of Summer Beach and awaken Kyogre at the pier altar.',
+    introLinesEn: [
+      '☀️ Summer has arrived at the Pokémon Centers!',
+      'Claim your summer gift here and travel to Summer Beach through the events screen!',
     ],
     gift: [
       { itemId: 'diveball', count: 3 },

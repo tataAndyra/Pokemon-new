@@ -6620,7 +6620,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         {seasonalActive && (
           <button
             onClick={() => { sound.playClick(); onOpenModal('events'); }}
-            title={`Evento sazonal ativo: ${seasonalActive.name} (${seasonalActive.windowLabel})`}
+            title={`${seasonalEventName(seasonalActive.id, seasonalActive.name, uiLang)} (${uiLang === 'en' && seasonalActive.windowLabelEn ? seasonalActive.windowLabelEn : seasonalActive.windowLabel})`}
             className="pointer-events-auto rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 border shadow-lg transition cursor-pointer backdrop-blur-md bg-rose-950/85 hover:bg-rose-900 border-rose-700/70 text-rose-200"
           >
             <span>{seasonalActive.icon}</span>

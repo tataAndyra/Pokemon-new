@@ -70,8 +70,8 @@ export const EventsModal: React.FC<Props> = ({
                       {tr('events.activeNow')} · {tr('events.endsInDays', { d: seasonalEventDaysRemaining(active) })}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">{active.windowLabel}</p>
-                  <p className="text-sm text-slate-300 leading-relaxed mt-2 max-w-2xl">{active.description}</p>
+                  <p className="text-xs text-slate-400 mt-1">{uiLang === 'en' && active.windowLabelEn ? active.windowLabelEn : active.windowLabel}</p>
+                  <p className="text-sm text-slate-300 leading-relaxed mt-2 max-w-2xl">{uiLang === 'en' && active.descriptionEn ? active.descriptionEn : active.description}</p>
                 </div>
               </div>
 
@@ -190,8 +190,8 @@ export const EventsModal: React.FC<Props> = ({
                       )}
                     </div>
                     <h4 className="font-bold text-white mt-1.5">{seasonalEventName(ev.id, ev.name, uiLang)}</h4>
-                    <p className="text-[11px] text-slate-400">{ev.windowLabel}</p>
-                    <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">{ev.description}</p>
+                    <p className="text-[11px] text-slate-400">{uiLang === 'en' && ev.windowLabelEn ? ev.windowLabelEn : ev.windowLabel}</p>
+                    <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">{uiLang === 'en' && ev.descriptionEn ? ev.descriptionEn : ev.description}</p>
                   </div>
                 );
               })}

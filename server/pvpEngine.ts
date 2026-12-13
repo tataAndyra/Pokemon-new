@@ -4084,32 +4084,7 @@ export class PvpServerEngine {
     });
 
     // Terrain Seed items (Electric/Grassy Seed -> +1 Def, Psychic/Misty Seed -> +1 SpD)
-    const activeTerrain = this.getEffectiveTerrain(room);
-    const heldLower = itemKeyFn(mon.heldItem);
-    const seedMatch: Record<string, { terrain: Exclude<TerrainKind, 'none'>; stat: 'def' | 'spd'; moveType: ElementType; label: string }> = {
-      electricseed: { terrain: 'electric', stat: 'def', moveType: 'Electric', label: 'Electric Seed' },
-      grassyseed: { terrain: 'grassy', stat: 'def', moveType: 'Grass', label: 'Grassy Seed' },
-      psychicseed: { terrain: 'psychic', stat: 'spd', moveType: 'Psychic', label: 'Psychic Seed' },
-      mistyseed: { terrain: 'misty', stat: 'spd', moveType: 'Fairy', label: 'Misty Seed' },
-    };
-    const seedCfg = seedMatch[heldLower];
-    if (seedCfg && activeTerrain === seedCfg.terrain) {
-      const gained = this.adjustStage(mon, seedCfg.stat, 1);
-      if (gained > 0) {
-        this.consumeHeldItem(mon);
-        const sMsg = `🌱 ${seedCfg.label} de ${mon.name} elevou ${seedCfg.stat.toUpperCase()} (+1)!`;
-        this.addLog(room, sMsg, 'effective');
-        events.push({
-          kind: 'buff',
-          side: sideKey,
-          targetSide: sideKey,
-          moveType: seedCfg.moveType,
-          moveName: seedCfg.label,
-          stagesAfter: { ...mon.stages },
-          label: sMsg,
-        });
-      }
-    }
+    this.tryTerrainSeed(room, sideKey, mon, events);
 
     if (/(air lock|cloud nine)/i.test(mon.ability) && room.weather.kind !== 'none') {
       const msg = `🌤️ ${mon.ability} de ${mon.name} anulou os efeitos do clima!`;
@@ -4936,6 +4911,36 @@ export class PvpServerEngine {
     this.scheduleTurnTimeout(room, 45000);
     this.scheduleAiDecision(room);
     this.broadcastRoomState(room);
+  }
+
+  private tryTerrainSeed(room: BattleRoom, sideKey: 'p1' | 'p2', mon: BattlePokemon, events: PvpTurnAnimationEvent[]): void {
+    if (!mon || mon.stats.hp <= 0) return;
+    const activeTerrain = this.getEffectiveTerrain(room);
+    if (activeTerrain === 'none') return;
+    const seedMatch: Record<string, { terrain: Exclude<TerrainKind, 'none'>; stat: 'def' | 'spd'; moveType: ElementType; label: string }> = {
+      electricseed: { terrain: 'electric', stat: 'def', moveType: 'Electric', label: 'Electric Seed' },
+      grassyseed: { terrain: 'grassy', stat: 'def', moveType: 'Grass', label: 'Grassy Seed' },
+      psychicseed: { terrain: 'psychic', stat: 'spd', moveType: 'Psychic', label: 'Psychic Seed' },
+      mistyseed: { terrain: 'misty', stat: 'spd', moveType: 'Fairy', label: 'Misty Seed' },
+    };
+    const seedCfg = seedMatch[itemKeyFn(mon.heldItem)];
+    if (!seedCfg || activeTerrain !== seedCfg.terrain) return;
+    if (!this.itemWorksInRoom(room, mon)) return;
+    const gained = this.adjustStage(mon, seedCfg.stat, 1);
+    if (gained > 0) {
+      this.consumeHeldItem(mon);
+      const sMsg = `🌱 ${seedCfg.label} de ${mon.name} elevou ${seedCfg.stat.toUpperCase()} (+1)!`;
+      this.addLog(room, sMsg, 'effective');
+      events.push({
+        kind: 'buff',
+        side: sideKey,
+        targetSide: sideKey,
+        moveType: seedCfg.moveType,
+        moveName: seedCfg.label,
+        stagesAfter: { ...mon.stages },
+        label: sMsg,
+      });
+    }
   }
 
   private primalWeatherActive(room: BattleRoom): boolean {
@@ -7213,6 +7218,14 @@ export class PvpServerEngine {
           terrainAfter: tKind,
           label: tText,
         });
+        // Seeds de terreno dos ativos dos dois lados ao ligar o terreno
+        for (const sk of ['p1', 'p2'] as const) {
+          const sd = room[sk];
+          for (const mi of [sd.activeIdx, sd.active2Idx]) {
+            const mm = mi >= 0 ? sd.team[mi] : undefined;
+            if (mm) this.tryTerrainSeed(room, sk, mm, events);
+          }
+        }
       }
       return { triggeredPivot: false };
     }

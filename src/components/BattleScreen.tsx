@@ -1657,7 +1657,7 @@ export const BattleScreen: React.FC<Props> = ({
         onBattleDefeat();
       }, 1350);
     } else {
-      pushLog(`${faintedName} desmaiou! Escolha outro Pokémon.`);
+      pushLog(tr('battle.log.faintChoose', { name: faintedName }));
       schedule(() => {
         setPveVfx(null);
         setPlayerFainting(false);
@@ -1707,7 +1707,7 @@ export const BattleScreen: React.FC<Props> = ({
       }, isQuickWildVictory ? 550 : 950);
     } else {
       sound.playCatchSuccess();
-      pushLog(`${faintedName} foi derrotado! Escolha o próximo alvo.`);
+      pushLog(tr('battle.log.faintNext', { name: faintedName }));
       schedule(() => {
         setPveVfx(null);
         setFaintingEnemyIdx(null);
@@ -1837,7 +1837,7 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => setPlayerHitFlash(false), 340);
         schedule(() => setPveVfx(null), 680);
         sound.playHit();
-        pushLog(`${curP.name} sofreu ${dot} de dano por ${dotStatus === 'burn' ? 'queimadura' : dotStatus === 'toxic' ? 'veneno grave' : 'veneno'}!`);
+        pushLog(tr('battle.log.dot', { name: curP.name, dmg: dot, cause: dotStatus === 'burn' ? tr('battle.log.causeBurn') : dotStatus === 'toxic' ? tr('battle.log.causeToxic') : tr('battle.log.causePoison') }));
         if (nextHp <= 0) {
           playerDied = true;
           handlePlayerFaintTransition(nextParty, curP.name);
@@ -1877,7 +1877,7 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => setEnemyHitFlash(false), 340);
         schedule(() => setPveVfx(null), 680);
         sound.playHit();
-        pushLog(`${curE.name} sofreu ${dot} de dano por ${dotStatus === 'burn' ? 'queimadura' : dotStatus === 'toxic' ? 'veneno grave' : 'veneno'}!`);
+        pushLog(tr('battle.log.dot', { name: curE.name, dmg: dot, cause: dotStatus === 'burn' ? tr('battle.log.causeBurn') : dotStatus === 'toxic' ? tr('battle.log.causeToxic') : tr('battle.log.causePoison') }));
         if (nextHp <= 0) {
           enemyDied = true;
           handleEnemyFaintTransition(nextEnemies, eIdx, curE.name);
@@ -3345,7 +3345,7 @@ export const BattleScreen: React.FC<Props> = ({
         pushLog(`💨 ${workingEnemy.name} usou ${bestMove.name}! Um vento forte levou todas as armadilhas!`);
       } else if (bestMove.effect === 'leech_seed') {
         if (Math.random() * 100 > bestMove.accuracy) {
-          pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas errou!`);
+          pushLog(tr('battle.log.usedMiss', { name: workingEnemy.name, move: bestMove.name }));
         } else if ((p.types || []).includes('Grass')) {
           pushLog(`Não afetou ${p.name} (tipo Planta é imune a Leech Seed)!`);
         } else if (leechSeedRef.current[p.uid]) {
@@ -3506,12 +3506,12 @@ export const BattleScreen: React.FC<Props> = ({
         if (appliedStatus === 'sleep') sleepTurnsRef.current[p.uid] = 1 + Math.floor(Math.random() * 3);
         if (appliedStatus === 'toxic') toxicCountersRef.current[p.uid] = 1;
         const statusMsg: Record<string, string> = {
-          paralyze: `${p.name} ficou paralisado!`,
-          sleep: `${p.name} caiu no sono!`,
-          poison: `${p.name} foi envenenado!`,
-          toxic: `${p.name} foi gravemente envenenado!`,
-          burn: `${p.name} sofreu queimadura!`,
-          freeze: `${p.name} ficou congelado!`,
+          paralyze: tr('battle.log.statusParalyze', { name: p.name }),
+          sleep: tr('battle.log.statusSleep', { name: p.name }),
+          poison: tr('battle.log.statusPoison', { name: p.name }),
+          toxic: tr('battle.log.statusToxic', { name: p.name }),
+          burn: tr('battle.log.statusBurn', { name: p.name }),
+          freeze: tr('battle.log.statusFreeze', { name: p.name }),
         };
         pushLog(`${workingEnemy.name} usou ${bestMove.name}! ${statusMsg[appliedStatus] || ''}`);
       }, 280);
@@ -3758,7 +3758,7 @@ export const BattleScreen: React.FC<Props> = ({
     );
 
     if (missed) {
-      pushLog(`${attackingEnemy.name} usou ${bestMove.name}, mas errou!`);
+      pushLog(tr('battle.log.usedMiss', { name: attackingEnemy.name, move: bestMove.name }));
       if (atkIndex !== -1) {
         setEnemyLungeIdx(atkIndex);
         schedule(() => setEnemyLungeIdx(null), 320);
@@ -4163,8 +4163,8 @@ export const BattleScreen: React.FC<Props> = ({
         pushLog(`🔔 ${attackingEnemy.name} recuperou ${sbHealE} HP com Shell Bell!`);
       }
 
-      const effNote = eff >= 2 ? ' Super efetivo!' : eff > 0 && eff < 1 ? ' Pouco efetivo.' : eff === 0 ? ' Sem efeito!' : '';
-      pushLog(`${attackingEnemy.name} usou ${bestMove.name}! ${actualDamage} de dano.${crit ? ' Crítico!' : ''}${effNote}${multiHitCount > 1 ? ` Acertou ${multiHitCount} vezes!` : ''}`);
+      const effNote = eff >= 2 ? tr('battle.log.effSuper') : eff > 0 && eff < 1 ? tr('battle.log.effResist') : eff === 0 ? tr('battle.log.effNone') : '';
+      pushLog(`${tr('battle.log.dealtDamage', { name: attackingEnemy.name, move: bestMove.name, dmg: actualDamage })}${crit ? tr('battle.log.crit') : ''}${effNote}${multiHitCount > 1 ? tr('battle.log.multiHit', { n: multiHitCount }) : ''}`);
       if (focusSashNote) pushLog(focusSashNote);
       if (heldConsumedNote) {
         sound.playHeal();
@@ -5061,7 +5061,7 @@ export const BattleScreen: React.FC<Props> = ({
         pushLog(`💨 ${p.name} usou ${move.name}! Um vento forte levou todas as armadilhas!`);
       } else if (move.effect === 'leech_seed') {
         if (Math.random() * 100 > move.accuracy) {
-          pushLog(`${p.name} usou ${move.name}, mas errou!`);
+          pushLog(tr('battle.log.usedMiss', { name: p.name, move: move.name }));
         } else if ((e.types || []).includes('Grass')) {
           pushLog(`Não afetou ${e.name} (tipo Planta é imune a Leech Seed)!`);
         } else if (leechSeedRef.current[e.uid]) {
@@ -5308,12 +5308,12 @@ export const BattleScreen: React.FC<Props> = ({
         if (appliedStatus === 'sleep') sleepTurnsRef.current[e.uid] = 1 + Math.floor(Math.random() * 3);
         if (appliedStatus === 'toxic') toxicCountersRef.current[e.uid] = 1;
         const statusMsg: Record<string, string> = {
-          paralyze: `${e.name} ficou paralisado!`,
-          sleep: `${e.name} caiu no sono!`,
-          poison: `${e.name} foi envenenado!`,
-          toxic: `${e.name} foi gravemente envenenado!`,
-          burn: `${e.name} sofreu queimadura!`,
-          freeze: `${e.name} ficou congelado!`,
+          paralyze: tr('battle.log.statusParalyze', { name: e.name }),
+          sleep: tr('battle.log.statusSleep', { name: e.name }),
+          poison: tr('battle.log.statusPoison', { name: e.name }),
+          toxic: tr('battle.log.statusToxic', { name: e.name }),
+          burn: tr('battle.log.statusBurn', { name: e.name }),
+          freeze: tr('battle.log.statusFreeze', { name: e.name }),
         };
         pushLog(`${p.name} usou ${move.name}! ${statusMsg[appliedStatus] || ''}`);
       }, 280);
@@ -6094,8 +6094,8 @@ export const BattleScreen: React.FC<Props> = ({
           }
         }
 
-        const effNote = eff >= 2 ? ' Super efetivo!' : eff > 0 && eff < 1 ? ' Pouco efetivo.' : eff === 0 ? ' Sem efeito!' : '';
-        pushLog(`${p.name} usou ${move.name}! ${actualDamage} de dano.${crit ? ' Crítico!' : ''}${effNote}${multiHitCount > 1 ? ` Acertou ${multiHitCount} vezes!` : ''}`);
+        const effNote = eff >= 2 ? tr('battle.log.effSuper') : eff > 0 && eff < 1 ? tr('battle.log.effResist') : eff === 0 ? tr('battle.log.effNone') : '';
+        pushLog(`${tr('battle.log.dealtDamage', { name: p.name, move: move.name, dmg: actualDamage })}${crit ? tr('battle.log.crit') : ''}${effNote}${multiHitCount > 1 ? tr('battle.log.multiHit', { n: multiHitCount }) : ''}`);
         if (consumedResistBerry) pushLog(`🍒 ${e.name} comeu ${consumedResistBerry} e reduziu o dano!`);
         if (enemySashNote) pushLog(enemySashNote);
 
@@ -6616,7 +6616,7 @@ export const BattleScreen: React.FC<Props> = ({
               } else {
                 setCaptureStage('escaped');
                 sound.playHit();
-                pushLog(`Quase! ${enemy.name} escapou da Poké Ball!`);
+                pushLog(tr('battle.log.catchEscape', { name: enemy.name }));
                 schedule(() => {
                   setPokeballThrown(null);
                   setCaptureStage('idle');
@@ -6996,7 +6996,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
     setShowSwitch(false);
     if (battle.mode !== 'pvp') setCommandView('root');
-    pushLog(`Vai, ${pk.name}!`);
+    pushLog(tr('battle.log.switchIn', { name: pk.name }));
     const entryHaz = resolveEntryHazards(pk, enemyHazardsRef.current);
     if (entryHaz.absorbedToxicSpikes) enemyHazardsRef.current = { ...enemyHazardsRef.current, toxicSpikes: 0 };
     entryHaz.logs.forEach((line) => pushLog(line));

@@ -62,6 +62,8 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : [
   'sinnoh_coronet_interior', 'kalos_victory_road', 'unova_victory_road',
   'alola_vast_poni_canyon', 'alola_lanakila_interior',
   'sinnoh_old_chateau', 'sinnoh_iron_island_interior', 'kalos_frost_cavern', 'alola_resolution_cave',
+  'event_christmas_village', 'event_christmas_forest', 'event_christmas_grove', 'event_christmas_aurora',
+  'event_halloween_hollow', 'event_easter_island', 'event_valentines_garden', 'event_summer_beach',
 ];
 let fails = 0;
 for (const id of ids) {
