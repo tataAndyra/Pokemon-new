@@ -283,7 +283,8 @@ export async function saveCloudTrainerSave(
 
   const cleanName = (payload.trainerName || 'Red').trim().slice(0, 24) || 'Red';
   const cleanInventoryCounts: Record<string, number> = {};
-  Object.entries(payload.inventoryCounts || {}).slice(0, 150).forEach(([k, v]) => {
+  // Cap 450 = teto das rules publicadas (jogo tem 403 itens distintos).
+  Object.entries(payload.inventoryCounts || {}).slice(0, 450).forEach(([k, v]) => {
     const num = Math.max(0, Math.floor(Number(v) || 0));
     if (num > 0) cleanInventoryCounts[k.slice(0, 48)] = num;
   });
