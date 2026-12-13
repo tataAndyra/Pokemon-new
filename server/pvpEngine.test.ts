@@ -3014,6 +3014,8 @@ await runDoublesAiBattleTest();
     defender: { name: defMon.name, level: 100, types: defMon.types, stats: defMon.stats, stages: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, status: 'none' as const, ability: defMon.ability, heldItem: defMon.heldItem },
     move: ALL_MOVES.earthquake,
     fixedRoll: 100,
+    forceCrit: false,
+    rng: () => 0.99,
   };
   const normal = calculateShowdownDamage(base);
   const wonder = calculateShowdownDamage({ ...base, wonderRoom: true });
@@ -3504,6 +3506,87 @@ await runDoublesAiBattleTest();
   r.engine.dispose();
   r2.engine.dispose();
   console.log('✓ Test 94 passed: reconexão com grace de 90s');
+}
+
+// 95. Doubles: golpe espalhado também atinge o aliado do atacante (cânone)
+{
+  const sendD = (r: ReturnType<typeof setupRoom>, who: 1 | 2, action: object) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  const gren = makeMon(658, [ALL_MOVES.surf]);
+  const zam = makeMon(65, [ALL_MOVES.psychic]);
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const blissey = makeMon(242, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const r = setupRoom([gren, zam], [lax, blissey], 0.1, 'doubles');
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0, targetSlot: 0 }); // Surf
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1, targetSlot: 1 }); // Psychic
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 });
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 });
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Surf acerta o slot0 adversário');
+  assert.ok(st.p1.team[1].hp < st.p1.team[1].maxHp, 'Surf acerta o ALIADO Alakazam');
+  r.engine.dispose();
+  console.log('✓ Test 95 passed: spread atinge aliado em doubles');
+}
+
+// 96. Wide Guard bloqueia spread, mas NÃO bloqueia golpe single-target
+{
+  const sendD = (r: ReturnType<typeof setupRoom>, who: 1 | 2, action: object) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  const champ = makeMon(68, [ALL_MOVES.closecombat]);
+  const garchomp = makeMon(445, [ALL_MOVES.earthquake]);
+  const blissey = makeMon(242, [ALL_MOVES.wideguard, ALL_MOVES.growl], { evs: { hp: 252 } });
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const r = setupRoom([champ, garchomp], [blissey, lax], 0.1, 'doubles');
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 }); // Wide Guard (prioridade alta)
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 }); // Growl
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0, targetSlot: 0 }); // Close Combat single na Blissey
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1 }); // Earthquake spread
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Close Combat single atravessa Wide Guard');
+  assert.equal(st.p2.team[1].hp, st.p2.team[1].maxHp, 'Earthquake spread foi bloqueado pelo Wide Guard');
+  r.engine.dispose();
+  console.log('✓ Test 96 passed: Wide Guard só bloqueia spread');
+}
+
+// 97. Doubles: alvo single já desmaiado faz o golpe falhar (sem redirecionar pro parceiro)
+{
+  const sendD = (r: ReturnType<typeof setupRoom>, who: 1 | 2, action: object) =>
+    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  const champ = makeMon(68, [ALL_MOVES.closecombat]);
+  const zam = makeMon(65, [ALL_MOVES.growl]);
+  const karp = makeMon(129, [ALL_MOVES.growl]);
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252 } });
+  const r = setupRoom([champ, zam], [karp, lax], 0.1, 'doubles');
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0, targetSlot: 0 }); // CC derruba Magikarp
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1 });
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 0 });
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 });
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, 0, 'Magikarp caiu no turno 1');
+  const laxHpAfterT1 = st.p2.team[1].hp;
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 0, targetSlot: 0 }); // CC no slot morto: falha
+  sendD(r, 1, { type: 'move', moveIndex: 0, slot: 1 });
+  sendD(r, 2, { type: 'move', moveIndex: 0, slot: 1 });
+  st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[1].hp, laxHpAfterT1, 'parceiro não foi atingido pelo golpe no alvo morto');
+  assert.ok(st.logs.some((l) => l.text.includes('já desmaiou')), 'log da falha por alvo desmaiado');
+  r.engine.dispose();
+  console.log('✓ Test 97 passed: alvo desmaiado faz falhar');
+}
+
+// 98. Desempate de KO duplo por HP restante do time
+{
+  const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.9 });
+  const fakeMon = (hp: number, maxHp: number) => ({ stats: { hp, maxHp } });
+  const fakeRoom: any = {
+    p1: { team: [fakeMon(0, 100), fakeMon(10, 100)] },
+    p2: { team: [fakeMon(0, 100), fakeMon(90, 100)] },
+  };
+  assert.equal((engine as any).resolveDoubleKO(fakeRoom), 'p2', 'mais HP restante vence');
+  fakeRoom.p2.team[1] = fakeMon(10, 100);
+  assert.equal((engine as any).resolveDoubleKO(fakeRoom), 'p1', 'empate de fração fica com o desafiante');
+  engine.dispose();
+  console.log('✓ Test 98 passed: desempate por HP restante');
 }
 
 

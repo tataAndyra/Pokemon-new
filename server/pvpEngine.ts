@@ -2941,7 +2941,7 @@ export class PvpServerEngine {
     if (alive1 && alive2) return false;
     room.lastEvents = events;
     if (!alive1 && !alive2) {
-      this.finishMatch(room, 'p1', 'Empate duplo resolvido para o desafiante');
+      this.finishMatch(room, this.resolveDoubleKO(room), 'Empate duplo resolvido por HP restante');
     } else {
       this.finishMatch(room, alive1 ? 'p1' : 'p2', 'Todos os Pokémon derrotados');
     }
@@ -3017,6 +3017,26 @@ export class PvpServerEngine {
           });
           if (out.triggeredPivot) pivotHit = true;
         }
+        // Spread também atinge o aliado do atacante (cânone Gen7), exceto sob o Wide Guard da própria equipe
+        const allyIdxSpread = step.monIdx === atkSide.activeIdx ? atkSide.active2Idx : atkSide.activeIdx;
+        const allyWideGuarded = [atkSide.activeIdx, atkSide.active2Idx].some(
+          (i) => i >= 0 && atkSide.team[i].wideGuard && atkSide.team[i].stats.hp > 0
+        );
+        if (allyIdxSpread >= 0 && atkSide.team[allyIdxSpread].stats.hp > 0 && !allyWideGuarded) {
+          this.executeSingleAttack(room, step.sideKey, step.sideKey, step.act, events, undefined, {
+            atkSlot: curSlotOfAttacker,
+            defTargetIdx: allyIdxSpread,
+            spread: true,
+            skipPp: true,
+          });
+          const allyEeMon = atkSide.team[allyIdxSpread];
+          if (allyEeMon && allyEeMon.emergencyExitPending && allyEeMon.stats.hp > 0 && this.aliveBringIdxs(atkSide).some((bi) => bi !== atkSide.activeIdx && bi !== atkSide.active2Idx)) {
+            allyEeMon.emergencyExitPending = false;
+            this.addLog(room, `🚨 ${allyEeMon.ability} de ${allyEeMon.name} forçou a troca!`, 'switch');
+            this.pauseDoublesForPivot(room, step.sideKey, allyIdxSpread === atkSide.active2Idx ? 1 : 0, events);
+            return;
+          }
+        }
         // Emergency Exit / Wimp Out em dobles (spread)
         for (const eeIdx of targets) {
           const eeMonD = defSide.team[eeIdx];
@@ -3059,6 +3079,15 @@ export class PvpServerEngine {
             .find((i) => defSide.team[i].redirecting && defSide.team[i].stats.hp > 0);
           if (redirectorIdx != null) defTargetIdx = redirectorIdx;
         }
+      }
+      // Alvo já desmaiou neste turno: o golpe falha (cânone Gen7)
+      const resolvedDefMon = room[defKeyUsed].team[defTargetIdx];
+      if (!isSelfField && resolvedDefMon && resolvedDefMon.stats.hp <= 0) {
+        const failMoveName = attacker.moves[step.act.moveIndex]?.name || 'golpe';
+        const deadMsg = `Mas ${failMoveName} falhou porque o alvo já desmaiou!`;
+        this.addLog(room, deadMsg, 'system');
+        events.push({ kind: 'miss', side: step.sideKey, targetSide: defKeyUsed, moveName: failMoveName, label: deadMsg });
+        continue;
       }
       const outcome = this.executeSingleAttack(room, step.sideKey, defKeyUsed, step.act, events, undefined, {
         atkSlot: curSlotOfAttacker,
@@ -3332,6 +3361,7 @@ export class PvpServerEngine {
     const oppSlots = ([pl.activeIdx, pl.active2Idx] as number[]).filter((i) => i >= 0 && pl.team[i].stats.hp > 0);
     for (let ts = 0; ts < Math.max(1, oppSlots.length); ts++) {
       const oppIdx = oppSlots[ts] ?? pl.activeIdx;
+      const targetSlot: 0 | 1 = oppIdx === pl.active2Idx ? 1 : 0;
       const oppView = this.aiCombatantView(room, pl, pl.team[oppIdx]);
       const ranked = scoreAiMoves(monView, oppView, ctx).filter((sc) => {
         const idx = mon.moves.indexOf(sc.move);
@@ -3346,7 +3376,7 @@ export class PvpServerEngine {
         const idx = mon.moves.indexOf(sc.move);
         if (sc.score > bestScore) {
           bestScore = sc.score;
-          bestAction = { type: 'move', moveIndex: idx, targetSlot: ts, slot, mega: canMega };
+          bestAction = { type: 'move', moveIndex: idx, targetSlot, slot, mega: canMega };
         }
       }
     }
@@ -3364,6 +3394,18 @@ export class PvpServerEngine {
           if (benchIn < monIn * 0.6) return { type: 'switch', index: benchIdx, slot };
         }
       }
+    }
+    if (!bestAction) {
+      // Fallback: nunca deixar o slot da IA travado sem ação
+      const firstOppIdx = oppSlots[0] ?? pl.activeIdx;
+      const firstTargetSlot: 0 | 1 = firstOppIdx === pl.active2Idx ? 1 : 0;
+      if (lockedIdx !== -1) return { type: 'move', moveIndex: lockedIdx, targetSlot: firstTargetSlot, slot };
+      const dmgIdx = mon.moves.findIndex((m) => m.pp > 0 && m.category !== 'status');
+      if (dmgIdx !== -1) return { type: 'move', moveIndex: dmgIdx, targetSlot: firstTargetSlot, slot };
+      const benchIdxFb = this.pickDoublesBenchIndex(room, 'p2');
+      if (benchIdxFb !== -1) return { type: 'switch', index: benchIdxFb, slot };
+      const anyIdx = mon.moves.findIndex((m) => m.pp > 0);
+      if (anyIdx !== -1) return { type: 'move', moveIndex: anyIdx, targetSlot: firstTargetSlot, slot };
     }
     return bestAction;
   }
@@ -3511,7 +3553,7 @@ export class PvpServerEngine {
     const p2Alive = room.p2.team.some((p) => p.stats.hp > 0);
     if (!p1Alive && !p2Alive) {
       room.lastEvents = events;
-      this.finishMatch(room, 'p1', 'Empate duplo resolvido para o desafiante');
+      this.finishMatch(room, this.resolveDoubleKO(room), 'Empate duplo resolvido por HP restante');
       return;
     }
     if (!p1Alive) {
@@ -4731,7 +4773,7 @@ export class PvpServerEngine {
       const p2Alive = room.p2.team.some((p) => p.stats.hp > 0);
       if (!p1Alive && !p2Alive) {
         room.lastEvents = events;
-        this.finishMatch(room, 'p1', 'Empate duplo resolvido para o desafiante');
+        this.finishMatch(room, this.resolveDoubleKO(room), 'Empate duplo resolvido por HP restante');
         return;
       }
       if (!p1Alive) {
@@ -4807,7 +4849,7 @@ export class PvpServerEngine {
     const p1Alive = room.p1.team.some((p) => p.stats.hp > 0);
     const p2Alive = room.p2.team.some((p) => p.stats.hp > 0);
     if (!p1Alive && !p2Alive) {
-      this.finishMatch(room, 'p1', 'Empate duplo resolvido para o desafiante');
+      this.finishMatch(room, this.resolveDoubleKO(room), 'Empate duplo resolvido por HP restante');
       return;
     }
     if (!p1Alive) {
@@ -5908,9 +5950,6 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    attacker.protStreak = 0;
-    atkSide.protectStreak = 0;
-
     // Wide Guard / Quick Guard (dobles): proteções de equipe por turno
     if (move.effect === 'wide_guard' || move.effect === 'quick_guard') {
       const guardChance = 1 / Math.pow(3, attacker.protStreak || 0);
@@ -5919,8 +5958,7 @@ export class PvpServerEngine {
         atkSide.protectStreak = attacker.protStreak;
         if (move.effect === 'wide_guard') attacker.wideGuard = true;
         else attacker.quickGuard = true;
-        attacker.guardProtected = true;
-        attacker.guardKind = move.effect;
+        // NÃO seta guardProtected: Wide/Quick Guard não protegem contra golpes single-target
         const gMsg = move.effect === 'wide_guard' ? `🛡️ ${attacker.name} ergueu Wide Guard!` : `🛡️ ${attacker.name} ergueu Quick Guard!`;
         this.addLog(room, gMsg, 'effective');
         events.push({ kind: 'protect', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status', label: gMsg });
@@ -5931,6 +5969,10 @@ export class PvpServerEngine {
       }
       return { triggeredPivot: false };
     }
+
+    // Qualquer outro golpe quebra a sequência de Protect/Wide/Quick Guard
+    attacker.protStreak = 0;
+    atkSide.protectStreak = 0;
 
     // Follow Me / Rage Powder: redireciona golpes dos oponentes (dobles)
     if (move.effect === 'follow_me' || move.effect === 'rage_powder') {
@@ -7514,7 +7556,8 @@ export class PvpServerEngine {
     // Helping Hand: próximo golpe do aliado neste turno x1.5
     if (attacker.helpingHandBoost && damage > 0) {
       damage = Math.floor(damage * 1.5);
-      attacker.helpingHandBoost = false;
+      // Spread em doubles: o boost vale para os dois alvos (não consome no primeiro)
+      if (!(room.format === 'doubles' && opts?.spread)) attacker.helpingHandBoost = false;
     }
 
     // Plus/Minus (dobles): +50% SpA com o parceiro de habilidade complementar
@@ -8645,6 +8688,15 @@ export class PvpServerEngine {
   }
 
   private pairMatchLog = new Map<string, { count: number; windowStart: number }>();
+
+  /** Desempate de KO duplo: vence quem tem mais HP restante no time (fração somada); empate persiste o desafiante (p1). */
+  private resolveDoubleKO(room: BattleRoom): 'p1' | 'p2' {
+    const frac = (side: BattleSide) =>
+      side.team.reduce((acc, m) => acc + Math.max(0, m.stats.hp) / Math.max(1, m.stats.maxHp), 0);
+    const f1 = frac(room.p1);
+    const f2 = frac(room.p2);
+    return f2 > f1 ? 'p2' : 'p1';
+  }
 
   private finishMatch(room: BattleRoom, winnerSide: 'p1' | 'p2', reason: string): void {
     if (room.phase === 'finished') return;
