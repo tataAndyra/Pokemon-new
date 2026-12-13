@@ -19,6 +19,7 @@ import {
   resolveZMoveForMove,
 } from '../src/data/pokemonData.ts';
 import { getFactoryTeamForFormat } from '../src/data/factoryTeams.ts';
+import { MEGA_STONES } from '../src/data/megaStones.ts';
 import {
   ALTERNATE_FORM_META,
   calculateStats,
@@ -372,22 +373,90 @@ const PLATE_TYPE_BY_KEY: Record<string, ElementType> = {
 
 /** Espécies banidas do OU (e abaixo) na Gen7 SM — formato Ubers/Randbat escapam. */
 const OU_BANNED_SPECIES = new Set([
-  150, 249, 250, 257, 382, 383, 384, 386, 483, 484, 487, 491, 493, 578, 643, 644, 649, 681, 716, 717, 791, 792, 800, 802,
+  150, 249, 250, 382, 383, 384, 386, 483, 484, 487, 491, 493, 643, 644, 649, 681, 716, 717, 791, 792, 795, 800, 802, 805, 10155, 10156, 10157,
 ]);
+/** Banidos no OU apenas ao mega-evoluir (a forma base é OU/UU legal). */
+const MEGA_BANNED_SPECIES = new Set([94, 115, 257, 303, 373, 376, 448]);
+/** Megas tier OU: legais no OU, banidos em UU/RU/NU. */
+const MEGA_OU_SPECIES = new Set([3, 6, 65, 130, 214, 282, 308, 380, 381]);
+/**
+ * Tier OU da Gen7 SM (snapshot): espécies cuja forma base é OU — banidas em UU (e, por
+ * extensão, em RU/NU, que reusam esta lista). Mega Latias/Latios, Kartana e Xurkitree
+ * eram OU mesmo; Blaziken base é OU (só a Mega é banida, ver MEGA_BANNED_SPECIES).
+ */
+const OU_TIER_SPECIES = new Set([
+  3, 36, 80, 121, 145, 149, 151, 169, 184, 212, 227, 242, 243, 245, 248, 251, 257, 279, 286, 342, 373, 376, 445, 450, 452, 461, 462, 464, 465, 472, 473, 474, 479, 482, 485, 488, 490, 497, 530, 537, 547, 552, 555, 566, 569, 573, 579, 587, 591, 594, 596, 598, 620, 625, 630, 639, 641, 642, 645, 647, 648, 658, 663, 686, 701, 713, 721, 738, 746, 748, 766, 774, 777, 784, 785, 786, 787, 788, 794, 796, 797, 798, 801, 807,
+]);
+/** Banidos do LC Gen7 (além de "só NFE"). */
+const LC_BANNED_SPECIES = new Set([200, 215, 360, 684]);
+/** Golpes banidos fora de Ubers/Randbat (Gen7 SM). */
+const BANNED_MOVES_OU = new Set(['swagger', 'doubleteam', 'minimize', 'batonpass']);
 
-/** Valida o time para o formato (Gen7 SM). Retorna a mensagem de erro ou null. */
+function megaStoneSpeciesIdOf(heldItem: unknown): number | null {
+  const key = itemKeyFn(typeof heldItem === 'string' ? heldItem : undefined);
+  if (!key) return null;
+  const stone = MEGA_STONES.find((s) => itemKeyFn(s.id) === key || itemKeyFn(s.name) === key);
+  return stone ? stone.speciesId : null;
+}
+
+/** Valida o time para o formato (Gen7 SM): banlists, tiers e cláusulas clássicas. Retorna a mensagem de erro ou null. */
 function validateTeamForFormat(team: unknown[], format: PvpFormat): string | null {
-  if (format === 'ubers' || format === 'random' || format === 'doubles') return null;
+  if (format === 'random') return null;
   const list = Array.isArray(team) ? team : [];
+  const isUbers = format === 'ubers';
+  const isTieredBelowOu = format === 'uu' || format === 'ru' || format === 'nu';
+  const seenSpecies = new Set<number>();
   for (const raw of list.slice(0, 6)) {
     const spId = (raw as { speciesId?: number })?.speciesId;
     const sp = POKEMON_SPECIES.find((s) => s.id === spId);
     if (!sp) continue;
-    if (format === 'lc') {
-      if (!sp.evolvesTo) return `${sp.name} não é legal em LC (apenas primeiro estágio de evolução).`;
+    // Species Clause (todos os formatos ranqueados/casuais, menos Random)
+    if (seenSpecies.has(sp.id)) return `${sp.name} duplicado no time (Species Clause).`;
+    seenSpecies.add(sp.id);
+
+    const abilityKey = normalizeMoveKey((raw as { ability?: string })?.ability || '');
+    if (abilityKey === 'moody') return 'Moody é banido em todos os formatos (Gen7 SM).';
+
+    if (isUbers) {
+      // Em Ubers: Evasion Clause também vale (Double Team/Minimize); Swagger/Baton Pass são legais
+      const rawMovesU = (raw as { moves?: Array<{ id?: string; name?: string }> })?.moves || [];
+      for (const mv of rawMovesU) {
+        const mvKey = normalizeMoveKey(mv.id || mv.name || '');
+        if (mvKey === 'doubleteam' || mvKey === 'minimize') {
+          return `${mv.name || mv.id} é banido neste formato (Evasion Clause, Gen7 SM).`;
+        }
+      }
       continue;
     }
-    if (OU_BANNED_SPECIES.has(sp.id)) return `${sp.name} é banido neste formato (Gen7 SM).`;
+
+    if (format === 'lc') {
+      if (LC_BANNED_SPECIES.has(sp.id)) return `${sp.name} é banido no LC (Gen7 SM).`;
+      if (!sp.evolvesTo) return `${sp.name} não é legal em LC (apenas primeiro estágio de evolução).`;
+    } else if (format !== 'doubles') {
+      if (OU_BANNED_SPECIES.has(sp.id)) return `${sp.name} é banido neste formato (Gen7 SM).`;
+      if ((raw as { formId?: number })?.formId === 10006) return 'Shaymin-Sky é banido neste formato (Gen7 SM).';
+      const megaOf = megaStoneSpeciesIdOf((raw as { heldItem?: string })?.heldItem);
+      if (MEGA_BANNED_SPECIES.has(sp.id) && megaOf === sp.id) {
+        return `${sp.name} não pode mega-evoluir neste formato (Gen7 SM).`;
+      }
+      if (isTieredBelowOu) {
+        if (OU_TIER_SPECIES.has(sp.id)) {
+          return `${sp.name} é tier OU — banido no ${format.toUpperCase()} (Gen7 SM).`;
+        }
+        if (MEGA_OU_SPECIES.has(sp.id) && megaOf === sp.id) {
+          return `A Mega de ${sp.name} é tier OU — banida no ${format.toUpperCase()} (Gen7 SM).`;
+        }
+      }
+    }
+
+    // Cláusulas de golpe/habilidade (Gen7 SM, fora de Ubers; Shadow Tag/Durant+AT são legais em doubles)
+    if (format !== 'doubles' && abilityKey === 'shadowtag') return 'Shadow Tag é banida neste formato (Gen7 SM).';
+    if (format !== 'doubles' && sp.id === 632 && abilityKey === 'arenatrap') return 'Durant + Arena Trap é banido neste formato (Gen7 SM).';
+    const rawMoves = (raw as { moves?: Array<{ id?: string; name?: string }> })?.moves || [];
+    for (const mv of rawMoves) {
+      const mvKey = normalizeMoveKey(mv.id || mv.name || '');
+      if (BANNED_MOVES_OU.has(mvKey)) return `${mv.name || mv.id} é banido neste formato (Gen7 SM).`;
+    }
   }
   return null;
 }
@@ -1136,7 +1205,7 @@ export class PvpServerEngine {
             client.authVerified = true;
           }
           // Estatísticas vêm SEMPRE da escada do servidor — nunca do cliente.
-          const existing = this.ladder.get(this.ladderKey(client));
+          const existing = this.ladder.get(this.ladderKey(client, 'ou')) || this.ladder.get(this.ladderKey(client));
           if (existing) {
             client.elo = existing.elo;
             client.pvpPoints = existing.pvpPoints;
@@ -1293,6 +1362,11 @@ export class PvpServerEngine {
           this.sendError(clientId, 'Você já está em batalha.');
           return;
         }
+        const banErrCp = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], msg.format);
+        if (banErrCp) {
+          this.sendError(clientId, banErrCp);
+          return;
+        }
         const code = `PKM-${Math.floor(1000 + Math.random() * 9000)}`;
         this.privateWaiting.set(code, {
           code,
@@ -1326,6 +1400,11 @@ export class PvpServerEngine {
           this.sendError(clientId, 'O criador da sala não está mais disponível.');
           return;
         }
+        const banErrJp = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], waiting.format);
+        if (banErrJp) {
+          this.sendError(clientId, banErrJp);
+          return;
+        }
         this.privateWaiting.delete(cleanCode);
         host.queueTeam = waiting.team;
         client.queueTeam = Array.isArray(msg.team) ? msg.team : [];
@@ -1340,6 +1419,11 @@ export class PvpServerEngine {
       case 'tour:create': {
         if (client.status === 'battle') {
           this.sendError(clientId, 'Finalize sua batalha antes de criar um torneio.');
+          return;
+        }
+        const banErrTc = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], msg.format);
+        if (banErrTc) {
+          this.sendError(clientId, banErrTc);
           return;
         }
         const title = (msg.title || '').trim().slice(0, 36) || `Copa ${client.name}`;
@@ -1373,6 +1457,11 @@ export class PvpServerEngine {
         if (tour.participants.some((p) => p.clientId === clientId)) return;
         if (tour.participants.length >= tour.maxPlayers) {
           this.sendError(clientId, 'Torneio já está lotado.');
+          return;
+        }
+        const banErrTj = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], tour.format);
+        if (banErrTj) {
+          this.sendError(clientId, banErrTj);
           return;
         }
         tour.participants.push({ clientId, name: client.name, elo: client.elo });
@@ -1421,6 +1510,11 @@ export class PvpServerEngine {
           this.sendError(clientId, 'O Torneio Oficial de Vermilion já está em andamento. Aguarde a próxima edição.');
           return;
         }
+        const banErrVe = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], 'ubers');
+        if (banErrVe) {
+          this.sendError(clientId, banErrVe);
+          return;
+        }
         client.status = 'vermilion_lobby';
         client.queueTeam = Array.isArray(msg.team) ? msg.team : [];
         this.vermilionRegistered.set(clientId, {
@@ -1439,6 +1533,11 @@ export class PvpServerEngine {
       }
 
       case 'vermilion:update_team': {
+        const banErrVu = validateTeamForFormat(Array.isArray(msg.team) ? msg.team : [], 'ubers');
+        if (banErrVu) {
+          this.sendError(clientId, banErrVu);
+          return;
+        }
         const existing = this.vermilionRegistered.get(clientId);
         if (existing) {
           existing.team = Array.isArray(msg.team) ? msg.team : existing.team;
@@ -1587,7 +1686,7 @@ export class PvpServerEngine {
         candidate.status === 'queue' &&
         candidate.queueFormat === joining.queueFormat
       ) {
-        const diff = Math.abs(candidate.elo - joining.elo);
+        const diff = Math.abs(this.getRating(candidate, joining.queueFormat!) - this.getRating(joining, joining.queueFormat!));
         if (diff < bestEloDiff) {
           bestEloDiff = diff;
           bestOpponent = candidate;
@@ -1923,7 +2022,7 @@ export class PvpServerEngine {
       p1: {
         clientId: c1.clientId,
         name: c1.name,
-        elo: c1.elo,
+        elo: this.getRating(c1, format),
         activeIdx: 0, active2Idx: -1,
         megaUsed: false,
         zUsed: false,
@@ -1946,7 +2045,7 @@ export class PvpServerEngine {
       p2: {
         clientId: c2.clientId,
         name: c2.name,
-        elo: c2.elo,
+        elo: this.getRating(c2, format),
         activeIdx: 0, active2Idx: -1,
         megaUsed: false,
         zUsed: false,
@@ -5164,6 +5263,9 @@ export class PvpServerEngine {
     if (status === 'sleep') {
       if (!ignoresAbility && /(vital spirit|insomnia|sweet veil|comatose)/i.test(defender.ability)) return false;
       if (effTerrain === 'electric' && this.isGrounded(defender, defTypes, ignoresAbility)) return false;
+      // Sleep Clause: só um Pokémon dormindo por equipe (Gen7)
+      const sleepSide = room.p1.team.includes(defender) ? room.p1 : room.p2.team.includes(defender) ? room.p2 : null;
+      if (sleepSide && sleepSide.team.some((m) => m !== defender && m.stats.hp > 0 && m.status === 'sleep')) return false;
     }
     return true;
   }
@@ -8458,8 +8560,8 @@ export class PvpServerEngine {
       const c1 = this.clients.get(room.p1.clientId);
       const c2 = this.clients.get(room.p2.clientId);
       if (c1 && c2 && this.isTrustedPair(c1, c2)) {
-        const r1 = room.p1.elo;
-        const r2 = room.p2.elo;
+        const r1 = this.getRating(c1, room.format);
+        const r2 = this.getRating(c2, room.format);
         const exp1 = 1 / (1 + Math.pow(10, (r2 - r1) / 400));
         const score1 = winnerSide === 'p1' ? 1 : 0;
         const K = 32;
@@ -8468,7 +8570,7 @@ export class PvpServerEngine {
         if (winnerSide === 'p2' && p1Delta > -12) p1Delta = -12;
 
         // Anti-win-trade: pares repetidos em 24h não geram ELO após a 3ª partida
-        const pairKey = [this.ladderKey(c1), this.ladderKey(c2)].sort().join('|');
+        const pairKey = [this.ladderKey(c1, room.format), this.ladderKey(c2, room.format)].sort().join('|');
         const now = Date.now();
         const rec = this.pairMatchLog.get(pairKey) || { count: 0, windowStart: now };
         if (now - rec.windowStart > 24 * 60 * 60 * 1000) {
@@ -8495,12 +8597,12 @@ export class PvpServerEngine {
         c1.elo = p1NewElo;
         if (winnerSide === 'p1') c1.wins += 1;
         else c1.losses += 1;
-        this.syncLadderEntry(c1);
+        this.syncLadderEntry(c1, room.format);
 
         c2.elo = p2NewElo;
         if (winnerSide === 'p2') c2.wins += 1;
         else c2.losses += 1;
-        this.syncLadderEntry(c2);
+        this.syncLadderEntry(c2, room.format);
       } else {
         room.ranked = false;
       }
@@ -8521,8 +8623,36 @@ export class PvpServerEngine {
     this.broadcastLobbyAll();
   }
 
-  private ladderKey(c: ConnectedClient): string {
-    return c.uid ? `uid:${c.uid}` : `name:${c.name}`;
+  private ladderKey(c: ConnectedClient, format?: PvpFormat): string {
+    const base = c.uid ? `uid:${c.uid}` : `name:${c.name}`;
+    return format ? `${base}:${format}` : base;
+  }
+
+  /** Rating do jogador num formato (com migração do legado sem sufixo = 'ou'). */
+  private getRating(c: ConnectedClient, format: PvpFormat): number {
+    const entry = this.ladder.get(this.ladderKey(c, format));
+    if (entry) return entry.elo;
+    if (format === 'ou') {
+      const legacy = this.ladder.get(this.ladderKey(c));
+      if (legacy) return legacy.elo;
+    }
+    return c.elo || 1200;
+  }
+
+  private getRatingsMap(c: ConnectedClient): Record<string, number> {
+    const base = this.ladderKey(c);
+    const map: Record<string, number> = {};
+    for (const [key, entry] of this.ladder.entries()) {
+      if (key.startsWith(`${base}:`)) {
+        const fmt = key.slice(base.length + 1);
+        if (fmt && typeof entry.elo === 'number') map[fmt] = entry.elo;
+      }
+    }
+    if (map.ou === undefined) {
+      const legacy = this.ladder.get(base);
+      if (legacy) map.ou = legacy.elo;
+    }
+    return map;
   }
 
   private isTrustedClient(c: ConnectedClient): boolean {
@@ -8562,8 +8692,8 @@ export class PvpServerEngine {
     }, 1000);
   }
 
-  private syncLadderEntry(c: ConnectedClient): void {
-    this.ladder.set(this.ladderKey(c), {
+  private syncLadderEntry(c: ConnectedClient, format?: PvpFormat): void {
+    this.ladder.set(this.ladderKey(c, format ?? c.queueFormat ?? 'ou'), {
       name: c.name,
       elo: c.elo,
       pvpPoints: c.pvpPoints,
@@ -8753,6 +8883,7 @@ export class PvpServerEngine {
       status: c.status,
       queueFormat: c.queueFormat,
       roomId: c.roomId,
+      ratings: this.getRatingsMap(c),
     }));
 
     const activeRooms: PvpActiveRoomSummary[] = Array.from(this.rooms.values())
@@ -8772,7 +8903,13 @@ export class PvpServerEngine {
         finished: r.phase === 'finished',
       }));
 
-    const leaderboard = Array.from(this.ladder.values())
+    const LEADERBOARD_FORMATS = new Set(['ou', 'ubers', 'uu', 'ru', 'nu', 'lc', 'doubles', 'random']);
+    const leaderboard = Array.from(this.ladder.entries())
+      .filter(([key]) => {
+        const suffix = key.match(/:([a-z]+)$/)?.[1];
+        return !suffix || !LEADERBOARD_FORMATS.has(suffix) || suffix === 'ou';
+      })
+      .map(([, entry]) => entry)
       .sort((a, b) => b.elo - a.elo)
       .slice(0, 15);
 

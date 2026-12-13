@@ -274,7 +274,7 @@ export const PvPArena: React.FC<Props> = ({
                     Treinador PvP · {trainerName}
                   </div>
                   <div className="flex items-baseline gap-3">
-                    <span className="text-2xl font-mono font-bold text-amber-400 tabular-nums">{elo} ELO</span>
+                    <span className="text-2xl font-mono font-bold text-amber-400 tabular-nums">{selfPlayer?.ratings?.[format] ?? elo} ELO</span>
                     <span className="text-xs font-mono font-bold text-cyan-300 tabular-nums">{pvpPoints} Pontos PvP</span>
                   </div>
                 </div>

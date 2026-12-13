@@ -11,6 +11,8 @@ export interface PvpPlayerSummary {
   losses: number;
   status: 'lobby' | 'queue' | 'battle' | 'vermilion_lobby';
   queueFormat?: PvpFormat;
+  /** ELO separado por formato (chave = formato). */
+  ratings?: Record<string, number>;
   roomId?: string;
 }
 

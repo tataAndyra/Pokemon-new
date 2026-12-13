@@ -140,11 +140,11 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
     name: 'UU Pressão Tática',
     tier: 'UU',
     format: 'uu',
-    description: 'Formação agressiva Nv. 100 com Lucario (Mega), Hydreigon, Infernape, Milotic, Aerodactyl e Haxorus.',
+    description: 'Formação agressiva Nv. 100 com Lucario, Hydreigon, Infernape, Milotic, Aerodactyl e Haxorus.',
     roster: [
       {
         speciesId: 448,
-        item: 'Lucarionite',
+        item: 'Life Orb',
         nature: 'Jolly',
         evs: { hp: 0, atk: 252, def: 0, spa: 0, spd: 4, spe: 252 },
         moves: ['closecombat', 'meteormash', 'extremespeed', 'swordsdance'],

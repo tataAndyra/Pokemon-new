@@ -298,7 +298,7 @@ await runAiLifecycleTest();
   const tyranitar = makeMon(248, [ALL_MOVES.protect], { evs: { spe: 0 }, nature: 'Adamant' }); // Sand Stream
   const greninja = makeMon(658, [ALL_MOVES.protect]);
   const rayquaza = makeMon(384, [ALL_MOVES.protect]); // Air Lock
-  const { engine, ws1, c1, c2, roomId } = setupRoom([tyranitar], [greninja, rayquaza]);
+  const { engine, ws1, c1, c2, roomId } = setupRoom([tyranitar], [greninja, rayquaza], 0.9, 'ubers');
 
   let st = ws1.lastRoomState()!;
   assert.equal(st.weather, 'sand', 'Tyranitar Sand Stream should set sandstorm on entry');
@@ -329,7 +329,7 @@ await runAiLifecycleTest();
     nature: 'Adamant',
     evs: { hp: 248, atk: 252, def: 0, spa: 0, spd: 8, spe: 0 },
   });
-  const { engine, ws1, c1, c2, roomId } = setupRoom([aegislash], [scizor]);
+  const { engine, ws1, c1, c2, roomId } = setupRoom([aegislash], [scizor], 0.9, 'ubers');
 
   // Turn 1: Aegislash uses King's Shield, Scizor uses Knock Off (contact) -> blocked & -2 Atk!
   engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
@@ -365,7 +365,7 @@ await runAiLifecycleTest();
     nature: 'Timid',
   });
 
-  const { engine, ws1, c1, c2, roomId } = setupRoom([mimikyu, xerneas], [feraligatr, greninja, slowbro]);
+  const { engine, ws1, c1, c2, roomId } = setupRoom([mimikyu, xerneas], [feraligatr, greninja, slowbro], 0.9, 'ubers');
 
   // Turn 1: Mimikyu uses Sucker Punch vs Feraligatr Liquidation -> Feraligatr hits Disguise (0 dmg!) and takes ZERO Life Orb recoil thanks to Sheer Force!
   engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 1 } }));
@@ -453,7 +453,7 @@ async function runFormAndSpriteTests() {
 
   const zardY = makeMon(6, [ALL_MOVES.flamethrower], { heldItem: 'Charizardite Y', nature: 'Timid', evs: { spa: 252, spe: 252, hp: 4 } });
   const aegislash = makeMon(681, [ALL_MOVES.shadowclaw, ALL_MOVES.kingsshield], { ability: 'Stance Change', heldItem: 'Focus Sash' });
-  const { engine, ws1, c1, c2, roomId } = setupRoom([zardY], [aegislash]);
+  const { engine, ws1, c1, c2, roomId } = setupRoom([zardY], [aegislash], 0.9, 'ubers');
 
   engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0, mega: true } }));
   engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId, action: { type: 'move', moveIndex: 0 } }));
@@ -1015,9 +1015,9 @@ Jolly Nature
 {
   const contactUser = makeMon(445, [ALL_MOVES.dragonclaw], { evs: { hp: 4, atk: 252, spe: 252 }, nature: 'Jolly' });
   const longReachUser = makeMon(724, [ALL_MOVES.dragonclaw], { ability: 'Long Reach' });
-  const padsUser = makeMon(445, [ALL_MOVES.dragonclaw], { heldItem: 'Protective Pads' });
+  const padsUser = makeMon(149, [ALL_MOVES.dragonclaw], { heldItem: 'Protective Pads' });
   const magicGuardUser = makeMon(65, [ALL_MOVES.dragonclaw], { ability: 'Magic Guard' });
-  const roughHelmetChomp = makeMon(445, [ALL_MOVES.dragondance], {
+  const roughHelmetChomp = makeMon(444, [ALL_MOVES.dragondance], {
     ability: 'Rough Skin',
     heldItem: 'Rocky Helmet',
     evs: { hp: 252, def: 252, spe: 4 },
@@ -1320,7 +1320,7 @@ Jolly Nature
   // Groudon (Drought legal por espécie) cria o sol na entrada; Venusaur mantém Overgrow legal.
   const sunUser = makeMon(3, [ALL_MOVES.solarbeam], { ability: 'Overgrow', evs: { hp: 4, spa: 252, spe: 252 }, nature: 'Modest' });
   const targetWall = makeMon(383, [ALL_MOVES.calmmind], { ability: 'Drought', evs: { hp: 252, spd: 252 } });
-  const rSun = setupRoom([sunUser], [targetWall], 0.5);
+  const rSun = setupRoom([sunUser], [targetWall], 0.5, 'ubers');
   rSun.engine.handleMessage(rSun.c1, JSON.stringify({ type: 'battle:action', roomId: rSun.roomId, action: { type: 'move', moveIndex: 0 } }));
   rSun.engine.handleMessage(rSun.c2, JSON.stringify({ type: 'battle:action', roomId: rSun.roomId, action: { type: 'move', moveIndex: 0 } }));
   const stSun = rSun.ws1.lastRoomState()!;
@@ -1333,7 +1333,7 @@ Jolly Nature
   // 24c: Geomancy without Power Herb requires 2 turns
   const noHerbXern = makeMon(716, [ALL_MOVES.geomancy]);
   const dummyOpp = makeMon(80, [ALL_MOVES.calmmind]);
-  const rGeom = setupRoom([noHerbXern], [dummyOpp], 0.5);
+  const rGeom = setupRoom([noHerbXern], [dummyOpp], 0.5, 'ubers');
   rGeom.engine.handleMessage(rGeom.c1, JSON.stringify({ type: 'battle:action', roomId: rGeom.roomId, action: { type: 'move', moveIndex: 0 } }));
   rGeom.engine.handleMessage(rGeom.c2, JSON.stringify({ type: 'battle:action', roomId: rGeom.roomId, action: { type: 'move', moveIndex: 0 } }));
   let stGeom = rGeom.ws1.lastRoomState()!;
@@ -2525,19 +2525,21 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   console.log('✓ Test 48 passed: Hidden Power deriva o tipo dos IVs');
 }
 
-// 49. Baton Pass banido no formato OU da Gen7 SM (só Ubers/Randbat escapam)
+// 49. Baton Pass banido no OU da Gen7 SM (rejeitado na validação; legal em Ubers)
 {
-  const sendMove49 = (r: ReturnType<typeof setupRoom>, who: 1 | 2, idx: number) =>
-    r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action: { type: 'move', moveIndex: idx } }));
+  const queueErr49 = (format: string, team: PokemonInstance[]): string | null => {
+    const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.9 });
+    const ws = new MockSocket();
+    const c = engine.registerConnection(ws as unknown as WebSocket);
+    engine.handleMessage(c, JSON.stringify({ type: 'auth:hello', name: 'Ash' }));
+    engine.handleMessage(c, JSON.stringify({ type: 'queue:join', format, team }));
+    const err = ws.messages.find((m) => m.type === 'error') as { message?: string } | undefined;
+    engine.dispose();
+    return err?.message || null;
+  };
   const zam = makeMon(65, [ALL_MOVES.batonpass, ALL_MOVES.psychic]);
-  const gengar = makeMon(94, [ALL_MOVES.growl]);
-  const venu = makeMon(3, [ALL_MOVES.growl]);
-  const r = setupRoom([zam, gengar], [venu], 0.1);
-  sendMove49(r, 1, 0); sendMove49(r, 2, 0);
-  const st = r.ws1.lastRoomState()!;
-  assert.equal(st.p1.activeIdx, 0, 'Baton Pass banido: usuário continua em campo (sem pivô)');
-  assert.ok(st.logs.some((l) => l.text.includes('banido')), 'log do banimento do Baton Pass');
-  r.engine.dispose();
+  assert.ok(queueErr49('ou', [zam])?.includes('banido'), 'Baton Pass rejeitado no OU');
+  assert.equal(queueErr49('ubers', [zam]), null, 'Baton Pass legal no Ubers');
   console.log('✓ Test 49 passed: Baton Pass banido no OU (Gen7 SM)');
 }
 
@@ -3147,7 +3149,7 @@ await runDoublesAiBattleTest();
 {
   const victini = makeMon(716, [ALL_MOVES.vcreate]);
   const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, def: 252, spe: 0 } });
-  const r = setupRoom([victini, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const r = setupRoom([victini, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9, 'ubers');
   const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
   act(1, { type: 'move', moveIndex: 0 }); // V-create
   act(2, { type: 'move', moveIndex: 0 }); // Growl
@@ -3266,7 +3268,7 @@ await runDoublesAiBattleTest();
 {
   const mar = makeMon(802, [ALL_MOVES.quickattack, ALL_MOVES.spectralthief], { evs: { atk: 0, spe: 252 } });
   const gen = makeMon(94, [ALL_MOVES.stockpile, ALL_MOVES.growl], { evs: { hp: 252, def: 252, spe: 0 } });
-  const r = setupRoom([mar, makeMon(3, [ALL_MOVES.growl])], [gen, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const r = setupRoom([mar, makeMon(3, [ALL_MOVES.growl])], [gen, makeMon(9, [ALL_MOVES.growl])], 0.9, 'ubers');
   const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
   act(1, { type: 'move', moveIndex: 0 }); // Quick Attack
   act(2, { type: 'move', moveIndex: 0 }); // Stockpile (+1 Def/SpD)
@@ -3305,21 +3307,26 @@ await runDoublesAiBattleTest();
   console.log('✓ Test 81 passed: Eruption escala com HP');
 }
 
-// 82. Aura Sphere nunca erra (mesmo com +1 evasão)
+// 82. Aura Sphere nunca erra (mesmo com precisão -1); golpe comum erra nessas condições
 {
-  const luc = makeMon(448, [ALL_MOVES.aurasphere], { evs: { spe: 252 } });
-  const lax = makeMon(143, [ALL_MOVES.doubleteam, ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
-  const r = setupRoom([luc, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
-  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
-  act(1, { type: 'move', moveIndex: 0 }); // Aura Sphere
-  act(2, { type: 'move', moveIndex: 0 }); // Double Team (+1 Eva)
-  const hpT1 = r.ws1.lastRoomState()!.p2.team[0].hp;
-  act(1, { type: 'move', moveIndex: 0 }); // Aura Sphere de novo: nunca erra
-  act(2, { type: 'move', moveIndex: 1 }); // Growl
-  const st = r.ws1.lastRoomState()!;
-  assert.ok(st.p2.team[0].hp < hpT1, 'Aura Sphere acerta mesmo com +1 evasão');
-  r.engine.dispose();
-  console.log('✓ Test 82 passed: Aura Sphere nunca erra');
+  const runAccTest = (attackMove: (typeof ALL_MOVES)[keyof typeof ALL_MOVES]) => {
+    const luc = makeMon(448, [attackMove], { evs: { spe: 252 } });
+    const lax = makeMon(143, [ALL_MOVES.sandattack, ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
+    const r = setupRoom([luc, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+    const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+    act(1, { type: 'move', moveIndex: 0 }); // ataque no turno 1 (antes do Sand-Attack)
+    act(2, { type: 'move', moveIndex: 0 }); // Sand-Attack (-1 acc em Lucario)
+    const hpT1 = r.ws1.lastRoomState()!.p2.team[0].hp;
+    act(1, { type: 'move', moveIndex: 0 }); // ataque de novo com -1 acc
+    act(2, { type: 'move', moveIndex: 1 }); // Growl
+    const st = r.ws1.lastRoomState()!;
+    const hitT2 = st.p2.team[0].hp < hpT1;
+    r.engine.dispose();
+    return hitT2;
+  };
+  assert.equal(runAccTest(ALL_MOVES.aurasphere), true, 'Aura Sphere acerta mesmo com -1 precisão');
+  assert.equal(runAccTest(ALL_MOVES.earthquake), false, 'Earthquake (100%) erra com -1 precisão a rng 0.9');
+  console.log('✓ Test 82 passed: Aura Sphere nunca erra; estágios de precisão valem');
 }
 
 // 83. Counter age por último (prioridade -5) e devolve o dano
@@ -3404,6 +3411,60 @@ await runDoublesAiBattleTest();
   assert.equal(st.p2.team[0].status, 'none', 'Thunder Wave não paralisa Ground');
   r2.engine.dispose();
   console.log('✓ Test 87 passed: Flatter +1 e Thunder Wave vs Ground');
+}
+
+// 88-92. Validação de formato: UU tier, Species Clause, Mega banida, LC ban, golpes banidos
+{
+  const queueError = (format: string, team: PokemonInstance[]): string | null => {
+    const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.9 });
+    const ws = new MockSocket();
+    const c = engine.registerConnection(ws as unknown as WebSocket);
+    engine.handleMessage(c, JSON.stringify({ type: 'auth:hello', name: 'Ash' }));
+    engine.handleMessage(c, JSON.stringify({ type: 'queue:join', format, team }));
+    const err = ws.messages.find((m) => m.type === 'error') as { message?: string } | undefined;
+    engine.dispose();
+    return err?.message || null;
+  };
+  assert.ok(queueError('uu', [makeMon(485, [ALL_MOVES.earthpower])])?.includes('tier OU'), 'Heatran (OU) banido no UU');
+  assert.equal(queueError('ou', [makeMon(485, [ALL_MOVES.earthpower])]), null, 'Heatran legal no OU');
+  assert.equal(queueError('ubers', [makeMon(150, [ALL_MOVES.psychic])]), null, 'Mewtwo legal no Ubers');
+  assert.ok(queueError('ou', [makeMon(485, [ALL_MOVES.earthpower]), makeMon(485, [ALL_MOVES.earthpower])])?.includes('Species Clause'), 'espécie duplicada rejeitada');
+  assert.ok(queueError('ou', [makeMon(94, [ALL_MOVES.shadowball], { heldItem: 'gengarite' })])?.includes('mega-evoluir'), 'Mega Gengar banido no OU');
+  assert.equal(queueError('ou', [makeMon(94, [ALL_MOVES.shadowball])]), null, 'Gengar base legal no OU');
+  assert.ok(queueError('lc', [makeMon(215, [ALL_MOVES.iceshard])])?.includes('banido no LC'), 'Sneasel banido no LC');
+  assert.ok(queueError('ou', [makeMon(59, [ALL_MOVES.swagger])])?.includes('banido'), 'Swagger banido no OU');
+  assert.ok(queueError('ou', [makeMon(94, [ALL_MOVES.shadowball], { ability: 'Shadow Tag' })])?.includes('Shadow Tag'), 'Shadow Tag banida no OU');
+  console.log('✓ Tests 88-92 passed: banlists/cláusulas de formato');
+}
+
+// 93. ELO separado por formato: vitória ranqueada em UU não mexe no OU
+{
+  const engine = new PvpServerEngine({ skipScheduler: true, rng: () => 0.9 });
+  const ws1 = new MockSocket();
+  const ws2 = new MockSocket();
+  const c1 = engine.registerConnection(ws1 as unknown as WebSocket);
+  const c2 = engine.registerConnection(ws2 as unknown as WebSocket);
+  engine.handleMessage(c1, JSON.stringify({ type: 'auth:hello', name: 'Ash' }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'auth:hello', name: 'Gary' }));
+  const champ = makeMon(68, [ALL_MOVES.closecombat]);
+  const fish = makeMon(129, [ALL_MOVES.growl]);
+  engine.handleMessage(c1, JSON.stringify({ type: 'queue:join', format: 'uu', team: [champ] }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'queue:join', format: 'uu', team: [fish] }));
+  const st0 = ws1.lastRoomState();
+  assert.ok(st0, 'fila UU casou e criou sala');
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: st0!.roomId, action: { type: 'lead', index: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId: st0!.roomId, action: { type: 'lead', index: 0 } }));
+  engine.handleMessage(c1, JSON.stringify({ type: 'battle:action', roomId: st0!.roomId, action: { type: 'move', moveIndex: 0 } }));
+  engine.handleMessage(c2, JSON.stringify({ type: 'battle:action', roomId: st0!.roomId, action: { type: 'move', moveIndex: 0 } }));
+  const st = ws1.lastRoomState()!;
+  assert.equal(st.phase, 'finished', 'batalha ranqueada UU terminou');
+  const ladder: Map<string, { elo: number }> = (engine as any).ladder;
+  const uuEntries = [...ladder.entries()].filter(([k]) => k.endsWith(':uu'));
+  const ouEntries = [...ladder.entries()].filter(([k]) => k.endsWith(':ou'));
+  assert.ok(uuEntries.length >= 1 && uuEntries.some(([, e]) => e.elo > 1200), `ELO UU registrado (${JSON.stringify(uuEntries)})`);
+  assert.ok(ouEntries.every(([, e]) => e.elo === 1200), 'ELO de OU intacto em 1200');
+  engine.dispose();
+  console.log('✓ Test 93 passed: ELO separado por formato');
 }
 
 
