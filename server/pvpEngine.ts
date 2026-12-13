@@ -618,6 +618,8 @@ interface ConnectedClient {
   queueFormat?: PvpFormat;
   queueTeam?: PokemonInstance[];
   roomId?: string;
+  /** Marcado ao desconectar no meio de uma batalha (grace de reconexão). */
+  disconnectedAt?: number;
 }
 
 interface PrivateWaitingRoom {
@@ -686,6 +688,7 @@ export class PvpServerEngine {
   private privateWaiting = new Map<string, PrivateWaitingRoom>();
   private challenges = new Map<string, PvpChallenge>();
   private ladder = new Map<string, PvpLeaderboardEntry>();
+  private graceTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private playerTournaments = new Map<string, InternalPlayerTournament>();
   private announcements: PvpGlobalAnnouncement[] = [];
 
@@ -1127,6 +1130,29 @@ export class PvpServerEngine {
     const client = this.clients.get(clientId);
     if (!client) return;
 
+    // Grace de reconexão: desconectar no meio de uma batalha 1v1/2v2 NÃO é derrota
+    // imediata — a vaga é mantida por 90s e o reattach acontece no próximo auth:hello.
+    if (client.roomId) {
+      const room = this.rooms.get(client.roomId);
+      const side: 'p1' | 'p2' | null = room
+        ? room.p1.clientId === clientId
+          ? 'p1'
+          : room.p2.clientId === clientId
+            ? 'p2'
+            : null
+        : null;
+      if (room && side && room.phase !== 'finished' && !room.isAiRoom) {
+        room[side].connected = false;
+        client.disconnectedAt = Date.now();
+        this.addLog(room, `${room[side].name} desconectou da arena — reconexão disponível por 90s.`, 'system');
+        this.broadcastRoomState(room);
+        const timer = setTimeout(() => this.expireGraceClient(clientId), 90_000);
+        timer.unref?.();
+        this.graceTimers.set(clientId, timer);
+        return;
+      }
+    }
+
     this.vermilionRegistered.delete(clientId);
 
     for (const [tid, pt] of this.playerTournaments.entries()) {
@@ -1174,6 +1200,20 @@ export class PvpServerEngine {
     this.broadcastLobbyAll();
   }
 
+  /** Grace de reconexão expirou sem o jogador voltar: derrota por desconexão. */
+  private expireGraceClient(oldId: string): void {
+    this.graceTimers.delete(oldId);
+    const gc = this.clients.get(oldId);
+    if (!gc || !gc.disconnectedAt) return;
+    const rm = gc.roomId ? this.rooms.get(gc.roomId) : undefined;
+    if (rm && rm.phase !== 'finished') {
+      const sd: 'p1' | 'p2' | null = rm.p1.clientId === oldId ? 'p1' : rm.p2.clientId === oldId ? 'p2' : null;
+      if (sd) this.finishMatch(rm, sd === 'p1' ? 'p2' : 'p1', 'Desconexão do oponente (tempo esgotado)');
+    }
+    this.clients.delete(oldId);
+    this.broadcastLobbyAll();
+  }
+
   public handleMessage(clientId: string, raw: string): void {
     let msg: PvpClientMessage;
     try {
@@ -1203,6 +1243,65 @@ export class PvpServerEngine {
           if (verifiedUid) {
             client.uid = verifiedUid;
             client.authVerified = true;
+          }
+          // Reconexão: reassume a vaga de uma batalha em grace (mesmo uid; ou mesmo nome sem auth)
+          const graceClient = Array.from(this.clients.values()).find(
+            (c) =>
+              c !== client &&
+              c.disconnectedAt &&
+              c.roomId &&
+              this.rooms.has(c.roomId) &&
+              (verifiedUid ? c.uid === verifiedUid : !this.authVerifier && c.name === cleanName)
+          );
+          if (graceClient && graceClient.roomId) {
+            const oldId = graceClient.clientId;
+            const newId = client.clientId;
+            const graceRoom = this.rooms.get(graceClient.roomId)!;
+            const graceSide: 'p1' | 'p2' = graceRoom.p1.clientId === oldId ? 'p1' : 'p2';
+            const graceTimer = this.graceTimers.get(oldId);
+            if (graceTimer) {
+              clearTimeout(graceTimer);
+              this.graceTimers.delete(oldId);
+            }
+            for (const pt of this.playerTournaments.values()) {
+              pt.participants.forEach((p) => {
+                if (p.clientId === oldId) p.clientId = newId;
+              });
+              if (pt.teamSnapshots.has(oldId)) {
+                const snap = pt.teamSnapshots.get(oldId)!;
+                pt.teamSnapshots.delete(oldId);
+                pt.teamSnapshots.set(newId, snap);
+              }
+              if (pt.hostId === oldId) pt.hostId = newId;
+            }
+            const verm = this.vermilionRegistered.get(oldId);
+            if (verm) {
+              this.vermilionRegistered.delete(oldId);
+              verm.clientId = newId;
+              this.vermilionRegistered.set(newId, verm);
+            }
+            for (const ch of this.challenges.values()) {
+              if (ch.fromId === oldId) ch.fromId = newId;
+              if (ch.toId === oldId) ch.toId = newId;
+            }
+            for (const w of this.privateWaiting.values()) {
+              if (w.hostId === oldId) w.hostId = newId;
+            }
+            if (graceRoom.spectators.has(oldId)) {
+              graceRoom.spectators.delete(oldId);
+              graceRoom.spectators.add(newId);
+            }
+            const freshWs = client.ws;
+            Object.assign(client, { ...graceClient, clientId: newId, ws: freshWs, disconnectedAt: undefined });
+            if (verifiedUid) {
+              client.uid = verifiedUid;
+              client.authVerified = true;
+            }
+            graceRoom[graceSide].clientId = newId;
+            graceRoom[graceSide].connected = true;
+            this.clients.delete(oldId);
+            this.addLog(graceRoom, `${client.name} reconectou à batalha!`, 'system');
+            this.broadcastRoomState(graceRoom);
           }
           // Estatísticas vêm SEMPRE da escada do servidor — nunca do cliente.
           const existing = this.ladder.get(this.ladderKey(client, 'ou')) || this.ladder.get(this.ladderKey(client));

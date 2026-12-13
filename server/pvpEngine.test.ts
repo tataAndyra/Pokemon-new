@@ -3467,6 +3467,45 @@ await runDoublesAiBattleTest();
   console.log('✓ Test 93 passed: ELO separado por formato');
 }
 
+// 94. Reconexão: desconectar no meio da batalha NÃO é derrota (grace 90s + reattach)
+{
+  const champ = makeMon(68, [ALL_MOVES.growl]);
+  const lax = makeMon(143, [ALL_MOVES.growl]);
+  const r = setupRoom([champ, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (cid: string, action: any) => r.engine.handleMessage(cid, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(r.c1, { type: 'move', moveIndex: 0 });
+  act(r.c2, { type: 'move', moveIndex: 0 });
+  const oldP1Id = r.c1;
+  r.engine.handleDisconnect(oldP1Id);
+  let st = r.ws2.lastRoomState()!;
+  assert.notEqual(st.phase, 'finished', 'desconexão não finalizou a partida na hora');
+  assert.ok(st.logs.some((l) => l.text.includes('reconexão disponível')), 'log do grace de reconexão');
+
+  // Novo socket + hello com o mesmo nome: reassume a vaga
+  const ws3 = new MockSocket();
+  const c3 = r.engine.registerConnection(ws3 as unknown as WebSocket);
+  r.engine.handleMessage(c3, JSON.stringify({ type: 'auth:hello', name: 'Ash' }));
+  st = ws3.lastRoomState()!;
+  assert.ok(st, 'reconectado recebeu o estado da sala');
+  assert.equal(st.roomId, r.roomId, 'mesma sala após reconectar');
+  assert.ok(st.logs.some((l) => l.text.includes('reconectou')), 'log de reconexão');
+  act(c3, { type: 'move', moveIndex: 0 }); // Growl com o cliente novo
+  act(r.c2, { type: 'move', moveIndex: 0 });
+  st = ws3.lastRoomState()!;
+  assert.equal(st.turn, 3, 'turno avançou após reconectar');
+
+  // Expiração do grace = derrota por desconexão
+  const r2 = setupRoom([makeMon(68, [ALL_MOVES.closecombat]), makeMon(3, [ALL_MOVES.growl])], [makeMon(143, [ALL_MOVES.growl]), makeMon(9, [ALL_MOVES.growl])], 0.9);
+  r2.engine.handleDisconnect(r2.c2);
+  (r2.engine as any).expireGraceClient(r2.c2);
+  const st2 = r2.ws1.lastRoomState()!;
+  assert.equal(st2.phase, 'finished', 'grace expirado finaliza a partida');
+  assert.equal(st2.winnerSide, 'p1', 'quem ficou venceu por desconexão');
+  r.engine.dispose();
+  r2.engine.dispose();
+  console.log('✓ Test 94 passed: reconexão com grace de 90s');
+}
+
 
 
 
