@@ -14,6 +14,7 @@ import { CUSTOM_LEARNSETS, generateFallbackLearnset } from '../utils/learnsets.t
 import { EVOLUTION_OVERRIDES } from './evolutionOverrides.ts';
 import { getCanonLearnset } from './canonLearnsets.ts';
 import { MEGA_STONES } from './megaStones.ts';
+import { ABILITY_OVERRIDE } from './abilitiesOverride.ts';
 
 export {
   ALL_MOVES,
@@ -1857,7 +1858,7 @@ const rawSpeciesList: PokemonSpecies[] = [
     baseStats: { hp: 70, atk: 120, def: 40, spa: 95, spd: 40, spe: 95 },
     sprite: art(319), shinySprite: shinyArt(319),
     moves: [ALL_MOVES.crunch, ALL_MOVES.liquidation, ALL_MOVES.icefang, ALL_MOVES.aquajet],
-    catchRate: 60, rarity: 'rare', ability: 'Speed Boost', hiddenAbility: 'Speed Boost',
+    catchRate: 60, rarity: 'rare', ability: 'Rough Skin', hiddenAbility: 'Speed Boost',
     evYield: { atk: 2 }, megaAvailable: true, megaName: 'Mega Sharpedo', megaBoost: { atk: 20, def: 30, spa: 15, spd: 25, spe: 10 },
   },
   {
@@ -2464,6 +2465,17 @@ for (const base of rawSpeciesList) {
   if (base.id > 809) {
     const learnset = CUSTOM_LEARNSETS[base.id] || generateFallbackLearnset(base);
     POKEMON_SPECIES.push({ ...base, learnset });
+  }
+}
+
+// Habilidades canônicas autoritativas: o override curado (slot1 + HA) vence os
+// literais manuscritos — vários usavam a skill do slot 2 como principal (ex.: Sharpedo
+// com Speed Boost/Speed Boost em vez de Rough Skin/Speed Boost).
+for (const sp of POKEMON_SPECIES) {
+  const pair = ABILITY_OVERRIDE[sp.id];
+  if (pair) {
+    sp.ability = pair[0];
+    sp.hiddenAbility = pair[1];
   }
 }
 

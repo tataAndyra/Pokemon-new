@@ -1871,8 +1871,8 @@ Jolly Nature
   // 31b: Toxic no tanque, em vez de dano fraco repetido
   {
     const umbreon = makeMon(197, [ALL_MOVES.toxic, ALL_MOVES.bite]);
-    const snorlax = makeMon(143, [ALL_MOVES.bodyslam]);
-    assert.equal(bestMoveId(umbreon, snorlax), 'toxic', 'IA deve Toxicar o tanque em vez de bater fraco');
+    const blissey = makeMon(242, [ALL_MOVES.growl], { evs: { hp: 252, def: 252 } });
+    assert.equal(bestMoveId(umbreon, blissey), 'toxic', 'IA deve Toxicar o tanque em vez de bater fraco');
     console.log('✓ Test 31b passed: IA usa status no alvo certo');
   }
 
@@ -3726,7 +3726,7 @@ await runDoublesAiBattleTest();
 // 105. Toxic no PvP: aplica veneno grave e escala o dano por turno (1/16, 2/16...)
 {
   const crobat = makeMon(169, [ALL_MOVES.toxic, ALL_MOVES.growl], { evs: { spe: 252 } });
-  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
+  const lax = makeMon(242, [ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
   const r = setupRoom([crobat, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
   const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
   act(1, { type: 'move', moveIndex: 0 }); // Toxic
