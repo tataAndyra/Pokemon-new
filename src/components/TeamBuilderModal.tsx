@@ -162,6 +162,10 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
   };
 
   const pickMove = (moveSlot: number, moveName: string) => {
+    if (mon.moves.some((m, i) => i !== moveSlot && m === moveName)) {
+      setError(`"${moveName}" já está neste Pokémon — golpe duplicado removido pelo servidor.`);
+      return;
+    }
     sound.playClick();
     const moves = [...mon.moves];
     moves[moveSlot] = moveName;
@@ -196,10 +200,18 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
       setError('Escolha ao menos uma espécie para salvar o time.');
       return;
     }
+    if (filled.some((s) => !s.moves.some(Boolean))) {
+      setError('Todo Pokémon precisa de pelo menos 1 golpe para salvar o time.');
+      return;
+    }
     try {
       const result = parsePokepasteDetailed(buildPaste());
       if (result.team.length === 0) {
         setError('Nenhum Pokémon válido. Confira espécie, habilidades e golpes.');
+        return;
+      }
+      if (result.warnings.length > 0 && result.team.length < filled.length) {
+        setError(result.warnings[0]);
         return;
       }
       sound.playCatchSuccess();
@@ -342,7 +354,7 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
                   {speciesObj && (
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
                       <span className="text-slate-200 font-bold">{mon.speciesName}</span>
-                      <span>{speciesObj.types.join(' / ')}</span>
+                      <span>{(resolved?.formId ? ALTERNATE_FORM_META[resolved.formId]?.types || speciesObj.types : speciesObj.types).join(' / ')}</span>
                       {liveStats && (
                         <span className="font-mono">
                           HP {liveStats.maxHp} · Atk {liveStats.atk} · Def {liveStats.def} · SpA {liveStats.spa} · SpD {liveStats.spd} · Spe {liveStats.spe}

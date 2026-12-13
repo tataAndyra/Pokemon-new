@@ -7,7 +7,7 @@ import { calculateStats } from '../src/data/typeChart.ts';
 import type { Move, PokemonInstance, StatBlock } from '../src/types/game.ts';
 import type { PvpRoomStateView, PvpServerMessage } from '../src/types/pvp.ts';
 import { scoreAiMoves, estimateAiDamagePct, type AiCombatantView } from '../src/utils/battleAI.ts';
-import { parsePokepasteDetailed } from '../src/utils/pokepaste.ts';
+import { parsePokepasteDetailed, exportTeamToPokepaste } from '../src/utils/pokepaste.ts';
 import { calculateShowdownDamage, type CalcCombatant } from '../src/utils/battleCalc.ts';
 
 class MockSocket {
@@ -2015,12 +2015,12 @@ EVs: 252 SpA / 4 SpD / 252 Spe
   const dummy = makeMon(143, [ALL_MOVES.bodyslam]);
   const r = setupRoom([hacked], [dummy], 0.1);
   const st = r.ws1.lastRoomState()!;
-  // Trim server-side (ordem spe->spd->spa->def): sobra hp252/atk252/def6
+  // Trim server-side (ordem hp->def->spd->spa->atk->spe, preserva Speed/Atk): sobra atk252/spa6/spe252
   const expected = calculateStats(
     POKEMON_SPECIES.find((s) => s.id === 445)!,
     100,
     { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
-    { hp: 252, atk: 252, def: 6, spa: 0, spd: 0, spe: 0 },
+    { hp: 0, atk: 252, def: 0, spa: 6, spd: 0, spe: 252 },
     'Adamant'
   );
   assert.equal(st.p1.team[0].spe, expected.spe, 'Speed deve refletir o clamp de EVs total do servidor');
@@ -3587,6 +3587,30 @@ await runDoublesAiBattleTest();
   assert.equal((engine as any).resolveDoubleKO(fakeRoom), 'p1', 'empate de fração fica com o desafiante');
   engine.dispose();
   console.log('✓ Test 98 passed: desempate por HP restante');
+}
+
+// 99. Pokepaste: felicidade default 255, dedupe de golpes, (Z) vira golpe base, Alola/caps, roundtrip IVs+apelido
+{
+  const ret = parsePokepasteDetailed('Lucario\nAbility: Inner Focus\nJolly Nature\n- Return\n- Close Combat');
+  assert.equal(ret.team[0]?.friendship, 255, 'sem Happiness: = 255 (não 70)');
+  const dup = parsePokepasteDetailed('Garchomp\nAbility: Rough Skin\nJolly Nature\n- Earthquake\n- Earthquake\n- Dragon Claw');
+  assert.equal(dup.team[0]?.moves.length, 2, 'golpe duplicado removido no paste');
+  const zPaste = parsePokepasteDetailed('Pikachu\nAbility: Static\nTimid Nature\n- Thunderbolt (Z)');
+  assert.equal(zPaste.team[0]?.moves[0]?.id, 'thunderbolt', '(Z) removido do nome do golpe');
+  const alola = parsePokepasteDetailed('Raichu-Alola\nAbility: Surge Surfer\nTimid Nature\n- Psychic');
+  assert.equal(alola.team[0]?.name, 'Alolan Raichu', 'paste -Alola resolve a espécie Alola');
+  const cap = parsePokepasteDetailed('Pikachu (Original Cap)\nAbility: Static\nJolly Nature\n- Tackle');
+  assert.equal(cap.team.length, 1, 'Pikachu de boné não é descartado');
+  assert.ok(cap.team[0]?.formId !== undefined, 'boné do Pikachu vira forma');
+  const mon99 = makeMon(448, [ALL_MOVES.closecombat]);
+  mon99.name = 'Champ';
+  mon99.ivs = { ...mon99.ivs, atk: 0 };
+  mon99.friendship = 0;
+  const round = parsePokepasteDetailed(exportTeamToPokepaste([mon99]));
+  assert.equal(round.team[0]?.ivs.atk, 0, 'IV 0 sobrevive ao export');
+  assert.equal(round.team[0]?.name, 'Champ', 'apelido sobrevive ao export');
+  assert.equal(round.team[0]?.friendship, 0, 'Happiness 0 sobrevive ao export');
+  console.log('✓ Test 99 passed: pokepaste robusto (felicidade/dedupe/Alola/caps/roundtrip)');
 }
 
 

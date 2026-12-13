@@ -25,6 +25,12 @@ function normalizeSpeciesQuery(raw: string): string {
 }
 
 function findSpecies(query: string): PokemonSpecies | undefined {
+  // "Raichu-Alola" (paste Showdown) = espécie "Alolan Raichu", ANTES de remover o sufixo
+  const alolaBase = query.trim().replace(/-Alola$/i, '');
+  if (alolaBase !== query.trim()) {
+    const alolan = POKEMON_SPECIES.find((s) => s.name.toLowerCase() === `alolan ${alolaBase}`.toLowerCase());
+    if (alolan) return alolan;
+  }
   const cleaned = normalizeSpeciesQuery(query);
   const lower = cleaned.toLowerCase();
   const compact = lower.replace(/[^a-z0-9]/g, '');
@@ -42,6 +48,7 @@ function findSpecies(query: string): PokemonSpecies | undefined {
 function resolveMove(rawName: string, species: PokemonSpecies): Move {
   const cleanName = rawName
     .replace(/^-\s*/, '')
+    .replace(/\s*\(Z\)\s*$/i, '')
     .replace(/\[([^\]]+)\]/g, ' $1')
     .replace(/\s+/g, ' ')
     .trim();
@@ -52,6 +59,11 @@ function resolveMove(rawName: string, species: PokemonSpecies): Move {
 
   if (found) {
     return { ...found, pp: found.maxPp };
+  }
+
+  // Hidden Power [tipo] sem definição própria (só Fire/Ice existem): usa o genérico (tipo pelos IVs no servidor)
+  if (key.startsWith('hiddenpower') && ALL_MOVES.hiddenpower) {
+    return { ...ALL_MOVES.hiddenpower, pp: ALL_MOVES.hiddenpower.maxPp };
   }
 
   const lower = cleanName.toLowerCase();
@@ -251,13 +263,22 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
       speciesQuery = nickMatch[2].trim();
     }
 
-    const foundSpecies = findSpecies(speciesQuery);
+    let foundSpecies = findSpecies(speciesQuery);
+    let matchedQuery = speciesQuery;
+    if (!foundSpecies) {
+      // Fallback: cabeçalho inteiro como espécie ("Pikachu (Original Cap)" não é apelido)
+      foundSpecies = findSpecies(header);
+      if (foundSpecies) {
+        matchedQuery = header;
+        nickname = '';
+      }
+    }
     if (!foundSpecies) {
       warnings.push(`Espécie "${speciesQuery}" não reconhecida; ignorada.`);
       continue;
     }
 
-    const formId = resolveAlternateFormId(speciesQuery, foundSpecies.id);
+    const formId = resolveAlternateFormId(matchedQuery, foundSpecies.id);
     const formMeta = formId ? ALTERNATE_FORM_META[formId] : undefined;
     if (!formMeta && speciesQuery.toLowerCase().startsWith(foundSpecies.name.toLowerCase() + '-')) {
       warnings.push(
@@ -298,6 +319,7 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
         const rawNat = line.replace(/\s+Nature$/i, '').trim();
         const matchedNature = Object.keys(NATURES).find((n) => n.toLowerCase() === rawNat.toLowerCase());
         if (matchedNature) nature = matchedNature;
+        else warnings.push(`Natureza "${rawNat}" não reconhecida em ${foundSpecies.name}; usando Hardy.`);
       } else if (line.startsWith('-')) {
         moveNames.push(line.replace(/^-+/, '').trim());
       }
@@ -307,7 +329,7 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
     // Clamp canônico: no máximo 510 EVs no total (por atributo já limitado a 252).
     let evTotal = evs.hp + evs.atk + evs.def + evs.spa + evs.spd + evs.spe;
     if (evTotal > 510) {
-      for (const k of ['spe', 'spd', 'spa', 'def', 'atk', 'hp'] as (keyof StatBlock)[]) {
+      for (const k of ['hp', 'def', 'spd', 'spa', 'atk', 'spe'] as (keyof StatBlock)[]) {
         if (evTotal <= 510) break;
         const over = Math.min(evs[k], evTotal - 510);
         evs[k] -= over;
@@ -335,9 +357,18 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
     inst.ivs = ivs;
     inst.stats = calculateStats(foundSpecies, level, ivs, evs, nature, undefined, formId);
     if (heldItem) inst.heldItem = heldItem;
-    if (happinessFriendship !== undefined) inst.friendship = happinessFriendship;
+    // Sem linha Happiness: = padrão Showdown 255 (NÃO o 70 de criação — Return/Frustration dependem disso)
+    inst.friendship = happinessFriendship ?? 255;
     if (moveNames.length > 0) {
-      inst.moves = moveNames.slice(0, 4).map((m) => resolveMove(m, foundSpecies));
+      const seenMoveIds = new Set<string>();
+      inst.moves = moveNames.slice(0, 4).map((m) => resolveMove(m, foundSpecies)).filter((mv) => {
+        if (seenMoveIds.has(mv.id)) {
+          warnings.push(`Golpe duplicado "${mv.name}" removido de ${foundSpecies.name}.`);
+          return false;
+        }
+        seenMoveIds.add(mv.id);
+        return true;
+      });
     }
 
     team.push(inst);
@@ -356,7 +387,16 @@ export function exportTeamToPokepaste(team: PokemonInstance[]): string {
       const sp = POKEMON_SPECIES.find((s) => s.id === mon.speciesId);
       const formMeta = mon.formId ? ALTERNATE_FORM_META[mon.formId] : undefined;
       const spName = formMeta?.name || sp?.name || mon.name;
-      const head = mon.heldItem ? `${spName} @ ${mon.heldItem}` : spName;
+      const nickname = mon.name && mon.name !== spName ? mon.name : '';
+      const baseName = nickname ? `${nickname} (${spName})` : spName;
+      const head = mon.heldItem ? `${baseName} @ ${mon.heldItem}` : baseName;
+      const ivParts: string[] = [];
+      if (mon.ivs?.hp !== undefined && mon.ivs.hp !== 31) ivParts.push(`${mon.ivs.hp} HP`);
+      if (mon.ivs?.atk !== undefined && mon.ivs.atk !== 31) ivParts.push(`${mon.ivs.atk} Atk`);
+      if (mon.ivs?.def !== undefined && mon.ivs.def !== 31) ivParts.push(`${mon.ivs.def} Def`);
+      if (mon.ivs?.spa !== undefined && mon.ivs.spa !== 31) ivParts.push(`${mon.ivs.spa} SpA`);
+      if (mon.ivs?.spd !== undefined && mon.ivs.spd !== 31) ivParts.push(`${mon.ivs.spd} SpD`);
+      if (mon.ivs?.spe !== undefined && mon.ivs.spe !== 31) ivParts.push(`${mon.ivs.spe} Spe`);
       const evParts: string[] = [];
       if (mon.evs.hp) evParts.push(`${mon.evs.hp} HP`);
       if (mon.evs.atk) evParts.push(`${mon.evs.atk} Atk`);
@@ -372,6 +412,7 @@ export function exportTeamToPokepaste(team: PokemonInstance[]): string {
         ...(mon.shiny ? ['Shiny: Yes'] : []),
         ...(typeof mon.friendship === 'number' && mon.friendship !== 255 ? [`Happiness: ${mon.friendship}`] : []),
         ...(evParts.length > 0 ? [`EVs: ${evParts.join(' / ')}`] : []),
+        ...(ivParts.length > 0 ? [`IVs: ${ivParts.join(' / ')}`] : []),
         `${mon.nature} Nature`,
         ...mon.moves.slice(0, 4).map((m) => `- ${m.name}`),
       ];

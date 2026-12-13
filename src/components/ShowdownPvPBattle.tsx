@@ -286,6 +286,9 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
     myIsMega && myActive?.megaTypes ? myActive.megaTypes : myActive?.types || ['Normal'];
   const oppActiveTypes: [ElementType, ElementType?] =
     oppIsMega && oppActive?.megaTypes ? oppActive.megaTypes : oppActive?.types || ['Normal'];
+  const oppActive2 = isDoublesRoom && opp.active2Idx != null && opp.active2Idx >= 0 ? opp.team[opp.active2Idx] : undefined;
+  const oppActive2Types: [ElementType, ElementType?] | null =
+    oppActive2 && oppActive2.hp > 0 ? (oppActive2.isMega && oppActive2.megaTypes ? oppActive2.megaTypes : oppActive2.types || ['Normal']) : null;
 
   const settings = useGameSettings();
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -1159,18 +1162,12 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
           )
         : mv;
       const shownMove = isZMode && zCompat ? zMv : mv;
-      const eff =
-        shownMove.category === 'status'
-          ? 1
-          : getTypeEffectiveness(shownMove.type, oppActiveTypes);
-      const effBadge =
-        eff >= 2
-          ? `${eff}x SUPER`
-          : eff > 0 && eff < 1
-          ? `${eff}x RES`
-          : eff === 0
-          ? 'IMUNE'
-          : '';
+      const effVs = (types: [ElementType, ElementType?]) =>
+        shownMove.category === 'status' ? 1 : getTypeEffectiveness(shownMove.type, types);
+      const eff = effVs(oppActiveTypes);
+      const eff2 = oppActive2Types ? effVs(oppActive2Types) : eff;
+      const effLabel = (e: number) => (e >= 2 ? `${e}x SUPER` : e > 0 && e < 1 ? `${e}x RES` : e === 0 ? 'IMUNE' : '');
+      const effBadge = eff2 !== eff ? `${effLabel(eff) || `${eff}x`}/${effLabel(eff2) || `${eff2}x`}` : effLabel(eff);
       const isChoiceBlocked = Boolean(choiceLockedId && mv.id !== choiceLockedId);
       const isChoiceLockedThis = Boolean(choiceLockedId && mv.id === choiceLockedId);
       const isChargeLockedOther = Boolean(isChargingTurn2 && idx !== myActive?.chargingMoveIndex);
@@ -1340,11 +1337,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
 
   // Fim da luta: sai sozinho pro lobby (sem precisar clicar) — pedir revanche cancela a saída.
   useEffect(() => {
-    if (displayRoom.phase !== 'finished' || isSpectator || displayRoom.rematchRequested[mySideKey]) return;
+    if (displayRoom.phase !== 'finished' || isSpectator || displayRoom.rematchRequested[mySideKey] || displayRoom.rematchRequested[oppSideKey]) return;
     const t = window.setTimeout(() => onLeave(), 4000);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayRoom.phase, isSpectator, mySideKey, displayRoom.rematchRequested[mySideKey]]);
+  }, [displayRoom.phase, isSpectator, mySideKey, displayRoom.rematchRequested[mySideKey], displayRoom.rematchRequested[oppSideKey]]);
   const myEloInfo = displayRoom.eloChange
     ? mySideKey === 'p1'
       ? { delta: displayRoom.eloChange.p1Delta, newElo: displayRoom.eloChange.p1NewElo }
@@ -2034,7 +2031,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => { sound.playClick(); setPendingTargetPick(null); }}
-                      className="min-h-9 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer"
+                      className="min-h-11 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer"
                     >
                       Cancelar
                     </button>
@@ -2275,7 +2272,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                               type="button"
                               disabled={deadSl || doneSl}
                               onClick={() => { sound.playClick(); setSelectedSlot(sl); }}
-                              className={`flex-1 min-h-9 px-2 py-1 rounded-lg border text-[11px] font-bold truncate cursor-pointer transition ${
+                              className={`flex-1 min-h-11 px-2 py-1 rounded-lg border text-[11px] font-bold truncate cursor-pointer transition ${
                                 selectedSlot === sl
                                   ? 'bg-violet-600/35 border-violet-400/70 text-violet-100'
                                   : deadSl
@@ -2374,7 +2371,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                                 }
                               }}
                               style={getMoveButtonStyle(shownMove.type)}
-                              className={`px-2.5 py-1.5 border-2 rounded-xl text-left flex flex-col gap-0.5 transition shadow-md ${
+                              className={`px-2.5 py-1.5 min-h-11 border-2 rounded-xl text-left flex flex-col gap-0.5 transition shadow-md ${
                                 isChargeLockedOther || isChoiceBlocked || isAssaultBlocked || isZIncompatible
                                   ? 'opacity-35 grayscale cursor-not-allowed'
                                   : isChargeLockedThis
@@ -2471,7 +2468,12 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                             sound.playClick();
                             setMegaArmed((v) => !v);
                           }}
-                          className={`flex-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition ${
+                          title={
+                            canMega
+                              ? 'Clique para armar a Mega Evolução neste turno'
+                              : 'Mega indisponível: use a pedra mega desta espécie (ou Dragon Ascent no Rayquaza)'
+                          }
+                          className={`flex-1 min-h-11 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition ${
                             !canMega
                               ? 'bg-slate-950/60 border-slate-800 text-slate-500 opacity-50 cursor-not-allowed'
                               : megaArmed
@@ -2500,7 +2502,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                               : 'Sem Z-Crystal disponível'
                           }
                           style={canZMove ? getMoveButtonStyle(zMove.type) : undefined}
-                          className={`flex-1 px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-bold flex items-center justify-center gap-1 min-w-0 cursor-pointer transition ${
+                          className={`flex-1 min-h-11 px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-bold flex items-center justify-center gap-1 min-w-0 cursor-pointer transition ${
                             !canZMove
                               ? 'bg-slate-950/60 border-slate-800 text-slate-500 opacity-50 cursor-not-allowed'
                               : zArmed
@@ -2552,7 +2554,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                             sound.playClick();
                             onAction({ type: 'switch', index: idx, ...(isDoublesRoom ? { slot: selectedSlot } : {}) } as never);
                           }}
-                          className={`px-2 py-1 rounded-lg border flex items-center gap-1.5 shrink-0 transition ${
+                          className={`px-2 py-1 min-h-11 rounded-lg border flex items-center gap-1.5 shrink-0 transition ${
                             isCurrent
                               ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-200'
                               : dead

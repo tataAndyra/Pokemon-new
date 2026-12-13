@@ -1886,7 +1886,7 @@ export class PvpServerEngine {
       // mas um cliente adulterado nao pode passar 252 em tudo)
       let evTotal = evs.hp + evs.atk + evs.def + evs.spa + evs.spd + evs.spe;
       if (evTotal > 510) {
-        for (const k of ['spe', 'spd', 'spa', 'def', 'atk', 'hp'] as (keyof StatBlock)[]) {
+        for (const k of ['hp', 'def', 'spd', 'spa', 'atk', 'spe'] as (keyof StatBlock)[]) {
           if (evTotal <= 510) break;
           const over = Math.min(evs[k], evTotal - 510);
           evs[k] -= over;
@@ -1910,11 +1910,11 @@ export class PvpServerEngine {
         if (originMeta) effectiveTypes = [...originMeta.types];
       }
       const stats = calculateStats(sp, targetLevel, ivs, evs, raw.nature || 'Hardy', undefined, formIdForStats);
-      const moves = (raw.moves && raw.moves.length > 0 ? raw.moves : sp.moves)
+      const resolvedMoves = (raw.moves && raw.moves.length > 0 ? raw.moves : sp.moves)
         .slice(0, 4)
         .map((mv) => {
           const rm = resolveCanonicalMove(mv);
-          if (rm.id === 'hiddenpower') {
+          if (rm.id.startsWith('hiddenpower')) {
             const v =
               ((ivs.hp & 1) + ((ivs.atk & 1) << 1) + ((ivs.def & 1) << 2) + ((ivs.spe & 1) << 3) + ((ivs.spa & 1) << 4) + ((ivs.spd & 1) << 5)) % 16;
             const hpTypes: ElementType[] = ['Fighting', 'Flying', 'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel', 'Fire', 'Water', 'Grass', 'Electric', 'Psychic', 'Ice', 'Dragon', 'Dark'];
@@ -1922,6 +1922,8 @@ export class PvpServerEngine {
           }
           return rm;
         });
+      // Golpe duplicado no set: mantém só a primeira ocorrência (cliente adulterado/colar)
+      const moves = resolvedMoves.filter((mv, idx) => resolvedMoves.findIndex((x) => x.id === mv.id) === idx);
       const megaCfg = resolveMegaFormConfig(sp, raw.heldItem);
       // Felicidade p/ Return/Frustration: valor do set (editor/paste) se vier; senão padrão
       // Showdown — Frustration sem Return implica felicidade 0, demais 255.
