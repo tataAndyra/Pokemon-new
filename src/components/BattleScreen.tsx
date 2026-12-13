@@ -1083,8 +1083,15 @@ export const BattleScreen: React.FC<Props> = ({
           want = school ? pk.formId !== 10127 : pk.formId === 10127;
         } else if (pk.speciesId === 774) {
           const core = frac <= 0.5;
-          meta = core ? ALTERNATE_FORM_META[10136] ?? null : null;
-          want = core ? pk.formId !== 10136 : pk.formId === 10136;
+          const CORE_IDS = [10136, 10137, 10138, 10139, 10140, 10141, 10142];
+          const isCore = CORE_IDS.includes(pk.formId ?? -1);
+          meta = core ? (isCore ? ALTERNATE_FORM_META[pk.formId!] ?? null : ALTERNATE_FORM_META[10136] ?? null) : null;
+          want = core ? !isCore : isCore;
+        } else if (pk.speciesId === 351) {
+          const wNow = pveWeatherRef.current;
+          const targetId = wNow === 'sun' ? 10013 : wNow === 'rain' ? 10014 : wNow === 'hail' ? 10015 : null;
+          meta = targetId ? ALTERNATE_FORM_META[targetId] ?? null : null;
+          want = pk.formId !== (targetId ?? undefined);
         } else if (pk.speciesId === 718 && /power construct/i.test(pk.ability)) {
           const complete = frac <= 0.5;
           meta = complete ? ALTERNATE_FORM_META[10120] ?? null : pk.formId === 10181 ? ALTERNATE_FORM_META[10181] ?? null : null;
@@ -2945,6 +2952,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (bestMove.effect === 'weather_sun' || bestMove.effect === 'weather_rain' || bestMove.effect === 'weather_sand' || bestMove.effect === 'weather_hail') {
       const nextW: BattleWeatherKind = bestMove.effect === 'weather_sun' ? 'sun' : bestMove.effect === 'weather_rain' ? 'rain' : bestMove.effect === 'weather_hail' ? 'hail' : 'sand';
       setWeatherState(nextW, hasHeldItem(workingEnemy.heldItem, nextW === 'sun' ? 'heatrock' : nextW === 'rain' ? 'damprock' : nextW === 'hail' ? 'icyrock' : 'smoothrock') ? 8 : 5);
+      syncHpForms();
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -4654,6 +4662,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.effect === 'weather_sun' || move.effect === 'weather_rain' || move.effect === 'weather_sand' || move.effect === 'weather_hail') {
       const nextW: BattleWeatherKind = move.effect === 'weather_sun' ? 'sun' : move.effect === 'weather_rain' ? 'rain' : move.effect === 'weather_hail' ? 'hail' : 'sand';
       setWeatherState(nextW, hasHeldItem(p.heldItem, nextW === 'sun' ? 'heatrock' : nextW === 'rain' ? 'damprock' : nextW === 'hail' ? 'icyrock' : 'smoothrock') ? 8 : 5);
+      syncHpForms();
       sound.playShiny();
       setPveVfx({
         id: ++pveVfxIdRef.current,

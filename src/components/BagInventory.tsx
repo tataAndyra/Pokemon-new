@@ -469,7 +469,9 @@ export const BagInventory: React.FC<Props> = ({
       }
       onConsumeItem(item.id, 1);
       let equippedMon: PokemonInstance = { ...pk, heldItem: item.id };
-      if (pk.speciesId === 413 && item.id === 'trashcloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10005] ?? null);
+      if (pk.speciesId === 412 && item.id === 'trashcloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10035] ?? null);
+      else if (pk.speciesId === 412 && item.id === 'sandycloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10034] ?? null);
+      else if (pk.speciesId === 413 && item.id === 'trashcloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10005] ?? null);
       else if (pk.speciesId === 413 && item.id === 'sandycloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10004] ?? null);
       else if (pk.speciesId === 487 && item.id === 'griseousorb') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10007] ?? null);
       else if (pk.speciesId === 773 && item.id in MEMORY_TYPES) equippedMon = { ...equippedMon, types: [MEMORY_TYPES[item.id]] };
@@ -837,7 +839,7 @@ export const BagInventory: React.FC<Props> = ({
     sound.playClick();
     onGrantItem(oldItemId, 1);
     let cleanedMon: PokemonInstance = { ...pk, heldItem: undefined };
-    if ((pk.speciesId === 413 && (oldItemId === 'trashcloak' || oldItemId === 'sandycloak')) || (pk.speciesId === 487 && oldItemId === 'griseousorb')) {
+    if (((pk.speciesId === 413 || pk.speciesId === 412) && (oldItemId === 'trashcloak' || oldItemId === 'sandycloak')) || (pk.speciesId === 487 && oldItemId === 'griseousorb')) {
       cleanedMon = applyAlternateForm(cleanedMon, null);
     } else if (pk.speciesId === 773 && oldItemId in MEMORY_TYPES) {
       cleanedMon = { ...cleanedMon, types: ['Normal'] };

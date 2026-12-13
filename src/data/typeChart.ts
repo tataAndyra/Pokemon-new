@@ -107,8 +107,8 @@ export function canPokemonMegaEvolve(
   if (!megaAvailable) return false;
   const cleanItem = (heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   if (cleanItem === 'redorb' || cleanItem === 'blueorb') return false;
-  // Rayquaza mega evolui com Dragon Ascent (sem pedra)
-  if (speciesId === 384 && (moves || []).some((m) => m.id === 'dragonascent')) return true;
+  // Rayquaza mega evolui com Dragon Ascent (sem pedra) — cânone SM
+  if (speciesId === 384) return (moves || []).some((m) => m.id === 'dragonascent');
   // Pedras específicas desta espécie?
   const validStones = MEGA_STONES_FOR_SPECIES[speciesId];
   if (validStones) {
@@ -352,6 +352,101 @@ export const ALTERNATE_FORM_META: Record<number, AlternateFormMeta> = {
     formId: 10005, baseSpeciesId: 413, name: 'Wormadam-Trash', types: ['Bug', 'Steel'],
     baseStats: { hp: 60, atk: 69, def: 95, spa: 69, spd: 95, spe: 36 },
     ability: 'Anticipation', hiddenAbility: 'Overcoat',
+  },
+  10013: {
+    formId: 10013, baseSpeciesId: 351, name: 'Castform-Sunny', types: ['Fire'],
+    baseStats: { hp: 70, atk: 70, def: 70, spa: 70, spd: 70, spe: 70 },
+    ability: 'Forecast', hiddenAbility: 'Forecast',
+  },
+  10014: {
+    formId: 10014, baseSpeciesId: 351, name: 'Castform-Rainy', types: ['Water'],
+    baseStats: { hp: 70, atk: 70, def: 70, spa: 70, spd: 70, spe: 70 },
+    ability: 'Forecast', hiddenAbility: 'Forecast',
+  },
+  10015: {
+    formId: 10015, baseSpeciesId: 351, name: 'Castform-Snowy', types: ['Ice'],
+    baseStats: { hp: 70, atk: 70, def: 70, spa: 70, spd: 70, spe: 70 },
+    ability: 'Forecast', hiddenAbility: 'Forecast',
+  },
+  10068: {
+    formId: 10068, baseSpeciesId: 585, name: 'Deerling-Summer', types: ['Normal', 'Grass'],
+    baseStats: { hp: 60, atk: 60, def: 50, spa: 40, spd: 50, spe: 75 },
+    ability: 'Chlorophyll', hiddenAbility: 'Sap Sipper',
+  },
+  10069: {
+    formId: 10069, baseSpeciesId: 585, name: 'Deerling-Autumn', types: ['Normal', 'Grass'],
+    baseStats: { hp: 60, atk: 60, def: 50, spa: 40, spd: 50, spe: 75 },
+    ability: 'Chlorophyll', hiddenAbility: 'Sap Sipper',
+  },
+  10070: {
+    formId: 10070, baseSpeciesId: 585, name: 'Deerling-Winter', types: ['Normal', 'Grass'],
+    baseStats: { hp: 60, atk: 60, def: 50, spa: 40, spd: 50, spe: 75 },
+    ability: 'Chlorophyll', hiddenAbility: 'Sap Sipper',
+  },
+  10071: {
+    formId: 10071, baseSpeciesId: 586, name: 'Sawsbuck-Summer', types: ['Normal', 'Grass'],
+    baseStats: { hp: 80, atk: 100, def: 70, spa: 60, spd: 70, spe: 95 },
+    ability: 'Chlorophyll', hiddenAbility: 'Sap Sipper',
+  },
+  10072: {
+    formId: 10072, baseSpeciesId: 586, name: 'Sawsbuck-Autumn', types: ['Normal', 'Grass'],
+    baseStats: { hp: 80, atk: 100, def: 70, spa: 60, spd: 70, spe: 95 },
+    ability: 'Chlorophyll', hiddenAbility: 'Sap Sipper',
+  },
+  10073: {
+    formId: 10073, baseSpeciesId: 586, name: 'Sawsbuck-Winter', types: ['Normal', 'Grass'],
+    baseStats: { hp: 80, atk: 100, def: 70, spa: 60, spd: 70, spe: 95 },
+    ability: 'Chlorophyll', hiddenAbility: 'Sap Sipper',
+  },
+  10039: {
+    formId: 10039, baseSpeciesId: 422, name: 'Shellos-East', types: ['Water'],
+    baseStats: { hp: 76, atk: 40, def: 48, spa: 57, spd: 56, spe: 34 },
+    ability: 'Sticky Hold', hiddenAbility: 'Storm Drain',
+  },
+  10040: {
+    formId: 10040, baseSpeciesId: 423, name: 'Gastrodon-East', types: ['Water', 'Ground'],
+    baseStats: { hp: 111, atk: 83, def: 68, spa: 92, spd: 82, spe: 50 },
+    ability: 'Sticky Hold', hiddenAbility: 'Storm Drain',
+  },
+  10034: {
+    formId: 10034, baseSpeciesId: 412, name: 'Burmy-Sandy', types: ['Bug'],
+    baseStats: { hp: 40, atk: 29, def: 45, spa: 29, spd: 29, spe: 36 },
+    ability: 'Shed Skin', hiddenAbility: 'Overcoat',
+  },
+  10035: {
+    formId: 10035, baseSpeciesId: 412, name: 'Burmy-Trash', types: ['Bug'],
+    baseStats: { hp: 40, atk: 29, def: 45, spa: 29, spd: 29, spe: 36 },
+    ability: 'Shed Skin', hiddenAbility: 'Overcoat',
+  },
+  10137: {
+    formId: 10137, baseSpeciesId: 774, name: 'Minior-Core Orange', types: ['Rock', 'Flying'],
+    baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+    ability: 'Shields Down', hiddenAbility: 'Shields Down',
+  },
+  10138: {
+    formId: 10138, baseSpeciesId: 774, name: 'Minior-Core Yellow', types: ['Rock', 'Flying'],
+    baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+    ability: 'Shields Down', hiddenAbility: 'Shields Down',
+  },
+  10139: {
+    formId: 10139, baseSpeciesId: 774, name: 'Minior-Core Green', types: ['Rock', 'Flying'],
+    baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+    ability: 'Shields Down', hiddenAbility: 'Shields Down',
+  },
+  10140: {
+    formId: 10140, baseSpeciesId: 774, name: 'Minior-Core Blue', types: ['Rock', 'Flying'],
+    baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+    ability: 'Shields Down', hiddenAbility: 'Shields Down',
+  },
+  10141: {
+    formId: 10141, baseSpeciesId: 774, name: 'Minior-Core Indigo', types: ['Rock', 'Flying'],
+    baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+    ability: 'Shields Down', hiddenAbility: 'Shields Down',
+  },
+  10142: {
+    formId: 10142, baseSpeciesId: 774, name: 'Minior-Core Violet', types: ['Rock', 'Flying'],
+    baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+    ability: 'Shields Down', hiddenAbility: 'Shields Down',
   },
 };
 

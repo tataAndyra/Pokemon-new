@@ -361,6 +361,7 @@ export const ALL_MOVES: Record<string, Move> = {
   tearfullook: { id: 'tearfullook', name: 'Tearful Look', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'drop_atk', description: 'Olhar lacrimoso que reduz Ataque/Sp. Atk do alvo.' },
   firstimpression: { id: 'firstimpression', name: 'First Impression', type: 'Bug', category: 'physical', power: 90, accuracy: 100, pp: 10, maxPp: 10, priority: 3, description: 'Ataque inicial devastador (Prioridade +3; no cânone só no 1º turno).' },
   banefulbunker: { id: 'banefulbunker', name: 'Baneful Bunker', type: 'Poison', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, priority: 4, effect: 'protect', description: 'Barreira venenosa que protege o usuário (Prioridade +4).' },
+  doubleironbash: { id: 'doubleironbash', name: 'Double Iron Bash', type: 'Steel', category: 'physical', power: 60, accuracy: 100, pp: 5, maxPp: 5, multiHit: { min: 2, max: 2 }, description: 'Punhos de ferro que golpeiam 2 vezes (Melmetal).' },
 };
 
 export type TwoTurnSemiInvulnerable = 'air' | 'ground' | 'water' | 'shadow';

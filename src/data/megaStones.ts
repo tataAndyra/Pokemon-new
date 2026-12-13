@@ -105,7 +105,7 @@ export const MEGA_STONES: MegaStoneDef[] = [
   { id: 'metagrossite',    name: 'Metagrossite',    speciesId: 376, pokemon: 'Metagross',    primaryType: 'Steel',   source: 'boss',    description: 'Pedra Mega de Metagross · Drop do chefe Metagross no Meteor Falls (após Steven).', icon: '⚙️' },
   { id: 'latiosite',       name: 'Latiosite',       speciesId: 380, pokemon: 'Latios',       primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Latios · Drop do chefe Latios no topo da Sky Pillar.', icon: '🛸' },
   { id: 'latiasite',       name: 'Latiasite',       speciesId: 381, pokemon: 'Latias',       primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Latias · Drop da chefe Latias no topo da Sky Pillar.', icon: '🛸' },
-  { id: 'rayquazite',      name: 'Rayquazite',      speciesId: 384, pokemon: 'Rayquaza',     primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Rayquaza · Drop do chefe Rayquaza no topo da Sky Pillar (requer 8 insígnias).', icon: '🌈' },
+
 
   // === SINNOH (Gen 4) ===
   { id: 'garchompite',     name: 'Garchompite',     speciesId: 445, pokemon: 'Garchomp',     primaryType: 'Dragon',  source: 'boss',    description: 'Pedra Mega de Garchomp · Drop do chefe Garchomp no Victory Road de Sinnoh.', icon: '🐉' },
