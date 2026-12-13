@@ -4129,6 +4129,16 @@ export const BattleScreen: React.FC<Props> = ({
           enemyStagesRef.current = ns;
           setEnemyStages(ns);
         }
+        if (bestMove.effect === 'drop_self_def_spd_spe') {
+          const ns = applyStageChange(enemyStagesRef.current, { def: -1, spd: -1, spe: -1 });
+          enemyStagesRef.current = ns;
+          setEnemyStages(ns);
+        }
+        if (bestMove.effect === 'drop_self_spe') {
+          const ns = applyStageChange(enemyStagesRef.current, { spe: -1 });
+          enemyStagesRef.current = ns;
+          setEnemyStages(ns);
+        }
       }
 
       if (bestMove.effect === 'drain' && actualDamage > 0) {
@@ -6048,6 +6058,16 @@ export const BattleScreen: React.FC<Props> = ({
           }
           if (move.effect === 'drop_self_def_spd') {
             const ns = applyStageChange(playerStagesRef.current, { def: -1, spd: -1 });
+            playerStagesRef.current = ns;
+            setPlayerStages(ns);
+          }
+          if (move.effect === 'drop_self_def_spd_spe') {
+            const ns = applyStageChange(playerStagesRef.current, { def: -1, spd: -1, spe: -1 });
+            playerStagesRef.current = ns;
+            setPlayerStages(ns);
+          }
+          if (move.effect === 'drop_self_spe') {
+            const ns = applyStageChange(playerStagesRef.current, { spe: -1 });
             playerStagesRef.current = ns;
             setPlayerStages(ns);
           }

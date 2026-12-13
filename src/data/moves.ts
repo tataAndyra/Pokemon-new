@@ -66,7 +66,7 @@ export const ALL_MOVES: Record<string, Move> = {
   shadowclaw: { id: 'shadowclaw', name: 'Shadow Claw', type: 'Ghost', category: 'physical', power: 70, accuracy: 100, pp: 15, maxPp: 15, highCrit: true, description: 'Garra feita de sombras com alto crítico.' },
   dragonclaw: { id: 'dragonclaw', name: 'Dragon Claw', type: 'Dragon', category: 'physical', power: 80, accuracy: 100, pp: 15, maxPp: 15, description: 'Garras dracônicas afiadas.' },
   dracometeor: { id: 'dracometeor', name: 'Draco Meteor', type: 'Dragon', category: 'special', power: 130, accuracy: 90, pp: 5, maxPp: 5, effect: 'drop_self_spa', description: 'Chuva de meteoros que reduz SpA em -2.' },
-  dragonascent: { id: 'dragonascent', name: 'Dragon Ascent', type: 'Flying', category: 'physical', power: 120, accuracy: 100, pp: 5, maxPp: 5, effect: 'drop_self_def_spd', description: 'Técnica suprema de Rayquaza.' },
+  dragonascent: { id: 'dragonascent', name: 'Dragon Ascent', type: 'Flying', category: 'physical', power: 120, accuracy: 100, pp: 5, maxPp: 5, description: 'Técnica suprema de Rayquaza, sem penalidade de status.' },
   darkpulse: { id: 'darkpulse', name: 'Dark Pulse', type: 'Dark', category: 'special', power: 80, accuracy: 100, pp: 15, maxPp: 15, effect: 'flinch', description: 'Pulso de energia maligna.' },
   crunch: { id: 'crunch', name: 'Crunch', type: 'Dark', category: 'physical', power: 80, accuracy: 100, pp: 15, maxPp: 15, effect: 'drop_def', description: 'Mordida poderosa com presas sombrias. Pode reduzir Def.' },
   ironhead: { id: 'ironhead', name: 'Iron Head', type: 'Steel', category: 'physical', power: 80, accuracy: 100, pp: 15, maxPp: 15, effect: 'flinch', description: 'Cabeçada metálica pesada. Pode causar flinch.' },
@@ -134,6 +134,8 @@ export const ALL_MOVES: Record<string, Move> = {
   poisonjab: { id: 'poisonjab', name: 'Poison Jab', type: 'Poison', category: 'physical', power: 80, accuracy: 100, pp: 20, maxPp: 20, effect: 'poison', description: 'Golpe venenoso certeiro.' },
   drainpunch: { id: 'drainpunch', name: 'Drain Punch', type: 'Fighting', category: 'physical', power: 75, accuracy: 100, pp: 10, maxPp: 10, effect: 'drain', description: 'Soco que drena 50% do dano para o HP.' },
   superpower: { id: 'superpower', name: 'Superpower', type: 'Fighting', category: 'physical', power: 120, accuracy: 100, pp: 5, maxPp: 5, effect: 'drop_self_atk', description: 'Força física suprema que reduz Atk e Def.' },
+  hammerarm: { id: 'hammerarm', name: 'Hammer Arm', type: 'Fighting', category: 'physical', power: 100, accuracy: 90, pp: 10, maxPp: 10, makesContact: true, effect: 'drop_self_spe', description: 'Punho pesado que reduz a Velocidade do usuário em -1.' },
+  psychoboost: { id: 'psychoboost', name: 'Psycho Boost', type: 'Psychic', category: 'special', power: 140, accuracy: 100, pp: 5, maxPp: 5, effect: 'drop_self_spa', description: 'Golpe exclusivo de Deoxys; reduz SpA do usuário em -2.' },
   rocksmash: { id: 'rocksmash', name: 'Rock Smash', type: 'Fighting', category: 'physical', power: 40, accuracy: 100, pp: 15, maxPp: 15, effect: 'drop_def', description: 'Soco que pode reduzir a Defesa do alvo. (HM06)' },
   highjumpkick: { id: 'highjumpkick', name: 'High Jump Kick', type: 'Fighting', category: 'physical', power: 130, accuracy: 90, pp: 10, maxPp: 10, effect: 'crash', description: 'Joelhada voadora; se errar, causa dano no usuário.' },
   brickbreak: { id: 'brickbreak', name: 'Brick Break', type: 'Fighting', category: 'physical', power: 75, accuracy: 100, pp: 15, maxPp: 15, description: 'Golpe marcial que quebra barreiras.' },
@@ -255,7 +257,7 @@ export const ALL_MOVES: Record<string, Move> = {
   aeroblast: { id: 'aeroblast', name: 'Aeroblast', type: 'Flying', category: 'special', power: 100, accuracy: 95, pp: 5, maxPp: 5, highCrit: true, makesContact: false, description: 'Explosão cortante de Lugia com alto crítico.' },
   originpulse: { id: 'originpulse', name: 'Origin Pulse', type: 'Water', category: 'special', power: 110, accuracy: 85, pp: 10, maxPp: 10, isSpread: true, makesContact: false, description: 'Pulso primordial de Kyogre que atinge todos os alvos.' },
   precipiceblades: { id: 'precipiceblades', name: 'Precipice Blades', type: 'Ground', category: 'physical', power: 120, accuracy: 85, pp: 10, maxPp: 10, isSpread: true, makesContact: false, description: 'Lâminas de terra de Groudon que rasgam o campo inteiro.' },
-  vcreate: { id: 'vcreate', name: 'V-create', type: 'Fire', category: 'physical', power: 180, accuracy: 95, pp: 5, maxPp: 5, makesContact: true, description: 'Chama em V de Rayquaza de poder extremo (reduz as próprias defesas).' },
+  vcreate: { id: 'vcreate', name: 'V-create', type: 'Fire', category: 'physical', power: 180, accuracy: 95, pp: 5, maxPp: 5, makesContact: true, effect: 'drop_self_def_spd_spe', description: 'Chama em V de poder extremo; reduz Def, SpD e Velocidade do usuário em -1.' },
   whirlwind: { id: 'whirlwind', name: 'Whirlwind', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, makesContact: false, description: 'Ciclone que expulsa o oponente e força a troca.' },
 
   // === CONFUSÃO (volátil) ===

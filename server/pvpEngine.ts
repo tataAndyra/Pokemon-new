@@ -454,10 +454,14 @@ function resolveCanonicalMove(raw: Move): Move {
       effect = 'recoil';
     } else if (/(high jump kick|jump kick)/.test(lower)) {
       effect = 'crash';
-    } else if (/(draco meteor|overheat|leaf storm)/.test(lower)) {
+    } else if (/(draco meteor|overheat|leaf storm|fleur cannon|psycho boost)/.test(lower)) {
       effect = 'drop_self_spa';
-    } else if (/close combat|dragon ascent/.test(lower)) {
+    } else if (/close combat/.test(lower)) {
       effect = 'drop_self_def_spd';
+    } else if (/v-create/.test(lower)) {
+      effect = 'drop_self_def_spd_spe';
+    } else if (/hammer arm/.test(lower)) {
+      effect = 'drop_self_spe';
     } else if (/superpower/.test(lower)) {
       effect = 'drop_self_atk';
     } else if (/dragon dance/.test(lower)) {
@@ -1633,6 +1637,10 @@ export class PvpServerEngine {
         if (/stance change/i.test(battleMon.ability)) {
           this.setStanceForm(battleMon, 'shield');
         }
+        // Random: Return/Frustration seguem o mesmo padrão Showdown
+        const randMoveIds = new Set(battleMon.moves.map((m) => m.id));
+        if (randMoveIds.has('frustration') && !randMoveIds.has('return')) battleMon.friendship = 0;
+        else if (randMoveIds.has('return')) battleMon.friendship = 255;
         return battleMon;
       });
     }
@@ -1683,6 +1691,18 @@ export class PvpServerEngine {
           return rm;
         });
       const megaCfg = resolveMegaFormConfig(sp, raw.heldItem);
+      // Felicidade p/ Return/Frustration: valor do set (editor/paste) se vier; senão padrão
+      // Showdown — Frustration sem Return implica felicidade 0, demais 255.
+      const moveIdSet = new Set(moves.map((m) => m.id));
+      const friendship = clamp(
+        typeof raw.friendship === 'number' && Number.isFinite(raw.friendship)
+          ? raw.friendship
+          : moveIdSet.has('frustration') && !moveIdSet.has('return')
+            ? 0
+            : 255,
+        0,
+        255
+      );
       const defaultAbility = (
         formMeta ? (raw.isHiddenAbility ? formMeta.hiddenAbility : formMeta.ability) : raw.isHiddenAbility ? sp.hiddenAbility : sp.ability
       ) || '';
@@ -1707,6 +1727,7 @@ export class PvpServerEngine {
         ivs,
         evs,
         nature: raw.nature || 'Hardy',
+        friendship,
         ability,
         baseAbility: ability,
         isHiddenAbility: Boolean(raw.isHiddenAbility),
@@ -7488,6 +7509,18 @@ export class PvpServerEngine {
         this.adjustStage(attacker, 'def', -1);
         this.adjustStage(attacker, 'spd', -1);
         const msg = `⬇️ Def e SpD de ${attacker.name} caíram (-1)!`;
+        this.addLog(room, msg, 'status');
+        events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveType, moveName: move.name, stagesAfter: { ...attacker.stages }, label: msg });
+      } else if (move.effect === 'drop_self_def_spd_spe') {
+        this.adjustStage(attacker, 'def', -1);
+        this.adjustStage(attacker, 'spd', -1);
+        this.adjustStage(attacker, 'spe', -1);
+        const msg = `⬇️ Def, SpD e Velocidade de ${attacker.name} caíram (-1)!`;
+        this.addLog(room, msg, 'status');
+        events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveType, moveName: move.name, stagesAfter: { ...attacker.stages }, label: msg });
+      } else if (move.effect === 'drop_self_spe') {
+        this.adjustStage(attacker, 'spe', -1);
+        const msg = `⬇️ Velocidade de ${attacker.name} caiu (-1)!`;
         this.addLog(room, msg, 'status');
         events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveType, moveName: move.name, stagesAfter: { ...attacker.stages }, label: msg });
       }

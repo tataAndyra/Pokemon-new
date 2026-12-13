@@ -3143,6 +3143,62 @@ await runDoublesAiBattleTest();
   console.log('✓ Test 73c passed: Stockpile/Swallow funcionam');
 }
 
+// 74. V-create: -1 Def/SpD/Spe do usuário (cânone)
+{
+  const victini = makeMon(716, [ALL_MOVES.vcreate]);
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, def: 252, spe: 0 } });
+  const r = setupRoom([victini, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // V-create
+  act(2, { type: 'move', moveIndex: 0 }); // Growl
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'V-create acertou e causou dano');
+  assert.equal(st.p1.team[0].stages?.def, -1, 'V-create baixa Def -1');
+  assert.equal(st.p1.team[0].stages?.spd, -1, 'V-create baixa SpD -1');
+  assert.equal(st.p1.team[0].stages?.spe, -1, 'V-create baixa Spe -1');
+  r.engine.dispose();
+  console.log('✓ Test 74 passed: V-create baixa Def/SpD/Spe -1');
+}
+
+// 75. Dragon Ascent NÃO baixa status (cânone — sem penalidade)
+{
+  const ray = makeMon(384, [ALL_MOVES.dragonascent]);
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, def: 252, spe: 0 } });
+  const r = setupRoom([ray, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9, 'ubers');
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Dragon Ascent
+  act(2, { type: 'move', moveIndex: 0 }); // Growl (-1 Atk em Rayquaza, esperado)
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Dragon Ascent acertou');
+  assert.equal(st.p1.team[0].stages?.def, 0, 'Dragon Ascent NÃO baixa Def');
+  assert.equal(st.p1.team[0].stages?.spd, 0, 'Dragon Ascent NÃO baixa SpD');
+  r.engine.dispose();
+  console.log('✓ Test 75 passed: Dragon Ascent sem baixa de status');
+}
+
+// 76. Frustration no PvP: sem felicidade definida = 0 (força cheia); 255 explícito = fraco
+{
+  const runFrustration = (friendship: number | undefined) => {
+    const lop = makeMon(428, [ALL_MOVES.frustration]);
+    if (friendship !== undefined) (lop as PokemonInstance).friendship = friendship;
+    const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, def: 252, spe: 0 } });
+    const r = setupRoom([lop, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+    const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+    act(1, { type: 'move', moveIndex: 0 }); // Frustration
+    act(2, { type: 'move', moveIndex: 0 }); // Growl
+    const st = r.ws1.lastRoomState()!;
+    const dmg = st.p2.team[0].maxHp - st.p2.team[0].hp;
+    r.engine.dispose();
+    return dmg;
+  };
+  const defaultDmg = runFrustration(undefined);
+  const happyDmg = runFrustration(255);
+  assert.ok(defaultDmg > happyDmg * 4, `Frustration padrão (felicidade 0) >> felicidade 255 (${defaultDmg} vs ${happyDmg})`);
+  const parsed = parsePokepasteDetailed('Lopunny\nAbility: Limber\nHappiness: 0\nJolly Nature\n- Frustration');
+  assert.equal(parsed.team[0]?.friendship, 0, 'paste Happiness: 0 vira friendship 0');
+  console.log('✓ Test 76 passed: Frustration regulado por felicidade no PvP');
+}
+
 
 
 

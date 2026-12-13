@@ -270,6 +270,7 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
     let nature = 'Hardy';
     let level = 100;
     let shiny = false;
+    let happinessFriendship: number | undefined;
     let evs: StatBlock = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
     let ivs: StatBlock = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
     const moveNames: string[] = [];
@@ -286,6 +287,9 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
         if (!isNaN(lv)) level = Math.max(1, Math.min(100, lv));
       } else if (/^Shiny:\s*Yes/i.test(line)) {
         shiny = true;
+      } else if (/^Happiness:/i.test(line)) {
+        const hv = parseInt(line.replace(/^Happiness:/i, '').trim(), 10);
+        if (!isNaN(hv)) happinessFriendship = Math.max(0, Math.min(255, hv));
       } else if (/^EVs:/i.test(line)) {
         evs = parseStatSpread(line.replace(/^EVs:/i, ''), evs, 252);
       } else if (/^IVs:/i.test(line)) {
@@ -331,6 +335,7 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
     inst.ivs = ivs;
     inst.stats = calculateStats(foundSpecies, level, ivs, evs, nature, undefined, formId);
     if (heldItem) inst.heldItem = heldItem;
+    if (happinessFriendship !== undefined) inst.friendship = happinessFriendship;
     if (moveNames.length > 0) {
       inst.moves = moveNames.slice(0, 4).map((m) => resolveMove(m, foundSpecies));
     }
@@ -365,6 +370,7 @@ export function exportTeamToPokepaste(team: PokemonInstance[]): string {
         `Ability: ${mon.ability}`,
         `Level: ${mon.level}`,
         ...(mon.shiny ? ['Shiny: Yes'] : []),
+        ...(typeof mon.friendship === 'number' && mon.friendship !== 255 ? [`Happiness: ${mon.friendship}`] : []),
         ...(evParts.length > 0 ? [`EVs: ${evParts.join(' / ')}`] : []),
         `${mon.nature} Nature`,
         ...mon.moves.slice(0, 4).map((m) => `- ${m.name}`),

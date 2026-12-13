@@ -25,6 +25,7 @@ interface EditorMon {
   ivs: StatBlock;
   moves: string[];
   shiny: boolean;
+  happiness: number;
 }
 
 const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const;
@@ -71,6 +72,7 @@ function emptyMon(): EditorMon {
     ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
     moves: ['', '', '', ''],
     shiny: false,
+    happiness: 255,
   };
 }
 
@@ -86,6 +88,7 @@ function monFromInstance(m: PokemonInstance): EditorMon {
     ivs: { ...m.ivs },
     moves: [m.moves[0]?.name || '', m.moves[1]?.name || '', m.moves[2]?.name || '', m.moves[3]?.name || ''],
     shiny: Boolean(m.shiny),
+    happiness: typeof m.friendship === 'number' ? Math.max(0, Math.min(255, m.friendship)) : 255,
   };
 }
 
@@ -176,6 +179,7 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
         if (s.ability) lines.push(`Ability: ${s.ability}`);
         lines.push('Level: 100');
         if (s.shiny) lines.push('Shiny: Yes');
+        if (s.happiness !== 255) lines.push(`Happiness: ${s.happiness}`);
         const ivParts = STAT_KEYS.filter((k) => s.ivs[k] !== 31).map((k) => `${s.ivs[k]} ${k === 'hp' ? 'HP' : k === 'atk' ? 'Atk' : k === 'def' ? 'Def' : k === 'spa' ? 'SpA' : k === 'spd' ? 'SpD' : 'Spe'}`);
         if (ivParts.length > 0) lines.push(`IVs: ${ivParts.join(' / ')}`);
         const evParts = STAT_KEYS.filter((k) => s.evs[k] > 0).map((k) => `${s.evs[k]} ${k === 'hp' ? 'HP' : k === 'atk' ? 'Atk' : k === 'def' ? 'Def' : k === 'spa' ? 'SpA' : k === 'spd' ? 'SpD' : 'Spe'}`);
@@ -378,10 +382,25 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
                   </div>
                 </section>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer w-fit">
-                  <input type="checkbox" checked={mon.shiny} onChange={(e) => updateSlot({ shiny: e.target.checked })} className="w-4 h-4 accent-violet-500" />
-                  ✨ Shiny
-                </label>
+                <div className="flex items-center gap-4 flex-wrap">
+                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer w-fit">
+                    <input type="checkbox" checked={mon.shiny} onChange={(e) => updateSlot({ shiny: e.target.checked })} className="w-4 h-4 accent-violet-500" />
+                    ✨ Shiny
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-slate-300">
+                    <span>Felicidade (0–255)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={255}
+                      value={mon.happiness}
+                      onChange={(e) => updateSlot({ happiness: Math.max(0, Math.min(255, Math.floor(Number(e.target.value) || 0))) })}
+                      className="w-20 min-h-9 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1 text-sm text-white text-center focus:outline-none focus:border-cyan-400"
+                      aria-label="Felicidade do Pokémon (Return e Frustration)"
+                    />
+                  </label>
+                  <span className="text-[11px] text-slate-500">Return usa felicidade alta · Frustration usa baixa (0 = força máxima)</span>
+                </div>
 
                 {/* EVs */}
                 <section className="space-y-2">

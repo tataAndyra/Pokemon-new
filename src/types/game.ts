@@ -134,6 +134,8 @@ export interface Move {
     | 'drop_self_atk'
     | 'drop_self_spa'
     | 'drop_self_def_spd'
+    | 'drop_self_def_spd_spe'
+    | 'drop_self_spe'
     | 'buff_dd'
     | 'buff_cm'
     | 'buff_qd'
