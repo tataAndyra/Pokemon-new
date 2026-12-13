@@ -81,7 +81,7 @@ import {
   RegionalStarterOffer,
 } from './data/storyData';
 import { POKEMON_RARITY_META } from './utils/rarity';
-import { applyExpAndEvsToParty, resolvePendingEvolution, applyTradeEvolution } from './utils/progression';
+import { applyExpAndEvsToParty, resolvePendingEvolution, applyTradeEvolution, normalizeInstanceAbility } from './utils/progression';
 import type { PendingEvolution, PendingMoveLearn } from './utils/progression';
 import { rollHarvestBerries } from './utils/berries';
 import { getActiveHordeOutbreaks } from './utils/hordeSchedule';
@@ -2005,8 +2005,9 @@ export default function App() {
     setClaimedRegionStarters(restoredClaimed);
     setStoryIntroSeen(restoredIntroSeen);
     setVisitedStoryRegions(restoredVisited);
-    setParty(save.party || []);
-    setPcBox(save.pcBox || []);
+    // Migra habilidades ilegais gravadas em saves antigos (espécie/slot1 atuais vencem).
+    setParty((save.party || []).map((p) => normalizeInstanceAbility(p)));
+    setPcBox((save.pcBox || []).map((p) => normalizeInstanceAbility(p)));
     const counts = save.inventoryCounts || {};
     const saveBadges = save.badges || [];
     const starterToolIds = new Set(['oldrod', 'pickaxe', 'megabracelet']);

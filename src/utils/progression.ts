@@ -132,6 +132,40 @@ export function formMetaById(formId: number): AlternateFormMeta | undefined {
   return ALTERNATE_FORM_META[formId];
 }
 
+/**
+ * Migração retrocompatível de save: instâncias criadas quando os literais de
+ * espécie estavam errados podem ter habilidade gravada que a espécie nem tem
+ * (ex.: "Chlorophyll" num não-Grass, caso relatado). Se a habilidade atual
+ * não está no conjunto legal (slot1/HA da espécie + par da forma, quando
+ * houver), volta pro slot1. HA legítima e formas especiais (Battle Bond do
+ * Greninja, Zen Mode) são preservadas.
+ */
+const FORM_ABILITY_EXTRAS: Record<number, string[]> = {
+  658: ['Battle Bond'],
+  555: ['Zen Mode'],
+};
+
+export function normalizeInstanceAbility<T extends PokemonInstance>(pk: T): T {
+  const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
+  if (!sp) return pk;
+  const formMeta = pk.formId ? ALTERNATE_FORM_META[pk.formId] : undefined;
+  const legal = new Set<string>();
+  const add = (a?: string) => {
+    if (a) legal.add(a.trim().toLowerCase());
+  };
+  add(sp.ability);
+  add(sp.hiddenAbility);
+  if (formMeta) {
+    add(formMeta.ability);
+    add(formMeta.hiddenAbility);
+  }
+  for (const extra of FORM_ABILITY_EXTRAS[pk.speciesId] || []) add(extra);
+  const cur = (pk.ability || '').trim();
+  if (!cur || legal.has(cur.toLowerCase())) return pk;
+  const fallback = formMeta?.ability || sp.ability;
+  return { ...pk, ability: fallback, isHiddenAbility: false };
+}
+
 function evoTarget(speciesId: number): PokemonSpecies | undefined {
   return POKEMON_SPECIES.find((s) => s.id === speciesId);
 }

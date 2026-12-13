@@ -45,6 +45,7 @@ import {
   cleanTradeOffer,
   getTradeCompletionClaim,
 } from '../utils/multiplayer';
+import { normalizeInstanceAbility } from '../utils/progression';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -163,6 +164,7 @@ export interface PublicTrainerCard {
 }
 
 function sanitizePokemonForCloud(pk: PokemonInstance): PokemonInstance {
+  pk = normalizeInstanceAbility(pk);
   const cleanMoves = (pk.moves || []).slice(0, 4).map((m) => ({
     id: String(m.id),
     name: String(m.name),

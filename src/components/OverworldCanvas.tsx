@@ -49,6 +49,7 @@ import {
 } from 'lucide-react';
 import { AudioControlButton } from './AudioControlButton';
 import { formatKeyLabel, matchesHotkey, useGameSettings } from '../utils/settings';
+import { sendRealtimePresence } from '../utils/realtime';
 import { useTranslate, useUiLanguage, seasonalEventName } from '../utils/i18n';
 import { DIVE_SPOTS, type HmFieldAccess } from '../utils/hmField';
 import {
@@ -483,7 +484,25 @@ export const OverworldCanvas: React.FC<Props> = ({
   // Estado visual dos outros jogadores online: posição suavizada + direção
   // e fase de passos (o boneco ANDA de verdade, não desliza parado).
   const onlineSmoothRef = useRef<
-    Map<string, { x: number; y: number; walkPhase: number; dir: Direction; moving: boolean }>
+    Map<
+      string,
+      {
+        x: number;
+        y: number;
+        tx: number; // alvo do último snapshot
+        ty: number;
+        px: number; // início do segmento de interpolação
+        py: number;
+        segStart: number; // performance.now() do início do segmento
+        segDur: number; // duração do segmento (ms)
+        vx: number; // velocidade do segmento (tiles/ms)
+        vy: number;
+        lastTargetAt: number; // quando o alvo mudou pela última vez
+        walkPhase: number;
+        dir: Direction;
+        moving: boolean;
+      }
+    >
   >(new Map());
   // O loop de desenho vive em useEffect(..., []) e capturava a prop
   // onlinePlayers do PRIMEIRO render (ainda vazia — a presença chega depois):
@@ -5794,37 +5813,100 @@ export const OverworldCanvas: React.FC<Props> = ({
         const jacketPalette = ['#dc2626', '#2563eb', '#059669', '#d97706', '#7c3aed', '#ec4899', '#0ea5e9'];
         for (const op of onlinePlayersRef.current) {
           seenOnline.add(op.uid);
+          const nowMs = performance.now();
           let sp = smoothMap.get(op.uid);
           if (!sp) {
-            sp = { x: op.x, y: op.y, walkPhase: 0, dir: 'down' as Direction, moving: false };
+            sp = {
+              x: op.x,
+              y: op.y,
+              tx: op.x,
+              ty: op.y,
+              px: op.x,
+              py: op.y,
+              segStart: nowMs,
+              segDur: 0,
+              vx: 0,
+              vy: 0,
+              lastTargetAt: nowMs,
+              walkPhase: 0,
+              dir: 'down' as Direction,
+              moving: false,
+            };
             smoothMap.set(op.uid, sp);
           } else {
-            const dx = op.x - sp.x;
-            const dy = op.y - sp.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist > 4) {
-              // Teleporte/troca de zona: não atravessa o mapa deslizando.
-              sp.x = op.x;
-              sp.y = op.y;
-              sp.moving = false;
-            } else {
-              // Perseguição exponencial (independe do framerate):
-              // suaviza os updates de 100ms sem o soluço de antes.
-              const k = 1 - Math.exp(-dt * 10);
-              const mx = dx * k;
-              const my = dy * k;
-              sp.x += mx;
-              sp.y += my;
-              const moved = Math.hypot(mx, my);
-              const speed = dt > 0 ? moved / dt : 0; // tiles/s
-              sp.moving = speed > 0.35;
-              if (sp.moving) {
-                // Mesma cadência do jogador local: fase avança pela
-                // DISTÂNCIA percorrida — perninha mexe na velocidade certa.
-                sp.walkPhase += moved * Math.PI;
-                if (Math.abs(mx) > Math.abs(my)) sp.dir = mx > 0 ? 'right' : 'left';
-                else sp.dir = my > 0 ? 'down' : 'up';
+            if (op.x !== sp.tx || op.y !== sp.ty) {
+              const jumpDist = Math.hypot(op.x - sp.tx, op.y - sp.ty);
+              if (jumpDist > 4) {
+                // Teleporte/troca de zona: não atravessa o mapa deslizando.
+                sp.x = op.x;
+                sp.y = op.y;
+                sp.px = op.x;
+                sp.py = op.y;
+                sp.vx = 0;
+                sp.vy = 0;
+                sp.segDur = 0;
+                sp.moving = false;
+              } else {
+                // Novo segmento: da posição RENDERIZADA agora até o alvo novo,
+                // com duração ≈ intervalo entre snapshots. Velocidade constante
+                // entre amostras (sem o acelera/freia da perseguição exponencial
+                // antiga, que fazia o boneco "engasgar" a cada update).
+                const interval = sp.lastTargetAt > 0 ? nowMs - sp.lastTargetAt : 120;
+                sp.segDur = Math.max(60, Math.min(300, interval));
+                sp.px = sp.x;
+                sp.py = sp.y;
+                sp.segStart = nowMs;
+                sp.vx = (op.x - sp.px) / sp.segDur;
+                sp.vy = (op.y - sp.py) / sp.segDur;
               }
+              sp.tx = op.x;
+              sp.ty = op.y;
+              sp.lastTargetAt = nowMs;
+            }
+            // Posição renderizada: interpola o segmento; se o próximo snapshot
+            // atrasar, extrapola com decaimento suave da velocidade até parar.
+            let cvx = 0;
+            let cvy = 0;
+            if (sp.segDur > 0) {
+              const elapsed = nowMs - sp.segStart;
+              if (elapsed < sp.segDur) {
+                const t01 = Math.max(0, elapsed / sp.segDur);
+                sp.x = sp.px + (sp.tx - sp.px) * t01;
+                sp.y = sp.py + (sp.ty - sp.py) * t01;
+                cvx = sp.vx;
+                cvy = sp.vy;
+              } else {
+                const extra = elapsed - sp.segDur;
+                const tau = 90; // ms p/ a velocidade morrer após o alvo
+                const reach = tau * (1 - Math.exp(-extra / tau));
+                let offX = sp.vx * reach;
+                let offY = sp.vy * reach;
+                // Tetos: nunca passar 0,3 tile do alvo — ao parar, o boneco
+                // assenta no lugar em vez de estourar pro tile seguinte.
+                const offMag = Math.hypot(offX, offY);
+                if (offMag > 0.3) {
+                  offX *= 0.3 / offMag;
+                  offY *= 0.3 / offMag;
+                }
+                sp.x = sp.tx + offX;
+                sp.y = sp.ty + offY;
+                const decay = Math.exp(-extra / tau);
+                cvx = sp.vx * decay;
+                cvy = sp.vy * decay;
+              }
+            } else {
+              sp.x = sp.tx;
+              sp.y = sp.ty;
+            }
+            const speed = Math.hypot(cvx, cvy) * 1000; // tiles/s
+            const wasMoving = sp.moving;
+            sp.moving = wasMoving ? speed > 0.25 : speed > 0.6;
+            if (sp.moving) {
+              // Mesma cadência do jogador local: fase avança pela velocidade
+              // do segmento — perninha mexe na velocidade certa, sem flicker.
+              sp.walkPhase += speed * dt * Math.PI;
+              if (Math.abs(cvx) > Math.abs(cvy)) sp.dir = cvx > 0 ? 'right' : 'left';
+              else sp.dir = cvy > 0 ? 'down' : 'up';
             }
           }
           if (sp.x < startCol - 1 || sp.x > endCol + 1 || sp.y < startRow - 1 || sp.y > endRow + 1) continue;
@@ -6388,12 +6470,42 @@ export const OverworldCanvas: React.FC<Props> = ({
     };
 
     let lastErrorKey = '';
+    let lastPubPos = { x: Number.NaN, y: Number.NaN };
     const loop = (now: number) => {
       const rawDt = (now - lastTime) / 1000;
       lastTime = now;
       const dt = Math.min(rawDt, 0.05);
       try {
         stepSimulation(dt);
+        // Presença fracionária contínua: publica a posição de RENDER (meio do
+        // passo inclusive) enquanto anda — o canvas do outro interpola entre
+        // amostras e o boneco desliza liso em vez de pular tile a tile.
+        // Parado, quem publica é o tile pousado (App) + heartbeat.
+        {
+          const s = simRef.current;
+          if (
+            s.moving &&
+            (Math.abs(s.renderX - lastPubPos.x) > 0.02 || Math.abs(s.renderY - lastPubPos.y) > 0.02)
+          ) {
+            lastPubPos = { x: s.renderX, y: s.renderY };
+            const cbp = callbacksRef.current;
+            const c = cbp.customization;
+            sendRealtimePresence(s.renderX, s.renderY, cbp.zone.id, cbp.zone.region || 'kanto', {
+              skin: c.skinColor,
+              hair: c.hairColor,
+              jacket: c.jacketColor,
+              pants: c.pantsColor || '#1e293b',
+              shoes: c.shoeColor || '#1e293b',
+              eyeColor: c.eyeColor || '#0f172a',
+              hairStyle: c.hairStyle || 'spiky',
+              jacketStyle: c.jacketStyle || 'sport',
+              faceAccessory: c.faceAccessory || 'none',
+              hairDecor: c.hairDecor || 'none',
+              hatStyle: c.hatStyle || 'none',
+              hatColor: c.hatColor || c.jacketColor,
+            });
+          }
+        }
         drawScene(now, dt);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);

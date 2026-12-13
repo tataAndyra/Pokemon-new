@@ -78,12 +78,13 @@ function sanitizePresenceStyle(raw: unknown): Record<string, string> | undefined
 // (o PvP ia porque pvpEngine.ts não tem limite de payload).
 const MAX_PAYLOAD_CHARS = 8192;
 /**
- * Broadcast de presença: coalesce de 120ms (o cliente publica a cada 100ms).
+ * Broadcast de presença: coalesce de 50ms (o cliente publica a cada 50ms
+ * com posição fracionária de render e interpola entre amostras).
  * Com 800ms o boneco dos outros andava em soluços (delayzao relatado);
- * 120ms mantém movimento fluido gastando quase nada (payloads pequenos,
+ * 50ms mantém movimento fluido gastando quase nada (payloads pequenos,
  * servidor próprio, sem Firestore).
  */
-const SNAPSHOT_COALESCE_MS = 120;
+const SNAPSHOT_COALESCE_MS = 50;
 const SNAPSHOT_PERIOD_MS = 20_000;
 const SWEEP_INTERVAL_MS = 15_000;
 const SWEEP_SILENCE_MS = 45_000;

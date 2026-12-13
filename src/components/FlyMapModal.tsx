@@ -347,11 +347,31 @@ export const FlyMapModal: React.FC<Props> = ({
   const earnedBadge = zoneBadge ? badges.includes(zoneBadge.id) : false;
   const champDefeated = hl.championId ? defeatedNpcs.includes(hl.championId) : false;
 
-  const uniqueWildSpecies = Array.from(
-    new Set(selectedZone.wildPool.map((w) => w.speciesId))
-  )
-    .map((id) => POKEMON_SPECIES.find((s) => s.id === id))
-    .filter(Boolean);
+  const speciesFromEntries = (entries: typeof selectedZone.wildPool) =>
+    Array.from(new Set(entries.map((w) => w.speciesId)))
+      .map((id) => POKEMON_SPECIES.find((s) => s.id === id))
+      .filter(Boolean);
+  const grassSpecies = speciesFromEntries(
+    selectedZone.wildPool.filter((w) => w.terrain === 'grass' || w.terrain === 'horde')
+  );
+  const waterSpecies = speciesFromEntries(
+    selectedZone.wildPool.filter((w) => w.terrain === 'water')
+  );
+  const hasWildSpecies = grassSpecies.length > 0 || waterSpecies.length > 0;
+  const renderSpeciesChips = (speciesList: typeof grassSpecies) => (
+    <div className="flex flex-wrap gap-1.5">
+      {speciesList.map((sp) => (
+        <div
+          key={sp!.id}
+          title={sp!.name}
+          className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 flex items-center gap-1.5"
+        >
+          <img src={sp!.sprite} alt={sp!.name} referrerPolicy="no-referrer" className="w-6 h-6 object-contain" />
+          <span className="text-[11px] text-slate-200">{sp!.name}</span>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 bg-slate-950/88 z-40 flex items-center justify-center p-3 sm:p-5">
@@ -690,20 +710,32 @@ export const FlyMapModal: React.FC<Props> = ({
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
                   Pokémon Selvagens da Área
                 </div>
-                {uniqueWildSpecies.length === 0 ? (
+                {!hasWildSpecies ? (
                   <p className="text-xs text-slate-500">Área urbana pacífica.</p>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {uniqueWildSpecies.map((sp) => (
-                      <div
-                        key={sp!.id}
-                        title={sp!.name}
-                        className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 flex items-center gap-1.5"
-                      >
-                        <img src={sp!.sprite} alt={sp!.name} referrerPolicy="no-referrer" className="w-6 h-6 object-contain" />
-                        <span className="text-[11px] text-slate-200">{sp!.name}</span>
+                  <div className="flex flex-col gap-3">
+                    {grassSpecies.length > 0 && (
+                      <div>
+                        <div className="text-[11px] font-bold text-slate-300 mb-1.5">
+                          🌿 {selectedZone.isInterior ? 'Interior (piso)' : 'Grama'}
+                        </div>
+                        {renderSpeciesChips(grassSpecies)}
                       </div>
-                    ))}
+                    )}
+                    {waterSpecies.length > 0 && (
+                      <div>
+                        <div className="text-[11px] font-bold text-slate-300 mb-1.5">🌊 Surf</div>
+                        {renderSpeciesChips(waterSpecies)}
+                      </div>
+                    )}
+                    {waterSpecies.length > 0 && (
+                      <div>
+                        <div className="text-[11px] font-bold text-slate-300 mb-1.5">
+                          🎣 Pesca <span className="font-normal text-slate-500">(nível varia com a vara)</span>
+                        </div>
+                        {renderSpeciesChips(waterSpecies)}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

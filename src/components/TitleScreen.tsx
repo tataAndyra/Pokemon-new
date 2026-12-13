@@ -22,6 +22,7 @@ import { drawCharacter, styleFromCustomization } from '../utils/worldArt';
 import {
   Play,
   Lock,
+  BookOpen,
   User,
   KeyRound,
   Mail,
@@ -34,6 +35,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { OptionsModal } from './OptionsModal';
+import { GameGuideModal } from './GameGuideModal';
 import { formatKeyLabel, useGameSettings } from '../utils/settings';
 import { getActiveSeasonalEvent, seasonalEventDaysRemaining } from '../data/seasonalEvents';
 import { useTranslate, useUiLanguage, optionLabel, seasonalEventName } from '../utils/i18n';
@@ -290,6 +292,7 @@ export const TitleScreen: React.FC<Props> = ({
   const [backpackColor, setBackpackColor] = useState(BACKPACK_COLORS[0]);
   const [previewDirIdx, setPreviewDirIdx] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const settings = useGameSettings();
   const tr = useTranslate();
   const uiLang = useUiLanguage();
@@ -581,18 +584,6 @@ export const TitleScreen: React.FC<Props> = ({
       )}
 
       <div className="fixed top-3.5 right-3.5 z-30 flex items-center gap-2">
-        {activeSeasonalEvent && seasonalVisual && (
-          <span
-            className={`px-3 py-1.5 rounded-xl bg-gradient-to-r ${seasonalVisual.badgeClass} border text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md`}
-            title={`${activeSeasonalEvent.name} · ${activeSeasonalEvent.windowLabel}`}
-          >
-            <span>{activeSeasonalEvent.icon}</span>
-            <span className="whitespace-nowrap">
-              {seasonalEventName(activeSeasonalEvent.id, activeSeasonalEvent.name, uiLang)} · {tr('title.eventEndsIn')}{' '}
-              {seasonalEventDaysRemaining(activeSeasonalEvent)}d
-            </span>
-          </span>
-        )}
         <button
           type="button"
           onClick={() => {
@@ -647,6 +638,19 @@ export const TitleScreen: React.FC<Props> = ({
             {tr('title.controls.interact')} · {formatKeyLabel(settings.overworldHotkeys.bike)} {tr('title.controls.bike')} ·{' '}
             {formatKeyLabel(settings.overworldHotkeys.fish)} {tr('title.controls.fish')} · Esc {tr('title.controls.menu')}
           </p>
+
+          {activeSeasonalEvent && seasonalVisual && (
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r ${seasonalVisual.badgeClass} border text-xs font-bold shadow-lg backdrop-blur-md`}
+              title={`${seasonalEventName(activeSeasonalEvent.id, activeSeasonalEvent.name, uiLang)} (${uiLang === 'en' && activeSeasonalEvent.windowLabelEn ? activeSeasonalEvent.windowLabelEn : activeSeasonalEvent.windowLabel})`}
+            >
+              <span>{activeSeasonalEvent.icon}</span>
+              <span className="whitespace-nowrap">
+                {seasonalEventName(activeSeasonalEvent.id, activeSeasonalEvent.name, uiLang)} · {tr('title.eventEndsIn')}{' '}
+                {seasonalEventDaysRemaining(activeSeasonalEvent)}d
+              </span>
+            </span>
+          )}
 
           {/* Aviso legal — fan game sem fins lucrativos */}
           <div
@@ -1068,8 +1072,19 @@ export const TitleScreen: React.FC<Props> = ({
             )}
           </div>
 
-          {/* Instalar / Baixar Android */}
+          {/* Instalar / Baixar Android + Guia de Jogo */}
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setGuideOpen(true);
+              }}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 text-amber-200 font-display font-black text-xs flex items-center gap-1.5 shadow-lg cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+              {uiLang === 'en' ? 'Game Guide' : 'Guia de Jogo'}
+            </button>
             <button
               type="button"
               onClick={handleInstallClick}
@@ -1204,6 +1219,7 @@ export const TitleScreen: React.FC<Props> = ({
       </footer>
 
       {optionsOpen && <OptionsModal onClose={() => setOptionsOpen(false)} />}
+      <GameGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 };

@@ -49,7 +49,7 @@ import { gendersDiffer } from '../utils/gender';
 import { getDayPhase } from '../utils/environment';
 import { OptionsModal } from './OptionsModal';
 import { formatKeyLabel, matchesHotkey, useGameSettings } from '../utils/settings';
-import { useTranslate } from '../utils/i18n';
+import { useTranslate, useUiLanguage } from '../utils/i18n';
 
 const PokeballSvg: React.FC<{ ballId?: string; className?: string }> = ({ ballId = 'pokeball', className = 'w-10 h-10' }) => (
   <ItemIcon itemId={ballId} className={className} />
@@ -482,6 +482,7 @@ export const BattleScreen: React.FC<Props> = ({
 }) => {
   const settings = useGameSettings();
   const tr = useTranslate();
+  const uiLang = useUiLanguage();
   const battleSpeedRef = useRef(settings.battleSpeed);
   battleSpeedRef.current = settings.battleSpeed;
 
@@ -667,6 +668,25 @@ export const BattleScreen: React.FC<Props> = ({
   const enemyProtectCountRef = useRef(0);
   const sleepTurnsRef = useRef<Record<string, number>>({});
   const toxicCountersRef = useRef<Record<string, number>>({});
+  // Habilidade/item do oponente só aparecem na placa quando revelados em batalha
+  // (ativação observável) — sem isso, selvagem "mostra" a habilidade de graça.
+  const abilityRevealedRef = useRef<Set<string>>(new Set());
+  const itemRevealedRef = useRef<Set<string>>(new Set());
+  const ALWAYS_KNOWN_ENEMY_ABILITY =
+    /^(intimidate|drizzle|drought|sand stream|snow warning|electric surge|psychic surge|grassy surge|misty surge|download|trace|frisk|forewarn|anticipation|neutralizing gas|imposter|air lock|cloud nine|delta stream|desolate land|primordial sea)$/i;
+  const isEnemyAbilityKnown = (e: PokemonInstance) =>
+    battle.mode === 'boss' ||
+    battle.mode === 'pvp' ||
+    abilityRevealedRef.current.has(e.uid) ||
+    ALWAYS_KNOWN_ENEMY_ABILITY.test((e.ability || '').trim());
+  const isEnemyItemKnown = (e: PokemonInstance) =>
+    battle.mode === 'boss' || battle.mode === 'pvp' || itemRevealedRef.current.has(e.uid);
+  const revealEnemyAbility = (uid: string) => {
+    abilityRevealedRef.current.add(uid);
+  };
+  const revealEnemyItem = (uid: string) => {
+    itemRevealedRef.current.add(uid);
+  };
   const confusionTurnsRef = useRef<Record<string, number>>({});
   const leechSeedRef = useRef<Record<string, 'me' | 'opp'>>({});
   const rampageRef = useRef<Record<string, { moveId: string; turnsLeft: number }>>({});
@@ -2129,6 +2149,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextEnemies = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
         enemiesRef.current = nextEnemies;
         setEnemies(nextEnemies);
+        revealEnemyAbility(curE.uid);
         pushLog(`☠️ Poison Heal de ${curE.name} recuperou ${gained} HP!`);
       }, delay + 100);
       delay += 500;
@@ -2478,6 +2499,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, status: 'none' as const, heldItem: undefined } : en));
           enemiesRef.current = nextE;
           setEnemies(nextE);
+          revealEnemyItem(cur.uid);
           pushLog(`🍒 ${cur.name} comeu Lum Berry e curou ${stName}!`);
         }, delay + 80);
         delay += 420;
@@ -2491,6 +2513,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
           enemiesRef.current = nextE;
           setEnemies(nextE);
+          revealEnemyItem(cur.uid);
           pushLog(`🍖 ${cur.name} recuperou ${heal} HP com Leftovers!`);
         }, delay + 80);
         delay += 420;
@@ -2504,6 +2527,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: nextHp } } : en));
           enemiesRef.current = nextE;
           setEnemies(nextE);
+          revealEnemyItem(cur.uid);
           pushLog(`🖤 ${cur.name} recuperou ${heal} HP com Black Sludge!`);
         }, delay + 80);
         delay += 420;
@@ -2518,6 +2542,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = nextE;
           setEnemies(nextE);
           sound.playHit();
+          revealEnemyItem(cur.uid);
           pushLog(`🖤 ${cur.name} sofreu ${chipAmt} de dano do Black Sludge!`);
           if (nextHp <= 0) {
             enemyDied = true;
@@ -5700,6 +5725,7 @@ export const BattleScreen: React.FC<Props> = ({
         (resolvedMoveType === 'Water' && /desolate land/i.test(defAbility)) ||
         (resolvedMoveType === 'Fire' && /primordial sea/i.test(defAbility));
       if (absorbHeal || elecBoost || fireImmune || grassBoost || primalNullified) {
+        revealEnemyAbility(e.uid);
         if (absorbHeal) {
           const healAmt = Math.max(1, Math.floor(e.stats.maxHp / 4));
           const updatedE = enemiesRef.current.map((en, i) =>
@@ -5741,6 +5767,8 @@ export const BattleScreen: React.FC<Props> = ({
       damage = Math.max(0, e.stats.hp - 1);
       enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a Focus Band!`;
     } else if (eFirstHitKos && (eHasSturdy || eHasSash)) {
+      if (eHasSturdy) revealEnemyAbility(e.uid);
+      if (eHasSash) revealEnemyItem(e.uid);
       if (multiHitCount <= 1) {
         damage = Math.max(0, e.stats.hp - 1);
         if (eHasSash && !eHasSturdy) enemySashConsumed = true;
@@ -6095,6 +6123,8 @@ export const BattleScreen: React.FC<Props> = ({
         }
 
         const effNote = eff >= 2 ? tr('battle.log.effSuper') : eff > 0 && eff < 1 ? tr('battle.log.effResist') : eff === 0 ? tr('battle.log.effNone') : '';
+        if (eff === 0 && /levitate/i.test(defAbility) && !ignoresAbility) revealEnemyAbility(e.uid);
+        if (eff === 0 && hasHeldItem(e.heldItem, 'airballoon')) revealEnemyItem(e.uid);
         pushLog(`${tr('battle.log.dealtDamage', { name: p.name, move: move.name, dmg: actualDamage })}${crit ? tr('battle.log.crit') : ''}${effNote}${multiHitCount > 1 ? tr('battle.log.multiHit', { n: multiHitCount }) : ''}`);
         if (consumedResistBerry) pushLog(`🍒 ${e.name} comeu ${consumedResistBerry} e reduziu o dano!`);
         if (enemySashNote) pushLog(enemySashNote);
@@ -6104,46 +6134,55 @@ export const BattleScreen: React.FC<Props> = ({
           let pHp = partyRef.current[pIdx]?.stats.hp ?? 0;
           let pSt = partyRef.current[pIdx]?.status ?? 'none';
           if (pHp > 0 && roughSkinHit) {
+            revealEnemyAbility(e.uid);
             const chip = Math.max(1, Math.floor(p.stats.maxHp / 8));
             pHp = Math.max(0, pHp - chip);
             pushLog(`${p.name} sofreu ${chip} de dano por ${defAbility}!`);
           }
           if (pHp > 0 && rockyHelmetHit) {
+            revealEnemyItem(e.uid);
             const chip = Math.max(1, Math.floor(p.stats.maxHp / 6));
             pHp = Math.max(0, pHp - chip);
             pushLog(`${p.name} sofreu ${chip} de dano pelo Rocky Helmet!`);
           }
           if (pHp > 0 && pSt === 'none') {
             if (/static/i.test(defAbility) && !isStatusImmune('paralyze', atkTypes) && Math.random() < 0.3) {
+              revealEnemyAbility(e.uid);
               pSt = 'paralyze';
               pushLog(`⚡ Static de ${e.name} paralisou ${p.name}!`);
             } else if (/flame body/i.test(defAbility) && !isStatusImmune('burn', atkTypes) && Math.random() < 0.3) {
+              revealEnemyAbility(e.uid);
               pSt = 'burn';
               pushLog(`🔥 Flame Body de ${e.name} queimou ${p.name}!`);
             } else if (/effect spore/i.test(defAbility) && !atkTypes.includes('Grass') && !/overcoat/i.test(atkAbility) && Math.random() < 0.3) {
               const roll = Math.random();
               const chosen: StatusCondition = roll < 0.34 ? 'sleep' : roll < 0.67 ? 'paralyze' : 'poison';
               if (!isStatusImmune(chosen, atkTypes)) {
+                revealEnemyAbility(e.uid);
                 pSt = chosen;
                 if (chosen === 'sleep') sleepTurnsRef.current[p.uid] = 1 + Math.floor(Math.random() * 3);
                 pushLog(`🍄 Effect Spore aplicou ${chosen} em ${p.name}!`);
               }
             } else if (/poison point/i.test(defAbility) && !isStatusImmune('poison', atkTypes) && Math.random() < 0.3) {
+              revealEnemyAbility(e.uid);
               pSt = 'poison';
               pushLog(`☠️ Poison Point de ${e.name} envenenou ${p.name}!`);
             }
           }
           if (pHp > 0 && /gooey/i.test(defAbility)) {
+            revealEnemyAbility(e.uid);
             const ns = applyStageChange(playerStagesRef.current, { spe: -1 });
             playerStagesRef.current = ns;
             setPlayerStages(ns);
             pushLog(`💧 Gooey reduziu a Velocidade de ${p.name}!`);
           }
           if (pHp > 0 && /cursed body/i.test(defAbility) && Math.random() < 0.3) {
+            revealEnemyAbility(e.uid);
             playerDisabledRef.current = { moveId: move.id, turns: 4 };
             pushLog(`👻 Cursed Body de ${e.name} desabilitou ${move.name} de ${p.name} por 4 turnos!`);
           }
           if (/perish body/i.test(defAbility)) {
+            revealEnemyAbility(e.uid);
             if (perishPlayerRef.current === 0) perishPlayerRef.current = 3;
             if (perishEnemyRef.current === 0) perishEnemyRef.current = 3;
             pushLog(`🎵 Perish Body amaldiçoou ${p.name} e ${e.name} (3 turnos)!`);
@@ -7568,8 +7607,8 @@ export const BattleScreen: React.FC<Props> = ({
                             Nv.{eItem.level}
                           </span>
                         </div>
-                        <div className="text-[8px] font-mono text-cyan-200/90 truncate" title={`${eItem.ability || ''} · ${eItem.heldItem || 'sem item'}`}>
-                          ✦ {eItem.ability || '—'} · 🎒 {eItem.heldItem || 'sem item'}
+                        <div className="text-[8px] font-mono text-cyan-200/90 truncate" title={`${isEnemyAbilityKnown(eItem) ? eItem.ability || '' : '???'} · ${isEnemyItemKnown(eItem) ? eItem.heldItem || 'sem item' : '???'}`}>
+                          ✦ {isEnemyAbilityKnown(eItem) ? eItem.ability || '—' : '???'} · 🎒 {isEnemyItemKnown(eItem) ? eItem.heldItem || 'sem item' : '???'}
                         </div>
                         <div className="flex items-center gap-1">
                           {eItem.status === 'freeze' && (
@@ -7621,8 +7660,8 @@ export const BattleScreen: React.FC<Props> = ({
                       </div>
 
                       <div className="flex items-center gap-1.5 text-[10px] font-mono mb-0.5 flex-wrap">
-                        <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title="Habilidade">✦ {eItem.ability || '—'}</span>
-                        <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title="Item equipado">🎒 {eItem.heldItem || 'sem item'}</span>
+                        <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title={isEnemyAbilityKnown(eItem) ? 'Habilidade' : uiLang === 'en' ? 'Unknown ability' : 'Habilidade desconhecida'}>✦ {isEnemyAbilityKnown(eItem) ? eItem.ability || '—' : '???'}</span>
+                        <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title={isEnemyItemKnown(eItem) ? 'Item equipado' : uiLang === 'en' ? 'Unknown item' : 'Item desconhecido'}>🎒 {isEnemyItemKnown(eItem) ? eItem.heldItem || (uiLang === 'en' ? 'no item' : 'sem item') : '???'}</span>
                       </div>
 
                       {Object.values(enemyStages).some((v) => v !== 0) && (

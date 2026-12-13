@@ -1781,29 +1781,16 @@ export function drawBuilding(
 
   ctx.save();
 
-  // Building drop shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.32)';
-  ctx.beginPath();
-  ctx.roundRect(bx + 6, by + 12, bw - 4, bh - 4, 14);
-  ctx.fill();
-
-  // Base de diorama (mesa de modelo sob o prédio)
+  // Sombra de contato suave sob a base (sem invadir o tile de interação ao sul)
   if (b.kind !== 'ship') {
-    ctx.fillStyle = '#e7e5e4';
+    ctx.fillStyle = 'rgba(0,0,0,0.20)';
     ctx.beginPath();
-    ctx.moveTo(bx - 4, by + bh - 2);
-    ctx.lineTo(bx + bw + 4, by + bh - 2);
-    ctx.lineTo(bx + bw + 8, by + bh + 2);
-    ctx.lineTo(bx + 0, by + bh + 2);
-    ctx.closePath();
+    ctx.ellipse(bx + bw / 2, by + bh + 1, bw * 0.54, 6, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#8a847c';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    ctx.fillStyle = '#b8b2aa';
-    ctx.fillRect(bx + 0, by + bh + 2, bw + 8, 4);
-    ctx.strokeRect(bx + 0, by + bh + 2, bw + 8, 4);
   }
+
+  // Largura real da zona de entrada aceita pelo motor (tiles centrais da última linha)
+  const entryDoorW = Math.max(26, Math.min(bw - 24, ((Math.floor(b.w / 2) - Math.floor((b.w - 1) / 2) + 1) * tileSize) - 8));
 
   const roofH = Math.floor(bh * 0.48);
   const wallY = by + roofH;
@@ -1863,18 +1850,18 @@ export function drawBuilding(
       ctx.fillRect(wx + 10, wallY + 10, 2, 18);
     }
 
-    // Sliding glass doors com moldura escura
+    // Sliding glass doors com moldura escura (largura = zona de entrada real)
     ctx.fillStyle = '#334155';
     ctx.beginPath();
-    ctx.roundRect(bx + bw / 2 - 19, wallY + 9, 38, wallH - 11, 6);
+    ctx.roundRect(bx + bw / 2 - entryDoorW / 2, wallY + 9, entryDoorW, wallH - 11, 6);
     ctx.fill();
     ctx.fillStyle = '#0284c7';
     ctx.beginPath();
-    ctx.roundRect(bx + bw / 2 - 16, wallY + 12, 32, wallH - 14, 5);
+    ctx.roundRect(bx + bw / 2 - (entryDoorW - 6) / 2, wallY + 12, entryDoorW - 6, wallH - 14, 5);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.fillRect(bx + bw / 2 - 11, wallY + 16, 10, wallH - 22);
+    ctx.fillRect(bx + bw / 2 - entryDoorW / 2 + 4, wallY + 16, 10, wallH - 22);
 
     // Rounded Crimson Dome Roof with metallic sheen
     const pcRoofGrad = ctx.createLinearGradient(0, by + 4, 0, by + roofH);
@@ -2552,7 +2539,7 @@ export function drawBuilding(
     ctx.stroke();
 
     // Central stairs leading up to grand doors
-    const doorW = bw >= 220 ? 44 : 32;
+    const doorW = entryDoorW;
     const stepH = 10;
     ctx.fillStyle = pal.pillar;
     ctx.fillRect(cx - doorW / 2 - 4, by + bh - stepH, doorW + 8, stepH);
@@ -2819,7 +2806,41 @@ export function drawBuilding(
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
-    } else if (isLeague || theme === 'tournament') {
+    } else if (theme === 'ice') {
+      // Pingentes de gelo sob o beiral + neve no topo da fachada
+      ctx.fillStyle = '#e0f2fe';
+      for (let ix = bx + 14; ix < bx + bw - 10; ix += 16) {
+        const icLen = 10 + ((ix * 7) % 12);
+        ctx.beginPath();
+        ctx.moveTo(ix, facadeTop + 2);
+        ctx.lineTo(ix + 7, facadeTop + 2);
+        ctx.lineTo(ix + 3.5, facadeTop + 2 + icLen);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(bx + 8, facadeTop - 3, bw - 16, 8, 4);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(224,242,254,0.85)';
+      for (let fx = bx + 24; fx < bx + bw - 16; fx += 42) {
+        ctx.fillRect(fx, facadeTop + 26, 5, 5);
+        ctx.fillRect(fx + 12, facadeTop + 44, 4, 4);
+      }
+    } else if (!isLeague && theme !== 'tournament') {
+      // Fallback genérico p/ temas sem textura própria: faixa de trim + hatch sutil
+      ctx.fillStyle = pal.trim;
+      ctx.fillRect(bx + 6, facadeTop + facadeH - 14, bw - 12, 5);
+      ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+      ctx.lineWidth = 1.1;
+      for (let hx = bx + 16; hx < bx + bw - 12; hx += 22) {
+        ctx.beginPath();
+        ctx.moveTo(hx, facadeTop + 8);
+        ctx.lineTo(hx + 10, facadeTop + facadeH - 18);
+        ctx.stroke();
+      }
+    }
+    if (isLeague || theme === 'tournament') {
       // Royal championship vertical tapestries & golden fluted marble columns
       for (const bxPos of [bx + 22, bx + bw - 42]) {
         ctx.fillStyle = pal.roof;
@@ -3158,6 +3179,125 @@ export function drawBuilding(
       ctx.lineTo(7, -7);
       ctx.lineTo(0, -2);
       ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'ice') {
+      // Snowflake
+      ctx.strokeStyle = pal.glow;
+      ctx.lineWidth = 2;
+      for (let a = 0; a < 3; a++) {
+        const ang = (Math.PI * a) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * -9, Math.sin(ang) * -9);
+        ctx.lineTo(Math.cos(ang) * 9, Math.sin(ang) * 9);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme === 'flying') {
+      // Wing + diamond
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.quadraticCurveTo(10, -8, 11, 0);
+      ctx.quadraticCurveTo(5, 1, 0, 4);
+      ctx.quadraticCurveTo(-5, 1, -11, 0);
+      ctx.quadraticCurveTo(-10, -8, 0, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.lineTo(3, 8);
+      ctx.lineTo(0, 11);
+      ctx.lineTo(-3, 8);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'bug') {
+      // Beetle: body + wings + antennae
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 6, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-8, -3, 5, 2.6, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(8, -3, 5, 2.6, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pal.glow;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-2, -5);
+      ctx.quadraticCurveTo(-6, -10, -9, -10);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(2, -5);
+      ctx.quadraticCurveTo(6, -10, 9, -10);
+      ctx.stroke();
+    } else if (theme === 'steel') {
+      // Hex nut + inner circle
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * i) / 3;
+        const hx = Math.cos(ang) * 9;
+        const hy = Math.sin(ang) * 9;
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = pal.emblemBg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (theme === 'normal') {
+      // 5-point star
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? 10 : 4.2;
+        const ang = -Math.PI / 2 + (Math.PI * i) / 5;
+        const sx2 = Math.cos(ang) * rad;
+        const sy2 = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(sx2, sy2);
+        else ctx.lineTo(sx2, sy2);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'fighting') {
+      // Fist
+      ctx.beginPath();
+      ctx.roundRect(-6, -8, 12, 13, 5);
+      ctx.fill();
+      ctx.strokeStyle = pal.emblemBg;
+      ctx.lineWidth = 1.4;
+      for (const fx of [-3, 0, 3]) {
+        ctx.beginPath();
+        ctx.moveTo(fx, -8);
+        ctx.lineTo(fx, -2);
+        ctx.stroke();
+      }
+    } else if (theme === 'dark') {
+      // Fang crescent
+      ctx.beginPath();
+      ctx.moveTo(-8, -7);
+      ctx.quadraticCurveTo(8, -4, 5, 9);
+      ctx.quadraticCurveTo(0, 2, -8, -7);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === 'fairy') {
+      // Bow
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-10, -6);
+      ctx.lineTo(-10, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(10, -6);
+      ctx.lineTo(10, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
       ctx.fill();
     } else {
       // Championship Crown (League / Tournament)
@@ -4075,25 +4215,45 @@ export function drawBuilding(
     const clockY = by + 20;
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.arc(clockX, clockY, 11, 0, Math.PI * 2);
+    ctx.arc(clockX, clockY, 15, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#451a03';
     ctx.lineWidth = 2.4;
     ctx.stroke();
+    // Marcas de hora
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.4;
+    for (let ti = 0; ti < 12; ti++) {
+      const ta = (Math.PI * ti) / 6 - Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(clockX + Math.cos(ta) * 11.5, clockY + Math.sin(ta) * 11.5);
+      ctx.lineTo(clockX + Math.cos(ta) * 13.5, clockY + Math.sin(ta) * 13.5);
+      ctx.stroke();
+    }
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 1.6;
     const hourAng = -Math.PI / 2 + (timeSec % 43200) / 43200 * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(clockX, clockY);
-    ctx.lineTo(clockX + Math.cos(hourAng) * 6, clockY + Math.sin(hourAng) * 6);
+    ctx.lineTo(clockX + Math.cos(hourAng) * 8, clockY + Math.sin(hourAng) * 8);
+    ctx.stroke();
+    const minAng = -Math.PI / 2 + ((timeSec % 3600) / 3600) * Math.PI * 2;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(clockX, clockY);
+    ctx.lineTo(clockX + Math.cos(minAng) * 11, clockY + Math.sin(minAng) * 11);
     ctx.stroke();
     ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = 1.2;
     const secAng = -Math.PI / 2 + (timeSec % 60) / 60 * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(clockX, clockY);
-    ctx.lineTo(clockX + Math.cos(secAng) * 8.5, clockY + Math.sin(secAng) * 8.5);
+    ctx.lineTo(clockX + Math.cos(secAng) * 13, clockY + Math.sin(secAng) * 13);
     ctx.stroke();
+    ctx.fillStyle = '#451a03';
+    ctx.beginPath();
+    ctx.arc(clockX, clockY, 1.8, 0, Math.PI * 2);
+    ctx.fill();
     // Letreiro
     const signW = Math.min(bw * 0.66, 158);
     ctx.fillStyle = '#1e3a8a';
@@ -4106,7 +4266,7 @@ export function drawBuilding(
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('✦ MAGNET TRAIN ✦', scx, wallY + 15.5);
+    ctx.fillText((b.label || 'ESTAÇÃO').toUpperCase().slice(0, 24), scx, wallY + 15.5);
     // Janelas arqueadas laterais
     for (const wx of [bx + 18, bx + bw - 52]) {
       ctx.fillStyle = '#7dd3fc';
@@ -4125,13 +4285,13 @@ export function drawBuilding(
       ctx.lineTo(wx + 13, wallY + 34);
       ctx.stroke();
     }
-    // Porta arqueada única de madeira/vidro
+    // Porta arqueada única de madeira/vidro (largura = zona de entrada real)
     ctx.fillStyle = '#7c2d12';
     ctx.beginPath();
-    ctx.moveTo(scx - 16, by + bh - 4);
-    ctx.lineTo(scx - 16, wallY + 30);
-    ctx.arc(scx, wallY + 30, 16, Math.PI, 0);
-    ctx.lineTo(scx + 16, by + bh - 4);
+    ctx.moveTo(scx - entryDoorW / 2, by + bh - 4);
+    ctx.lineTo(scx - entryDoorW / 2, wallY + 30);
+    ctx.arc(scx, wallY + 30, entryDoorW / 2, Math.PI, 0);
+    ctx.lineTo(scx + entryDoorW / 2, by + bh - 4);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#431407';
@@ -4149,55 +4309,117 @@ export function drawBuilding(
     ctx.beginPath();
     ctx.arc(scx + 9, by + bh - 22, 2.2, 0, Math.PI * 2);
     ctx.fill();
-    // Plataforma + trilhos + trem parado (lado direito da fachada)
-    ctx.fillStyle = '#78716c';
-    ctx.fillRect(bx + 8, by + bh - 18, bw - 16, 5);
-    ctx.strokeStyle = '#44403c';
+    // Cobertura da plataforma sobre a porta (beiral inclinado + colunas)
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.moveTo(scx - 74, wallY + 26);
+    ctx.lineTo(scx + 74, wallY + 26);
+    ctx.lineTo(scx + 84, wallY + 42);
+    ctx.lineTo(scx - 84, wallY + 42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#475569';
+    for (const colX of [scx - 78, scx + 72]) ctx.fillRect(colX, wallY + 42, 6, Math.max(0, by + bh - 18 - (wallY + 42)));
+    // Caixas de bagagem ao lado da porta
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(scx + 34, by + bh - 30, 22, 14);
+    ctx.fillRect(scx + 38, by + bh - 42, 16, 12);
+    ctx.strokeStyle = '#451a03';
     ctx.lineWidth = 1.4;
-    for (let tx3 = bx + 14; tx3 < bx + bw - 10; tx3 += 12) {
+    ctx.strokeRect(scx + 34, by + bh - 30, 22, 14);
+    ctx.strokeRect(scx + 38, by + bh - 42, 16, 12);
+    // Banco da plataforma à esquerda da porta
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(scx - 66, by + bh - 26, 30, 5);
+    ctx.fillRect(scx - 66, by + bh - 21, 30, 3);
+    ctx.fillRect(scx - 62, by + bh - 18, 4, 6);
+    ctx.fillRect(scx - 42, by + bh - 18, 4, 6);
+    // Plataforma elevada (topo claro + face escura) — Magnet Train é maglev, sem trilhos/rodas
+    ctx.fillStyle = '#a8a29e';
+    ctx.fillRect(bx + 6, by + bh - 16, bw - 12, 5);
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(bx + 6, by + bh - 11, bw - 12, 9);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(bx + 6, by + bh - 16, bw - 12, 2);
+    ctx.fillStyle = '#854d0e';
+    for (let tx3 = bx + 14; tx3 < bx + bw - 10; tx3 += 12) ctx.fillRect(tx3, by + bh - 15, 3, 1.6);
+    // Viga-guia do maglev + pilares em V
+    const guideY = by + bh - 20;
+    ctx.fillStyle = '#44403c';
+    ctx.fillRect(bx + bw * 0.55, guideY, bw * 0.42, 5);
+    ctx.fillStyle = '#78716c';
+    for (const pillarX of [bx + bw * 0.62, bx + bw * 0.88]) {
       ctx.beginPath();
-      ctx.moveTo(tx3, by + bh - 19);
-      ctx.lineTo(tx3, by + bh - 13);
-      ctx.stroke();
+      ctx.moveTo(pillarX - 7, guideY + 5);
+      ctx.lineTo(pillarX + 7, guideY + 5);
+      ctx.lineTo(pillarX + 2, by + bh - 2);
+      ctx.lineTo(pillarX - 2, by + bh - 2);
+      ctx.closePath();
+      ctx.fill();
     }
-    const trainX = bx + bw * 0.6;
-    const trainY = by + bh - 54;
-    const trainW = bw * 0.36;
-    const trainGrad = ctx.createLinearGradient(0, trainY, 0, trainY + 34);
+    // Trem maglev sobre a guia (direita), saia afunilada sem rodas
+    const trainX = bx + bw * 0.58;
+    const trainW = bw * 0.38;
+    const trainH = 32;
+    const trainY = guideY - trainH;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(trainX + trainW / 2, guideY + 5, trainW * 0.52, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const trainGrad = ctx.createLinearGradient(0, trainY, 0, trainY + trainH);
     trainGrad.addColorStop(0, '#e2e8f0');
     trainGrad.addColorStop(1, '#94a3b8');
     ctx.fillStyle = trainGrad;
     ctx.beginPath();
-    ctx.roundRect(trainX, trainY, trainW, 34, 10);
+    ctx.roundRect(trainX, trainY, trainW, trainH, 10);
     ctx.fill();
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(trainX + 2, trainY + 20, trainW - 4, 6);
-    ctx.fillStyle = '#7dd3fc';
+    ctx.fillStyle = '#94a3b8';
     ctx.beginPath();
-    ctx.roundRect(trainX + trainW - 18, trainY + 5, 12, 11, 3);
+    ctx.moveTo(trainX + 6, trainY + trainH);
+    ctx.lineTo(trainX + trainW - 6, trainY + trainH);
+    ctx.lineTo(trainX + trainW - 14, guideY);
+    ctx.lineTo(trainX + 14, guideY);
+    ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(trainX + 2, trainY + 21, trainW - 4, 6);
+    ctx.fillStyle = '#7dd3fc';
+    for (let wx3 = trainX + 10; wx3 < trainX + trainW - 22; wx3 += 22) {
+      ctx.beginPath();
+      ctx.roundRect(wx3, trainY + 6, 14, 10, 3);
+      ctx.fill();
+    }
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(trainX + trainW - 18, trainY + 5, 12, 11, 3);
     ctx.stroke();
-    // Anel magnético frontal
+    // Anel magnético recuado da borda
     ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(trainX + trainW - 4, trainY + 24, 6, 0, Math.PI * 2);
+    ctx.arc(trainX + trainW - 12, trainY + 25, 6, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = '#451a03';
-    for (const wx2 of [trainX + 12, trainX + trainW / 2, trainX + trainW - 14]) {
-      ctx.beginPath();
-      ctx.arc(wx2, trainY + 34, 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.arc(trainX + 8, trainY + 24, 2.4, 0, Math.PI * 2);
+    ctx.arc(trainX + trainW - 12, trainY + 25, 2.2, 0, Math.PI * 2);
     ctx.fill();
+    // Catenária sobre a estação
+    ctx.strokeStyle = 'rgba(69,26,3,0.7)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bx + 10, wallY - 4);
+    ctx.quadraticCurveTo(scx, wallY - 24, bx + bw - 10, wallY - 4);
+    ctx.stroke();
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(bx + 8, wallY - 6, 4, 16);
+    ctx.fillRect(bx + bw - 12, wallY - 6, 4, 16);
   } else if (b.kind !== 'ship') {
     const lbl = (b.label || '').toLowerCase();
     const cx = bx + bw / 2;

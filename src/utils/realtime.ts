@@ -18,8 +18,8 @@ import type {
  * Comportamento:
  *  - reconexão com backoff (1s → 15s) enquanto `active`;
  *  - ping a cada 15s (o servidor varre quem fica 45s mudo);
- *  - presença com throttle "trailing" de 100ms: anda rápido, envia no máx.
- *    10×/s (servidor próprio, sem cota) e SEMPRE a última posição;
+ *  - presença com throttle "trailing" de 50ms: anda rápido, envia no máx.
+ *    20×/s (servidor próprio, sem cota) e SEMPRE a última posição;
  *  - chat com rate limit local de 900ms por envio;
  *  - queda transitória limpa só as presenças (ninguém aparece online);
  *    `stopRealtime()` limpa presenças E histórico.
@@ -34,10 +34,15 @@ export interface RealtimeState {
 }
 
 const MAX_CHAT_MESSAGES = 60;
-// 100ms (máx. 10×/s): presença vai pro servidor PRÓPRIO (sem cota), então dá
-// pra publicar seguido. Com 500ms o outro via o boneco "pular" de 3 em 3
-// tiles e perseguir atrasado — o visual tosco/lento relatado.
-const PRESENCE_MIN_INTERVAL_MS = 100;
+// 50ms (máx. 20×/s): presença vai pro servidor PRÓPRIO (sem cota), então dá
+// pra publicar seguido. O OverworldCanvas publica a posição FRACIONÁRIA de
+// render (não só o tile inteiro ao pousar) e o canvas do outro interpola
+// entre amostras — sem isso o boneco anda "quadro a quadro" engasgando.
+const PRESENCE_MIN_INTERVAL_MS = 50;
+/** Snapshots chegam a ~20×/s, mas o estado React (App inteiro) só atualiza
+ *  ~11×/s: o canvas interpola entre amostras, então 90ms de coalescência no
+ *  cliente não perde fluidez e poupa re-render no celular. */
+const PRESENCE_STATE_FLUSH_MS = 90;
 /** Acima do rate do servidor (1.200ms): o servidor nunca rejeita por taxa. */
 const CHAT_MIN_INTERVAL_MS = 1300;
 const PING_INTERVAL_MS = 15_000;
@@ -69,6 +74,9 @@ let wantPresence: {
 let lastPresenceSentAt = 0;
 let presenceTimeout: number | null = null;
 let lastChatSentAt = 0;
+/** Último snapshot de presença recebido, aguardando o flush pro estado. */
+let pendingPresences: RealtimePresence[] | null = null;
+let presenceStateTimeout: number | null = null;
 let reconnectTimeout: number | null = null;
 let pingInterval: number | null = null;
 let backoffMs = BASE_BACKOFF_MS;
@@ -203,6 +211,10 @@ async function connect(): Promise<void> {
   socket.onclose = () => {
     if (ws !== socket) return;
     teardownSocket();
+    // Snapshot pendente não pode ressuscitar presenças após a queda.
+    pendingPresences = null;
+    clearTimer(presenceStateTimeout);
+    presenceStateTimeout = null;
     // Queda transitória: sem presenças (ninguém deve parecer online), mas o
     // histórico do chat permanece para não zerar a conversa na reconexão.
     setState({ connected: false, authed: false, presences: [] });
@@ -230,7 +242,19 @@ function handleMessage(msg: RealtimeServerMessage): void {
     case 'pong':
       return;
     case 'presence:snapshot':
-      setState({ authed: true, presences: msg.presences, lastError: null });
+      // Coalesce no cliente: guarda o mais recente e publica no estado em
+      // ~11×/s no máx. (o canvas interpola; re-renderizar o App a 20×/s pesa).
+      pendingPresences = msg.presences;
+      if (presenceStateTimeout === null) {
+        presenceStateTimeout = window.setTimeout(() => {
+          presenceStateTimeout = null;
+          if (pendingPresences) {
+            const presences = pendingPresences;
+            pendingPresences = null;
+            setState({ authed: true, presences, lastError: null });
+          }
+        }, PRESENCE_STATE_FLUSH_MS);
+      }
       unauthorizedRetries = 0;
       // O presence:update que saiu ANTES do auth:hello ser aceito foi
       // descartado pelo servidor ("Autentique-se primeiro") — reenvia já
@@ -308,13 +332,17 @@ export function stopRealtime(): void {
   reconnectTimeout = null;
   clearTimer(presenceTimeout);
   presenceTimeout = null;
+  pendingPresences = null;
+  clearTimer(presenceStateTimeout);
+  presenceStateTimeout = null;
   teardownSocket();
   setState({ ...initialState });
 }
 
 /**
- * Publica sua posição. Throttle trailing: chamadas em rajada (andar) viram
- * no máximo ~2 envios/s e a ÚLTIMA posição sempre sai (nunca fica velha).
+ * Publica sua posição (pode ser fracionária — posição de render). Throttle
+ * trailing: chamadas em rajada viram no máx. 20 envios/s e a ÚLTIMA posição
+ * sempre sai (nunca fica velha).
  */
 export function sendRealtimePresence(
   x: number,
