@@ -5834,7 +5834,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..IIIIII..==========..IIIIIIff#',
       '#..==================..======ff#',
       '#..===========.==......======..#',
-      '#..====P=====================..#',
+      '#..====I=====================..#',
       '#..======..==========..======..#',
       '#ff======..====..====..======..#',
       '#ff~~~~~~__====..====__~~~~~~..#',
@@ -5858,7 +5858,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     signs: [
       { x: 10, y: 7, title: 'Lago Acuity & Snowpoint', text: 'Norte: Hall da Liga de Sinnoh (Campeã Cynthia!). Sul: Monte Coronet.' },
       { x: 12, y: 5, title: 'Snowpoint & Templo Nevado', text: 'Saídas: Sul → Monte Coronet · Sul → Monte Coronet · Norte → Liga de Sinnoh (Elite 4) · Norte → Liga de Sinnoh (Elite 4).' },
-      { x: 8, y: 6, title: "Portal da Vila Nevada", text: "Evento de Natal! Atravesse o portal — Floresta (Regice) ao norte, Bosque (Xerneas) a leste e Aurora (Articuno) a oeste da vila." }
     ],
     portals: [
       { x: 15, y: 19, targetZoneId: 'sinnoh_coronet', targetX: 20, targetY: 1, label: 'Sul → Monte Coronet' },
@@ -5866,7 +5865,6 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 20, y: 0, targetZoneId: 'sinnoh_league', targetX: 15, targetY: 18, label: 'Norte → Liga de Sinnoh (Elite 4)', requiredBadges: 11 },
       { x: 21, y: 0, targetZoneId: 'sinnoh_league', targetX: 16, targetY: 18, label: 'Norte → Liga de Sinnoh (Elite 4)', requiredBadges: 11 },
     
-      { x: 7, y: 6, targetZoneId: "event_christmas_village", targetX: 15, targetY: 17, label: "Portal → Vila Nevada (Evento de Natal)" }
     ],
     npcs: [
       { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 8, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
