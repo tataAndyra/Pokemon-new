@@ -67,6 +67,28 @@
   50% { transform: translateY(-7px); }
 }
 
+@keyframes seasonalFall {
+  0% { transform: translate3d(0, -6vh, 0) rotate(0deg); }
+  25% { transform: translate3d(1.5vw, 24vh, 0) rotate(70deg); }
+  50% { transform: translate3d(-0.8vw, 52vh, 0) rotate(140deg); }
+  75% { transform: translate3d(1.8vw, 80vh, 0) rotate(220deg); }
+  100% { transform: translate3d(0, 108vh, 0) rotate(300deg); }
+}
+
+.seasonal-particle {
+  position: absolute;
+  top: 0;
+  animation-name: seasonalFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-particle { animation: none; display: none; }
+}
+
 @keyframes breatheGrounded {
   0%, 100% { transform: scaleY(1) scaleX(1); }
   50% { transform: scaleY(1.028) scaleX(0.986); }

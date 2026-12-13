@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import {
   Direction,
@@ -35,6 +35,16 @@ import {
 } from 'lucide-react';
 import { OptionsModal } from './OptionsModal';
 import { formatKeyLabel, useGameSettings } from '../utils/settings';
+import { getActiveSeasonalEvent, seasonalEventDaysRemaining } from '../data/seasonalEvents';
+
+/** Visual da tela inicial por evento sazonal ativo (partículas + tinta + selo). */
+const SEASONAL_TITLE_VISUALS: Record<string, { glyph: string; tintClass: string; badgeClass: string }> = {
+  christmas: { glyph: '❄', tintClass: 'from-sky-400/10 via-transparent to-transparent', badgeClass: 'from-sky-600 to-indigo-600 border-sky-300/60 text-sky-100' },
+  halloween: { glyph: '🍂', tintClass: 'from-purple-500/15 via-transparent to-transparent', badgeClass: 'from-purple-700 to-indigo-900 border-purple-400/60 text-purple-100' },
+  easter: { glyph: '🌸', tintClass: 'from-emerald-400/10 via-transparent to-transparent', badgeClass: 'from-emerald-600 to-teal-600 border-emerald-300/60 text-emerald-100' },
+  valentines: { glyph: '💗', tintClass: 'from-rose-500/12 via-transparent to-transparent', badgeClass: 'from-rose-600 to-pink-600 border-rose-300/60 text-rose-100' },
+  summer: { glyph: '✨', tintClass: 'from-amber-400/12 via-transparent to-transparent', badgeClass: 'from-amber-500 to-orange-600 border-amber-300/60 text-amber-50' },
+};
 
 interface Props {
   firebaseUser: FirebaseUser | null;
@@ -281,6 +291,20 @@ export const TitleScreen: React.FC<Props> = ({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const settings = useGameSettings();
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const activeSeasonalEvent = getActiveSeasonalEvent();
+  const seasonalVisual = activeSeasonalEvent ? SEASONAL_TITLE_VISUALS[activeSeasonalEvent.id] : undefined;
+  const seasonalParticles = useMemo(() => {
+    if (!activeSeasonalEvent || !seasonalVisual) return [];
+    return Array.from({ length: 26 }, (_, i) => ({
+      id: i,
+      left: `${(i * 37.7 + 11) % 100}%`,
+      fontSize: 11 + ((i * 7) % 13),
+      duration: 7 + ((i * 3.1) % 8),
+      delay: -((i * 2.3) % 12),
+      opacity: 0.35 + ((i * 13) % 50) / 100,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSeasonalEvent?.id]);
 
   // Consentimento de cookies (LGPD): salvo no navegador; essencial sempre ativo.
   const [cookieConsent, setCookieConsent] = useState<{ analytics: boolean; marketing: boolean } | null>(() => {
@@ -520,8 +544,41 @@ export const TitleScreen: React.FC<Props> = ({
         className="fixed inset-0 w-full h-full object-cover object-center scale-105 pointer-events-none"
       />
       <div className="fixed inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/75 to-slate-950/85 pointer-events-none" />
+      {activeSeasonalEvent && seasonalVisual && (
+        <>
+          <div className={`fixed inset-0 bg-gradient-to-b ${seasonalVisual.tintClass} pointer-events-none`} aria-hidden="true" />
+          <div className="fixed inset-0 z-[6] overflow-hidden pointer-events-none" aria-hidden="true">
+            {seasonalParticles.map((p) => (
+              <span
+                key={p.id}
+                className="seasonal-particle"
+                style={{
+                  left: p.left,
+                  fontSize: p.fontSize,
+                  opacity: p.opacity,
+                  animationDuration: `${p.duration}s`,
+                  animationDelay: `${p.delay}s`,
+                }}
+              >
+                {seasonalVisual.glyph}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="fixed top-3.5 right-3.5 z-30 flex items-center gap-2">
+        {activeSeasonalEvent && seasonalVisual && (
+          <span
+            className={`px-3 py-1.5 rounded-xl bg-gradient-to-r ${seasonalVisual.badgeClass} border text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md`}
+            title={`${activeSeasonalEvent.name} · ${activeSeasonalEvent.windowLabel}`}
+          >
+            <span>{activeSeasonalEvent.icon}</span>
+            <span className="whitespace-nowrap">
+              {activeSeasonalEvent.name} · termina em {seasonalEventDaysRemaining(activeSeasonalEvent)}d
+            </span>
+          </span>
+        )}
         <button
           type="button"
           onClick={() => {
