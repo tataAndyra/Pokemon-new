@@ -61,6 +61,8 @@ import {
   daysUntilSeasonalEvent,
   seasonalEventDaysRemaining,
   countEventDexProgress,
+  countEventSpecies,
+  findLegendaryByAltar,
   readClaimedEventGifts,
   claimSeasonalEventGift,
   type SeasonalEventDef,
@@ -2526,7 +2528,7 @@ export default function App() {
 
     // Anunciante de Evento Sazonal (todos os Centros Pokémon): abre o modal de eventos
     // (altares de lendário têm role 'event' também — passam direto pro ramo do altar abaixo)
-    if (npc.role === 'event' && !SEASONAL_EVENTS.some((ev) => ev.legendary?.altarNpcId === npc.id)) {
+    if (npc.role === 'event' && !findLegendaryByAltar(npc.id)) {
       const activeEv = getActiveSeasonalEvent();
       sound.playClick();
       if (activeEv) {
@@ -2555,10 +2557,9 @@ export default function App() {
     }
 
     // Altar de lendário de evento sazonal: quest = N espécies da caça capturadas; lendário capturável
-    const altarEvent = SEASONAL_EVENTS.find((ev) => ev.legendary?.altarNpcId === npc.id);
-    if (altarEvent?.legendary) {
-      const ev = altarEvent;
-      const leg = ev.legendary!;
+    const altarFound = findLegendaryByAltar(npc.id);
+    if (altarFound) {
+      const { ev, leg } = altarFound;
       if (!isSeasonalEventActive(ev)) {
         setDialogue({
           speaker: npc.name,
@@ -2575,15 +2576,24 @@ export default function App() {
         });
         return;
       }
-      const progress = countEventDexProgress(caughtSpeciesIds, ev);
-      if (progress < ev.dexGoal) {
+      const huntIds = leg.huntSpeciesIds ?? ev.huntSpeciesIds;
+      const goal = leg.dexGoal ?? ev.dexGoal;
+      const progress = countEventSpecies(caughtSpeciesIds, huntIds);
+      const huntName =
+        (leg.zoneId && WORLD_ZONES[leg.zoneId]?.name) || (ev.huntZoneId && WORLD_ZONES[ev.huntZoneId]?.name) || 'região do evento';
+      const requiresName = leg.requiresSpeciesId
+        ? POKEMON_SPECIES.find((s) => s.id === leg.requiresSpeciesId)?.name
+        : undefined;
+      const chainLocked = !!leg.requiresSpeciesId && !caughtSpeciesIds.includes(leg.requiresSpeciesId);
+      if (chainLocked || progress < goal) {
         sound.playHit();
-        const huntName = ev.huntZoneId && WORLD_ZONES[ev.huntZoneId] ? WORLD_ZONES[ev.huntZoneId].name : 'região do evento';
         setDialogue({
           speaker: npc.name,
           lines: [
-            `O selo resiste... Você capturou ${progress}/${ev.dexGoal} espécies de ${huntName}.`,
-            `Cace os Pokémon do evento na região e volte quando completar a coleção para despertar o ${leg.name}!`,
+            chainLocked
+              ? `O selo maior resiste... Primeiro desperte e capture o ${requiresName} anterior desta região.`
+              : `O selo resiste... Você capturou ${progress}/${goal} espécies de ${huntName}.`,
+            `Cace os Pokémon de ${huntName} e volte quando completar a coleção para despertar o ${leg.name}!`,
           ],
           index: 0,
         });

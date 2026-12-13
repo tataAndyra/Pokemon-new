@@ -10,6 +10,20 @@ export interface SeasonalGiftItem {
   count: number;
 }
 
+export interface SeasonalLegendaryDef {
+  speciesId: number;
+  name: string;
+  level: number;
+  altarNpcId: string;
+  /** Espécies distintas da caça deste mapa necessárias p/ despertar (default: dexGoal do evento). */
+  dexGoal?: number;
+  /** Pool da caça deste lendário (default: huntSpeciesIds do evento). */
+  huntSpeciesIds?: number[];
+  zoneId?: string;
+  /** Lendário anterior necessário na Pokédex (cadeia de quests do evento). */
+  requiresSpeciesId?: number;
+}
+
 export interface SeasonalEventDef {
   id: string;
   name: string;
@@ -33,7 +47,9 @@ export interface SeasonalEventDef {
   huntZoneId?: string;
   huntSpeciesIds: number[];
   dexGoal: number;
-  legendary?: { speciesId: number; name: string; level: number; altarNpcId: string };
+  legendary?: SeasonalLegendaryDef;
+  /** Lendários extras do evento (mapas seguintes da região temporária). */
+  moreLegendaries?: SeasonalLegendaryDef[];
 }
 
 export const SEASONAL_EVENTS: SeasonalEventDef[] = [
@@ -67,6 +83,28 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     huntSpeciesIds: [225, 361, 362, 478, 215, 220, 221, 473, 124, 574, 575, 576, 613, 614, 10103, 10104],
     dexGoal: 5,
     legendary: { speciesId: 378, name: 'Regice', level: 70, altarNpcId: 'regice_altar' },
+    moreLegendaries: [
+      {
+        speciesId: 716,
+        name: 'Xerneas',
+        level: 75,
+        altarNpcId: 'xerneas_altar',
+        zoneId: 'event_christmas_grove',
+        dexGoal: 8,
+        requiresSpeciesId: 378,
+        huntSpeciesIds: [270, 271, 273, 274, 470, 585, 586, 666, 670, 671, 755, 756, 764],
+      },
+      {
+        speciesId: 144,
+        name: 'Articuno',
+        level: 75,
+        altarNpcId: 'articuno_altar',
+        zoneId: 'event_christmas_aurora',
+        dexGoal: 8,
+        requiresSpeciesId: 716,
+        huntSpeciesIds: [87, 131, 225, 361, 362, 363, 364, 478, 574, 576, 613, 614, 615, 10103, 10104],
+      },
+    ],
   },
   {
     id: 'halloween',
@@ -279,8 +317,27 @@ export function getSeasonalEventById(id: string): SeasonalEventDef | undefined {
 
 /** Progresso da quest: espécies distintas da caça já capturadas. */
 export function countEventDexProgress(caughtSpeciesIds: number[], def: SeasonalEventDef): number {
+  return countEventSpecies(caughtSpeciesIds, def.huntSpeciesIds);
+}
+
+export function countEventSpecies(caughtSpeciesIds: number[], speciesIds: number[]): number {
   const caught = new Set(caughtSpeciesIds);
-  return def.huntSpeciesIds.filter((id) => caught.has(id)).length;
+  return speciesIds.filter((id) => caught.has(id)).length;
+}
+
+/** Localiza o lendário de evento pelo NPC do altar (primário ou extra). */
+export function findLegendaryByAltar(npcId: string): { ev: SeasonalEventDef; leg: SeasonalLegendaryDef } | undefined {
+  for (const ev of SEASONAL_EVENTS) {
+    const all = [ev.legendary, ...(ev.moreLegendaries || [])].filter(Boolean) as SeasonalLegendaryDef[];
+    const leg = all.find((l) => l.altarNpcId === npcId);
+    if (leg) return { ev, leg };
+  }
+  return undefined;
+}
+
+/** Todos os lendários de um evento (primário + extras), na ordem da cadeia. */
+export function eventLegendaries(ev: SeasonalEventDef): SeasonalLegendaryDef[] {
+  return [ev.legendary, ...(ev.moreLegendaries || [])].filter(Boolean) as SeasonalLegendaryDef[];
 }
 
 // ---------------------------------------------------------------------------

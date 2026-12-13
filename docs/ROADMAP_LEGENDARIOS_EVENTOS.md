@@ -82,4 +82,8 @@ Ordem sugerida de implementação (futuro, com calma):
   (Clareira Sombria → Darkrai), Páscoa (Ilha dos Ovos → Shaymin), Namorados
   (Jardim dos Corações → Cresselia), Verão (Praia de Verão → Kyogre). Cada um:
   zona única de caça com anfitrião, altar no fundo e saída p/ uma cidade temática.
-  O fluxo de altar no App é genérico por `legendary.altarNpcId`.
+  O fluxo de altar no App é genérico por `legendary.altarNpcId` (`findLegendaryByAltar`).
+- Natal expandido (scripts/fixxmas2.ts): +2 mapas na região (portais leste/oeste da Vila) —
+  Bosque da Árvore da Vida → Xerneas Nv.75 (quest: 8 espécies do bosque + Regice capturado)
+  e Aurora Boreal → Articuno Nv.75 (quest: 8 espécies da aurora + Xerneas capturado),
+  via `moreLegendaries` com pool/meta próprios por mapa (cadeia de quests).

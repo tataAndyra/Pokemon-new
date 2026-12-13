@@ -3,6 +3,7 @@ import { SeasonalEvent } from '../types/game';
 import { INITIAL_ITEMS, POKEMON_SPECIES } from '../data/pokemonData';
 import {
   SEASONAL_EVENTS,
+  countEventSpecies,
   daysUntilSeasonalEvent,
   seasonalEventDaysRemaining,
   isSeasonalEventActive,
@@ -127,6 +128,29 @@ export const EventsModal: React.FC<Props> = ({
                       );
                     })}
                   </div>
+                  {active.moreLegendaries && active.moreLegendaries.length > 0 && (
+                    <div className="mt-3 space-y-1.5">
+                      {active.moreLegendaries.map((leg) => {
+                        const prog = countEventSpecies(caughtIds, leg.huntSpeciesIds || []);
+                        const goal = leg.dexGoal ?? active.dexGoal;
+                        const done = caughtSet.has(leg.speciesId);
+                        const reqName = leg.requiresSpeciesId ? POKEMON_SPECIES.find((s) => s.id === leg.requiresSpeciesId)?.name : undefined;
+                        const chainOk = !leg.requiresSpeciesId || caughtSet.has(leg.requiresSpeciesId);
+                        return (
+                          <div key={leg.altarNpcId} className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11px]">
+                            <span className="font-bold text-slate-200">{leg.name} Nv.{leg.level}</span>
+                            {done ? (
+                              <span className="text-emerald-300 font-bold">✓ Capturado</span>
+                            ) : chainOk ? (
+                              <span className="text-sky-300 font-mono">{prog}/{goal} espécies da caça</span>
+                            ) : (
+                              <span className="text-rose-300">Requer {reqName} primeiro (cadeia de quests)</span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                   {!active.hubZoneId && <p className="text-[11px] text-slate-500 mt-2">A região de caça deste evento abre em breve!</p>}
                 </div>
               )}
