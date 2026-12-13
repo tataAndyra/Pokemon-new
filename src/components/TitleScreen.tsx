@@ -39,12 +39,12 @@ import { getActiveSeasonalEvent, seasonalEventDaysRemaining } from '../data/seas
 import { useTranslate, useUiLanguage, optionLabel, seasonalEventName } from '../utils/i18n';
 
 /** Visual da tela inicial por evento sazonal ativo (partículas + tinta + selo). */
-const SEASONAL_TITLE_VISUALS: Record<string, { glyph: string; tintClass: string; badgeClass: string }> = {
-  christmas: { glyph: '❄', tintClass: 'from-sky-400/10 via-transparent to-transparent', badgeClass: 'from-sky-600 to-indigo-600 border-sky-300/60 text-sky-100' },
-  halloween: { glyph: '🍂', tintClass: 'from-purple-500/15 via-transparent to-transparent', badgeClass: 'from-purple-700 to-indigo-900 border-purple-400/60 text-purple-100' },
-  easter: { glyph: '🌸', tintClass: 'from-emerald-400/10 via-transparent to-transparent', badgeClass: 'from-emerald-600 to-teal-600 border-emerald-300/60 text-emerald-100' },
-  valentines: { glyph: '💗', tintClass: 'from-rose-500/12 via-transparent to-transparent', badgeClass: 'from-rose-600 to-pink-600 border-rose-300/60 text-rose-100' },
-  summer: { glyph: '✨', tintClass: 'from-amber-400/12 via-transparent to-transparent', badgeClass: 'from-amber-500 to-orange-600 border-amber-300/60 text-amber-50' },
+const SEASONAL_TITLE_VISUALS: Record<string, { glyphs: string[]; tintClass: string; badgeClass: string; sizeBoost?: number }> = {
+  christmas: { glyphs: ['❄'], tintClass: 'from-sky-400/10 via-transparent to-transparent', badgeClass: 'from-sky-600 to-indigo-600 border-sky-300/60 text-sky-100' },
+  halloween: { glyphs: ['🦇', '👻', '🎃'], sizeBoost: 1.7, tintClass: 'from-purple-900/35 via-purple-950/10 to-transparent', badgeClass: 'from-purple-700 to-indigo-900 border-purple-400/60 text-purple-100' },
+  easter: { glyphs: ['🌸', '🐣'], tintClass: 'from-emerald-400/10 via-transparent to-transparent', badgeClass: 'from-emerald-600 to-teal-600 border-emerald-300/60 text-emerald-100' },
+  valentines: { glyphs: ['💗', '💕'], tintClass: 'from-rose-500/12 via-transparent to-transparent', badgeClass: 'from-rose-600 to-pink-600 border-rose-300/60 text-rose-100' },
+  summer: { glyphs: ['🌴', '🐚'], tintClass: 'from-amber-400/12 via-transparent to-transparent', badgeClass: 'from-amber-500 to-orange-600 border-amber-300/60 text-amber-50' },
 };
 
 interface Props {
@@ -557,13 +557,13 @@ export const TitleScreen: React.FC<Props> = ({
                 className="seasonal-particle"
                 style={{
                   left: p.left,
-                  fontSize: p.fontSize,
+                  fontSize: Math.round(p.fontSize * (seasonalVisual.sizeBoost ?? 1)),
                   opacity: p.opacity,
                   animationDuration: `${p.duration}s`,
                   animationDelay: `${p.delay}s`,
                 }}
               >
-                {seasonalVisual.glyph}
+                {seasonalVisual.glyphs[p.id % seasonalVisual.glyphs.length]}
               </span>
             ))}
           </div>
