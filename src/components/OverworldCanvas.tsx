@@ -6611,7 +6611,15 @@ export const OverworldCanvas: React.FC<Props> = ({
         )}
       </div>
 
-      {/* Bottom Bar: RPG Navigation Dock (bottom-left) + Subtle Zone Name (bottom-right) */}
+      {/* Placa do local: topo-direita, abaixo dos chips (longe do botão do chat) */}
+      <div className="pointer-events-none absolute top-[52px] right-3 z-20 hidden sm:block">
+        <div className="bg-slate-950/55 backdrop-blur-sm border border-slate-800/60 rounded-lg px-2.5 py-1 text-right">
+          <div className="text-[11px] font-medium text-slate-200/90 leading-tight">{zone.name}</div>
+          <div className="text-[9px] text-slate-400/80 uppercase tracking-wider">{zone.region}</div>
+        </div>
+      </div>
+
+      {/* Bottom Bar: RPG Navigation Dock (bottom-left) */}
       <div className="pointer-events-none absolute bottom-[max(12px,env(safe-area-inset-bottom))] left-3 right-3 flex items-end justify-between gap-3 z-20">
         <div className="pointer-events-auto flex flex-col gap-2">
           {/* Controles touch recolhíveis: lingueta ▶ (toca ou desliza o dedo) */}
@@ -6813,13 +6821,8 @@ export const OverworldCanvas: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Subtle bottom-right location nameplate replacing the minimap */}
-        <div className="pointer-events-none hidden sm:flex flex-col items-end">
-          <div className="bg-slate-950/55 backdrop-blur-sm border border-slate-800/60 rounded-lg px-2.5 py-1 text-right">
-            <div className="text-[11px] font-medium text-slate-200/90 leading-tight">{zone.name}</div>
-            <div className="text-[9px] text-slate-400/80 uppercase tracking-wider">{zone.region}</div>
-          </div>
-        </div>
+        {/* Espaço reservado à direita (nome do lugar foi pro topo; aqui fica livre pro botão do chat) */}
+        <div className="pointer-events-none hidden md:block w-44 shrink-0" aria-hidden="true" />
       </div>
 
       {dialogue && (
