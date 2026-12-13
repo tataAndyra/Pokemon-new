@@ -1,6 +1,6 @@
 import type { Move, PokemonInstance, PokemonSpecies, StatBlock } from '../types/game.ts';
 import { POKEMON_SPECIES, getEvHeldItemEffect, normalizeHeldItemId } from '../data/pokemonData.ts';
-import { calculateStats, expForNextLevel } from '../data/typeChart.ts';
+import { ALTERNATE_FORM_META, calculateStats, expForNextLevel, type AlternateFormMeta } from '../data/typeChart.ts';
 import { getSpeciesLearnset } from './learnsets.ts';
 import { POKEMON_RARITY_META } from './rarity.ts';
 
@@ -93,6 +93,42 @@ export function evolvePokemonInstance(
     expToNext: expForNextLevel(nextLv),
     stats: { ...nextStats, hp: nextHp },
   };
+}
+
+/**
+ * Aplica (ou remove, com meta=null) uma forma alternate registrada em
+ * ALTERNATE_FORM_META: tipos/abilidade nome/sprite/stats da forma,
+ * preservando HP absoluto (limitado ao novo máximo) e o resto do mon.
+ */
+export function applyAlternateForm(pk: PokemonInstance, meta: AlternateFormMeta | null): PokemonInstance {
+  const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
+  if (!sp) return pk;
+  if (!meta) {
+    const nextStats = calculateStats(sp, pk.level, pk.ivs, pk.evs, pk.nature);
+    return {
+      ...pk,
+      formId: undefined,
+      name: sp.name,
+      types: [...sp.types],
+      ability: pk.isHiddenAbility ? sp.hiddenAbility : sp.ability,
+      sprite: sp.sprite,
+      stats: { ...nextStats, hp: pk.stats.hp > 0 ? Math.min(nextStats.maxHp, pk.stats.hp) : 0 },
+    };
+  }
+  const nextStats = calculateStats(sp, pk.level, pk.ivs, pk.evs, pk.nature, undefined, meta.formId);
+  return {
+    ...pk,
+    formId: meta.formId,
+    name: meta.name,
+    types: [...meta.types],
+    ability: pk.isHiddenAbility ? meta.hiddenAbility : meta.ability,
+    sprite: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${meta.formId}.png`,
+    stats: { ...nextStats, hp: pk.stats.hp > 0 ? Math.min(nextStats.maxHp, pk.stats.hp) : 0 },
+  };
+}
+
+export function formMetaById(formId: number): AlternateFormMeta | undefined {
+  return ALTERNATE_FORM_META[formId];
 }
 
 function evoTarget(speciesId: number): PokemonSpecies | undefined {

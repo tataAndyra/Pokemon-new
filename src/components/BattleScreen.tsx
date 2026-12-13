@@ -16,7 +16,8 @@ import {
   protectsFromContactEffects,
   TwoTurnSemiInvulnerable,
 } from '../data/moves';
-import { calculateStats, canPokemonMegaEvolve, getTypeEffectiveness, isMegaStoneItem, isZCrystalItem, TYPE_COLORS } from '../data/typeChart';
+import { ALTERNATE_FORM_META, calculateStats, canPokemonMegaEvolve, getTypeEffectiveness, isMegaStoneItem, isZCrystalItem, TYPE_COLORS } from '../data/typeChart';
+import { applyAlternateForm } from '../utils/progression';
 import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage, CONFUSION_SELF_HIT_CHANCE, confusionSelfHitDamage, getAtkBuffChance, getConfusionChance, getFlinchChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, hasHeldItem, heldItemKey, rollConfusionTurns } from '../utils/battleCalc';
 import { scoreAiMoves, type AiCombatantView } from '../utils/battleAI';
 import { POKEMON_RARITY_META } from '../utils/rarity';
@@ -830,6 +831,29 @@ export const BattleScreen: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enemies, party, activeIdx, enemyIdx, playerStages, enemyStages, isMega, zUsed, playerChargingState, enemyChargingUid, logs, pveWeather, pveTerrain, victorySummary]);
 
+  // Dualidade Mega X/Y (só PvE; PvP intocado): Charizard e Mewtwo têm duas pedras com stats/tipos próprios
+  const MEGA_DUALITY: Record<number, { x: { types: PokemonInstance['types']; boost: Partial<StatBlock> }; y: { types: PokemonInstance['types']; boost: Partial<StatBlock> } }> = {
+    6: {
+      x: { types: ['Fire', 'Dragon'], boost: { atk: 46, def: 33, spa: 21 } },
+      y: { types: ['Fire', 'Flying'], boost: { atk: 20, spa: 50, spd: 30 } },
+    },
+    150: {
+      x: { types: ['Psychic', 'Fighting'], boost: { atk: 80, def: 10, spa: 40, spd: 10, spe: 10 } },
+      y: { types: ['Psychic'], boost: { atk: 40, def: -20, spa: 40, spd: 30, spe: 10 } },
+    },
+  };
+  const megaVariantFor = (mon: PokemonInstance): 'x' | 'y' | null => {
+    const k = heldItemKey(mon.heldItem);
+    if (mon.speciesId === 6) return k === 'charizarditey' ? 'y' : k === 'charizarditex' ? 'x' : null;
+    if (mon.speciesId === 150) return k.endsWith('y') ? 'y' : k.endsWith('x') ? 'x' : null;
+    return null;
+  };
+  const megaTypesFor = (mon: PokemonInstance, fallback?: PokemonInstance['types']): PokemonInstance['types'] | undefined => {
+    const v = megaVariantFor(mon);
+    const d = v ? MEGA_DUALITY[mon.speciesId]?.[v] : undefined;
+    return d ? d.types : fallback;
+  };
+
   const hasBracelet = (inventory.find((i) => i.id === 'megabracelet')?.count || 0) > 0;
   const playerSpecies = POKEMON_SPECIES.find((s) => s.id === player.speciesId);
   const canMega = Boolean(
@@ -839,7 +863,7 @@ export const BattleScreen: React.FC<Props> = ({
   );
   const canZMove = Boolean(hasBracelet && isZCrystalItem(player.heldItem) && !zUsed);
   const activePlayerTypes =
-    isMega && playerSpecies?.megaTypes ? playerSpecies.megaTypes : player.types;
+    isMega ? (megaTypesFor(player, playerSpecies?.megaTypes) ?? player.types) : player.types;
 
   // Preload Mega sprite & metrics before transformation so Mega swap never flickers
   useEffect(() => {
@@ -928,8 +952,10 @@ export const BattleScreen: React.FC<Props> = ({
     let base = mon.stats;
     if (megaActive) {
       const sp = POKEMON_SPECIES.find((s) => s.id === mon.speciesId);
-      if (sp?.megaBoost) {
-        const calc = calculateStats(sp, mon.level, mon.ivs, mon.evs, mon.nature, sp.megaBoost);
+      const megaVariantBoost = megaVariantFor(mon) ? MEGA_DUALITY[mon.speciesId][megaVariantFor(mon)!].boost : undefined;
+      const megaBoostForMon = megaVariantBoost ?? sp?.megaBoost;
+      if (sp && megaBoostForMon) {
+        const calc = calculateStats(sp, mon.level, mon.ivs, mon.evs, mon.nature, megaBoostForMon);
         base = { ...calc, hp: mon.stats.hp, maxHp: mon.stats.maxHp };
       }
     }
@@ -1042,6 +1068,41 @@ export const BattleScreen: React.FC<Props> = ({
     }
   };
 
+  // Formas por HP (PvE): Wishiwashi School >25%, Minior Core ≤50%, Zygarde Complete (Power Construct) ≤50%
+  const syncHpForms = () => {
+    const syncSide = (list: PokemonInstance[], isPlayer: boolean) => {
+      let changed = false;
+      const next = list.map((pk) => {
+        if (pk.stats.hp <= 0) return pk;
+        const frac = pk.stats.hp / Math.max(1, pk.stats.maxHp);
+        let meta: (typeof ALTERNATE_FORM_META)[number] | null = null;
+        let want = false;
+        if (pk.speciesId === 746) {
+          const school = frac > 0.25;
+          meta = school ? ALTERNATE_FORM_META[10127] ?? null : null;
+          want = school ? pk.formId !== 10127 : pk.formId === 10127;
+        } else if (pk.speciesId === 774) {
+          const core = frac <= 0.5;
+          meta = core ? ALTERNATE_FORM_META[10136] ?? null : null;
+          want = core ? pk.formId !== 10136 : pk.formId === 10136;
+        } else if (pk.speciesId === 718 && /power construct/i.test(pk.ability)) {
+          const complete = frac <= 0.5;
+          meta = complete ? ALTERNATE_FORM_META[10120] ?? null : pk.formId === 10181 ? ALTERNATE_FORM_META[10181] ?? null : null;
+          want = complete ? pk.formId !== 10120 : pk.formId === 10120;
+        }
+        if (!want) return pk;
+        changed = true;
+        pushLog(meta ? `🔄 ${pk.name} mudou para ${meta.name}!` : `🔄 ${pk.name} voltou à forma base!`);
+        return applyAlternateForm(pk, meta);
+      });
+      if (!changed) return;
+      if (isPlayer) { partyRef.current = next; onUpdateParty(next); }
+      else { enemiesRef.current = next; setEnemies(next); }
+    };
+    syncSide(partyRef.current, true);
+    syncSide(enemiesRef.current, false);
+  };
+
   const applyEntryAbility = (mon: PokemonInstance | undefined, megaActive: boolean) => {
     if (!mon || mon.stats.hp <= 0) return;
     // Reversão Primitiva ao entrar em campo (jogador ou inimigo)
@@ -1062,6 +1123,25 @@ export const BattleScreen: React.FC<Props> = ({
       sound.playShiny();
       pushLog(`🌀 ${mon.name} realizou a Reversão Primitiva!`);
       mon = transformed;
+    }
+    // Griseous Orb: Giratina vira Origin ao entrar (PvE)
+    if (mon.speciesId === 487 && hasHeldItem(mon.heldItem, 'griseousorb') && mon.formId !== 10007) {
+      const transformedG = applyAlternateForm(mon, ALTERNATE_FORM_META[10007] ?? null);
+      if (transformedG !== mon) {
+        const entryUid = mon.uid;
+        const pIdxG = partyRef.current.findIndex((pk) => pk.uid === entryUid);
+        if (pIdxG !== -1) {
+          const nextPartyG = partyRef.current.map((pk, i) => (i === pIdxG ? transformedG : pk));
+          partyRef.current = nextPartyG;
+          onUpdateParty(nextPartyG);
+        } else {
+          const updatedEG = enemiesRef.current.map((en) => (en.uid === entryUid ? transformedG : en));
+          enemiesRef.current = updatedEG;
+          setEnemies(updatedEG);
+        }
+        pushLog(`🔮 Griseous Orb de ${mon.name} revelou Giratina-Origin!`);
+        mon = transformedG;
+      }
     }
     const ab = getEffectiveAbility(mon, megaActive);
     if (/desolate land/i.test(ab)) {
@@ -1136,6 +1216,7 @@ export const BattleScreen: React.FC<Props> = ({
       }
     }
     checkTerrainSeeds();
+    syncHpForms();
   };
 
   // Ao sair da batalha, Primitivos revertem (stats/tipos/habilidade base).
@@ -1669,6 +1750,8 @@ export const BattleScreen: React.FC<Props> = ({
     let playerDied = false;
     let enemyDied = false;
 
+    syncHpForms();
+
     // Telas e Tailwind contam um turno por vez
     for (const scrRef of [playerScreensRef, enemyScreensRef]) {
       const scr = scrRef.current;
@@ -2170,7 +2253,7 @@ export const BattleScreen: React.FC<Props> = ({
     // Weather & Grassy Terrain End-of-Turn effects
     if (effWeather === 'sand') {
       const sp = p ? POKEMON_SPECIES.find((s) => s.id === p.speciesId) : undefined;
-      const pTypes = isMegaRef.current && sp?.megaTypes ? sp.megaTypes : p?.types || [];
+      const pTypes = isMegaRef.current && p ? (megaTypesFor(p, sp?.megaTypes) ?? p.types) : p?.types || [];
       const pImmuneSand =
         pTypes.includes('Rock') ||
         pTypes.includes('Ground') ||
@@ -2232,7 +2315,7 @@ export const BattleScreen: React.FC<Props> = ({
 
     if (effWeather === 'hail') {
       const spH = p ? POKEMON_SPECIES.find((s) => s.id === p.speciesId) : undefined;
-      const pTypesH = isMegaRef.current && spH?.megaTypes ? spH.megaTypes : p?.types || [];
+      const pTypesH = isMegaRef.current && p ? (megaTypesFor(p, spH?.megaTypes) ?? p.types) : p?.types || [];
       const pImmuneHail =
         pTypesH.includes('Ice') ||
         /(magic guard|ice body|overcoat)/i.test(pAbility);
@@ -2286,7 +2369,7 @@ export const BattleScreen: React.FC<Props> = ({
         if (playerDied || enemyDied) return;
         const latestP = partyRef.current[pIdx];
         const pSp = latestP ? POKEMON_SPECIES.find((s) => s.id === latestP.speciesId) : undefined;
-        const pTypes = isMegaRef.current && pSp?.megaTypes ? pSp.megaTypes : latestP?.types;
+        const pTypes = isMegaRef.current && latestP ? (megaTypesFor(latestP, pSp?.megaTypes) ?? latestP.types) : latestP?.types;
         if (latestP && latestP.stats.hp > 0 && latestP.stats.hp < latestP.stats.maxHp && isMonGrounded(latestP, isMegaRef.current, pTypes) && !playerChargingRef.current?.semiInvulnerable) {
           const heal = Math.max(1, Math.floor(latestP.stats.maxHp / 16));
           const nextP = partyRef.current.map((pk, i) =>
@@ -3380,7 +3463,7 @@ export const BattleScreen: React.FC<Props> = ({
         return;
       }
       const pStatusSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
-      const pStatusTypes = isMegaRef.current && pStatusSp?.megaTypes ? pStatusSp.megaTypes : p.types;
+      const pStatusTypes = isMegaRef.current ? (megaTypesFor(p, pStatusSp?.megaTypes) ?? p.types) : p.types;
       if (isStatusImmune(appliedStatus, pStatusTypes)) {
         pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} é imune!`);
         onDone(true, 700);
@@ -3565,7 +3648,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     const curPlayerSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
-    const defTypes = isMegaRef.current && curPlayerSp?.megaTypes ? curPlayerSp.megaTypes : p.types;
+    const defTypes = isMegaRef.current ? (megaTypesFor(p, curPlayerSp?.megaTypes) ?? p.types) : p.types;
     const defAbility = getEffectiveAbility(p, isMegaRef.current);
     const atkAbility = workingEnemy.ability || '';
     const graceMult = /serene grace/i.test(atkAbility) ? 2 : 1;
@@ -4148,6 +4231,23 @@ export const BattleScreen: React.FC<Props> = ({
         setBusy(false);
         onDone(false, 900);
         return;
+      }
+
+      // Battle Bond do inimigo (espelho PvP): Ash-Greninja ao derrubar o jogador
+      if (attackingEnemy.speciesId === 658 && /battle bond/i.test(atkAbility) && attackingEnemy.formId !== 10117 && updatedParty[pIdx].stats.hp <= 0 && actualDamage > 0) {
+        const sp658E = POKEMON_SPECIES.find((s) => s.id === 658);
+        if (sp658E) {
+          const boostedE = calculateStats(sp658E, attackingEnemy.level, attackingEnemy.ivs, attackingEnemy.evs, attackingEnemy.nature, { atk: 50, spa: 50, spe: 10 });
+          const lostHpBBE = Math.max(0, attackingEnemy.stats.maxHp - attackingEnemy.stats.hp);
+          const curE = enemiesRef.current.find((en) => en.uid === attackingEnemy.uid);
+          if (curE) {
+            const transformedBBE = { ...curE, formId: 10117, battleBondActive: true, stats: { ...boostedE, hp: Math.max(1, boostedE.maxHp - lostHpBBE) } } as PokemonInstance;
+            const neBB = enemiesRef.current.map((en) => (en.uid === attackingEnemy.uid ? transformedBBE : en));
+            enemiesRef.current = neBB;
+            setEnemies(neBB);
+            pushLog(`💧🔥 Battle Bond ativado! ${attackingEnemy.name} sincronizou e virou Ash-Greninja!`);
+          }
+        }
       }
 
       // Eject Button / Red Card do defensor jogador (espelho PvP)
@@ -5051,7 +5151,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     const curPlayerSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
-    const atkTypes = isMegaRef.current && curPlayerSp?.megaTypes ? curPlayerSp.megaTypes : p.types;
+    const atkTypes = isMegaRef.current ? (megaTypesFor(p, curPlayerSp?.megaTypes) ?? p.types) : p.types;
     const atkAbility = getEffectiveAbility(p, isMegaRef.current);
     const graceMult = /serene grace/i.test(atkAbility) ? 2 : 1;
 
@@ -5831,6 +5931,21 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = noPolicyE;
           setEnemies(noPolicyE);
           pushLog(`📜 ${e.name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
+        }
+
+        // Battle Bond do jogador (espelho PvP, sem tocar no motor PvP): Ash-Greninja ao derrubar
+        if (p.speciesId === 658 && /battle bond/i.test(atkAbility) && p.formId !== 10117 && nextEnemyHp <= 0 && actualDamage > 0) {
+          const sp658 = POKEMON_SPECIES.find((s) => s.id === 658);
+          if (sp658) {
+            const boosted = calculateStats(sp658, p.level, p.ivs, p.evs, p.nature, { atk: 50, spa: 50, spe: 10 });
+            const lostHpBB = Math.max(0, p.stats.maxHp - p.stats.hp);
+            const curP = partyRef.current[pIdx];
+            const transformedBB = { ...curP, formId: 10117, battleBondActive: true, stats: { ...boosted, hp: Math.max(1, boosted.maxHp - lostHpBB) } } as PokemonInstance;
+            const npBB = partyRef.current.map((pk, i) => (i === pIdx ? transformedBB : pk));
+            partyRef.current = npBB;
+            onUpdateParty(npBB);
+            pushLog(`💧🔥 Battle Bond ativado! ${p.name} sincronizou e virou Ash-Greninja!`);
+          }
         }
 
         // Rowap Berry do defensor: devolve 1/8 do HP dele ao jogador atacante
@@ -7098,6 +7213,7 @@ export const BattleScreen: React.FC<Props> = ({
     isMega,
     megaName: playerSpecies?.megaName,
     heldItem: player.heldItem,
+    formId: isMega ? undefined : player.formId,
   };
   const playerSpriteSrc = getPokemonSpriteUrl(player.speciesId, {
     mode: spriteMode,
@@ -7574,8 +7690,9 @@ export const BattleScreen: React.FC<Props> = ({
               mode: spriteMode,
               shiny: eItem.shiny,
               side: 'front',
+              formId: eItem.formId,
             });
-            const enemyFallback = getPokemonFallbackUrl(eItem.speciesId, eItem.shiny);
+            const enemyFallback = getPokemonFallbackUrl(eItem.speciesId, eItem.shiny, { formId: eItem.formId });
 
             return (
               <div

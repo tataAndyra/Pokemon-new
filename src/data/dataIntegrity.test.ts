@@ -50,11 +50,14 @@ const CANON_MEGA_STATS: Record<number, StatBlock> = {
 
 const byId = (id: number) => POKEMON_SPECIES.find((s) => s.id === id);
 
-test('809 espécies, ids 1..809 sem buraco nem duplicata', () => {
-  assert.equal(POKEMON_SPECIES.length, 809);
+test('830 espécies: 1..809 sem buraco + Meltan/Melmetal + 18 Alola + 3 Necrozma', () => {
+  assert.equal(POKEMON_SPECIES.length, 830);
   const ids = new Set(POKEMON_SPECIES.map((s) => s.id));
-  assert.equal(ids.size, 809);
+  assert.equal(ids.size, 830);
   for (let id = 1; id <= 809; id++) assert.ok(ids.has(id), `falta espécie #${id}`);
+  for (const fid of [10091, 10092, 10100, 10101, 10102, 10103, 10104, 10105, 10106, 10107, 10108, 10109, 10110, 10111, 10112, 10113, 10114, 10115, 10155, 10156, 10157]) {
+    assert.ok(ids.has(fid), `falta forma #${fid}`);
+  }
 });
 
 test('nomes canônicos por id (pega typo tipo Shellíder)', () => {
@@ -87,11 +90,12 @@ test('megaBoost fecha nos stats canônicos da mega', () => {
   }
 });
 
-test('toda evolução aponta para espécie válida 1..809', () => {
+test('toda evolução aponta para espécie válida da dex', () => {
+  const validIds = new Set(POKEMON_SPECIES.map((s) => s.id));
   for (const sp of POKEMON_SPECIES) {
     if (!sp.evolvesTo) continue;
     const t = sp.evolvesTo.speciesId;
-    assert.ok(Number.isInteger(t) && t >= 1 && t <= 809, `${sp.name} evolui para id inválido ${t}`);
+    assert.ok(Number.isInteger(t) && validIds.has(t), `${sp.name} evolui para id inválido ${t}`);
     assert.notEqual(t, sp.id, `${sp.name} evolui para si mesmo`);
   }
 });

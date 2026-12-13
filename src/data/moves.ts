@@ -504,6 +504,26 @@ export const Z_MOVES: Record<string, Move> = {
   Normal: { id: 'z_normal', name: 'Breakneck Blitz (Z)', type: 'Normal', category: 'physical', power: 175, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move Supremo!' },
 };
 
+// Z-Moves exclusivos de espécie (Gen7): chave = cristal normalizado -> golpe Z signature
+export const EXCLUSIVE_Z_MOVES: Record<string, Move> = {
+  primariumz: { id: 'z_oceanicoperetta', name: 'Oceanic Operetta (Z)', type: 'Water', category: 'special', power: 195, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo da Primarina!' },
+  inciniumz: { id: 'z_maliciousmoonsault', name: 'Malicious Moonsault (Z)', type: 'Fighting', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move exclusivo do Incineroar!' },
+  deciduimz: { id: 'z_sinisterarrowraid', name: 'Sinister Arrow Raid (Z)', type: 'Ghost', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo do Decidueye!' },
+  snorlaziumz: { id: 'z_pulverizingpancake', name: 'Pulverizing Pancake (Z)', type: 'Normal', category: 'physical', power: 200, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move exclusivo do Snorlax!' },
+  pikashuniumz: { id: 'z_10000000voltthunderbolt', name: '10,000,000 Volt Thunderbolt (Z)', type: 'Electric', category: 'special', power: 195, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo do Pikachu!' },
+  eeveeiumz: { id: 'z_extremeevoboost', name: 'Extreme Evoboost (Z)', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, effect: 'buff_cm', description: 'Z-Move exclusivo do Eevee: todos os atributos sobem!' },
+  mimikiumz: { id: 'z_letssnuggleforever', name: "Let's Snuggle Forever (Z)", type: 'Fairy', category: 'physical', power: 190, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: "Z-Move exclusivo do Mimikyu!" },
+  marshadiumz: { id: 'z_soulstealing7starstrike', name: 'Soul-Stealing 7-Star Strike (Z)', type: 'Fighting', category: 'physical', power: 195, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move exclusivo do Marshadow!' },
+  kommoniumz: { id: 'z_clangoroussoulblaze', name: 'Clangorous Soulblaze (Z)', type: 'Dragon', category: 'special', power: 185, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo do Kommo-o!' },
+  lycaniumz: { id: 'z_splinteredstormshards', name: 'Splintered Stormshards (Z)', type: 'Rock', category: 'physical', power: 190, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move exclusivo do Lycanroc!' },
+  aloraichiumz: { id: 'z_stokedsparksurfer', name: 'Stoked Sparksurfer (Z)', type: 'Electric', category: 'special', power: 175, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo do Raichu de Alola!' },
+  tapuniumz: { id: 'z_guardianofalola', name: 'Guardian of Alola (Z)', type: 'Fairy', category: 'special', power: 175, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo dos Tapus!' },
+  mewniumz: { id: 'z_genesisupernova', name: 'Genesis Supernova (Z)', type: 'Psychic', category: 'special', power: 195, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo do Mew!' },
+  solganiumz: { id: 'z_searingsunrazesmash', name: 'Searing Sunraze Smash (Z)', type: 'Steel', category: 'physical', power: 200, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move de Solgaleo e Necrozma-Dusk Mane!' },
+  lunaliumz: { id: 'z_menacingmoonrazemaelstrom', name: 'Menacing Moonraze Maelstrom (Z)', type: 'Ghost', category: 'special', power: 200, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move de Lunala e Necrozma-Dawn Wings!' },
+  ultranecroziumz: { id: 'z_lightthatburnsthesky', name: 'Light That Burns the Sky (Z)', type: 'Psychic', category: 'special', power: 200, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move supremo do Ultra Necrozma!' },
+};
+
 export const NON_CONTACT_PHYSICAL_MOVE_KEYS = new Set<string>([
   'earthquake',
   'rockslide',
@@ -662,6 +682,10 @@ export function isMoveCompatibleWithZCrystal(
   allMoves: Move[] = []
 ): boolean {
   if (!heldItem) return false;
+  const exclusiveCrystal = EXCLUSIVE_Z_MOVES[(heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
+  if (exclusiveCrystal) {
+    return exclusiveCrystal.category === 'status' ? true : move.category !== 'status';
+  }
   if (isGenericZCrystal(heldItem)) {
     const hasDamaging = allMoves.some((m) => m.category !== 'status' && m.power > 0);
     return hasDamaging ? move.category !== 'status' && move.power > 0 : true;
@@ -688,6 +712,11 @@ export function resolveZMoveForMove(
 ): Move {
   if (!baseMove) {
     return resolveZMoveForSet(heldItem, activeTypes, [], preferPhysical);
+  }
+  // Cristal exclusivo de espécie: o Z signature vence o genérico (poder fixo, sem escala)
+  const exclusiveZ = EXCLUSIVE_Z_MOVES[(heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
+  if (exclusiveZ && (exclusiveZ.category === 'status' || baseMove.category !== 'status')) {
+    return { ...exclusiveZ, description: `${exclusiveZ.description} (Base: ${baseMove.name})` };
   }
   const zType: ElementType = isGenericZCrystal(heldItem)
     ? baseMove.category !== 'status' && baseMove.power > 0
@@ -722,6 +751,8 @@ export function resolveZMoveForSet(
   moves?: Move[],
   preferPhysical?: boolean
 ): Move {
+  const exclusiveZSet = EXCLUSIVE_Z_MOVES[(heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
+  if (exclusiveZSet) return { ...exclusiveZSet };
   const zType = resolveZMoveType(heldItem, activeTypes);
   const base = Z_MOVES[zType] || Z_MOVES.Normal;
   const matchingMoves = (moves || []).filter((m) => m.type === zType && m.category !== 'status');

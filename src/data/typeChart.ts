@@ -308,6 +308,51 @@ export const ALTERNATE_FORM_META: Record<number, AlternateFormMeta> = {
     ability: 'Intimidate',
     hiddenAbility: 'Intimidate',
   },
+  10123: {
+    formId: 10123, baseSpeciesId: 741, name: 'Oricorio Pom-Pom', types: ['Electric', 'Flying'],
+    baseStats: { hp: 75, atk: 70, def: 70, spa: 98, spd: 70, spe: 93 },
+    ability: 'Dancer', hiddenAbility: 'Dancer',
+  },
+  10124: {
+    formId: 10124, baseSpeciesId: 741, name: "Oricorio Pa'u", types: ['Psychic', 'Flying'],
+    baseStats: { hp: 75, atk: 70, def: 70, spa: 98, spd: 70, spe: 93 },
+    ability: 'Dancer', hiddenAbility: 'Dancer',
+  },
+  10125: {
+    formId: 10125, baseSpeciesId: 741, name: 'Oricorio Sensu', types: ['Ghost', 'Flying'],
+    baseStats: { hp: 75, atk: 70, def: 70, spa: 98, spd: 70, spe: 93 },
+    ability: 'Dancer', hiddenAbility: 'Dancer',
+  },
+  10127: {
+    formId: 10127, baseSpeciesId: 746, name: 'Wishiwashi-School', types: ['Water'],
+    baseStats: { hp: 45, atk: 140, def: 130, spa: 140, spd: 135, spe: 30 },
+    ability: 'Schooling', hiddenAbility: 'Schooling',
+  },
+  10181: {
+    formId: 10181, baseSpeciesId: 718, name: 'Zygarde-10%', types: ['Dragon', 'Ground'],
+    baseStats: { hp: 54, atk: 100, def: 71, spa: 61, spd: 85, spe: 115 },
+    ability: 'Aura Break', hiddenAbility: 'Aura Break',
+  },
+  10120: {
+    formId: 10120, baseSpeciesId: 718, name: 'Zygarde-Complete', types: ['Dragon', 'Ground'],
+    baseStats: { hp: 216, atk: 100, def: 121, spa: 91, spd: 95, spe: 85 },
+    ability: 'Power Construct', hiddenAbility: 'Power Construct',
+  },
+  10136: {
+    formId: 10136, baseSpeciesId: 774, name: 'Minior-Core', types: ['Rock', 'Flying'],
+    baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+    ability: 'Shields Down', hiddenAbility: 'Shields Down',
+  },
+  10004: {
+    formId: 10004, baseSpeciesId: 413, name: 'Wormadam-Sandy', types: ['Bug', 'Ground'],
+    baseStats: { hp: 60, atk: 79, def: 105, spa: 59, spd: 85, spe: 36 },
+    ability: 'Anticipation', hiddenAbility: 'Overcoat',
+  },
+  10005: {
+    formId: 10005, baseSpeciesId: 413, name: 'Wormadam-Trash', types: ['Bug', 'Steel'],
+    baseStats: { hp: 60, atk: 69, def: 95, spa: 69, spd: 95, spe: 36 },
+    ability: 'Anticipation', hiddenAbility: 'Overcoat',
+  },
 };
 
 export function calculateStats(

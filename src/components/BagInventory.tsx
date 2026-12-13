@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Item, PokemonInstance, StatBlock } from '../types/game';
+import { ElementType, Item, PokemonInstance, StatBlock } from '../types/game';
 import { POKEMON_SPECIES, TM_HM_BY_ITEM_ID, canSpeciesLearnTmHm, VITAMIN_EV_STAT } from '../data/pokemonData';
 import { ALL_MOVES } from '../data/moves';
-import { calculateStats, TYPE_COLORS } from '../data/typeChart';
+import { ALTERNATE_FORM_META, calculateStats, createPokemonInstance, TYPE_COLORS } from '../data/typeChart';
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { getHpBarGradient, getStatusUi } from '../utils/battleUi';
-import { evolvePokemonInstance, levelUpWithCandy, resolvePendingEvolution } from '../utils/progression';
+import { applyAlternateForm, evolvePokemonInstance, levelUpWithCandy, resolvePendingEvolution } from '../utils/progression';
 import { RARITY_STYLE, SOURCE_LABEL } from '../utils/rarity';
 import { getPokemonFallbackUrl, getPokemonSpriteUrl } from '../utils/sprites';
 import { sound } from '../utils/audio';
@@ -116,6 +116,39 @@ const FUSION_TARGETS: Record<string, Record<number, number>> = {
   nsolarizer: { 800: 10155 },
   nlunarizer: { 800: 10156 },
   ultranecroziumz: { 10155: 10157, 10156: 10157 },
+};
+
+// Itens de transformação de forma (Gen7): item -> { espécie -> formId destino (null = forma base) }
+const FORM_ITEM_TARGETS: Record<string, Record<number, number | null>> = {
+  nectarred: { 741: null },
+  nectaryellow: { 741: 10123 },
+  nectarpink: { 741: 10124 },
+  nectarpurple: { 741: 10125 },
+  rotomheat: { 479: 10008 },
+  rotomwash: { 479: 10009 },
+  rotomfrost: { 479: 10010 },
+  rotomfan: { 479: 10011 },
+  rotommow: { 479: 10012 },
+  gracidea: { 492: 10006 },
+  revealmirror: { 641: 10019, 642: 10020, 645: 10021 },
+  zygardecube: { 718: 10181 },
+};
+const FORM_ITEM_CONSUMABLE = new Set(['nectarred', 'nectaryellow', 'nectarpink', 'nectarpurple', 'gracidea']);
+
+// Memories do Silvally / Plates do Arceus equipados trocam o tipo (Multi-Attack segue o tipo)
+const MEMORY_TYPES: Record<string, ElementType> = {
+  normalmemory: 'Normal', firememory: 'Fire', watermemory: 'Water', electricmemory: 'Electric',
+  grassmemory: 'Grass', icememory: 'Ice', fightingmemory: 'Fighting', poisonmemory: 'Poison',
+  groundmemory: 'Ground', flyingmemory: 'Flying', psychicmemory: 'Psychic', bugmemory: 'Bug',
+  rockmemory: 'Rock', ghostmemory: 'Ghost', dragonmemory: 'Dragon', darkmemory: 'Dark',
+  steelmemory: 'Steel', fairymemory: 'Fairy',
+};
+const PLATE_TYPES: Record<string, ElementType> = {
+  blankplate: 'Normal', flameplate: 'Fire', splashplate: 'Water', zapplate: 'Electric',
+  meadowplate: 'Grass', icicleplate: 'Ice', fistplate: 'Fighting', toxicplate: 'Poison',
+  earthplate: 'Ground', skyplate: 'Flying', mindplate: 'Psychic', insectplate: 'Bug',
+  stoneplate: 'Rock', spookyplate: 'Ghost', dracoplate: 'Dragon', dreadplate: 'Dark',
+  ironplate: 'Steel', pixieplate: 'Fairy',
 };
 
 const HEAL_BERRY_IDS = new Set([
@@ -257,6 +290,8 @@ export const BagInventory: React.FC<Props> = ({
         selectedItem.id === 'abilitypatch' ||
         selectedItem.id === 'bottlecap' ||
         selectedItem.id in FUSION_TARGETS ||
+        selectedItem.id in FORM_ITEM_TARGETS ||
+        selectedItem.id === 'mysterybox' ||
         (selectedItem.category === 'berry' &&
           Boolean(
             berryMeta?.healHp ||
@@ -368,6 +403,23 @@ export const BagInventory: React.FC<Props> = ({
       return fusedSp ? { ok: true, hint: `-> ${fusedSp.name}` } : { ok: false, hint: 'Requer Necrozma' };
     }
 
+    if (item.id === 'mysterybox') {
+      return party.length >= 6 ? { ok: false, hint: 'Equipe cheia' } : { ok: true, hint: 'Abrir' };
+    }
+
+    if (item.id in FORM_ITEM_TARGETS) {
+      const formMap = FORM_ITEM_TARGETS[item.id];
+      if (!(pk.speciesId in formMap)) {
+        const reqId = Object.keys(formMap)[0];
+        const reqSp = POKEMON_SPECIES.find((s) => s.id === Number(reqId));
+        return { ok: false, hint: `Requer ${reqSp?.name ?? 'espécie'}` };
+      }
+      const targetFormId = formMap[pk.speciesId];
+      const isRevert = targetFormId === null || pk.formId === targetFormId;
+      if (isRevert && !pk.formId) return { ok: false, hint: 'Forma base' };
+      return { ok: true, hint: isRevert ? 'Reverter' : 'Transformar' };
+    }
+
     if (item.id === 'abilitypatch') {
       return pk.isHiddenAbility ? { ok: false, hint: 'Já HA' } : { ok: true, hint: 'Hidden' };
     }
@@ -416,7 +468,13 @@ export const BagInventory: React.FC<Props> = ({
         onGrantItem(prevHeldId, 1);
       }
       onConsumeItem(item.id, 1);
-      updatePartyPokemon({ ...pk, heldItem: item.id });
+      let equippedMon: PokemonInstance = { ...pk, heldItem: item.id };
+      if (pk.speciesId === 413 && item.id === 'trashcloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10005] ?? null);
+      else if (pk.speciesId === 413 && item.id === 'sandycloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10004] ?? null);
+      else if (pk.speciesId === 487 && item.id === 'griseousorb') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10007] ?? null);
+      else if (pk.speciesId === 773 && item.id in MEMORY_TYPES) equippedMon = { ...equippedMon, types: [MEMORY_TYPES[item.id]] };
+      else if (pk.speciesId === 493 && item.id in PLATE_TYPES) equippedMon = { ...equippedMon, types: [PLATE_TYPES[item.id]] };
+      updatePartyPokemon(equippedMon);
       const prevName = prevHeldId
         ? inventory.find((i) => i.id === prevHeldId)?.name || prevHeldId
         : null;
@@ -605,6 +663,42 @@ export const BagInventory: React.FC<Props> = ({
       return;
     }
 
+    if (item.id === 'mysterybox') {
+      if (party.length >= 6) {
+        pushFeedback('Sua equipe está cheia! Libere um espaço para abrir a Mystery Box.', 'warn');
+        return;
+      }
+      const meltanSp = POKEMON_SPECIES.find((s) => s.id === 808);
+      if (!meltanSp) return;
+      sound.playBadge();
+      onConsumeItem(item.id, 1);
+      const meltan = createPokemonInstance(meltanSp, 30);
+      onSetParty([...party, meltan]);
+      onRegisterCaughtSpecies?.([808]);
+      pushFeedback('📦 A Mystery Box atraiu um Meltan selvagem!');
+      return;
+    }
+
+    if (item.id in FORM_ITEM_TARGETS) {
+      const formMap = FORM_ITEM_TARGETS[item.id];
+      if (!(pk.speciesId in formMap)) {
+        pushFeedback(`${item.name} não tem efeito em ${pk.name}.`, 'warn');
+        return;
+      }
+      const targetFormId = formMap[pk.speciesId];
+      const reverting = targetFormId === null || pk.formId === targetFormId;
+      const meta = reverting ? null : ALTERNATE_FORM_META[targetFormId as number] ?? null;
+      if (!reverting && !meta) {
+        pushFeedback(`${item.name} não tem efeito em ${pk.name}.`, 'warn');
+        return;
+      }
+      sound.playBadge();
+      if (FORM_ITEM_CONSUMABLE.has(item.id)) onConsumeItem(item.id, 1);
+      updatePartyPokemon(applyAlternateForm(pk, meta));
+      pushFeedback(reverting ? `${pk.name} voltou à forma base!` : `${pk.name} transformou-se!`);
+      return;
+    }
+
     if (item.id === 'abilitypatch') {
       if (!sp) return;
       if (pk.isHiddenAbility) {
@@ -739,9 +833,18 @@ export const BagInventory: React.FC<Props> = ({
   const handleUnequip = (pk: PokemonInstance) => {
     if (!pk.heldItem) return;
     const oldName = inventory.find((i) => i.id === pk.heldItem)?.name || pk.heldItem;
+    const oldItemId = pk.heldItem;
     sound.playClick();
-    onGrantItem(pk.heldItem, 1);
-    updatePartyPokemon({ ...pk, heldItem: undefined });
+    onGrantItem(oldItemId, 1);
+    let cleanedMon: PokemonInstance = { ...pk, heldItem: undefined };
+    if ((pk.speciesId === 413 && (oldItemId === 'trashcloak' || oldItemId === 'sandycloak')) || (pk.speciesId === 487 && oldItemId === 'griseousorb')) {
+      cleanedMon = applyAlternateForm(cleanedMon, null);
+    } else if (pk.speciesId === 773 && oldItemId in MEMORY_TYPES) {
+      cleanedMon = { ...cleanedMon, types: ['Normal'] };
+    } else if (pk.speciesId === 493 && oldItemId in PLATE_TYPES) {
+      cleanedMon = { ...cleanedMon, types: ['Normal'] };
+    }
+    updatePartyPokemon(cleanedMon);
     pushFeedback(`${oldName} removido de ${pk.name} e guardado na mochila.`);
   };
 

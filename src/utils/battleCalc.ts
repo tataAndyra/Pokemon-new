@@ -444,6 +444,10 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (/liquid voice/i.test(attacker.ability) && SOUND_MOVE_KEYS_CALC.has(moveIdKey)) {
     moveType = 'Water';
   }
+  // Multi-Attack (Silvally): o tipo segue o tipo atual do portador (Memory equipada)
+  if (moveIdKey === 'multiattack') {
+    moveType = attacker.types[0];
+  }
   let eff = getTypeEffectiveness(moveType, defender.types);
   if (!ignoresAbility && moveType === 'Ground' && /levitate/i.test(defender.ability)) {
     eff = 0;
