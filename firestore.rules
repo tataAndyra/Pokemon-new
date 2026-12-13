@@ -70,7 +70,7 @@ service cloud.firestore {
         && data.spriteMode in ['2d', '3d_showdown']
         && data.party is list && data.party.size() <= 6
         && data.pcBox is list && data.pcBox.size() <= 300
-        && data.inventoryCounts is map && data.inventoryCounts.size() <= 150
+        && data.inventoryCounts is map && data.inventoryCounts.size() <= 450
         && (!('shinycharm' in data.inventoryCounts) || (data.inventoryCounts.shinycharm is number && data.inventoryCounts.shinycharm <= 5))
         && (!('huntercharm' in data.inventoryCounts) || (data.inventoryCounts.huntercharm is number && data.inventoryCounts.huntercharm <= 5))
         && (!('rarecharm' in data.inventoryCounts) || (data.inventoryCounts.rarecharm is number && data.inventoryCounts.rarecharm <= 5))

@@ -716,7 +716,7 @@ export const ABILITY_OVERRIDE: Record<number, [string, string]> = {
   715: ['Frisk', 'Telepathy'],
   716: ['Fairy Aura', 'Fairy Aura'],
   717: ['Dark Aura', 'Dark Aura'],
-  718: ['Aura Break', 'Aura Break'],
+  718: ['Aura Break', 'Power Construct'],
   719: ['Clear Body', 'Clear Body'],
   720: ['Magician', 'Magician'],
   721: ['Water Absorb', 'Water Absorb'],

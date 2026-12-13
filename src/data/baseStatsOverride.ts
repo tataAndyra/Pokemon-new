@@ -496,7 +496,7 @@ export const BASE_STATS_OVERRIDE: Record<number, { hp: number; atk: number; def:
   771: { hp: 55, atk: 60, def: 130, spa: 30, spd: 130, spe: 5 },
   772: { hp: 95, atk: 95, def: 95, spa: 95, spd: 95, spe: 59 },
   773: { hp: 95, atk: 95, def: 95, spa: 95, spd: 95, spe: 95 },
-  774: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+  774: { hp: 60, atk: 60, def: 100, spa: 60, spd: 100, spe: 60 },
   775: { hp: 65, atk: 115, def: 65, spa: 75, spd: 95, spe: 65 },
   776: { hp: 60, atk: 78, def: 135, spa: 91, spd: 85, spe: 36 },
   777: { hp: 65, atk: 98, def: 63, spa: 40, spd: 73, spe: 96 },

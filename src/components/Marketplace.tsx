@@ -46,7 +46,7 @@ interface Props {
 }
 
 function getNpcSellPrice(item: Item): number {
-  if (item.id === 'starpiece') return 1500;
+  if (item.id === 'starpiece') return 9800;
   if (item.price > 0) return Math.max(25, Math.floor(item.price * 0.5));
   if (item.gemPrice && item.gemPrice > 0) return Math.max(150, item.gemPrice * 25);
   if (item.rarity === 'legendary') return 900;

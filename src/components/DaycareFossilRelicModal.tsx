@@ -108,7 +108,9 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
     const isShiny = Math.random() < shinyOdds;
     const hasParentHA = parentA.isHiddenAbility || parentB.isHiddenAbility;
     const isHA = hasParentHA ? Math.random() < 0.65 : Math.random() < 0.15;
-    const inheritNature = Math.random() < 0.5 ? parentA.nature : undefined;
+    // Everstone (Gen7): pai segurando passa a natureza com 100% de chance
+    const everstoneParent = parentA.heldItem === 'everstone' ? parentA : parentB.heldItem === 'everstone' ? parentB : null;
+    const inheritNature = everstoneParent ? everstoneParent.nature : Math.random() < 0.5 ? parentA.nature : undefined;
 
     const baby = createPokemonInstance(previewBabySpecies, 1, {
       shiny: isShiny,
@@ -117,8 +119,9 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
       ot: trainerName,
     });
 
-    // Inherit 3 random IVs from Parent A or Parent B
-    const shuffledKeys = [...IV_KEYS].sort(() => Math.random() - 0.5).slice(0, 3);
+    // Inherit IVs from Parent A or Parent B (Destiny Knot: 5 IVs, cânone Gen7)
+    const ivCount = parentA.heldItem === 'destinyknot' || parentB.heldItem === 'destinyknot' ? 5 : 3;
+    const shuffledKeys = [...IV_KEYS].sort(() => Math.random() - 0.5).slice(0, ivCount);
     const inheritedIvs = { ...baby.ivs };
     for (const k of shuffledKeys) {
       const donor = Math.random() < 0.5 ? parentA : parentB;
@@ -152,8 +155,8 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
 
     onReceivePokemon(finalBaby);
     const note = learnedEggName
-      ? `Nasceu com 3 IVs herdados (${shuffledKeys.map((k) => k.toUpperCase()).join(', ')}) e o Egg Move ${learnedEggName}!`
-      : `Nasceu com 3 IVs herdados dos pais!`;
+      ? `Nasceu com ${ivCount} IVs herdados (${shuffledKeys.map((k) => k.toUpperCase()).join(', ')}) e o Egg Move ${learnedEggName}!`
+      : `Nasceu com ${ivCount} IVs herdados dos pais!`;
     setHatchedOrRevived({ pk: finalBaby, note });
     addNotification(`🥚 Chocou ${finalBaby.name}${finalBaby.shiny ? ' ★SHINY' : ''} Nv.1 na Creche!`);
   };

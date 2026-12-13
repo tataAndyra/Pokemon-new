@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PokemonInstance, Item, StatBlock, Move } from '../types/game';
 import { POKEMON_SPECIES, VITAMIN_EV_STAT } from '../data/pokemonData';
-import { calculateStats, expForNextLevel, NATURES, TYPE_COLORS, createPokemonInstance, createEggInstance } from '../data/typeChart';
+import { ALTERNATE_FORM_META, calculateStats, expForNextLevel, NATURES, TYPE_COLORS, createPokemonInstance, createEggInstance } from '../data/typeChart';
+import { applyAlternateForm } from '../utils/progression';
+import { MEMORY_TYPES, PLATE_TYPES } from './BagInventory';
 import { getAbilityDescription } from '../data/abilities';
 import { getRelearnableMovesForPokemon } from '../data/pveServices';
 import { levelUpWithCandy, evolvePokemonInstance, resolvePendingEvolution, applyFriendshipEvolution } from '../utils/progression';
@@ -331,16 +333,33 @@ export const TeamPC: React.FC<Props> = ({
       onGrantItem(selected.heldItem, 1);
     }
     onConsumeItem(itemId);
-    updatePokemon({ ...selected, heldItem: itemId });
+    let equippedMon: PokemonInstance = { ...selected, heldItem: itemId };
+    if (selected.speciesId === 412 && itemId === 'trashcloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10035] ?? null);
+    else if (selected.speciesId === 412 && itemId === 'sandycloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10034] ?? null);
+    else if (selected.speciesId === 413 && itemId === 'trashcloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10005] ?? null);
+    else if (selected.speciesId === 413 && itemId === 'sandycloak') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10004] ?? null);
+    else if (selected.speciesId === 487 && itemId === 'griseousorb') equippedMon = applyAlternateForm(equippedMon, ALTERNATE_FORM_META[10007] ?? null);
+    else if (selected.speciesId === 773 && itemId in MEMORY_TYPES) equippedMon = { ...equippedMon, types: [MEMORY_TYPES[itemId]] };
+    else if (selected.speciesId === 493 && itemId in PLATE_TYPES) equippedMon = { ...equippedMon, types: [PLATE_TYPES[itemId]] };
+    updatePokemon(equippedMon);
     addNotification(`${item.icon} ${item.name} equipado em ${selected.name}!`);
   };
 
   const unequipHeldItem = () => {
     if (!selected || !selected.heldItem) return;
     const old = inventory.find((i) => i.id === selected.heldItem);
+    const oldItemId = selected.heldItem;
     sound.playClick();
-    onGrantItem(selected.heldItem, 1);
-    updatePokemon({ ...selected, heldItem: undefined });
+    onGrantItem(oldItemId, 1);
+    let cleanedMon: PokemonInstance = { ...selected, heldItem: undefined };
+    if (((selected.speciesId === 413 || selected.speciesId === 412) && (oldItemId === 'trashcloak' || oldItemId === 'sandycloak')) || (selected.speciesId === 487 && oldItemId === 'griseousorb')) {
+      cleanedMon = applyAlternateForm(cleanedMon, null);
+    } else if (selected.speciesId === 773 && oldItemId in MEMORY_TYPES) {
+      cleanedMon = { ...cleanedMon, types: ['Normal'] };
+    } else if (selected.speciesId === 493 && oldItemId in PLATE_TYPES) {
+      cleanedMon = { ...cleanedMon, types: ['Normal'] };
+    }
+    updatePokemon(cleanedMon);
     addNotification(`Item ${old?.name || selected.heldItem} removido de ${selected.name}.`);
   };
 

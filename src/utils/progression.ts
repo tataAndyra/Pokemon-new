@@ -88,7 +88,8 @@ export function evolvePokemonInstance(
     name: targetSpecies.name,
     sprite: targetSpecies.sprite,
     types: [...targetSpecies.types],
-    ability: pk.isHiddenAbility ? targetSpecies.hiddenAbility : targetSpecies.ability,
+    // Greninja que evolui na história ganha Battle Bond (Ash-Greninja ao derrubar, como no PvP)
+    ability: pk.isHiddenAbility ? targetSpecies.hiddenAbility : targetSpecies.id === 658 ? 'Battle Bond' : targetSpecies.ability,
     moves: mergedMoves.slice(0, 4),
     expToNext: expForNextLevel(nextLv),
     stats: { ...nextStats, hp: nextHp },

@@ -1092,7 +1092,7 @@ export const BattleScreen: React.FC<Props> = ({
           const targetId = wNow === 'sun' ? 10013 : wNow === 'rain' ? 10014 : wNow === 'hail' ? 10015 : null;
           meta = targetId ? ALTERNATE_FORM_META[targetId] ?? null : null;
           want = pk.formId !== (targetId ?? undefined);
-        } else if (pk.speciesId === 718 && /power construct/i.test(pk.ability)) {
+        } else if (pk.speciesId === 718 && (/power construct/i.test(pk.ability) || pk.formId === 10181)) {
           const complete = frac <= 0.5;
           meta = complete ? ALTERNATE_FORM_META[10120] ?? null : pk.formId === 10181 ? ALTERNATE_FORM_META[10181] ?? null : null;
           want = complete ? pk.formId !== 10120 : pk.formId === 10120;
@@ -6691,6 +6691,55 @@ export const BattleScreen: React.FC<Props> = ({
   const handleUseBerryInBattle = (berryId: string) => {
     const def = BERRY_MAP[berryId];
     if (busy || !def) return;
+    const activePkBerry = partyRef.current[activeIdxRef.current];
+    if (!activePkBerry || activePkBerry.stats.hp <= 0) {
+      pushLog('Não há Pokémon ativo para usar a berry.');
+      return;
+    }
+    const hpFracBerry = activePkBerry.stats.hp / Math.max(1, activePkBerry.stats.maxHp);
+    const pinchStatByBerry: Record<string, 'atk' | 'def' | 'spa' | 'spd' | 'spe'> = {
+      liechiberry: 'atk', ganlonberry: 'def', salacberry: 'spe', petayaberry: 'spa', apicotberry: 'spd',
+    };
+    if (berryId === 'persimberry') {
+      if (!confusionTurnsRef.current[activePkBerry.uid]) {
+        pushLog(`${activePkBerry.name} não está confuso.`);
+        return;
+      }
+      setShowBag(false);
+      if (battle.mode !== 'pvp') setCommandView('root');
+      setBusy(true);
+      onConsumeItem(berryId);
+      sound.playHeal();
+      delete confusionTurnsRef.current[activePkBerry.uid];
+      pushLog(`🍒 ${activePkBerry.name} comeu Persim Berry e curou a confusão!`);
+      schedule(() => {
+        executeEnemyAttack((alive) => {
+          if (alive) setBusy(false);
+        });
+      }, 680);
+      return;
+    }
+    if (berryId in pinchStatByBerry) {
+      if (hpFracBerry > 0.25) {
+        pushLog(`${def.name} só faz efeito com HP baixo (≤25%).`);
+        return;
+      }
+    } else if (berryId === 'keeberry' || berryId === 'marangaberry' || berryId === 'rowapberry') {
+      pushLog(`${def.name} só funciona segurada em batalha.`);
+      return;
+    } else if ((def.healPct || def.healHp) && activePkBerry.stats.hp >= activePkBerry.stats.maxHp) {
+      pushLog(`${activePkBerry.name} já está com o HP cheio.`);
+      return;
+    } else if (def.cureStatus && def.cureStatus !== 'confusion') {
+      const cureMatches = def.cureStatus === 'all' ? activePkBerry.status !== 'none' : activePkBerry.status === def.cureStatus || (def.cureStatus === 'poison' && activePkBerry.status === 'toxic');
+      if (!cureMatches) {
+        pushLog(`${def.name} não tem efeito em ${activePkBerry.name}.`);
+        return;
+      }
+    } else if (def.restorePp && !activePkBerry.moves.some((m) => m.pp < m.maxPp)) {
+      pushLog(`Os PP de ${activePkBerry.name} já estão cheios.`);
+      return;
+    }
     setShowBag(false);
     if (battle.mode !== 'pvp') setCommandView('root');
     setBusy(true);
@@ -6734,6 +6783,14 @@ export const BattleScreen: React.FC<Props> = ({
       playerStagesRef.current = nextSt;
       setPlayerStages(nextSt);
       note += ' Ataque subiu drasticamente!';
+    }
+
+    const pinchStatManual = pinchStatByBerry[berryId];
+    if (pinchStatManual && hpFracBerry <= 0.25) {
+      const nsPinchManual = applyStageChange(playerStagesRef.current, { [pinchStatManual]: 1 });
+      playerStagesRef.current = nsPinchManual;
+      setPlayerStages(nsPinchManual);
+      note += ` ${pinchStatManual.toUpperCase()} subiu (+1)!`;
     }
 
     partyRef.current = updated;

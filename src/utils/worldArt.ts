@@ -70,6 +70,13 @@ export function resolveGymTheme(input?: {
   }
   if (id.includes('cin_gym') || label.includes('cinnabar') || label.includes('blaine')) return 'fire';
   if (id.includes('vir_gym') || label.includes('viridian') || label.includes('giovanni')) return 'ground';
+  // Johto por líder (antes de cair no genérico 'joh_gym'->ghost, que pegava Whitney por engano)
+  if (id.includes('falkner') || label.includes('falkner')) return 'flying';
+  if (id.includes('bugsy') || label.includes('bugsy')) return 'bug';
+  if (id.includes('whitney') || label.includes('whitney')) return 'normal';
+  if (id.includes('pryce') || label.includes('pryce')) return 'ice';
+  if (id.includes('clair') || label.includes('clair')) return 'dragon';
+  if (id.includes('chuck') || label.includes('chuck')) return 'fighting';
   if (id.includes('joh_gym') || label.includes('ecruteak') || label.includes('morty')) return 'ghost';
   if (id.includes('uno_gym') || label.includes('opelucid') || label.includes('iris')) return 'dragon';
   return 'ground';

@@ -136,14 +136,14 @@ const FORM_ITEM_TARGETS: Record<string, Record<number, number | null>> = {
 const FORM_ITEM_CONSUMABLE = new Set(['nectarred', 'nectaryellow', 'nectarpink', 'nectarpurple', 'gracidea']);
 
 // Memories do Silvally / Plates do Arceus equipados trocam o tipo (Multi-Attack segue o tipo)
-const MEMORY_TYPES: Record<string, ElementType> = {
+export const MEMORY_TYPES: Record<string, ElementType> = {
   normalmemory: 'Normal', firememory: 'Fire', watermemory: 'Water', electricmemory: 'Electric',
   grassmemory: 'Grass', icememory: 'Ice', fightingmemory: 'Fighting', poisonmemory: 'Poison',
   groundmemory: 'Ground', flyingmemory: 'Flying', psychicmemory: 'Psychic', bugmemory: 'Bug',
   rockmemory: 'Rock', ghostmemory: 'Ghost', dragonmemory: 'Dragon', darkmemory: 'Dark',
   steelmemory: 'Steel', fairymemory: 'Fairy',
 };
-const PLATE_TYPES: Record<string, ElementType> = {
+export const PLATE_TYPES: Record<string, ElementType> = {
   blankplate: 'Normal', flameplate: 'Fire', splashplate: 'Water', zapplate: 'Electric',
   meadowplate: 'Grass', icicleplate: 'Ice', fistplate: 'Fighting', toxicplate: 'Poison',
   earthplate: 'Ground', skyplate: 'Flying', mindplate: 'Psychic', insectplate: 'Bug',

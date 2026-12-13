@@ -29,6 +29,8 @@ const EXTRA_SPAWNS: Record<string, [number, number][]> = {
   kanto_cinnabar_mansion_1f: [[8, 9]],
   johto_rocket_hq: [[8, 11]],
   kanto_rocket_hideout: [[2, 6]],
+  kanto_dept_1f: [[8, 9]],
+  johto_lighthouse_1f: [[6, 9]],
   hoenn_route124_underwater: [[15, 3]],
   hoenn_route125_underwater: [[15, 3]],
 };
