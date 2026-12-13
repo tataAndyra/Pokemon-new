@@ -2231,8 +2231,42 @@ export class PvpServerEngine {
     }, 350);
   }
 
+  /** Nome exibido nos logs: respeita o disfarce de Illusion até ele quebrar. */
+  private displayNameForLog(side: BattleSide, mon: BattlePokemon): string {
+    if (!mon.illusionActive) return mon.name;
+    const other = [...side.team].reverse().find((m) => m.stats.hp > 0 && m.uid !== mon.uid);
+    return other ? other.name : mon.name;
+  }
+
   private aiCombatantView(room: BattleRoom, side: BattleSide, mon: BattlePokemon): AiCombatantView {
     const types = this.getEffectiveTypes(side, mon);
+    if (side !== room.p2) {
+      // Visão mascarada do jogador: espécie/HP/status/estágios são públicos, mas item,
+      // habilidade, EVs/IVs e golpes não revelados NÃO são espiados pela Master AI.
+      const sp = POKEMON_SPECIES.find((s) => s.id === mon.speciesId);
+      const proxy = sp
+        ? calculateStats(sp, mon.level, { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 }, { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, 'Hardy', undefined, mon.formId)
+        : mon.stats;
+      const revealed = mon.moves.filter((m) => mon.revealedMoves.has(m.name));
+      return {
+        name: mon.name,
+        level: mon.level,
+        types,
+        stats: { ...proxy, hp: mon.stats.hp },
+        stages: mon.stages,
+        status: mon.status,
+        ability: mon.isMega && mon.megaAbility ? mon.megaAbility : '',
+        heldItem: undefined,
+        moves: revealed.length > 0 ? revealed : sp?.moves || mon.moves,
+        effectiveSpe: Math.max(1, Math.floor(proxy.spe * stageMultiplier(mon.stages.spe))),
+        grounded: this.isGrounded(mon, types),
+        turnsOnField: mon.turnsActive,
+        balloonPopped: mon.balloonPopped,
+        flashFireBoosted: mon.flashFireBoosted,
+        battleBondActive: mon.battleBondActive,
+        substituteHp: mon.substituteHp ?? 0,
+      };
+    }
     return {
       name: mon.name,
       level: mon.level,
@@ -2283,7 +2317,8 @@ export class PvpServerEngine {
   private aiThreatView(room: BattleRoom, side: BattleSide, mon: BattlePokemon): AiCombatantView {
     const view = this.aiCombatantView(room, side, mon);
     const isChoice = hasItemKeyFn(mon.heldItem, 'choiceband', 'choicespecs', 'choicescarf');
-    if (isChoice && mon.choiceLockedMoveId) {
+    // Só estreita pros próprios mons da IA — item/trava do jogador são informação oculta
+    if (side === room.p2 && isChoice && mon.choiceLockedMoveId) {
       const locked = mon.moves.filter((m) => m.id === mon.choiceLockedMoveId && m.pp > 0);
       if (locked.length > 0) view.moves = locked;
     }
@@ -3173,7 +3208,7 @@ export class PvpServerEngine {
           const chip = Math.max(1, Math.floor(pk.stats.maxHp * (pk.status === 'burn' ? 1 / 16 : pk.status === 'toxic' ? (pk.toxicCounter || 1) / 16 : 1 / 8)));
           if (pk.status === 'toxic') pk.toxicCounter = (pk.toxicCounter || 1) + 1;
           pk.stats.hp = Math.max(0, pk.stats.hp - chip);
-          this.addLog(room, `${pk.name} sofreu ${chip} de dano por ${pk.status === 'burn' ? 'queimadura' : 'veneno'}!`, 'damage');
+          this.addLog(room, `${this.displayNameForLog(s, pk)} sofreu ${chip} de dano por ${pk.status === 'burn' ? 'queimadura' : 'veneno'}!`, 'damage');
           events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: pk.status === 'burn' ? 'Fire' : 'Poison', statusAfter: pk.status, damage: chip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
           if (pk.stats.hp <= 0) continue;
         }
@@ -3207,7 +3242,7 @@ export class PvpServerEngine {
             } else {
               const hurt = Math.max(1, Math.floor(pk.stats.maxHp / 8));
               pk.stats.hp = Math.max(0, pk.stats.hp - hurt);
-              this.addLog(room, `${pk.name} perdeu ${hurt} HP por Black Sludge!`, 'damage');
+              this.addLog(room, `${this.displayNameForLog(s, pk)} perdeu ${hurt} HP por Black Sludge!`, 'damage');
             }
           }
         }
@@ -3218,7 +3253,7 @@ export class PvpServerEngine {
           if (!types.includes('Rock') && !types.includes('Ground') && !types.includes('Steel') && !/(magic guard|sand rush|sand force|sand veil|overcoat)/i.test(pk.ability)) {
             const chip = Math.max(1, Math.floor(pk.stats.maxHp / 16));
             pk.stats.hp = Math.max(0, pk.stats.hp - chip);
-            this.addLog(room, `🌪️ A tempestade de areia feriu ${pk.name} (-${chip} HP)!`, 'damage');
+            this.addLog(room, `🌪️ A tempestade de areia feriu ${this.displayNameForLog(s, pk)} (-${chip} HP)!`, 'damage');
             events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Rock', damage: chip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
           }
         } else if (effWeather === 'hail') {
@@ -3226,7 +3261,7 @@ export class PvpServerEngine {
           if (!types.includes('Ice') && !/(magic guard|ice body|overcoat)/i.test(pk.ability)) {
             const chip = Math.max(1, Math.floor(pk.stats.maxHp / 16));
             pk.stats.hp = Math.max(0, pk.stats.hp - chip);
-            this.addLog(room, `🌨️ O granizo feriu ${pk.name} (-${chip} HP)!`, 'damage');
+            this.addLog(room, `🌨️ O granizo feriu ${this.displayNameForLog(s, pk)} (-${chip} HP)!`, 'damage');
             events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Ice', damage: chip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
           }
         }
@@ -5115,7 +5150,7 @@ export class PvpServerEngine {
         if (isBlackSludge && !isPoison) {
           const hurt = Math.max(1, Math.floor(pk.stats.maxHp / 8));
           pk.stats.hp = Math.max(0, pk.stats.hp - hurt);
-          const msg = `${pk.name} perdeu ${hurt} HP por Black Sludge!`;
+          const msg = `${this.displayNameForLog(room[sideKey], pk)} perdeu ${hurt} HP por Black Sludge!`;
           this.addLog(room, msg, 'damage');
           events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Poison', damage: hurt, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp, label: msg });
         } else if (pk.stats.hp < pk.stats.maxHp) {
@@ -5156,7 +5191,7 @@ export class PvpServerEngine {
         if (!immuneToSand) {
           const sandChip = Math.max(1, Math.floor(pk.stats.maxHp / 16));
           pk.stats.hp = Math.max(0, pk.stats.hp - sandChip);
-          const msg = `🌪️ A tempestade de areia feriu ${pk.name} (-${sandChip} HP)!`;
+          const msg = `🌪️ A tempestade de areia feriu ${this.displayNameForLog(room[sideKey], pk)} (-${sandChip} HP)!`;
           this.addLog(room, msg, 'damage');
           events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Rock', damage: sandChip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp, label: msg });
         }
@@ -5166,7 +5201,7 @@ export class PvpServerEngine {
         if (!immuneToHail) {
           const hailChip = Math.max(1, Math.floor(pk.stats.maxHp / 16));
           pk.stats.hp = Math.max(0, pk.stats.hp - hailChip);
-          const msg = `🌨️ O granizo feriu ${pk.name} (-${hailChip} HP)!`;
+          const msg = `🌨️ O granizo feriu ${this.displayNameForLog(room[sideKey], pk)} (-${hailChip} HP)!`;
           this.addLog(room, msg, 'damage');
           events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Ice', damage: hailChip, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp, label: msg });
         }
@@ -5201,7 +5236,7 @@ export class PvpServerEngine {
         const dot = Math.max(1, Math.floor((pk.stats.maxHp * (pk.status === 'toxic' ? toxicStep : 1)) / (pk.status === 'poison' ? 8 : 16)));
         if (pk.status === 'toxic') pk.toxicCounter = toxicStep + 1;
         pk.stats.hp = Math.max(0, pk.stats.hp - dot);
-        const msg = `${pk.name} sofreu ${dot} de dano por ${pk.status === 'burn' ? 'queimadura' : pk.status === 'toxic' ? 'veneno grave' : 'veneno'}!`;
+        const msg = `${this.displayNameForLog(room[sideKey], pk)} sofreu ${dot} de dano por ${pk.status === 'burn' ? 'queimadura' : pk.status === 'toxic' ? 'veneno grave' : 'veneno'}!`;
         this.addLog(room, msg, 'status');
         events.push({
           kind: 'status',
@@ -7621,6 +7656,7 @@ export class PvpServerEngine {
         heldItem: attacker.heldItem,
         flashFireBoosted: attacker.flashFireBoosted,
         battleBondActive: attacker.battleBondActive,
+        friendship: attacker.friendship,
         effectiveSpe: this.getEffectiveSpeed(room, atkSide, attacker),
         turnsActive: attacker.turnsActive,
       },
@@ -7732,10 +7768,6 @@ export class PvpServerEngine {
       } else if (move.id === 'punishment') {
         const dynPower = Math.min(200, 60 + 20 * positiveStages(defender));
         damage = Math.max(1, Math.floor((damage * dynPower) / 60));
-      } else if (move.id === 'return' || move.id === 'frustration') {
-        const friend = Math.max(0, Math.min(255, attacker.friendship ?? 255));
-        const dynPower = move.id === 'return' ? Math.max(1, Math.floor((friend * 2) / 5)) : Math.max(1, Math.floor(((255 - friend) * 2) / 5));
-        damage = Math.max(1, Math.floor((damage * Math.min(102, dynPower)) / 102));
       } else if (move.id === 'magnitude') {
         const rollM = this.rng();
         const magTier = rollM < 0.05 ? 10 : rollM < 0.2 ? 30 : rollM < 0.55 ? 50 : rollM < 0.9 ? 70 : rollM < 0.95 ? 90 : rollM < 0.98 ? 110 : 150;

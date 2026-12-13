@@ -1358,6 +1358,7 @@ export const BattleScreen: React.FC<Props> = ({
         status: attacker.status,
         ability: atkAbility,
         heldItem: attacker.heldItem,
+        friendship: attacker.friendship,
         effectiveSpe: atkSpeEff,
       },
       defender: {

@@ -23,6 +23,7 @@ export interface CalcCombatant {
   ability: string;
   heldItem?: string;
   evolvesTo?: boolean;
+  friendship?: number;
   flashFireBoosted?: boolean;
   battleBondActive?: boolean;
   effectiveSpe?: number;
@@ -504,6 +505,11 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
       movePower = Math.min(150, Math.max(1, Math.floor((25 * defSpe) / atkSpe) + 1));
     } else if (moveIdKey === 'facade' && attacker.status !== 'none') {
       movePower = movePower * 2;
+    } else if (moveIdKey === 'return' || moveIdKey === 'frustration') {
+      const friend = Math.max(0, Math.min(255, attacker.friendship ?? 255));
+      movePower = moveIdKey === 'return'
+        ? Math.max(1, Math.floor((friend * 2) / 5))
+        : Math.max(1, Math.floor(((255 - friend) * 2) / 5));
     } else if (moveIdKey === 'acrobatics') {
       movePower = attacker.heldItem ? 55 : 110;
     } else if (moveIdKey === 'watershuriken' && attacker.battleBondActive) {
