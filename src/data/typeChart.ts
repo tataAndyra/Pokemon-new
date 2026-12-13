@@ -340,7 +340,7 @@ export const ALTERNATE_FORM_META: Record<number, AlternateFormMeta> = {
   },
   10136: {
     formId: 10136, baseSpeciesId: 774, name: 'Minior-Core', types: ['Rock', 'Flying'],
-    baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
+    baseStats: { hp: 60, atk: 60, def: 100, spa: 60, spd: 100, spe: 60 },
     ability: 'Shields Down', hiddenAbility: 'Shields Down',
   },
   10004: {

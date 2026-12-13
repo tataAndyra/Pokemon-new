@@ -11,7 +11,7 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import { calculateShowdownDamage, CONFUSION_SELF_HIT_CHANCE, confusionSelfHitDamage, getConfusionChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, isKnownHeldItem, rollConfusionTurns } from '../src/utils/battleCalc.ts';
-import { gendersDiffer } from '../src/utils/gender.ts';
+import { derivedGender, gendersDiffer } from '../src/utils/gender.ts';
 import { scoreAiMoves, estimateAiDamagePct, type AiCombatantView, type AiBattleContext, type AiHazards, type AiScreens } from '../src/utils/battleAI.ts';
 import {
   POKEMON_SPECIES,
@@ -127,6 +127,7 @@ interface BattlePokemon extends PokemonInstance {
   lastMoveId?: string;
   mimicCopyId?: string;
   meFirstBoost?: boolean;
+  abilityCopied?: boolean;
   dmgTakenPhysTurn?: number;
   dmgTakenSpecTurn?: number;
   choiceLockedMoveId?: string;
@@ -3118,6 +3119,7 @@ export class PvpServerEngine {
 
   private runDoublesEndOfTurn(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
     this.processDelayedHits(room, events);
+    this.tryReceiverCopy(room, events);
     // Telas/Tailwind contam um turno por vez (por equipe)
     for (const sideKey of ['p1', 'p2'] as const) {
       const s = room[sideKey];
@@ -3143,6 +3145,7 @@ export class PvpServerEngine {
         const pk = s.team[mi];
         if (!pk || pk.stats.hp <= 0) continue;
         pk.turnsActive += 1;
+        this.checkHpFormChange(room, sideKey, pk, events);
 
         if (pk.perishTurns && pk.perishTurns > 0) {
           pk.perishTurns -= 1;
@@ -3233,6 +3236,21 @@ export class PvpServerEngine {
           events.push({ kind: 'heal', side: sideKey, targetSide: sideKey, moveType: 'Grass', moveName: 'Grassy Terrain', hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp });
         }
       }
+    }
+
+    // Clima/terreno também contam turnos em doubles (Primal não expira em campo)
+    if (room.weather.kind !== 'none' && !this.primalWeatherActive(room)) {
+      room.weather.turns -= 1;
+      if (room.weather.turns <= 0) {
+        room.weather = { kind: 'none', turns: 0 };
+        const wMsgD = '🌤️ O clima retornou ao normal.';
+        this.addLog(room, wMsgD, 'system');
+        events.push({ kind: 'buff', side: 'p1', targetSide: 'p1', moveType: 'Normal', weatherAfter: 'none', label: wMsgD });
+      }
+    }
+    if (room.terrain.kind !== 'none') {
+      room.terrain.turns -= 1;
+      if (room.terrain.turns <= 0) room.terrain = { kind: 'none', turns: 0 };
     }
 
     room.lastEvents = events;
@@ -4744,7 +4762,7 @@ export class PvpServerEngine {
       pk.custapArmed = true;
     }
     // Quick Claw: 20% de chance de furar a fila dentro do mesmo bracket
-    if (!itemOff && hasItemKeyFn(pk.heldItem, 'quickclaw') && mv.category !== 'status' && this.rng() < 0.2) prio += 0.1;
+    if (!itemOff && hasItemKeyFn(pk.heldItem, 'quickclaw') && this.rng() < 0.2) prio += 0.1;
     return prio;
   }
 
@@ -4885,6 +4903,43 @@ export class PvpServerEngine {
     this.broadcastRoomState(room);
   }
 
+  private primalWeatherActive(room: BattleRoom): boolean {
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const s = room[sideKey];
+      for (const mi of [s.activeIdx, s.active2Idx]) {
+        const m = mi >= 0 ? s.team[mi] : undefined;
+        if (m && m.stats.hp > 0 && /(desolate land|primordial sea)/i.test(m.ability)) return true;
+      }
+    }
+    return false;
+  }
+
+  private tryReceiverCopy(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
+    if (room.format !== 'doubles') return;
+    for (const sideKey of ['p1', 'p2'] as const) {
+      const s = room[sideKey];
+      for (const slot of [0, 1] as const) {
+        const mi = this.slotMonIdx(s, slot);
+        if (mi < 0) continue;
+        const pk = s.team[mi];
+        if (!pk || pk.stats.hp <= 0 || pk.abilityCopied) continue;
+        const isReceiver = /receiver/i.test(pk.ability);
+        const isPoA = /power of alchemy/i.test(pk.ability);
+        if (!isReceiver && !isPoA) continue;
+        const allyIdx = slot === 0 ? s.active2Idx : s.activeIdx;
+        const ally = allyIdx >= 0 ? s.team[allyIdx] : undefined;
+        if (!ally || ally.stats.hp > 0) continue;
+        const copied = ally.ability;
+        if (!copied || /^(receiver|power of alchemy|trace|imposter)$/i.test(copied.trim())) continue;
+        pk.ability = copied;
+        pk.abilityCopied = true;
+        const rcMsg = `🔄 ${pk.name} copiou a habilidade de ${ally.name} (${copied})!`;
+        this.addLog(room, rcMsg, 'effective');
+        events.push({ kind: 'transform', side: sideKey, targetSide: sideKey, moveType: 'Normal', moveName: isReceiver ? 'Receiver' : 'Power of Alchemy', pokemonName: pk.name, label: rcMsg });
+      }
+    }
+  }
+
   private tryMentalHerb(room: BattleRoom, sideKey: 'p1' | 'p2', pk: BattlePokemon, events: PvpTurnAnimationEvent[]): void {
     if (!hasItemKeyFn(pk.heldItem, 'mentalherb') || !this.itemWorksInRoom(room, pk)) return;
     if (!((pk.tauntTurns || 0) > 0 || (pk.encoredTurns || 0) > 0 || pk.infatuated)) return;
@@ -5000,6 +5055,7 @@ export class PvpServerEngine {
       if (!pk || pk.stats.hp <= 0) return;
 
       pk.turnsActive += 1;
+      this.checkHpFormChange(room, sideKey, pk, events);
 
       // Perish Song: contagem regressiva e desmaio ao zerar
       if (pk.perishTurns && pk.perishTurns > 0) {
@@ -5053,7 +5109,7 @@ export class PvpServerEngine {
         events.push({ kind: 'buff', side: sideKey, targetSide: sideKey, moveType: 'Grass', moveName: 'White Herb', stagesAfter: { ...pk.stages }, label: whMsg });
       }
 
-      if (hasItemKeyFn(pk.heldItem, 'leftovers', 'blacksludge') && pk.stats.hp < pk.stats.maxHp) {
+      if (hasItemKeyFn(pk.heldItem, 'leftovers', 'blacksludge') && this.itemWorksInRoom(room, pk)) {
         const isBlackSludge = hasItemKeyFn(pk.heldItem, 'blacksludge');
         const isPoison = this.getEffectiveTypes(s, pk).includes('Poison');
         if (isBlackSludge && !isPoison) {
@@ -5062,7 +5118,7 @@ export class PvpServerEngine {
           const msg = `${pk.name} perdeu ${hurt} HP por Black Sludge!`;
           this.addLog(room, msg, 'damage');
           events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Poison', damage: hurt, hpAfter: pk.stats.hp, maxHp: pk.stats.maxHp, label: msg });
-        } else {
+        } else if (pk.stats.hp < pk.stats.maxHp) {
           const heal = Math.max(1, Math.floor(pk.stats.maxHp / 16));
           pk.stats.hp = Math.min(pk.stats.maxHp, pk.stats.hp + heal);
           const msg = `${pk.name} recuperou ${heal} HP com ${pk.heldItem}!`;
@@ -5203,7 +5259,7 @@ export class PvpServerEngine {
       }
     });
 
-    if (room.weather.kind !== 'none') {
+    if (room.weather.kind !== 'none' && !this.primalWeatherActive(room)) {
       room.weather.turns -= 1;
       if (room.weather.turns <= 0) {
         room.weather = { kind: 'none', turns: 0 };
@@ -5333,9 +5389,71 @@ export class PvpServerEngine {
     this.checkHpFormChange(room, sideKey, pk, events);
   }
 
-  /** Zen Mode (Darmanitan <50% HP) e Shields Down (Minior meteor/core). */
+  /** Zen Mode, Shields Down, Power Construct, Schooling (por HP) e Forecast (por clima). */
   private checkHpFormChange(room: BattleRoom, sideKey: 'p1' | 'p2', pk: BattlePokemon, events: PvpTurnAnimationEvent[]): void {
     if (!pk || pk.stats.hp <= 0) return;
+    // Power Construct: Zygarde vira Complete a ≤50% HP (permanente; HP% preservada)
+    if (pk.speciesId === 718 && /power construct/i.test(pk.ability) && pk.formId !== 10120 && pk.stats.hp <= pk.stats.maxHp / 2) {
+      const sp = POKEMON_SPECIES.find((s) => s.id === 718);
+      const meta = ALTERNATE_FORM_META[10120];
+      if (sp && meta) {
+        const frac = pk.stats.hp / Math.max(1, pk.stats.maxHp);
+        const cStats = calculateStats(sp, pk.level, pk.ivs, pk.evs, pk.nature, undefined, 10120);
+        pk.stats = { ...cStats, hp: Math.max(1, Math.round(cStats.maxHp * frac)) };
+        pk.types = [...meta.types] as [ElementType, ElementType?];
+        pk.baseTypes = [...meta.types] as [ElementType, ElementType?];
+        pk.formId = 10120;
+        pk.formName = meta.name;
+        const pcMsg = `💚 Power Construct transformou ${pk.name} em Zygarde-Complete!`;
+        this.addLog(room, pcMsg, 'effective');
+        events.push({ kind: 'transform', side: sideKey, targetSide: sideKey, moveType: 'Ground', moveName: 'Power Construct', pokemonName: pk.name, typesAfter: [...pk.types] as [ElementType, ElementType?], label: pcMsg });
+      }
+    }
+    // Schooling: Wishiwashi School >25% HP, Solo caso contrário
+    if (pk.speciesId === 746 && /schooling/i.test(pk.ability)) {
+      const sp = POKEMON_SPECIES.find((s) => s.id === 746);
+      const wantSchool = pk.stats.hp > pk.stats.maxHp / 4;
+      const isSchool = pk.formId === 10127;
+      if (sp && wantSchool !== isSchool) {
+        const frac = pk.stats.hp / Math.max(1, pk.stats.maxHp);
+        const nStats = calculateStats(sp, pk.level, pk.ivs, pk.evs, pk.nature, undefined, wantSchool ? 10127 : undefined);
+        pk.stats = { ...nStats, hp: Math.max(1, Math.round(nStats.maxHp * frac)) };
+        if (wantSchool) {
+          pk.formId = 10127;
+          pk.formName = 'Wishiwashi-School';
+        } else {
+          pk.formId = undefined;
+          pk.formName = undefined;
+        }
+        const scMsg = wantSchool
+          ? `🐟 ${pk.name} entrou em Schooling — forma School!`
+          : `🐟 ${pk.name} saiu de Schooling — forma Solo!`;
+        this.addLog(room, scMsg, 'status');
+        events.push({ kind: 'transform', side: sideKey, targetSide: sideKey, moveType: 'Water', moveName: 'Schooling', pokemonName: pk.name, typesAfter: [...pk.types] as [ElementType, ElementType?], label: scMsg });
+      }
+    }
+    // Forecast: Castform assume a forma do clima
+    if (pk.speciesId === 351 && /forecast/i.test(pk.ability)) {
+      const wk = this.getEffectiveWeather(room);
+      const wantFormId = wk === 'sun' ? 10013 : wk === 'rain' ? 10014 : wk === 'hail' ? 10015 : undefined;
+      if (wantFormId !== pk.formId) {
+        const sp = POKEMON_SPECIES.find((s) => s.id === 351);
+        const meta = wantFormId ? ALTERNATE_FORM_META[wantFormId] : undefined;
+        if (sp) {
+          const frac = pk.stats.hp / Math.max(1, pk.stats.maxHp);
+          const nStats = calculateStats(sp, pk.level, pk.ivs, pk.evs, pk.nature, undefined, wantFormId);
+          pk.stats = { ...nStats, hp: Math.max(1, Math.round(nStats.maxHp * frac)) };
+          const newTypes = (meta ? [...meta.types] : [...sp.types]) as [ElementType, ElementType?];
+          pk.types = newTypes;
+          pk.baseTypes = [...newTypes];
+          pk.formId = wantFormId;
+          pk.formName = meta?.name;
+          const fcMsg = `🌤️ Forecast mudou ${pk.name} com o clima!`;
+          this.addLog(room, fcMsg, 'status');
+          events.push({ kind: 'transform', side: sideKey, targetSide: sideKey, moveType: 'Normal', moveName: 'Forecast', pokemonName: pk.name, typesAfter: [...pk.types] as [ElementType, ElementType?], label: fcMsg });
+        }
+      }
+    }
     if (/zen mode/i.test(pk.ability) && !pk.zenModeActive && pk.stats.hp <= pk.stats.maxHp / 2) {
       const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
       if (sp) {
@@ -5355,8 +5473,8 @@ export class PvpServerEngine {
       if (meteor && !pk.shieldsMeteor) {
         const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
         if (sp) {
-          // Base do jogo = core (60/60/60); Meteor: Def/SpD 140, Spe 60
-          const mStats = calculateStats(sp, pk.level, pk.ivs, pk.evs, pk.nature, { def: 80, spa: 0, spd: 80, spe: -60 });
+          // Base do jogo = Core (60/60/100/60/100/60); Meteor: Atk/SpA 100, Def/SpD 60, Spe 120
+          const mStats = calculateStats(sp, pk.level, pk.ivs, pk.evs, pk.nature, { atk: 40, def: -40, spa: 40, spd: -40, spe: 60 });
           const lostHp = Math.max(0, pk.stats.maxHp - pk.stats.hp);
           pk.stats = { ...mStats, hp: Math.max(1, mStats.maxHp - lostHp) };
           pk.shieldsMeteor = true;
@@ -5603,6 +5721,14 @@ export class PvpServerEngine {
         if (!opts?.skipPp) chosen.pp = Math.max(0, chosen.pp - 1);
         // Pressure: o golpe do oponente perde PP extra
         if (!opts?.skipPp && /pressure/i.test(defender.ability)) chosen.pp = Math.max(0, chosen.pp - 1);
+        // Leppa Berry do atacante: restaura PP ao zerar o golpe usado
+        if (!opts?.skipPp && chosen.pp <= 0 && hasItemKeyFn(attacker.heldItem, 'leppaberry') && attacker.stats.hp > 0 && this.itemWorksInRoom(room, attacker)) {
+          chosen.pp = Math.min(chosen.maxPp, chosen.pp + 10);
+          this.consumeHeldItem(attacker);
+          const lpAtkMsg = `🍒 ${attacker.name} ativou Leppa Berry e restaurou PP de ${chosen.name}!`;
+          this.addLog(room, lpAtkMsg, 'effective');
+          events.push({ kind: 'heal', side: atkSideKey, targetSide: atkSideKey, moveType: 'Grass', moveName: 'Leppa Berry', label: lpAtkMsg });
+        }
         attacker.lastMoveId = chosen.id;
         move = resolveCanonicalMove(chosen);
 
@@ -7570,18 +7696,13 @@ export class PvpServerEngine {
       }
     }
 
-    // Rivalry: +25% contra mesmo gênero, -25% contra gênero oposto (sem gênero = neutro)
+    // Rivalry: +25% contra mesmo gênero, -25% contra gênero oposto (gênero determinístico uid+espécie)
     if (damage > 0 && /rivalry/i.test(attacker.ability)) {
-      const genderOf = (sid: number): 'M' | 'F' | null => {
-        if ([32, 33, 34].includes(sid)) return 'M';
-        if ([29, 30, 31].includes(sid)) return 'F';
-        const GENDERLESS = new Set([81, 82, 100, 101, 120, 121, 132, 137, 144, 145, 146, 147, 148, 149, 150, 151, 201, 233, 243, 244, 245, 246, 247, 248, 249, 250, 251, 374, 375, 376, 377, 378, 379, 380, 382, 383, 384, 385, 386, 487, 488, 489, 490, 491, 492, 493, 599, 600, 601, 622, 623, 643, 644, 645, 646, 647, 648, 649, 650, 651, 716, 717, 718, 719, 720, 721, 722, 773]);
-        if (GENDERLESS.has(sid)) return null;
-        return null; // espécies 50/50: sem dado de gênero por instância = neutro
-      };
-      const gAtk = genderOf(attacker.speciesId);
-      const gDef = genderOf(defender.speciesId);
-      if (gAtk && gDef) damage = Math.max(1, Math.floor(damage * (gAtk === gDef ? 1.25 : 0.75)));
+      const gAtk = derivedGender(attacker);
+      const gDef = derivedGender(defender);
+      if (gAtk !== 'genderless' && gDef !== 'genderless') {
+        damage = Math.max(1, Math.floor(damage * (gAtk === gDef ? 1.25 : 0.75)));
+      }
     }
 
     // Dano fixo (Final Gambit/Nature's Madness/Endeavor/Seismic Toss/...): ignora defesa/telas/berry
@@ -7750,13 +7871,17 @@ export class PvpServerEngine {
       damage = defender.stats.hp - 1;
       this.addLog(room, `🎗️ Focus Band de ${defender.name} segurou o golpe com 1 HP!`, 'effective');
     }
-    if (multiHitCount <= 1 && damage >= defender.stats.hp && wasFullHp && (hasSash || hasSturdy) && !(defender.substituteHp && defender.substituteHp > 0)) {
+    if (multiHitCount <= 1 && damage >= defender.stats.hp && wasFullHp && ((hasSash && !defender.focusSashUsed) || hasSturdy) && !(defender.substituteHp && defender.substituteHp > 0)) {
       damage = Math.max(0, defender.stats.hp - 1);
       this.addLog(
         room,
         `🛡️ ${defender.name} resistiu por 1 HP graças a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`,
         'effective'
       );
+      if (hasSash && !defender.focusSashUsed && !hasSturdy) {
+        defender.focusSashUsed = true;
+        this.consumeHeldItem(defender);
+      }
     }
 
     const prevDefHp = defender.stats.hp;
@@ -8306,7 +8431,7 @@ export class PvpServerEngine {
         const pinchMsg = `🍒 ${defender.name} ativou ${pinchLabel} e recuperou ${pinchHeal} HP!`;
         this.addLog(room, pinchMsg, 'effective');
         events.push({ kind: 'heal', side: defSideKey, targetSide: defSideKey, moveType: 'Grass', moveName: pinchLabel, hpAfter: defender.stats.hp, maxHp: defender.stats.maxHp, label: pinchMsg });
-      } else if (defender.stats.hp <= pinchThreshold) {
+      } else if (defender.stats.hp <= pinchThreshold || defenderBerryKey === 'keeberry' || defenderBerryKey === 'marangaberry' || defenderBerryKey === 'rowapberry') {
         const statBerryMap: Record<string, { stat: keyof PvpStatStages; label: string }> = {
           liechiberry: { stat: 'atk', label: 'Liechi Berry' },
           ganlonberry: { stat: 'def', label: 'Ganlon Berry' },
@@ -8315,7 +8440,7 @@ export class PvpServerEngine {
           apicotberry: { stat: 'spd', label: 'Apicot Berry' },
         };
         const sbCfg = statBerryMap[defenderBerryKey];
-        if (sbCfg) {
+        if (sbCfg && defender.stats.hp <= pinchThreshold) {
           const sbGain = this.adjustStage(defender, sbCfg.stat, 1);
           this.consumeHeldItem(defender);
           if (sbGain > 0) {
@@ -8356,7 +8481,7 @@ export class PvpServerEngine {
     }
 
     // Starf Berry / Leppa Berry / Enigma Berry (pós-dano)
-    if (!subAbsorbed && defender.stats.hp > 0 && defender.stats.hp <= defender.stats.maxHp * 0.25 && hasItemKeyFn(defender.heldItem, 'starfberry')) {
+    if (!subAbsorbed && defender.stats.hp > 0 && defender.stats.hp <= defender.stats.maxHp * 0.5 && hasItemKeyFn(defender.heldItem, 'starfberry')) {
       const starStats = ['atk', 'def', 'spa', 'spd', 'spe'] as const;
       const pick = starStats[Math.floor(this.rng() * starStats.length)];
       const gained = this.adjustStage(defender, pick, 2);

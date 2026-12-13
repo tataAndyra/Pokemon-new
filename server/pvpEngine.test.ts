@@ -9,6 +9,7 @@ import type { PvpRoomStateView, PvpServerMessage } from '../src/types/pvp.ts';
 import { scoreAiMoves, estimateAiDamagePct, type AiCombatantView } from '../src/utils/battleAI.ts';
 import { parsePokepasteDetailed, exportTeamToPokepaste } from '../src/utils/pokepaste.ts';
 import { calculateShowdownDamage, type CalcCombatant } from '../src/utils/battleCalc.ts';
+import { derivedGender } from '../src/utils/gender.ts';
 
 class MockSocket {
   public readyState = 1;
@@ -3611,6 +3612,115 @@ await runDoublesAiBattleTest();
   assert.equal(round.team[0]?.name, 'Champ', 'apelido sobrevive ao export');
   assert.equal(round.team[0]?.friendship, 0, 'Happiness 0 sobrevive ao export');
   console.log('✓ Test 99 passed: pokepaste robusto (felicidade/dedupe/Alola/caps/roundtrip)');
+}
+
+// 100. Power Construct: Zygarde vira Complete a ≤50% HP
+{
+  const zyg = makeMon(718, [ALL_MOVES.growl], { ability: 'Power Construct', evs: { hp: 252 } });
+  const lax = makeMon(143, [ALL_MOVES.seismictoss], { evs: { hp: 252, spe: 0 } });
+  const r = setupRoom([zyg, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  for (let t = 0; t < 4; t++) {
+    act(1, { type: 'move', moveIndex: 0 });
+    act(2, { type: 'move', moveIndex: 0 });
+  }
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].formId, 10120, 'Zygarde-Complete formId 10120');
+  assert.ok(st.logs.some((l) => l.text.includes('Power Construct')), 'log do Power Construct');
+  r.engine.dispose();
+  console.log('✓ Test 100 passed: Power Construct vira Complete');
+}
+
+// 101. Schooling: School cheio, Solo abaixo de 25% HP
+{
+  const wish = makeMon(746, [ALL_MOVES.growl]);
+  const lax = makeMon(143, [ALL_MOVES.seismictoss], { evs: { hp: 252, spe: 0 } });
+  const r = setupRoom([wish, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 });
+  act(2, { type: 'move', moveIndex: 0 });
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].formId, 10127, 'Wishiwashi entra em School');
+  act(1, { type: 'move', moveIndex: 0 });
+  act(2, { type: 'move', moveIndex: 0 });
+  st = r.ws1.lastRoomState()!;
+  assert.ok(!st.p1.team[0].formId, 'Wishiwashi volta pra Solo abaixo de 25%');
+  r.engine.dispose();
+  console.log('✓ Test 101 passed: Schooling School<->Solo');
+}
+
+// 102. Forecast: Castform assume a forma da chuva (Kyogre)
+{
+  const cast = makeMon(351, [ALL_MOVES.growl]);
+  const kyogre = makeMon(382, [ALL_MOVES.growl]);
+  const r = setupRoom([cast, makeMon(3, [ALL_MOVES.growl])], [kyogre, makeMon(9, [ALL_MOVES.growl])], 0.9, 'ubers');
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 });
+  act(2, { type: 'move', moveIndex: 0 });
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.weather, 'rain', 'Drizzle do Kyogre');
+  assert.equal(st.p1.team[0].formId, 10014, 'Castform-Rainy formId 10014');
+  r.engine.dispose();
+  console.log('✓ Test 102 passed: Forecast por clima');
+}
+
+// 103. Rivalry usa o gênero determinístico (uid+espécie): mesmo gênero +25%, oposto -25%
+{
+  const runRivalry = (defenderUid: string) => {
+    const atk = makeMon(610, [ALL_MOVES.tackle], { ability: 'Rivalry', evs: { spe: 252 } });
+    atk.uid = 'rivalry-attacker-fixed';
+    const def = makeMon(610, [ALL_MOVES.growl], { evs: { hp: 252, def: 252, spe: 0 } });
+    def.uid = defenderUid;
+    const r = setupRoom([atk, makeMon(3, [ALL_MOVES.growl])], [def, makeMon(9, [ALL_MOVES.growl])], 0.9);
+    const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+    act(1, { type: 'move', moveIndex: 0 });
+    act(2, { type: 'move', moveIndex: 0 });
+    const st = r.ws1.lastRoomState()!;
+    const dmg = st.p2.team[0].maxHp - st.p2.team[0].hp;
+    r.engine.dispose();
+    return dmg;
+  };
+  const atkGender = derivedGender({ uid: 'rivalry-attacker-fixed', speciesId: 610 });
+  let sameUid = '';
+  let oppUid = '';
+  for (let i = 0; i < 200 && (!sameUid || !oppUid); i++) {
+    const cand = `rivalry-def-${i}`;
+    const g = derivedGender({ uid: cand, speciesId: 610 });
+    if (g === atkGender && !sameUid) sameUid = cand;
+    if (g !== atkGender && g !== 'genderless' && !oppUid) oppUid = cand;
+  }
+  assert.ok(sameUid && oppUid, 'pares de gênero encontrados');
+  const dmgSame = runRivalry(sameUid);
+  const dmgOpp = runRivalry(oppUid);
+  assert.ok(dmgSame > dmgOpp * 1.3, `Rivalry mesmo gênero >> oposto (${dmgSame} vs ${dmgOpp})`);
+  console.log('✓ Test 103 passed: Rivalry por gênero derivado');
+}
+
+// 104. Kee Berry ativa ao ser atingido (qualquer HP) + Focus Sash é consumido
+{
+  const lax = makeMon(143, [ALL_MOVES.growl], { heldItem: 'Kee Berry', evs: { hp: 252, spe: 0 } });
+  const champ = makeMon(68, [ALL_MOVES.karatechop]);
+  const r = setupRoom([champ, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Karate Chop físico com HP alto
+  act(2, { type: 'move', moveIndex: 0 });
+  let st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp > st.p2.team[0].maxHp * 0.25, 'Snorlax continuou acima de 25%');
+  assert.equal(st.p2.team[0].stages?.def, 1, 'Kee Berry subiu Def mesmo com HP alto');
+  r.engine.dispose();
+
+  const zam = makeMon(65, [ALL_MOVES.growl], { heldItem: 'Focus Sash', evs: { spe: 0 } });
+  zam.ivs = { ...zam.ivs, hp: 0 }; // HP baixo o bastante p/ o CC+Band nocautear e disparar o Sash
+  const champ2 = makeMon(68, [ALL_MOVES.closecombat], { heldItem: 'Choice Band', nature: 'Adamant' });
+  const r2 = setupRoom([champ2, makeMon(3, [ALL_MOVES.growl])], [zam, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act2 = (who: 1 | 2, action: any) => r2.engine.handleMessage(who === 1 ? r2.c1 : r2.c2, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action }));
+  act2(1, { type: 'move', moveIndex: 0 }); // Close Combat (Machamp rápido)
+  act2(2, { type: 'move', moveIndex: 0 });
+  st = r2.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, 1, 'Focus Sash segurou com 1 HP');
+  assert.ok(!st.p2.team[0].heldItem, 'Focus Sash foi consumido');
+  r2.engine.dispose();
+  console.log('✓ Test 104 passed: Kee Berry qualquer HP + Sash consumido');
 }
 
 
