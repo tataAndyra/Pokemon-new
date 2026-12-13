@@ -201,11 +201,7 @@ export const GlobalChat: React.FC<Props> = ({
   const currentLangMeta = CHAT_LANGUAGES.find((l) => l.code === settings.chatLanguage) || CHAT_LANGUAGES[0];
 
   return (
-    <div
-      className={`fixed z-50 flex flex-col items-end ${
-        (inBattle || coarsePointer) && !isOpen ? 'bottom-2 right-2' : 'bottom-4 right-4'
-      }`}
-    >
+    <div className="fixed z-50 flex flex-col items-end top-[52px] right-3 sm:right-4">
       {!isOpen && !inBattle &&
         (coarsePointer ? (
           <button
