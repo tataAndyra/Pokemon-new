@@ -2905,8 +2905,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 72, minLv: 23, maxLv: 27, weight: 20, terrain: 'grass' },
       { speciesId: 130, minLv: 24, maxLv: 28, weight: 18, terrain: 'grass' },
       { speciesId: 131, minLv: 24, maxLv: 28, weight: 14, terrain: 'grass' },
-      { speciesId: 121, minLv: 24, maxLv: 28, weight: 8, terrain: 'grass' },
-    ],
+      { speciesId: 121, minLv: 24, maxLv: 28, weight: 8, terrain: 'grass' }, { speciesId: 223, minLv: 20, maxLv: 30, weight: 40, terrain: 'water' }, { speciesId: 339, minLv: 20, maxLv: 30, weight: 35, terrain: 'water' }, { speciesId: 60, minLv: 20, maxLv: 30, weight: 20, terrain: 'water' } ],
   },
 
   kanto_route22_victory: {
@@ -2985,8 +2984,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 148, minLv: 29, maxLv: 33, weight: 32, terrain: 'horde' },
       { speciesId: 129, minLv: 24, maxLv: 28, weight: 40, terrain: 'grass' },
       { speciesId: 130, minLv: 28, maxLv: 32, weight: 35, terrain: 'grass' },
-      { speciesId: 131, minLv: 28, maxLv: 32, weight: 25, terrain: 'grass' },
-    ],
+      { speciesId: 131, minLv: 28, maxLv: 32, weight: 25, terrain: 'grass' }, { speciesId: 60, minLv: 22, maxLv: 35, weight: 40, terrain: 'water' }, { speciesId: 278, minLv: 22, maxLv: 35, weight: 35, terrain: 'water' }, { speciesId: 318, minLv: 22, maxLv: 35, weight: 20, terrain: 'water' } ],
   },
 
   kanto_indigo: {
@@ -3057,8 +3055,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 112, minLv: 30, maxLv: 34, weight: 25, terrain: 'horde' },
       { speciesId: 129, minLv: 25, maxLv: 29, weight: 40, terrain: 'grass' },
       { speciesId: 131, minLv: 28, maxLv: 32, weight: 35, terrain: 'grass' },
-      { speciesId: 130, minLv: 29, maxLv: 33, weight: 25, terrain: 'grass' },
-    ],
+      { speciesId: 130, minLv: 29, maxLv: 33, weight: 25, terrain: 'grass' }, { speciesId: 183, minLv: 23, maxLv: 36, weight: 40, terrain: 'water' }, { speciesId: 120, minLv: 23, maxLv: 36, weight: 35, terrain: 'water' }, { speciesId: 129, minLv: 23, maxLv: 36, weight: 20, terrain: 'water' } ],
   },
 
   // ========================================================================
@@ -3323,8 +3320,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 52, minLv: 25, maxLv: 29, weight: 55, terrain: 'horde' },
       { speciesId: 39, minLv: 25, maxLv: 29, weight: 45, terrain: 'horde' },
       { speciesId: 129, minLv: 22, maxLv: 26, weight: 60, terrain: 'grass' },
-      { speciesId: 72, minLv: 24, maxLv: 28, weight: 40, terrain: 'grass' },
-    ],
+      { speciesId: 72, minLv: 24, maxLv: 28, weight: 40, terrain: 'grass' }, { speciesId: 278, minLv: 20, maxLv: 33, weight: 40, terrain: 'water' }, { speciesId: 318, minLv: 20, maxLv: 33, weight: 35, terrain: 'water' }, { speciesId: 366, minLv: 20, maxLv: 33, weight: 20, terrain: 'water' } ],
   },
 
   sevii_seven_island: {
@@ -3372,8 +3368,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 17, minLv: 35, maxLv: 40, weight: 20, terrain: 'grass' },
       { speciesId: 19, minLv: 35, maxLv: 40, weight: 15, terrain: 'grass' },
       { speciesId: 49, minLv: 36, maxLv: 41, weight: 10, terrain: 'grass' },
-      { speciesId: 215, minLv: 36, maxLv: 41, weight: 10, terrain: 'grass' },
-    ],
+      { speciesId: 215, minLv: 36, maxLv: 41, weight: 10, terrain: 'grass' }, { speciesId: 183, minLv: 33, maxLv: 43, weight: 40, terrain: 'water' }, { speciesId: 120, minLv: 33, maxLv: 43, weight: 35, terrain: 'water' }, { speciesId: 129, minLv: 33, maxLv: 43, weight: 20, terrain: 'water' } ],
     isInterior: false, parentZoneId: 'sevii_six_island',
   } as WorldMapZone,
   sevii_six_island: {
@@ -3683,8 +3678,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 52, minLv: 25, maxLv: 29, weight: 55, terrain: 'horde' },
       { speciesId: 39, minLv: 25, maxLv: 29, weight: 45, terrain: 'horde' },
       { speciesId: 129, minLv: 22, maxLv: 26, weight: 55, terrain: 'grass' },
-      { speciesId: 72, minLv: 24, maxLv: 28, weight: 45, terrain: 'grass' },
-    ],
+      { speciesId: 72, minLv: 24, maxLv: 28, weight: 45, terrain: 'grass' }, { speciesId: 366, minLv: 20, maxLv: 35, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 20, maxLv: 35, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 20, maxLv: 35, weight: 20, terrain: 'water' } ],
   },
 
   sevii_berry_forest: {
@@ -3841,8 +3835,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 10, minLv: 14, maxLv: 17, weight: 12, terrain: 'grass' },
       { speciesId: 179, minLv: 15, maxLv: 18, weight: 10, terrain: 'grass' },
       { speciesId: 129, minLv: 15, maxLv: 19, weight: 40, terrain: 'grass' },
-      { speciesId: 183, minLv: 16, maxLv: 20, weight: 35, terrain: 'grass' },
-    ],
+      { speciesId: 183, minLv: 16, maxLv: 20, weight: 35, terrain: 'grass' }, { speciesId: 54, minLv: 12, maxLv: 22, weight: 40, terrain: 'water' }, { speciesId: 223, minLv: 12, maxLv: 22, weight: 35, terrain: 'water' }, { speciesId: 339, minLv: 12, maxLv: 22, weight: 20, terrain: 'water' } ],
   },
 
   johto_violet: {
@@ -3927,8 +3920,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 92, minLv: 19, maxLv: 23, weight: 45, terrain: 'horde' },
       { speciesId: 194, minLv: 17, maxLv: 21, weight: 45, terrain: 'grass' },
       { speciesId: 183, minLv: 17, maxLv: 21, weight: 35, terrain: 'grass' },
-      { speciesId: 186, minLv: 19, maxLv: 23, weight: 20, terrain: 'grass' },
-    ],
+      { speciesId: 186, minLv: 19, maxLv: 23, weight: 20, terrain: 'grass' }, { speciesId: 129, minLv: 15, maxLv: 25, weight: 40, terrain: 'water' }, { speciesId: 54, minLv: 15, maxLv: 25, weight: 35, terrain: 'water' }, { speciesId: 223, minLv: 15, maxLv: 25, weight: 20, terrain: 'water' } ],
   },
 
   johto_ilex: {
@@ -4095,8 +4087,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 181, minLv: 22, maxLv: 26, weight: 40, terrain: 'horde' },
       { speciesId: 212, minLv: 23, maxLv: 27, weight: 35, terrain: 'horde' },
       { speciesId: 129, minLv: 18, maxLv: 22, weight: 40, terrain: 'grass' },
-      { speciesId: 131, minLv: 22, maxLv: 25, weight: 25, terrain: 'grass' },
-    ],
+      { speciesId: 131, minLv: 22, maxLv: 25, weight: 25, terrain: 'grass' }, { speciesId: 339, minLv: 16, maxLv: 29, weight: 40, terrain: 'water' }, { speciesId: 60, minLv: 16, maxLv: 29, weight: 35, terrain: 'water' }, { speciesId: 278, minLv: 16, maxLv: 29, weight: 20, terrain: 'water' } ],
   },
 
   johto_olivine: {
@@ -4176,8 +4167,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 170, minLv: 20, maxLv: 24, weight: 30, terrain: 'grass' },
       { speciesId: 222, minLv: 21, maxLv: 25, weight: 25, terrain: 'grass' },
       { speciesId: 226, minLv: 22, maxLv: 26, weight: 25, terrain: 'grass' },
-      { speciesId: 230, minLv: 24, maxLv: 27, weight: 20, terrain: 'grass' },
-    ],
+      { speciesId: 230, minLv: 24, maxLv: 27, weight: 20, terrain: 'grass' }, { speciesId: 366, minLv: 18, maxLv: 29, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 18, maxLv: 29, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 18, maxLv: 29, weight: 20, terrain: 'water' } ],
   },
 
   johto_mahogany: {
@@ -4262,8 +4252,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 129, minLv: 20, maxLv: 24, weight: 35, terrain: 'grass' },
       { speciesId: 130, minLv: 24, maxLv: 28, weight: 45, terrain: 'grass' },
       { speciesId: 224, minLv: 22, maxLv: 26, weight: 20, terrain: 'grass' },
-      { speciesId: 223, minLv: 22, maxLv: 26, weight: 16, terrain: 'grass' },
-    ],
+      { speciesId: 223, minLv: 22, maxLv: 26, weight: 16, terrain: 'grass' }, { speciesId: 366, minLv: 18, maxLv: 30, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 18, maxLv: 30, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 18, maxLv: 30, weight: 20, terrain: 'water' } ],
   },
 
   johto_blackthorn: {
@@ -4336,8 +4325,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 247, minLv: 26, maxLv: 30, weight: 52, terrain: 'horde' },
       { speciesId: 221, minLv: 26, maxLv: 30, weight: 46, terrain: 'horde' },
       { speciesId: 131, minLv: 24, maxLv: 28, weight: 50, terrain: 'grass' },
-      { speciesId: 230, minLv: 25, maxLv: 29, weight: 50, terrain: 'grass' },
-    ],
+      { speciesId: 230, minLv: 25, maxLv: 29, weight: 50, terrain: 'grass' }, { speciesId: 54, minLv: 22, maxLv: 32, weight: 40, terrain: 'water' }, { speciesId: 223, minLv: 22, maxLv: 32, weight: 35, terrain: 'water' }, { speciesId: 339, minLv: 22, maxLv: 32, weight: 20, terrain: 'water' } ],
   },
 
   johto_silver: {
@@ -4409,8 +4397,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 229, minLv: 27, maxLv: 31, weight: 18, terrain: 'grass' },
       { speciesId: 212, minLv: 28, maxLv: 32, weight: 42, terrain: 'horde' },
       { speciesId: 129, minLv: 24, maxLv: 28, weight: 35, terrain: 'grass' },
-      { speciesId: 130, minLv: 27, maxLv: 31, weight: 30, terrain: 'grass' },
-    ],
+      { speciesId: 130, minLv: 27, maxLv: 31, weight: 30, terrain: 'grass' }, { speciesId: 60, minLv: 22, maxLv: 34, weight: 40, terrain: 'water' }, { speciesId: 278, minLv: 22, maxLv: 34, weight: 35, terrain: 'water' }, { speciesId: 318, minLv: 22, maxLv: 34, weight: 20, terrain: 'water' } ],
   },
 
   // ========================================================================
@@ -4503,8 +4490,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 261, minLv: 24, maxLv: 26, weight: 25, terrain: 'horde' },
       { speciesId: 270, minLv: 22, maxLv: 25, weight: 45, terrain: 'grass' },
       { speciesId: 278, minLv: 22, maxLv: 26, weight: 35, terrain: 'grass' },
-      { speciesId: 129, minLv: 23, maxLv: 26, weight: 20, terrain: 'grass' },
-    ],
+      { speciesId: 129, minLv: 23, maxLv: 26, weight: 20, terrain: 'grass' }, { speciesId: 318, minLv: 20, maxLv: 28, weight: 40, terrain: 'water' }, { speciesId: 366, minLv: 20, maxLv: 28, weight: 35, terrain: 'water' }, { speciesId: 183, minLv: 20, maxLv: 28, weight: 20, terrain: 'water' } ],
   },
 
   hoenn_slateport: {
@@ -4600,8 +4586,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 312, minLv: 25, maxLv: 29, weight: 20, terrain: 'horde' },
       { speciesId: 278, minLv: 24, maxLv: 28, weight: 35, terrain: 'grass' },
       { speciesId: 318, minLv: 24, maxLv: 28, weight: 35, terrain: 'grass' },
-      { speciesId: 320, minLv: 24, maxLv: 28, weight: 30, terrain: 'grass' },
-    ],
+      { speciesId: 320, minLv: 24, maxLv: 28, weight: 30, terrain: 'grass' }, { speciesId: 54, minLv: 21, maxLv: 33, weight: 40, terrain: 'water' }, { speciesId: 223, minLv: 21, maxLv: 33, weight: 35, terrain: 'water' }, { speciesId: 339, minLv: 21, maxLv: 33, weight: 20, terrain: 'water' } ],
   },
 
   hoenn_mauville: {
@@ -4692,8 +4677,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 305, minLv: 26, maxLv: 30, weight: 40, terrain: 'horde' },
       { speciesId: 335, minLv: 26, maxLv: 30, weight: 15, terrain: 'horde' },
       { speciesId: 339, minLv: 23, maxLv: 27, weight: 60, terrain: 'grass' },
-      { speciesId: 341, minLv: 24, maxLv: 28, weight: 40, terrain: 'grass' },
-    ],
+      { speciesId: 341, minLv: 24, maxLv: 28, weight: 40, terrain: 'grass' }, { speciesId: 223, minLv: 21, maxLv: 33, weight: 40, terrain: 'water' }, { speciesId: 339, minLv: 21, maxLv: 33, weight: 35, terrain: 'water' }, { speciesId: 60, minLv: 21, maxLv: 33, weight: 20, terrain: 'water' } ],
   },
 
   hoenn_chimney: {
@@ -4798,8 +4782,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 306, minLv: 28, maxLv: 32, weight: 30, terrain: 'horde' },
       { speciesId: 325, minLv: 27, maxLv: 31, weight: 20, terrain: 'horde' },
       { speciesId: 339, minLv: 25, maxLv: 29, weight: 60, terrain: 'grass' },
-      { speciesId: 340, minLv: 26, maxLv: 30, weight: 40, terrain: 'grass' },
-    ],
+      { speciesId: 340, minLv: 26, maxLv: 30, weight: 40, terrain: 'grass' }, { speciesId: 223, minLv: 23, maxLv: 34, weight: 40, terrain: 'water' }, { speciesId: 339, minLv: 23, maxLv: 34, weight: 35, terrain: 'water' }, { speciesId: 60, minLv: 23, maxLv: 34, weight: 20, terrain: 'water' } ],
   },
 
   hoenn_fortree: {
@@ -4888,8 +4871,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 275, minLv: 28, maxLv: 31, weight: 10, terrain: 'horde' },
       { speciesId: 349, minLv: 25, maxLv: 29, weight: 40, terrain: 'grass' },
       { speciesId: 350, minLv: 28, maxLv: 31, weight: 30, terrain: 'grass' },
-      { speciesId: 272, minLv: 27, maxLv: 31, weight: 30, terrain: 'grass' },
-    ],
+      { speciesId: 272, minLv: 27, maxLv: 31, weight: 30, terrain: 'grass' }, { speciesId: 129, minLv: 23, maxLv: 33, weight: 40, terrain: 'water' }, { speciesId: 54, minLv: 23, maxLv: 33, weight: 35, terrain: 'water' }, { speciesId: 223, minLv: 23, maxLv: 33, weight: 20, terrain: 'water' } ],
   },
 
   hoenn_lilycove: {
@@ -4978,8 +4960,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 354, minLv: 28, maxLv: 32, weight: 48, terrain: 'horde' },
       { speciesId: 321, minLv: 27, maxLv: 31, weight: 40, terrain: 'grass' },
       { speciesId: 319, minLv: 27, maxLv: 31, weight: 35, terrain: 'grass' },
-      { speciesId: 363, minLv: 27, maxLv: 31, weight: 25, terrain: 'grass' },
-    ],
+      { speciesId: 363, minLv: 27, maxLv: 31, weight: 25, terrain: 'grass' }, { speciesId: 183, minLv: 24, maxLv: 34, weight: 40, terrain: 'water' }, { speciesId: 120, minLv: 24, maxLv: 34, weight: 35, terrain: 'water' }, { speciesId: 129, minLv: 24, maxLv: 34, weight: 20, terrain: 'water' } ],
   },
 
   hoenn_sootopolis: {
@@ -5085,8 +5066,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 367, minLv: 28, maxLv: 32, weight: 5, terrain: 'grass' },
       { speciesId: 368, minLv: 28, maxLv: 32, weight: 5, terrain: 'grass' },
       { speciesId: 369, minLv: 28, maxLv: 32, weight: 6, terrain: 'grass' },
-      { speciesId: 364, minLv: 29, maxLv: 32, weight: 2, terrain: 'grass' },
-    ],
+      { speciesId: 364, minLv: 29, maxLv: 32, weight: 2, terrain: 'grass' }, { speciesId: 129, minLv: 22, maxLv: 35, weight: 40, terrain: 'water' }, { speciesId: 54, minLv: 22, maxLv: 35, weight: 35, terrain: 'water' }, { speciesId: 223, minLv: 22, maxLv: 35, weight: 20, terrain: 'water' } ],
   },
 
   hoenn_evergrande: {
@@ -5176,8 +5156,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 282, minLv: 34, maxLv: 38, weight: 45, terrain: 'horde' },
       { speciesId: 129, minLv: 28, maxLv: 32, weight: 35, terrain: 'grass' },
       { speciesId: 350, minLv: 33, maxLv: 37, weight: 40, terrain: 'grass' },
-      { speciesId: 130, minLv: 32, maxLv: 36, weight: 25, terrain: 'grass' },
-    ],
+      { speciesId: 130, minLv: 32, maxLv: 36, weight: 25, terrain: 'grass' }, { speciesId: 60, minLv: 26, maxLv: 41, weight: 40, terrain: 'water' }, { speciesId: 278, minLv: 26, maxLv: 41, weight: 35, terrain: 'water' }, { speciesId: 318, minLv: 26, maxLv: 41, weight: 20, terrain: 'water' } ],
   },
 
   // ========================================================================
@@ -5273,8 +5252,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 443, minLv: 32, maxLv: 36, weight: 50, terrain: 'horde' },
       { speciesId: 418, minLv: 29, maxLv: 33, weight: 40, terrain: 'grass' },
       { speciesId: 422, minLv: 29, maxLv: 33, weight: 35, terrain: 'grass' },
-      { speciesId: 130, minLv: 31, maxLv: 35, weight: 25, terrain: 'grass' },
-    ],
+      { speciesId: 130, minLv: 31, maxLv: 35, weight: 25, terrain: 'grass' }, { speciesId: 223, minLv: 27, maxLv: 39, weight: 40, terrain: 'water' }, { speciesId: 339, minLv: 27, maxLv: 39, weight: 35, terrain: 'water' }, { speciesId: 60, minLv: 27, maxLv: 39, weight: 20, terrain: 'water' } ],
   },
 
   sinnoh_old_chateau: {
@@ -5425,8 +5403,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 479, minLv: 33, maxLv: 37, weight: 54, terrain: 'horde' },
       { speciesId: 429, minLv: 33, maxLv: 37, weight: 46, terrain: 'horde' },
       { speciesId: 418, minLv: 30, maxLv: 34, weight: 50, terrain: 'grass' },
-      { speciesId: 423, minLv: 32, maxLv: 36, weight: 50, terrain: 'grass' },
-    ],
+      { speciesId: 423, minLv: 32, maxLv: 36, weight: 50, terrain: 'grass' }, { speciesId: 366, minLv: 28, maxLv: 41, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 28, maxLv: 41, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 28, maxLv: 41, weight: 20, terrain: 'water' } ],
   },
 
   sinnoh_iron_island_interior: {
@@ -5567,8 +5544,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 448, minLv: 35, maxLv: 39, weight: 55, terrain: 'horde' },
       { speciesId: 462, minLv: 35, maxLv: 39, weight: 45, terrain: 'horde' },
       { speciesId: 456, minLv: 31, maxLv: 35, weight: 50, terrain: 'grass' },
-      { speciesId: 458, minLv: 33, maxLv: 37, weight: 50, terrain: 'grass' },
-    ],
+      { speciesId: 458, minLv: 33, maxLv: 37, weight: 50, terrain: 'grass' }, { speciesId: 318, minLv: 29, maxLv: 41, weight: 40, terrain: 'water' }, { speciesId: 366, minLv: 29, maxLv: 41, weight: 35, terrain: 'water' }, { speciesId: 183, minLv: 29, maxLv: 41, weight: 20, terrain: 'water' } ],
   },
 
   sinnoh_veilstone: {
@@ -5839,8 +5815,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 422, minLv: 33, maxLv: 37, weight: 35, terrain: 'grass' },
       { speciesId: 130, minLv: 34, maxLv: 38, weight: 25, terrain: 'grass' },
       { speciesId: 483, minLv: 50, maxLv: 50, weight: 300, terrain: 'grass' },
-      { speciesId: 484, minLv: 50, maxLv: 50, weight: 300, terrain: 'grass' },
-    ],
+      { speciesId: 484, minLv: 50, maxLv: 50, weight: 300, terrain: 'grass' }, { speciesId: 129, minLv: 28, maxLv: 52, weight: 40, terrain: 'water' }, { speciesId: 54, minLv: 28, maxLv: 52, weight: 35, terrain: 'water' }, { speciesId: 223, minLv: 28, maxLv: 52, weight: 20, terrain: 'water' } ],
   },
 
   sinnoh_snowpoint: {
@@ -5952,8 +5927,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 458, minLv: 35, maxLv: 39, weight: 50, terrain: 'grass' },
       { speciesId: 365, minLv: 37, maxLv: 41, weight: 50, terrain: 'grass' },
       { speciesId: 486, minLv: 50, maxLv: 50, weight: 270, terrain: 'grass' },
-      { speciesId: 480, minLv: 45, maxLv: 45, weight: 270, terrain: 'grass' },
-    ],
+      { speciesId: 480, minLv: 45, maxLv: 45, weight: 270, terrain: 'grass' }, { speciesId: 366, minLv: 33, maxLv: 52, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 33, maxLv: 52, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 33, maxLv: 52, weight: 20, terrain: 'water' } ],
   },
 
   sinnoh_league: {
@@ -6036,8 +6010,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 129, minLv: 35, maxLv: 39, weight: 35, terrain: 'grass' },
       { speciesId: 458, minLv: 38, maxLv: 42, weight: 35, terrain: 'grass' },
       { speciesId: 130, minLv: 39, maxLv: 43, weight: 30, terrain: 'grass' },
-      { speciesId: 493, minLv: 50, maxLv: 50, weight: 165, terrain: 'grass' },
-    ],
+      { speciesId: 493, minLv: 50, maxLv: 50, weight: 165, terrain: 'grass' }, { speciesId: 366, minLv: 33, maxLv: 52, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 33, maxLv: 52, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 33, maxLv: 52, weight: 20, terrain: 'water' } ],
   },
 
   // ========================================================================
@@ -6133,8 +6106,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 506, minLv: 39, maxLv: 43, weight: 20, terrain: 'horde' },
       { speciesId: 550, minLv: 37, maxLv: 41, weight: 55, terrain: 'grass' },
       { speciesId: 594, minLv: 38, maxLv: 42, weight: 45, terrain: 'grass' },
-      { speciesId: 494, minLv: 45, maxLv: 45, weight: 630, terrain: 'grass' },
-    ],
+      { speciesId: 494, minLv: 45, maxLv: 45, weight: 630, terrain: 'grass' }, { speciesId: 278, minLv: 35, maxLv: 47, weight: 40, terrain: 'water' }, { speciesId: 318, minLv: 35, maxLv: 47, weight: 35, terrain: 'water' }, { speciesId: 366, minLv: 35, maxLv: 47, weight: 20, terrain: 'water' } ],
   },
 
   unova_castelia: {
@@ -6240,8 +6212,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 572, minLv: 40, maxLv: 44, weight: 25, terrain: 'horde' },
       { speciesId: 592, minLv: 38, maxLv: 42, weight: 55, terrain: 'grass' },
       { speciesId: 594, minLv: 39, maxLv: 43, weight: 45, terrain: 'grass' },
-      { speciesId: 642, minLv: 45, maxLv: 45, weight: 450, terrain: 'grass' },
-    ],
+      { speciesId: 642, minLv: 45, maxLv: 45, weight: 450, terrain: 'grass' }, { speciesId: 183, minLv: 36, maxLv: 50, weight: 40, terrain: 'water' }, { speciesId: 120, minLv: 36, maxLv: 50, weight: 35, terrain: 'water' }, { speciesId: 129, minLv: 36, maxLv: 50, weight: 20, terrain: 'water' } ],
   },
 
   unova_pinwheel: {
@@ -6343,8 +6314,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 548, minLv: 41, maxLv: 45, weight: 25, terrain: 'horde' },
       { speciesId: 580, minLv: 40, maxLv: 44, weight: 55, terrain: 'grass' },
       { speciesId: 581, minLv: 41, maxLv: 45, weight: 45, terrain: 'grass' },
-      { speciesId: 638, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' },
-    ],
+      { speciesId: 638, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' }, { speciesId: 223, minLv: 37, maxLv: 52, weight: 40, terrain: 'water' }, { speciesId: 339, minLv: 37, maxLv: 52, weight: 35, terrain: 'water' }, { speciesId: 60, minLv: 37, maxLv: 52, weight: 20, terrain: 'water' } ],
   },
 
   unova_nimbasa: {
@@ -6435,8 +6405,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 585, minLv: 42, maxLv: 46, weight: 25, terrain: 'horde' },
       { speciesId: 594, minLv: 40, maxLv: 44, weight: 55, terrain: 'grass' },
       { speciesId: 550, minLv: 41, maxLv: 45, weight: 45, terrain: 'grass' },
-      { speciesId: 648, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' },
-    ],
+      { speciesId: 648, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' }, { speciesId: 278, minLv: 38, maxLv: 52, weight: 40, terrain: 'water' }, { speciesId: 318, minLv: 38, maxLv: 52, weight: 35, terrain: 'water' }, { speciesId: 366, minLv: 38, maxLv: 52, weight: 20, terrain: 'water' } ],
   },
 
   unova_chargestone: {
@@ -6635,8 +6604,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 592, minLv: 44, maxLv: 48, weight: 55, terrain: 'grass' },
       { speciesId: 550, minLv: 45, maxLv: 49, weight: 45, terrain: 'grass' },
       { speciesId: 643, minLv: 50, maxLv: 50, weight: 250, terrain: 'grass' },
-      { speciesId: 644, minLv: 50, maxLv: 50, weight: 250, terrain: 'grass' },
-    ],
+      { speciesId: 644, minLv: 50, maxLv: 50, weight: 250, terrain: 'grass' }, { speciesId: 183, minLv: 42, maxLv: 55, weight: 40, terrain: 'water' }, { speciesId: 120, minLv: 42, maxLv: 55, weight: 35, terrain: 'water' }, { speciesId: 129, minLv: 42, maxLv: 55, weight: 20, terrain: 'water' } ],
   },
 
   unova_victory_road: {
@@ -6778,8 +6746,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 594, minLv: 46, maxLv: 50, weight: 55, terrain: 'grass' },
       { speciesId: 550, minLv: 47, maxLv: 51, weight: 45, terrain: 'grass' },
       { speciesId: 646, minLv: 50, maxLv: 50, weight: 225, terrain: 'grass' },
-      { speciesId: 649, minLv: 50, maxLv: 50, weight: 225, terrain: 'grass' },
-    ],
+      { speciesId: 649, minLv: 50, maxLv: 50, weight: 225, terrain: 'grass' }, { speciesId: 366, minLv: 44, maxLv: 55, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 44, maxLv: 55, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 44, maxLv: 55, weight: 20, terrain: 'water' } ],
   },
 
   // ========================================================================
@@ -6919,8 +6886,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 692, minLv: 44, maxLv: 48, weight: 35, terrain: 'grass' },
       { speciesId: 656, minLv: 45, maxLv: 49, weight: 30, terrain: 'grass' },
       { speciesId: 129, minLv: 40, maxLv: 45, weight: 20, terrain: 'grass' },
-      { speciesId: 131, minLv: 46, maxLv: 50, weight: 15, terrain: 'grass' },
-    ],
+      { speciesId: 131, minLv: 46, maxLv: 50, weight: 15, terrain: 'grass' }, { speciesId: 54, minLv: 38, maxLv: 54, weight: 40, terrain: 'water' }, { speciesId: 223, minLv: 38, maxLv: 54, weight: 35, terrain: 'water' }, { speciesId: 339, minLv: 38, maxLv: 54, weight: 20, terrain: 'water' } ],
   },
 
   kalos_santalune: {
@@ -7006,8 +6972,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 664, minLv: 48, maxLv: 52, weight: 40, terrain: 'horde' },
       { speciesId: 656, minLv: 46, maxLv: 50, weight: 55, terrain: 'grass' },
       { speciesId: 690, minLv: 46, maxLv: 50, weight: 45, terrain: 'grass' },
-      { speciesId: 716, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' },
-    ],
+      { speciesId: 716, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' }, { speciesId: 318, minLv: 44, maxLv: 54, weight: 40, terrain: 'water' }, { speciesId: 366, minLv: 44, maxLv: 54, weight: 35, terrain: 'water' }, { speciesId: 183, minLv: 44, maxLv: 54, weight: 20, terrain: 'water' } ],
   },
 
   kalos_shalour: {
@@ -7107,8 +7072,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 679, minLv: 49, maxLv: 53, weight: 35, terrain: 'horde' },
       { speciesId: 696, minLv: 49, maxLv: 53, weight: 20, terrain: 'horde' },
       { speciesId: 692, minLv: 47, maxLv: 51, weight: 55, terrain: 'grass' },
-      { speciesId: 690, minLv: 47, maxLv: 51, weight: 45, terrain: 'grass' },
-    ],
+      { speciesId: 690, minLv: 47, maxLv: 51, weight: 45, terrain: 'grass' }, { speciesId: 366, minLv: 45, maxLv: 58, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 45, maxLv: 58, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 45, maxLv: 58, weight: 20, terrain: 'water' } ],
   },
 
   kalos_lumiose: {
@@ -7197,8 +7161,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 129, minLv: 43, maxLv: 48, weight: 35, terrain: 'grass' },
       { speciesId: 656, minLv: 48, maxLv: 52, weight: 35, terrain: 'grass' },
       { speciesId: 692, minLv: 48, maxLv: 52, weight: 30, terrain: 'grass' },
-      { speciesId: 719, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' },
-    ],
+      { speciesId: 719, minLv: 50, maxLv: 50, weight: 450, terrain: 'grass' }, { speciesId: 120, minLv: 41, maxLv: 58, weight: 40, terrain: 'water' }, { speciesId: 129, minLv: 41, maxLv: 58, weight: 35, terrain: 'water' }, { speciesId: 54, minLv: 41, maxLv: 58, weight: 20, terrain: 'water' } ],
   },
 
   kalos_laverre: {
@@ -7285,8 +7248,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 708, minLv: 52, maxLv: 56, weight: 40, terrain: 'horde' },
       { speciesId: 690, minLv: 49, maxLv: 53, weight: 55, terrain: 'grass' },
       { speciesId: 657, minLv: 50, maxLv: 54, weight: 45, terrain: 'grass' },
-      { speciesId: 717, minLv: 50, maxLv: 50, weight: 300, terrain: 'grass' },
-    ],
+      { speciesId: 717, minLv: 50, maxLv: 50, weight: 300, terrain: 'grass' }, { speciesId: 183, minLv: 47, maxLv: 59, weight: 40, terrain: 'water' }, { speciesId: 120, minLv: 47, maxLv: 59, weight: 35, terrain: 'water' }, { speciesId: 129, minLv: 47, maxLv: 59, weight: 20, terrain: 'water' } ],
   },
 
   kalos_terminus_cave: {
@@ -7469,8 +7431,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 712, minLv: 55, maxLv: 59, weight: 40, terrain: 'horde' },
       { speciesId: 131, minLv: 52, maxLv: 56, weight: 55, terrain: 'grass' },
       { speciesId: 658, minLv: 53, maxLv: 57, weight: 45, terrain: 'grass' },
-      { speciesId: 718, minLv: 50, maxLv: 50, weight: 330, terrain: 'grass' },
-    ],
+      { speciesId: 718, minLv: 50, maxLv: 50, weight: 330, terrain: 'grass' }, { speciesId: 129, minLv: 48, maxLv: 61, weight: 40, terrain: 'water' }, { speciesId: 54, minLv: 48, maxLv: 61, weight: 35, terrain: 'water' }, { speciesId: 223, minLv: 48, maxLv: 61, weight: 20, terrain: 'water' } ],
   },
 
   kalos_victory_road: {
@@ -7594,8 +7555,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 663, minLv: 56, maxLv: 60, weight: 35, terrain: 'horde' },
       { speciesId: 129, minLv: 48, maxLv: 52, weight: 35, terrain: 'grass' },
       { speciesId: 692, minLv: 51, maxLv: 55, weight: 35, terrain: 'grass' },
-      { speciesId: 131, minLv: 54, maxLv: 58, weight: 30, terrain: 'grass' },
-    ],
+      { speciesId: 131, minLv: 54, maxLv: 58, weight: 30, terrain: 'grass' }, { speciesId: 318, minLv: 46, maxLv: 63, weight: 40, terrain: 'water' }, { speciesId: 366, minLv: 46, maxLv: 63, weight: 35, terrain: 'water' }, { speciesId: 183, minLv: 46, maxLv: 63, weight: 20, terrain: 'water' } ],
   },
 
   // ========================================================================
@@ -7748,8 +7708,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 748, minLv: 52, maxLv: 57, weight: 20, terrain: 'grass' },
       { speciesId: 10091, minLv: 46, maxLv: 57, weight: 30, terrain: 'grass' },
       { speciesId: 10100, minLv: 48, maxLv: 59, weight: 4, terrain: 'grass' },
-      { speciesId: 785, minLv: 54, maxLv: 59, weight: 3, terrain: 'grass' },
-    ],
+      { speciesId: 785, minLv: 54, maxLv: 59, weight: 3, terrain: 'grass' }, { speciesId: 60, minLv: 44, maxLv: 61, weight: 40, terrain: 'water' }, { speciesId: 278, minLv: 44, maxLv: 61, weight: 35, terrain: 'water' }, { speciesId: 318, minLv: 44, maxLv: 61, weight: 20, terrain: 'water' } ],
   },
 
   alola_brooklet: {
@@ -7840,8 +7799,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 771, minLv: 52, maxLv: 56, weight: 30, terrain: 'grass' },
       { speciesId: 807, minLv: 60, maxLv: 60, weight: 330, terrain: 'grass' },
       { speciesId: 10112, minLv: 52, maxLv: 60, weight: 10, terrain: 'grass' },
-      { speciesId: 786, minLv: 55, maxLv: 60, weight: 3, terrain: 'grass' },
-    ],
+      { speciesId: 786, minLv: 55, maxLv: 60, weight: 3, terrain: 'grass' }, { speciesId: 60, minLv: 50, maxLv: 62, weight: 40, terrain: 'water' }, { speciesId: 278, minLv: 50, maxLv: 62, weight: 35, terrain: 'water' }, { speciesId: 318, minLv: 50, maxLv: 62, weight: 20, terrain: 'water' } ],
   },
 
   alola_konikoni: {
@@ -7943,8 +7901,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 779, minLv: 55, maxLv: 59, weight: 35, terrain: 'grass' },
       { speciesId: 771, minLv: 54, maxLv: 58, weight: 20, terrain: 'grass' },
       { speciesId: 10109, minLv: 54, maxLv: 61, weight: 20, terrain: 'grass' },
-      { speciesId: 10115, minLv: 56, maxLv: 63, weight: 5, terrain: 'grass' },
-    ],
+      { speciesId: 10115, minLv: 56, maxLv: 63, weight: 5, terrain: 'grass' }, { speciesId: 129, minLv: 52, maxLv: 65, weight: 40, terrain: 'water' }, { speciesId: 54, minLv: 52, maxLv: 65, weight: 35, terrain: 'water' }, { speciesId: 223, minLv: 52, maxLv: 65, weight: 20, terrain: 'water' } ],
   },
 
   alola_aether: {
@@ -8036,8 +7993,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 779, minLv: 57, maxLv: 61, weight: 30, terrain: 'grass' },
       { speciesId: 781, minLv: 57, maxLv: 61, weight: 25, terrain: 'grass' },
       { speciesId: 798, minLv: 60, maxLv: 60, weight: 70, terrain: 'grass' },
-      { speciesId: 801, minLv: 60, maxLv: 60, weight: 70, terrain: 'grass' },
-    ],
+      { speciesId: 801, minLv: 60, maxLv: 60, weight: 70, terrain: 'grass' }, { speciesId: 366, minLv: 54, maxLv: 66, weight: 40, terrain: 'water' }, { speciesId: 183, minLv: 54, maxLv: 66, weight: 35, terrain: 'water' }, { speciesId: 120, minLv: 54, maxLv: 66, weight: 20, terrain: 'water' } ],
   },
 
   alola_ulaula: {
@@ -8131,8 +8087,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 806, minLv: 60, maxLv: 60, weight: 300, terrain: 'grass' },
       { speciesId: 10107, minLv: 55, maxLv: 62, weight: 20, terrain: 'grass' },
       { speciesId: 10111, minLv: 57, maxLv: 64, weight: 5, terrain: 'grass' },
-      { speciesId: 787, minLv: 59, maxLv: 64, weight: 3, terrain: 'grass' },
-    ],
+      { speciesId: 787, minLv: 59, maxLv: 64, weight: 3, terrain: 'grass' }, { speciesId: 60, minLv: 53, maxLv: 66, weight: 40, terrain: 'water' }, { speciesId: 278, minLv: 53, maxLv: 66, weight: 35, terrain: 'water' }, { speciesId: 318, minLv: 53, maxLv: 66, weight: 20, terrain: 'water' } ],
   },
 
   alola_vast_poni_canyon: {
@@ -8320,8 +8275,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 792, minLv: 65, maxLv: 65, weight: 300, terrain: 'grass' },
       { speciesId: 10114, minLv: 57, maxLv: 65, weight: 8, terrain: 'grass' },
       { speciesId: 10115, minLv: 59, maxLv: 67, weight: 6, terrain: 'grass' },
-      { speciesId: 788, minLv: 62, maxLv: 67, weight: 3, terrain: 'grass' },
-    ],
+      { speciesId: 788, minLv: 62, maxLv: 67, weight: 3, terrain: 'grass' }, { speciesId: 318, minLv: 55, maxLv: 69, weight: 40, terrain: 'water' }, { speciesId: 366, minLv: 55, maxLv: 69, weight: 35, terrain: 'water' }, { speciesId: 183, minLv: 55, maxLv: 69, weight: 20, terrain: 'water' } ],
   },
 
   alola_lanakila_interior: {
@@ -8449,8 +8403,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 791, minLv: 65, maxLv: 65, weight: 300, terrain: 'grass' },
       { speciesId: 800, minLv: 62, maxLv: 62, weight: 300, terrain: 'grass' },
       { speciesId: 10101, minLv: 54, maxLv: 65, weight: 15, terrain: 'grass' },
-      { speciesId: 10103, minLv: 54, maxLv: 65, weight: 15, terrain: 'grass' },
-    ],
+      { speciesId: 10103, minLv: 54, maxLv: 65, weight: 15, terrain: 'grass' }, { speciesId: 278, minLv: 52, maxLv: 67, weight: 40, terrain: 'water' }, { speciesId: 318, minLv: 52, maxLv: 67, weight: 35, terrain: 'water' }, { speciesId: 366, minLv: 52, maxLv: 67, weight: 20, terrain: 'water' } ],
   },
 
   // Torre Fantasma · Pokémon Tower (Kanto · Lavender) — MULTI-ANDAR com paredes de pedra.
@@ -9288,8 +9241,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 101, minLv: 52, maxLv: 58, weight: 14, terrain: 'grass' },
       { speciesId: 105, minLv: 52, maxLv: 58, weight: 12, terrain: 'grass' },
       { speciesId: 113, minLv: 54, maxLv: 60, weight: 10, terrain: 'grass' },
-      { speciesId: 53, minLv: 52, maxLv: 58, weight: 10, terrain: 'grass' },
-    ],
+      { speciesId: 53, minLv: 52, maxLv: 58, weight: 10, terrain: 'grass' }, { speciesId: 223, minLv: 50, maxLv: 62, weight: 40, terrain: 'water' }, { speciesId: 339, minLv: 50, maxLv: 62, weight: 35, terrain: 'water' }, { speciesId: 60, minLv: 50, maxLv: 62, weight: 20, terrain: 'water' } ],
     isInterior: true,
     parentZoneId: 'kanto_cerulean',
   } as WorldMapZone,
@@ -9781,8 +9733,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 216, minLv: 15, maxLv: 20, weight: 14, terrain: 'grass' },
       { speciesId: 206, minLv: 16, maxLv: 21, weight: 8, terrain: 'grass' },
       { speciesId: 194, minLv: 14, maxLv: 19, weight: 20, terrain: 'grass' },
-      { speciesId: 211, minLv: 15, maxLv: 20, weight: 6, terrain: 'grass' },
-    ],
+      { speciesId: 211, minLv: 15, maxLv: 20, weight: 6, terrain: 'grass' }, { speciesId: 54, minLv: 12, maxLv: 23, weight: 40, terrain: 'water' }, { speciesId: 223, minLv: 12, maxLv: 23, weight: 35, terrain: 'water' }, { speciesId: 339, minLv: 12, maxLv: 23, weight: 20, terrain: 'water' } ],
     isInterior: true, parentZoneId: 'johto_violet',
   } as WorldMapZone,
 
@@ -9827,8 +9778,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 41, minLv: 11, maxLv: 14, weight: 25, terrain: 'grass' },
       { speciesId: 42, minLv: 13, maxLv: 16, weight: 10, terrain: 'grass' },
       { speciesId: 194, minLv: 11, maxLv: 15, weight: 20, terrain: 'grass' },
-      { speciesId: 211, minLv: 12, maxLv: 15, weight: 8, terrain: 'grass' },
-    ],
+      { speciesId: 211, minLv: 12, maxLv: 15, weight: 8, terrain: 'grass' }, { speciesId: 129, minLv: 9, maxLv: 18, weight: 40, terrain: 'water' }, { speciesId: 54, minLv: 9, maxLv: 18, weight: 35, terrain: 'water' }, { speciesId: 223, minLv: 9, maxLv: 18, weight: 20, terrain: 'water' } ],
     isInterior: true, parentZoneId: 'johto_ilex',
   } as WorldMapZone,
 
@@ -10612,8 +10562,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 147, minLv: 24, maxLv: 28, weight: 30, terrain: 'grass' },
       { speciesId: 148, minLv: 27, maxLv: 30, weight: 6, terrain: 'grass' },
       { speciesId: 129, minLv: 22, maxLv: 26, weight: 30, terrain: 'grass' },
-      { speciesId: 130, minLv: 26, maxLv: 30, weight: 6, terrain: 'grass' },
-    ],
+      { speciesId: 130, minLv: 26, maxLv: 30, weight: 6, terrain: 'grass' }, { speciesId: 120, minLv: 20, maxLv: 32, weight: 40, terrain: 'water' }, { speciesId: 129, minLv: 20, maxLv: 32, weight: 35, terrain: 'water' }, { speciesId: 54, minLv: 20, maxLv: 32, weight: 20, terrain: 'water' } ],
     isInterior: true, parentZoneId: 'johto_blackthorn',
   } as WorldMapZone,
 
@@ -12454,8 +12403,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#34d399","grassAlt":"#10b981","tallGrass":"#047857","darkGrass":"#064e3b","path":"#cbd5e1","pathBorder":"#64748b","water":"#0284c7","tree":"#1e293b","treeDark":"#0f172a","ambient":"sparks"},
     tiles: parseTiles([
       '###########PP###################',
-      '#...........==.........#########',
-      '#...........==.........#########',
+      '#.....~~~...==.........#########',
+      '#.....~~~...==.........#########',
       '#...........==.........#########',
       '#...........==.........#########',
       '#======================#########',
@@ -12505,8 +12454,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#34d399","grassAlt":"#10b981","tallGrass":"#047857","darkGrass":"#064e3b","path":"#cbd5e1","pathBorder":"#64748b","water":"#0284c7","tree":"#1e293b","treeDark":"#0f172a","ambient":"sparks"},
     tiles: parseTiles([
       '###########PP###################',
-      '#...........==.........#########',
-      '#...........==.........#########',
+      '#.....~~~...==.........#########',
+      '#.....~~~...==.........#########',
       '#...........==.........#########',
       '#...........==.........#########',
       '#======================#########',
@@ -12557,8 +12506,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#34d399","grassAlt":"#10b981","tallGrass":"#047857","darkGrass":"#064e3b","path":"#cbd5e1","pathBorder":"#64748b","water":"#0284c7","tree":"#1e293b","treeDark":"#0f172a","ambient":"sparks"},
     tiles: parseTiles([
       '###########PP###################',
-      '#...........==.........#########',
-      '#...........==.........#########',
+      '#.....~~~...==.........#########',
+      '#.....~~~...==.........#########',
       '#...........==.........#########',
       '#...........==.........#########',
       '#======================#########',
@@ -12654,8 +12603,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#34d399","grassAlt":"#10b981","tallGrass":"#047857","darkGrass":"#064e3b","path":"#cbd5e1","pathBorder":"#64748b","water":"#0284c7","tree":"#1e293b","treeDark":"#0f172a","ambient":"sparks"},
     tiles: parseTiles([
       '###########PP###################',
-      '#...........==.........#########',
-      '#...........==.........#########',
+      '#.....~~~...==.........#########',
+      '#.....~~~...==.........#########',
       '#...........==.........#########',
       '#...........==.........#########',
       '#======================#########',
@@ -12751,8 +12700,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#34d399","grassAlt":"#10b981","tallGrass":"#047857","darkGrass":"#064e3b","path":"#cbd5e1","pathBorder":"#64748b","water":"#0284c7","tree":"#1e293b","treeDark":"#0f172a","ambient":"sparks"},
     tiles: parseTiles([
       '###########PP###################',
-      '#...........==.........#########',
-      '#...........==.........#########',
+      '#.....~~~...==.........#########',
+      '#.....~~~...==.........#########',
       '#...........==.........#########',
       '#...........==.........#########',
       '#======================#########',
@@ -12804,8 +12753,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#34d399","grassAlt":"#10b981","tallGrass":"#047857","darkGrass":"#064e3b","path":"#cbd5e1","pathBorder":"#64748b","water":"#0284c7","tree":"#1e293b","treeDark":"#0f172a","ambient":"sparks"},
     tiles: parseTiles([
       '###########PP###################',
-      '#...........==.........#########',
-      '#...........==.........#########',
+      '#.....~~~...==.........#########',
+      '#.....~~~...==.........#########',
       '#...........==.........#########',
       '#...........==.........#########',
       '#======================#########',
@@ -13194,8 +13143,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#c4b5fd","grassAlt":"#a78bfa","tallGrass":"#7c3aed","darkGrass":"#5b21b6","path":"#f8fafc","pathBorder":"#cbd5e1","water":"#38bdf8","tree":"#6d28d9","treeDark":"#4c1d95","ambient":"petals"},
     tiles: parseTiles([
       '################################',
-      '#....................=##########',
-      '#....................=##########',
+      '#.....~~~............=##########',
+      '#.....~~~............=##########',
       '#....................=##########',
       '#....................=##########',
       '#=====================##########',
@@ -13241,8 +13190,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#c4b5fd","grassAlt":"#a78bfa","tallGrass":"#7c3aed","darkGrass":"#5b21b6","path":"#f8fafc","pathBorder":"#cbd5e1","water":"#38bdf8","tree":"#6d28d9","treeDark":"#4c1d95","ambient":"petals"},
     tiles: parseTiles([
       '################################',
-      '#..........==........###########',
-      '#..........==........###########',
+      '#.....~~~..==........###########',
+      '#.....~~~..==........###########',
       '#..........==........###########',
       '#..........==........###########',
       '#====================###########',
@@ -13425,8 +13374,8 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     palette: {"grass":"#c4b5fd","grassAlt":"#a78bfa","tallGrass":"#7c3aed","darkGrass":"#5b21b6","path":"#f8fafc","pathBorder":"#cbd5e1","water":"#38bdf8","tree":"#6d28d9","treeDark":"#4c1d95","ambient":"petals"},
     tiles: parseTiles([
       '##########PP####################',
-      '#..........==........###########',
-      '#..........==........###########',
+      '#.....~~~..==........###########',
+      '#.....~~~..==........###########',
       '#..........==........###########',
       '#..........==........###########',
       '#====================###########',
@@ -14802,8 +14751,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 320, minLv: 26, maxLv: 30, weight: 18, terrain: 'grass' },
       { speciesId: 366, minLv: 27, maxLv: 31, weight: 12, terrain: 'grass' },
       { speciesId: 370, minLv: 28, maxLv: 32, weight: 10, terrain: 'grass' },
-      { speciesId: 222, minLv: 26, maxLv: 30, weight: 8, terrain: 'grass' },
-    ],
+      { speciesId: 222, minLv: 26, maxLv: 30, weight: 8, terrain: 'grass' }, { speciesId: 54, minLv: 24, maxLv: 34, weight: 40, terrain: 'water' }, { speciesId: 223, minLv: 24, maxLv: 34, weight: 35, terrain: 'water' }, { speciesId: 339, minLv: 24, maxLv: 34, weight: 20, terrain: 'water' } ],
     parentZoneId: 'hoenn_route124',
   } as WorldMapZone,
   hoenn_route125_underwater: {
@@ -14847,8 +14795,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 370, minLv: 29, maxLv: 33, weight: 14, terrain: 'grass' },
       { speciesId: 222, minLv: 28, maxLv: 32, weight: 12, terrain: 'grass' },
       { speciesId: 278, minLv: 28, maxLv: 32, weight: 18, terrain: 'grass' },
-      { speciesId: 223, minLv: 28, maxLv: 32, weight: 10, terrain: 'grass' },
-    ],
+      { speciesId: 223, minLv: 28, maxLv: 32, weight: 10, terrain: 'grass' }, { speciesId: 223, minLv: 26, maxLv: 35, weight: 40, terrain: 'water' }, { speciesId: 339, minLv: 26, maxLv: 35, weight: 35, terrain: 'water' }, { speciesId: 60, minLv: 26, maxLv: 35, weight: 20, terrain: 'water' } ],
     parentZoneId: 'hoenn_route125',
   } as WorldMapZone,
   event_christmas_village: {
@@ -14898,11 +14845,15 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 11, targetZoneId: "event_christmas_aurora", targetX: 16, targetY: 17, label: "Oeste → Aurora Boreal" }
     ],
     npcs: [
-      { id: "santa_event", name: "Papai Noel", role: "event", x: 17, y: 10, dir: "down", jacketColor: "#dc2626", hairColor: "#f8fafc", jacketStyle: "coat", eventId: "christmas", dialogue: ["Ho ho ho! Bem-vindo à Vila Nevada!", "Pegue seu presente de Natal comigo e boa caça na Floresta Natalina!"] },
+      { id: "santa_event", name: "Papai Noel", role: "event", x: 17, y: 10, dir: "down", jacketColor: "#dc2626", hairColor: "#f8fafc", jacketStyle: "coat", hatStyle: "beanie", hatColor: "#dc2626", hairStyle: "long", pantsColor: "#b91c1c", eventId: "christmas", dialogue: ["Ho ho ho! Bem-vindo à Vila Nevada!", "Pegue seu presente de Natal comigo e boa caça na Floresta Natalina!"] },
       { id: "xmas_guide", name: "Anfitrião da Vila", role: "guide", x: 14, y: 12, dir: "down", jacketColor: "#0ea5e9", hairColor: "#78350f", dialogue: ["A Floresta fica ao norte da vila.", "Capture 5 espécies diferentes na floresta para despertar o Regice no altar do nordeste!"] },
       { id: "xmas_forester", name: "Guardião da Floresta", role: "guide", x: 17, y: 2, dir: "up", jacketColor: "#166534", hairColor: "#1e293b", dialogue: ["Cuidado com o caminho, treinador. Delibird e Vanillite adoram essa neve!", "O altar do Regice fica no nordeste da floresta."] },
     ],
-    wildPool: [],
+    wildPool: [
+      { speciesId: 363, minLv: 30, maxLv: 42, weight: 20, terrain: 'water' },
+      { speciesId: 87, minLv: 32, maxLv: 44, weight: 12, terrain: 'water' },
+      { speciesId: 131, minLv: 36, maxLv: 46, weight: 3, terrain: 'water' },
+    ],
   },
   event_christmas_forest: {
     id: 'event_christmas_forest', name: 'Floresta Natalina', subtitle: 'Evento de Natal · Caça de Pokémon de gelo',
@@ -15008,7 +14959,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 425, minLv: 36, maxLv: 46, weight: 12, terrain: 'grass' },
       { speciesId: 438, minLv: 38, maxLv: 48, weight: 12, terrain: 'grass' },
       { speciesId: 570, minLv: 42, maxLv: 52, weight: 8, terrain: 'grass' },
-      { speciesId: 771, minLv: 42, maxLv: 52, weight: 8, terrain: 'grass' },
+      { speciesId: 708, minLv: 42, maxLv: 52, weight: 8, terrain: 'grass' },
       { speciesId: 710, minLv: 44, maxLv: 52, weight: 8, terrain: 'grass' },
       { speciesId: 262, minLv: 44, maxLv: 54, weight: 5, terrain: 'grass' },
       { speciesId: 622, minLv: 44, maxLv: 54, weight: 5, terrain: 'grass' },
@@ -15063,13 +15014,16 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 406, minLv: 30, maxLv: 40, weight: 16, terrain: 'grass' },
       { speciesId: 133, minLv: 34, maxLv: 46, weight: 14, terrain: 'grass' },
       { speciesId: 548, minLv: 32, maxLv: 44, weight: 14, terrain: 'grass' },
-      { speciesId: 572, minLv: 34, maxLv: 44, weight: 12, terrain: 'grass' },
-      { speciesId: 183, minLv: 36, maxLv: 46, weight: 10, terrain: 'grass' },
+      { speciesId: 427, minLv: 34, maxLv: 44, weight: 12, terrain: 'grass' },
+      { speciesId: 298, minLv: 28, maxLv: 38, weight: 16, terrain: 'grass' },
       { speciesId: 315, minLv: 38, maxLv: 48, weight: 10, terrain: 'grass' },
       { speciesId: 113, minLv: 40, maxLv: 50, weight: 6, terrain: 'grass' },
       { speciesId: 531, minLv: 40, maxLv: 50, weight: 6, terrain: 'grass' },
       { speciesId: 196, minLv: 44, maxLv: 52, weight: 4, terrain: 'grass' },
       { speciesId: 700, minLv: 44, maxLv: 52, weight: 4, terrain: 'grass' },
+      { speciesId: 60, minLv: 30, maxLv: 42, weight: 20, terrain: 'water' },
+      { speciesId: 54, minLv: 32, maxLv: 44, weight: 14, terrain: 'water' },
+      { speciesId: 183, minLv: 34, maxLv: 46, weight: 12, terrain: 'water' },
     ],
   },
   event_valentines_garden: {
@@ -15121,10 +15075,12 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 183, minLv: 36, maxLv: 46, weight: 12, terrain: 'grass' },
       { speciesId: 572, minLv: 34, maxLv: 44, weight: 12, terrain: 'grass' },
       { speciesId: 574, minLv: 36, maxLv: 46, weight: 10, terrain: 'grass' },
-      { speciesId: 670, minLv: 40, maxLv: 50, weight: 8, terrain: 'grass' },
+      { speciesId: 669, minLv: 38, maxLv: 48, weight: 10, terrain: 'grass' },
       { speciesId: 577, minLv: 42, maxLv: 52, weight: 5, terrain: 'grass' },
       { speciesId: 36, minLv: 46, maxLv: 54, weight: 4, terrain: 'grass' },
       { speciesId: 40, minLv: 46, maxLv: 54, weight: 4, terrain: 'grass' },
+      { speciesId: 370, minLv: 36, maxLv: 48, weight: 16, terrain: 'water' },
+      { speciesId: 183, minLv: 34, maxLv: 46, weight: 10, terrain: 'water' },
     ],
   },
   event_summer_beach: {
@@ -15190,31 +15146,31 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
   event_christmas_grove: {
     id: "event_christmas_grove", name: "Bosque da Árvore da Vida", subtitle: "Evento de Natal · Santuário do Xerneas",
     region: "kanto", width: 32, height: 20, requiredBadges: 0,
-    palette: { grass: '#4ade80', grassAlt: '#22c55e', tallGrass: '#15803d', darkGrass: '#14532d', path: '#fef3c7', pathBorder: '#fcd34d', water: '#38bdf8', tree: '#166534', treeDark: '#14532d', ambient: 'sunlight' },
+    palette: { grass: '#bfdbfe', grassAlt: '#93c5fd', tallGrass: '#15803d', darkGrass: '#14532d', path: '#fef3c7', pathBorder: '#fcd34d', water: '#38bdf8', tree: '#166534', treeDark: '#14532d', ambient: 'sunlight' },
     tiles: parseTiles([
       "###############==###############",
-      "#..............==..............#",
-      "#.####......########......####.#",
-      "#.####......########......####.#",
-      "#.####......########......####.#",
-      "#...........########...........#",
-      "#...........########...........#",
-      "#.........======+=====.........#",
-      "#..;;,,,,.============.,,,;;,..#",
-      "#..,,,,,,.============.,,,,,,..#",
-      "#..,,,,,,......==......,,,,,,..#",
-      "#..............==..............#",
-      "#..............==..............#",
-      "#..,,,,,,,.....==.....,,,,,,,..#",
-      "#..,,,,,,,.....==.....,,,,,,,..#",
-      "#..,,,,,,,.....==.....,,,,,,,..#",
-      "#............======.....~~~~~..#",
-      "#.####.......======.....~~~~~#.#",
-      "#.####.......======.....~~~~~#.#",
+      "#IIIIIIIIIIIIII==IIIIIIIIIIIIII#",
+      "#I####IIIIIII######IIIIIII####I#",
+      "#I####IIIIIII######IIIIIII####I#",
+      "#I####IIIIIII######IIIIIII####I#",
+      "#IIIIIIIIIIIIIII=IIIIIIIIIIIIII#",
+      "#IIIIIIIIIIIIIIIIIIIIIIIIIIIIII#",
+      "#IIIIIIIII======+=====IIIIIIIII#",
+      "#II;;,,,,I============I,,,;;,II#",
+      "#II,,,,,,I============I,,,,,,II#",
+      "#II,,,,,,IIIIII==IIIIII,,,,,,II#",
+      "#IIIIIIIIIIIIII==IIIIIIIIIIIIII#",
+      "#IIIIIIIIIIIIII==IIIIIIIIIIIIII#",
+      "#II,,,,,,,IIIII==IIIII,,,,,,,II#",
+      "#II,,,,,,,IIIII==IIIII,,,,,,,II#",
+      "#II,,,,,,,IIIII==IIIII,,,,,,,II#",
+      "#IIIIIIIIIIII======IIIII~~~~~II#",
+      "#I####IIIIIII======IIIII~~~~~#I#",
+      "#I####IIIIIII======IIIII~~~~~#I#",
       "#############==PP==#############",
     ]),
     buildings: [
-      { id: "xmas_great_tree", kind: "house", x: 12, y: 2, w: 8, h: 5, label: "Grande Árvore da Vida" },
+      { id: "xmas_great_tree", kind: "house", x: 13, y: 2, w: 6, h: 3, label: "Grande Árvore da Vida" },
     ],
     signs: [
       { x: 14, y: 17, title: "Bosque da Árvore da Vida", text: "Evento de Natal! Cace no bosque. Capture 8 espécies daqui (e o Regice da Floresta) para despertar o Xerneas sob a Grande Árvore!" },
@@ -15242,6 +15198,9 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { speciesId: 756, minLv: 44, maxLv: 52, weight: 5, terrain: 'grass' },
       { speciesId: 470, minLv: 46, maxLv: 54, weight: 4, terrain: 'grass' },
       { speciesId: 671, minLv: 46, maxLv: 54, weight: 4, terrain: 'grass' },
+      { speciesId: 60, minLv: 32, maxLv: 44, weight: 16, terrain: 'water' },
+      { speciesId: 183, minLv: 36, maxLv: 48, weight: 12, terrain: 'water' },
+      { speciesId: 271, minLv: 38, maxLv: 48, weight: 10, terrain: 'water' },
     ],
   },
   event_christmas_aurora: {
@@ -15286,20 +15245,22 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { id: "articuno_altar", name: "Altar da Aurora", role: "event", x: 4, y: 3, dir: "down", jacketColor: "#0ea5e9", hairColor: "#e0f2fe", jacketStyle: "kimono", eventId: "christmas", dialogue: ["Um frio sagrado envolve o altar..."] },
     ],
     wildPool: [
-      { speciesId: 361, minLv: 38, maxLv: 48, weight: 18, terrain: 'grass' },
-      { speciesId: 613, minLv: 38, maxLv: 48, weight: 16, terrain: 'grass' },
-      { speciesId: 574, minLv: 38, maxLv: 48, weight: 12, terrain: 'grass' },
-      { speciesId: 363, minLv: 40, maxLv: 50, weight: 12, terrain: 'grass' },
-      { speciesId: 10103, minLv: 40, maxLv: 50, weight: 10, terrain: 'grass' },
-      { speciesId: 615, minLv: 42, maxLv: 52, weight: 8, terrain: 'grass' },
-      { speciesId: 87, minLv: 42, maxLv: 52, weight: 8, terrain: 'grass' },
-      { speciesId: 131, minLv: 44, maxLv: 54, weight: 6, terrain: 'grass' },
-      { speciesId: 576, minLv: 46, maxLv: 54, weight: 5, terrain: 'grass' },
-      { speciesId: 614, minLv: 46, maxLv: 54, weight: 5, terrain: 'grass' },
+      { speciesId: 615, minLv: 42, maxLv: 52, weight: 14, terrain: 'grass' },
+      { speciesId: 337, minLv: 40, maxLv: 50, weight: 12, terrain: 'grass' },
+      { speciesId: 338, minLv: 40, maxLv: 50, weight: 12, terrain: 'grass' },
+      { speciesId: 527, minLv: 36, maxLv: 46, weight: 14, terrain: 'grass' },
+      { speciesId: 164, minLv: 38, maxLv: 48, weight: 10, terrain: 'grass' },
+      { speciesId: 518, minLv: 42, maxLv: 52, weight: 8, terrain: 'grass' },
+      { speciesId: 561, minLv: 42, maxLv: 52, weight: 8, terrain: 'grass' },
+      { speciesId: 528, minLv: 42, maxLv: 52, weight: 8, terrain: 'grass' },
+      { speciesId: 430, minLv: 44, maxLv: 54, weight: 6, terrain: 'grass' },
+      { speciesId: 200, minLv: 44, maxLv: 54, weight: 6, terrain: 'grass' },
+      { speciesId: 225, minLv: 38, maxLv: 48, weight: 6, terrain: 'grass' },
       { speciesId: 478, minLv: 48, maxLv: 55, weight: 3, terrain: 'grass' },
-      { speciesId: 362, minLv: 48, maxLv: 55, weight: 3, terrain: 'grass' },
-      { speciesId: 364, minLv: 48, maxLv: 55, weight: 4, terrain: 'grass' },
-      { speciesId: 10104, minLv: 48, maxLv: 55, weight: 3, terrain: 'grass' },
+      { speciesId: 363, minLv: 38, maxLv: 48, weight: 16, terrain: 'water' },
+      { speciesId: 87, minLv: 40, maxLv: 50, weight: 12, terrain: 'water' },
+      { speciesId: 364, minLv: 46, maxLv: 54, weight: 8, terrain: 'water' },
+      { speciesId: 131, minLv: 44, maxLv: 54, weight: 5, terrain: 'water' },
     ],
   },
 

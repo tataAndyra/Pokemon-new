@@ -5725,7 +5725,7 @@ export const OverworldCanvas: React.FC<Props> = ({
               tag = `♣ ${npc.name}`;
               tagColor = '#d8b4fe';
             } else if (npc.role === 'event') {
-              tag = `🎁 ${npc.name}`;
+              tag = npc.id === 'santa_event' ? `🎅 ${npc.name}` : `🎁 ${npc.name}`;
               tagColor = '#fda4af';
             } else if (npc.role === 'event_warden') {
               tag = `⚡ ${npc.name}`;
