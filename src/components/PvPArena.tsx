@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { PokemonInstance } from '../types/game';
 import type { PvpFormat, PvpLobbySnapshot } from '../types/pvp';
 import { PVP_FORMAT_META } from '../utils/tournaments';
+import { useTranslate } from '../utils/i18n';
 import { sound } from '../utils/audio';
 import {
   Bot,
@@ -98,6 +99,7 @@ export const PvPArena: React.FC<Props> = ({
   const [tourSize, setTourSize] = useState<4 | 8>(4);
 
   const selfPlayer = lobby?.onlinePlayers.find((p) => p.clientId === lobby.selfId);
+  const tr = useTranslate();
   const inQueue = selfPlayer?.status === 'queue';
 
   useEffect(() => {
@@ -133,10 +135,10 @@ export const PvPArena: React.FC<Props> = ({
             </div>
             <div className="min-w-0">
               <h2 className="font-display font-bold text-base sm:text-lg text-white truncate">
-                Central Competitiva PvP (Separada da História)
+                {tr('pvp.title')}
               </h2>
               <p className="text-[11px] text-slate-400 truncate">
-                Batalhas 1v1 com Pokepaste & Times de Fábrica · Ranqueadas · Casuais · Master AI · Torneios de Jogadores
+                {tr('pvp.subtitle')}
               </p>
             </div>
           </div>
@@ -151,7 +153,7 @@ export const PvPArena: React.FC<Props> = ({
                   : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
               }`}
             >
-              {connected ? `${otherPlayers.length + 1} online` : reconnecting ? 'Reconectando...' : 'Offline'}
+              {connected ? `${otherPlayers.length + 1} online` : reconnecting ? tr('pvp.reconnecting') : 'Offline'}
             </span>
             <button
               onClick={() => {
@@ -235,7 +237,7 @@ export const PvPArena: React.FC<Props> = ({
                 <div className="text-xs text-amber-100">
                   <span className="font-bold text-white">{ch.fromName}</span> ({ch.fromElo} ELO) desafiou você em{' '}
                   <span className="font-mono font-bold text-amber-300">{ch.format.toUpperCase()}</span>{' '}
-                  ({ch.ranked ? 'Ranqueada' : 'Casual'})!
+                  ({ch.ranked ? tr('pvp.rankedWord') : tr('pvp.casualWord')})!
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -332,7 +334,7 @@ export const PvPArena: React.FC<Props> = ({
                     className="py-2.5 px-4 bg-gradient-to-r from-rose-600 to-amber-500 hover:brightness-110 disabled:opacity-45 text-white font-bold rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer whitespace-nowrap"
                   >
                     <Swords className="w-4 h-4 shrink-0" />
-                    Fila Ranqueada ({PVP_FORMAT_META[format].short})
+                    {tr('pvp.rankedQueue')} ({PVP_FORMAT_META[format].short})
                   </button>
                 )}
 
@@ -345,7 +347,7 @@ export const PvPArena: React.FC<Props> = ({
                   className="py-2.5 px-4 bg-indigo-600/30 hover:bg-indigo-600/45 disabled:opacity-45 border border-indigo-400/50 text-indigo-100 font-bold rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                 >
                   <Bot className="w-4 h-4 text-indigo-300 shrink-0" />
-                  Duelo 1v1 vs Master AI
+                  {tr('pvp.masterAi')}
                 </button>
               </div>
             </div>
@@ -354,9 +356,9 @@ export const PvPArena: React.FC<Props> = ({
             <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> Batalha Casual com Amigos (Sem ELO)
+                  <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> {tr('pvp.casualFriends')}
                 </span>
-                <span className="text-[10px] font-mono text-cyan-300">Formato: {PVP_FORMAT_META[format].label}</span>
+                <span className="text-[10px] font-mono text-cyan-300">{tr('pvp.formatWord')} {PVP_FORMAT_META[format].label}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -448,7 +450,7 @@ export const PvPArena: React.FC<Props> = ({
                   }}
                   className="px-3.5 py-2 bg-amber-600/25 hover:bg-amber-600/40 disabled:opacity-45 border border-amber-500/50 text-amber-200 font-bold rounded-xl text-xs whitespace-nowrap cursor-pointer"
                 >
-                  Criar Torneio
+                  {tr('pvp.createTournament')}
                 </button>
               </div>
 
@@ -527,13 +529,13 @@ export const PvPArena: React.FC<Props> = ({
                       : 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
                   }`}
                 >
-                  Desafio: {challengeRanked ? 'Ranqueado (ELO)' : 'Casual (Sem ELO)'}
+                  Desafio: {challengeRanked ? tr('pvp.challengeRanked') : tr('pvp.challengeCasual')}
                 </button>
               </div>
 
               {otherPlayers.length === 0 ? (
                 <div className="text-xs text-slate-500 py-3 text-center">
-                  Nenhum outro treinador conectado agora. Use o Duelo vs Master AI ou convide amigos!
+                  {tr('pvp.noPlayers')}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
@@ -549,7 +551,7 @@ export const PvPArena: React.FC<Props> = ({
                           {p.status === 'battle'
                             ? 'Em Batalha'
                             : p.status === 'queue'
-                            ? `Fila (${p.queueFormat?.toUpperCase()})`
+                            ? `${tr('pvp.queueWord')} (${p.queueFormat?.toUpperCase()})`
                             : p.status === 'vermilion_lobby'
                             ? 'Lobby Vermilion'
                             : 'Disponível'}

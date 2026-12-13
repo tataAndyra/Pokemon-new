@@ -49,6 +49,7 @@ import {
 } from 'lucide-react';
 import { AudioControlButton } from './AudioControlButton';
 import { formatKeyLabel, matchesHotkey, useGameSettings } from '../utils/settings';
+import { useTranslate, useUiLanguage, seasonalEventName } from '../utils/i18n';
 import { DIVE_SPOTS, type HmFieldAccess } from '../utils/hmField';
 import {
   getOreTierForNode,
@@ -498,6 +499,8 @@ export const OverworldCanvas: React.FC<Props> = ({
   const [hudNowMs, setHudNowMs] = useState(() => Date.now());
   const seasonalActive = getActiveSeasonalEvent(new Date(hudNowMs));
   const settings = useGameSettings();
+  const tr = useTranslate();
+  const uiLang = useUiLanguage();
 
   useEffect(() => {
     if (!goldRushEndsAt || goldRushEndsAt <= Date.now()) return;
@@ -6599,7 +6602,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         {activeHordeOutbreaks.length > 0 && (
           <button
             onClick={() => { sound.playClick(); onOpenModal('horde_radar'); }}
-            title="Ver Hordas Ativas (Rotação a cada 3 horas)"
+            title={tr('dock.hordeTitle')}
             className={`pointer-events-auto rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 border shadow-lg transition cursor-pointer backdrop-blur-md ${
               activeHordeOutbreaks.some((o) => o.zoneId === zone.id)
                 ? 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-400/60 text-amber-200'
@@ -6609,8 +6612,8 @@ export const OverworldCanvas: React.FC<Props> = ({
             <Zap className="w-3.5 h-3.5 shrink-0" />
             <span className="whitespace-nowrap">
               {activeHordeOutbreaks.some((o) => o.zoneId === zone.id)
-                ? `Horda Aqui: ${activeHordeOutbreaks.find((o) => o.zoneId === zone.id)?.speciesName}`
-                : `Hordas 3h (${activeHordeOutbreaks.length})`}
+                ? `${tr('dock.hordeHere')} ${activeHordeOutbreaks.find((o) => o.zoneId === zone.id)?.speciesName}`
+                : `${tr('dock.hordes')} (${activeHordeOutbreaks.length})`}
             </span>
           </button>
         )}
@@ -6622,7 +6625,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           >
             <span>{seasonalActive.icon}</span>
             <span className="whitespace-nowrap">
-              {seasonalActive.shortName} · {seasonalEventDaysRemaining(seasonalActive, new Date(hudNowMs))}d
+              {seasonalEventName(seasonalActive.id, seasonalActive.shortName, uiLang)} · {seasonalEventDaysRemaining(seasonalActive, new Date(hudNowMs))}d
             </span>
           </button>
         )}
@@ -6686,7 +6689,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                 </div>
                 <div className="flex flex-col gap-2">
                   <button onClick={handleActionPress} className="px-4 py-3 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs">
-                    Ação
+                    {tr('dock.action')}
                   </button>
                   {hasBike && !zone.isInterior && (
                     <button
@@ -6710,7 +6713,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                     className="px-3 py-2 bg-slate-900/90 border border-slate-600 text-slate-300 font-bold rounded-xl text-xs"
                     aria-label="Recolher controles"
                   >
-                    ▶◀ Recolher
+                    ▶◀ {tr('dock.collapse')}
                   </button>
                 </div>
               </div>
@@ -6750,35 +6753,35 @@ export const OverworldCanvas: React.FC<Props> = ({
               title={`Mapa Regional [${formatKeyLabel(settings.overworldHotkeys.map)}]`}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <MapIcon className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Mapa [{formatKeyLabel(settings.overworldHotkeys.map)}]</span>
+              <MapIcon className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.map')} [{formatKeyLabel(settings.overworldHotkeys.map)}]</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('team'); }}
               title="Equipe Ativa (use o PC no Centro Pokémon para guardar/retirar Pokémon)"
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Users className="w-3.5 h-3.5 text-amber-400" /> <span className="hidden xl:inline">Equipe</span>
+              <Users className="w-3.5 h-3.5 text-amber-400" /> <span className="hidden xl:inline">{tr('dock.team')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenSocialPanel?.(); }}
               title="Social: jogadores online e amigos (Trading)"
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Globe className="w-3.5 h-3.5 text-emerald-400" /> <span className="hidden xl:inline">Social</span>
+              <Globe className="w-3.5 h-3.5 text-emerald-400" /> <span className="hidden xl:inline">{tr('dock.social')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('bag'); }}
               title={`Inventário [${formatKeyLabel(settings.overworldHotkeys.bag)}]`}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Backpack className="w-3.5 h-3.5 text-cyan-400" /> <span className="hidden xl:inline">Inventário [{formatKeyLabel(settings.overworldHotkeys.bag)}]</span>
+              <Backpack className="w-3.5 h-3.5 text-cyan-400" /> <span className="hidden xl:inline">{tr('dock.bag')} [{formatKeyLabel(settings.overworldHotkeys.bag)}]</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('crafting'); }}
               title="Forja & Upgrade de Varas, Picaretas e Materiais"
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Hammer className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Forja</span>
+              <Hammer className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.forge')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('pokedex'); }}
@@ -6799,21 +6802,21 @@ export const OverworldCanvas: React.FC<Props> = ({
               title="Eventos & Raids Sazonais"
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-orange-300 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Flame className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Eventos</span>
+              <Flame className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.events')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('profile'); }}
               title="Perfil & Insígnias"
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <User className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Perfil</span>
+              <User className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.profile')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('options'); }}
               title="Opções & Hotkeys"
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer"
             >
-              <Settings className="w-3.5 h-3.5" /> <span className="hidden xl:inline">Opções</span>
+              <Settings className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.options')}</span>
             </button>
             <AudioControlButton placement="up" align="right" />
           </div>

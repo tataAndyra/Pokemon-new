@@ -9,6 +9,7 @@ import {
   isSeasonalEventActive,
   type SeasonalEventDef,
 } from '../data/seasonalEvents';
+import { useTranslate, useUiLanguage, seasonalEventName } from '../utils/i18n';
 import { sound } from '../utils/audio';
 import { CalendarDays, Flame, Gift, MapPin, Swords, X } from 'lucide-react';
 
@@ -37,6 +38,8 @@ export const EventsModal: React.FC<Props> = ({
 }) => {
   const caughtSet = new Set(caughtIds);
   const active = seasonalActive || null;
+  const tr = useTranslate();
+  const uiLang = useUiLanguage();
 
   return (
     <div className="fixed inset-0 bg-slate-950/85 z-40 flex items-center justify-center p-4">
@@ -45,8 +48,8 @@ export const EventsModal: React.FC<Props> = ({
           <div className="flex items-center gap-3">
             <Flame className="w-5 h-5 text-orange-400" />
             <div>
-              <h2 className="font-display font-bold text-lg text-white">Eventos Sazonais & Raids Lendárias</h2>
-              <p className="text-xs text-slate-400">Eventos automáticos por estação nos Centros Pokémon + Chefes Lendários rotativos</p>
+              <h2 className="font-display font-bold text-lg text-white">{tr('events.title')}</h2>
+              <p className="text-xs text-slate-400">{tr('events.subtitle')}</p>
             </div>
           </div>
           <button onClick={onClose} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
@@ -62,9 +65,9 @@ export const EventsModal: React.FC<Props> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-2xl">{active.icon}</span>
-                    <h3 className="font-display font-bold text-lg text-white">{active.name}</h3>
+                    <h3 className="font-display font-bold text-lg text-white">{seasonalEventName(active.id, active.name, uiLang)}</h3>
                     <span className="px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/50 text-rose-300 text-[10px] font-bold uppercase tracking-wide">
-                      Ativo · termina em {seasonalEventDaysRemaining(active)} dia{seasonalEventDaysRemaining(active) === 1 ? '' : 's'}
+                      {tr('events.activeNow')} · {tr('events.endsInDays', { d: seasonalEventDaysRemaining(active) })}
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-1">{active.windowLabel}</p>
@@ -83,13 +86,13 @@ export const EventsModal: React.FC<Props> = ({
                   </span>
                 </div>
                 {claimedGifts.includes(active.id) ? (
-                  <span className="px-4 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-xs font-bold">✓ Presente resgatado</span>
+                  <span className="px-4 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-xs font-bold">{tr('events.claimed')}</span>
                 ) : (
                   <button
                     onClick={() => { sound.playBadge(); onClaimGift?.(active); }}
                     className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-white font-bold rounded-xl text-xs cursor-pointer"
                   >
-                    🎁 Resgatar presente
+                    {tr('events.claim')}
                   </button>
                 )}
                 {active.hubZoneId && (
@@ -97,7 +100,7 @@ export const EventsModal: React.FC<Props> = ({
                     onClick={() => { sound.playHeal(); onTravelToEvent?.(active); }}
                     className="px-4 py-2.5 bg-gradient-to-r from-sky-600 to-indigo-600 hover:brightness-110 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
                   >
-                    <MapPin className="w-4 h-4" /> Viajar para {active.hubName || 'a região do evento'}
+                    <MapPin className="w-4 h-4" /> {tr('events.travelTo')} {active.hubName || (uiLang === 'en' ? 'the event region' : 'a região do evento')}
                   </button>
                 )}
               </div>
@@ -105,7 +108,12 @@ export const EventsModal: React.FC<Props> = ({
               {active.huntSpeciesIds.length > 0 && (
                 <div className="mt-4">
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="font-bold text-slate-200">Pokédex do evento {active.legendary ? `· meta: capturar ${active.dexGoal} espécies p/ despertar o ${active.legendary.name}` : `· meta: ${active.dexGoal} espécies`}</span>
+                    <span className="font-bold text-slate-200">
+                      {tr('events.dexTitle')}{' '}
+                      {active.legendary
+                        ? `· ${tr('events.dexGoalLine', { n: active.dexGoal, name: seasonalEventName(active.id, active.legendary.name, uiLang) })}`
+                        : `· ${tr('events.dexPlain', { n: active.dexGoal })}`}
+                    </span>
                     <span className="font-mono text-sky-300">{dexProgress}/{active.dexGoal}</span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -140,34 +148,32 @@ export const EventsModal: React.FC<Props> = ({
                           <div key={leg.altarNpcId} className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11px]">
                             <span className="font-bold text-slate-200">{leg.name} Nv.{leg.level}</span>
                             {done ? (
-                              <span className="text-emerald-300 font-bold">✓ Capturado</span>
+                              <span className="text-emerald-300 font-bold">{tr('events.captured')}</span>
                             ) : chainOk ? (
-                              <span className="text-sky-300 font-mono">{prog}/{goal} espécies da caça</span>
+                              <span className="text-sky-300 font-mono">{tr('events.speciesProgress', { n: prog, goal })}</span>
                             ) : (
-                              <span className="text-rose-300">Requer {reqName} primeiro (cadeia de quests)</span>
+                              <span className="text-rose-300">{tr('events.requiresFirst', { name: reqName || '' })}</span>
                             )}
                           </div>
                         );
                       })}
                     </div>
                   )}
-                  {!active.hubZoneId && <p className="text-[11px] text-slate-500 mt-2">A região de caça deste evento abre em breve!</p>}
+                  {!active.hubZoneId && <p className="text-[11px] text-slate-500 mt-2">{tr('events.opensSoon')}</p>}
                 </div>
               )}
             </section>
           ) : (
             <section className="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex items-center gap-3">
               <CalendarDays className="w-6 h-6 text-sky-400 shrink-0" />
-              <p className="text-sm text-slate-300">
-                Nenhum evento sazonal ativo agora — o Anunciante dos Centros Pokémon avisa na hora que o próximo começar!
-              </p>
+              <p className="text-sm text-slate-300">{tr('events.noActive')}</p>
             </section>
           )}
 
           {/* ===== Calendário anual ===== */}
           <section>
             <h3 className="font-display font-bold text-white flex items-center gap-2 mb-3">
-              <CalendarDays className="w-4 h-4 text-sky-400" /> Calendário de eventos
+              <CalendarDays className="w-4 h-4 text-sky-400" /> {tr('events.calendar')}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {SEASONAL_EVENTS.map((ev) => {
@@ -178,12 +184,12 @@ export const EventsModal: React.FC<Props> = ({
                     <div className="flex items-center justify-between">
                       <span className="text-xl">{ev.icon}</span>
                       {isActive ? (
-                        <span className="px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/50 text-rose-300 text-[10px] font-bold uppercase">Ativo agora</span>
+                        <span className="px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/50 text-rose-300 text-[10px] font-bold uppercase">{tr('events.activeNow')}</span>
                       ) : (
-                        <span className="text-[11px] font-mono text-slate-400">em {days} dia{days === 1 ? '' : 's'}</span>
+                        <span className="text-[11px] font-mono text-slate-400">{tr('events.inDays', { d: days })}</span>
                       )}
                     </div>
-                    <h4 className="font-bold text-white mt-1.5">{ev.name}</h4>
+                    <h4 className="font-bold text-white mt-1.5">{seasonalEventName(ev.id, ev.name, uiLang)}</h4>
                     <p className="text-[11px] text-slate-400">{ev.windowLabel}</p>
                     <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">{ev.description}</p>
                   </div>
@@ -196,7 +202,7 @@ export const EventsModal: React.FC<Props> = ({
           {events.length > 0 && (
             <section>
               <h3 className="font-display font-bold text-white flex items-center gap-2 mb-3">
-                <Swords className="w-4 h-4 text-orange-400" /> Raids Lendárias rotativas
+                <Swords className="w-4 h-4 text-orange-400" /> {tr('events.raids')}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {events.map((ev) => (
@@ -223,7 +229,7 @@ export const EventsModal: React.FC<Props> = ({
                         </div>
                       </div>
                       <div className="text-[11px] text-emerald-400 font-semibold mt-2.5">
-                        Recompensa: {ev.rewardItem}
+                        {tr('events.reward')} {ev.rewardItem}
                       </div>
                     </div>
 
@@ -234,7 +240,7 @@ export const EventsModal: React.FC<Props> = ({
                       }}
                       className="w-full py-2.5 bg-gradient-to-r from-red-600 to-amber-500 hover:brightness-110 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Swords className="w-4 h-4" /> Enfrentar Boss Lendário
+                      <Swords className="w-4 h-4" /> {tr('events.fightBoss')}
                     </button>
                   </div>
                 ))}

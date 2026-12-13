@@ -51,6 +51,8 @@ export interface GameSettings {
   spriteMode: SpriteMode;
   chatLanguage: ChatLanguageCode;
   chatAutoTranslate: boolean;
+  /** Idioma da interface (menus/telas). Narração de batalha permanece em PT nesta versão. */
+  uiLanguage: 'pt' | 'en';
 }
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
@@ -79,6 +81,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   spriteMode: '3d_showdown',
   chatLanguage: 'pt',
   chatAutoTranslate: true,
+  uiLanguage: 'pt',
 };
 
 const STORAGE_KEY = 'pkm_game_settings_v1';
@@ -150,6 +153,7 @@ function sanitizeSettings(raw: Partial<GameSettings> | null | undefined): GameSe
         : base.chatLanguage,
     chatAutoTranslate:
       typeof raw.chatAutoTranslate === 'boolean' ? raw.chatAutoTranslate : base.chatAutoTranslate,
+    uiLanguage: raw.uiLanguage === 'en' ? 'en' : 'pt',
   };
 }
 

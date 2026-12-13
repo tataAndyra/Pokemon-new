@@ -36,6 +36,7 @@ import {
 import { OptionsModal } from './OptionsModal';
 import { formatKeyLabel, useGameSettings } from '../utils/settings';
 import { getActiveSeasonalEvent, seasonalEventDaysRemaining } from '../data/seasonalEvents';
+import { useTranslate, useUiLanguage, optionLabel, seasonalEventName } from '../utils/i18n';
 
 /** Visual da tela inicial por evento sazonal ativo (partículas + tinta + selo). */
 const SEASONAL_TITLE_VISUALS: Record<string, { glyph: string; tintClass: string; badgeClass: string }> = {
@@ -290,6 +291,8 @@ export const TitleScreen: React.FC<Props> = ({
   const [previewDirIdx, setPreviewDirIdx] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const settings = useGameSettings();
+  const tr = useTranslate();
+  const uiLang = useUiLanguage();
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeSeasonalEvent = getActiveSeasonalEvent();
   const seasonalVisual = activeSeasonalEvent ? SEASONAL_TITLE_VISUALS[activeSeasonalEvent.id] : undefined;
@@ -575,7 +578,8 @@ export const TitleScreen: React.FC<Props> = ({
           >
             <span>{activeSeasonalEvent.icon}</span>
             <span className="whitespace-nowrap">
-              {activeSeasonalEvent.name} · termina em {seasonalEventDaysRemaining(activeSeasonalEvent)}d
+              {seasonalEventName(activeSeasonalEvent.id, activeSeasonalEvent.name, uiLang)} · {tr('title.eventEndsIn')}{' '}
+              {seasonalEventDaysRemaining(activeSeasonalEvent)}d
             </span>
           </span>
         )}
@@ -588,7 +592,7 @@ export const TitleScreen: React.FC<Props> = ({
           className="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-bold text-amber-300 flex items-center gap-1.5 shadow-lg cursor-pointer transition backdrop-blur-md"
         >
           <Settings className="w-3.5 h-3.5" />
-          <span>Opções</span>
+          <span>{tr('title.options')}</span>
         </button>
       </div>
 
@@ -606,7 +610,7 @@ export const TitleScreen: React.FC<Props> = ({
           </div>
 
           {/* Título só para leitores de tela (visualmente removido — o logo já traz o nome) */}
-          <h1 className="sr-only">PokeEevee — Aventura Eevee Lendária</h1>
+          <h1 className="sr-only">PokeEevee — {tr('title.tagline')}</h1>
 
           <div className="flex items-center gap-3 justify-center lg:justify-start">
             <svg width="28" height="28" viewBox="0 0 44 44" fill="none" aria-hidden="true">
@@ -616,20 +620,22 @@ export const TitleScreen: React.FC<Props> = ({
               <circle cx="22" cy="22" r="6" fill="#f8fafc" stroke="#0f172a" strokeWidth="2.5" />
             </svg>
             <span className="text-xs font-semibold tracking-widest uppercase text-amber-300">
-              Kanto até Alola · Gerações 1–7
+              {tr('title.subtitle')}
             </span>
           </div>
 
           <p className="text-sm font-semibold text-amber-200/80">
-            Aventura Eevee Lendária
+            {tr('title.tagline')}
           </p>
 
           <p className="text-sm sm:text-base text-slate-200 max-w-md leading-relaxed">
-            Explore toda Kanto até Alola com hordas sazonais de 3 horas, Cassino Rocket em Celadon, Pokédex completa, gráficos 3D animados dinâmicos e PvP multiplayer em tempo real.
+            {tr('title.pitch')}
           </p>
 
           <p className="text-xs font-mono text-slate-300/90 tracking-tight">
-            WASD/Setas Mover · Espaço/{formatKeyLabel(settings.overworldHotkeys.interact)} Interagir · {formatKeyLabel(settings.overworldHotkeys.bike)} Bike · {formatKeyLabel(settings.overworldHotkeys.fish)} Pescar · Esc Menu
+            WASD/Setas {tr('title.controls.move')} · Espaço/{formatKeyLabel(settings.overworldHotkeys.interact)}{' '}
+            {tr('title.controls.interact')} · {formatKeyLabel(settings.overworldHotkeys.bike)} {tr('title.controls.bike')} ·{' '}
+            {formatKeyLabel(settings.overworldHotkeys.fish)} {tr('title.controls.fish')} · Esc {tr('title.controls.menu')}
           </p>
 
           {/* Aviso legal — fan game sem fins lucrativos */}
@@ -638,15 +644,16 @@ export const TitleScreen: React.FC<Props> = ({
             className="mt-1 max-w-md rounded-xl bg-slate-950/80 border border-amber-500/40 px-3.5 py-2.5 text-left shadow-lg backdrop-blur-md"
           >
             <p className="text-[11px] font-black tracking-wide text-amber-300 uppercase">
-              ⚖️ Aviso — Fan Game sem fins lucrativos
+              {tr('title.legal.title')}
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-              PokeEevee é um <strong className="text-white">fan game gratuito</strong>, feito por fãs e sem qualquer lucro:
-              não vendemos o jogo nem conteúdo dele. Eventuais <strong className="text-white">doações são voluntárias</strong>,
-              apenas para ajudar a manter o servidor no ar. Não somos afiliados nem endossados pela Nintendo, Game Freak,
-              Creatures Inc. ou The Pokémon Company. Pokémon e todos os nomes, personagens e conteúdos relacionados são
-              marcas e obras de seus <strong className="text-white">respectivos donos — todos os direitos pertencem a eles,
-              nenhum direito é reivindicado por nós</strong>.
+              {tr('title.legal.1')}
+              <strong className="text-white">{tr('title.legal.strong1')}</strong>
+              {tr('title.legal.2')}
+              <strong className="text-white">{tr('title.legal.strong2')}</strong>
+              {tr('title.legal.3')}
+              <strong className="text-white">{tr('title.legal.strong3')}</strong>
+              {tr('title.legal.end')}
             </p>
           </div>
         </div>
@@ -658,7 +665,7 @@ export const TitleScreen: React.FC<Props> = ({
             <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
               <h2 className="text-sm font-display font-bold text-amber-400 flex items-center gap-2">
                 <Cloud className="w-4 h-4 text-sky-400" />
-                Conta de Treinador & Progresso Online
+                {tr('title.account')}
               </h2>
               {firebaseUser && (
                 <button
@@ -666,13 +673,13 @@ export const TitleScreen: React.FC<Props> = ({
                   onClick={handleLogout}
                   className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-300 flex items-center gap-1 cursor-pointer"
                 >
-                  <LogOut className="w-3 h-3" /> Sair
+                  <LogOut className="w-3 h-3" /> {tr('title.logout')}
                 </button>
               )}
             </div>
 
             {authLoading ? (
-              <div className="text-xs text-slate-400 py-2">Verificando sessão...</div>
+              <div className="text-xs text-slate-400 py-2">{tr('title.checking')}</div>
             ) : firebaseUser ? (
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-3 bg-emerald-950/35 border border-emerald-500/40 rounded-xl px-3.5 py-2">
@@ -680,10 +687,10 @@ export const TitleScreen: React.FC<Props> = ({
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-white truncate">
-                        Conectado como {firebaseUser.displayName || firebaseUser.email}
+                        {tr('title.connectedAs')} {firebaseUser.displayName || firebaseUser.email}
                       </div>
                       <div className="text-[11px] text-slate-400 truncate">
-                        {firebaseUser.email || 'Sessão conectada'} · Save automático na nuvem ativado
+                        {firebaseUser.email || tr('title.cloudActive')} · {tr('title.cloudNote')}
                       </div>
                     </div>
                   </div>
@@ -691,19 +698,19 @@ export const TitleScreen: React.FC<Props> = ({
 
                 {cloudLoading ? (
                   <div className="text-xs text-sky-300 bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5">
-                    Carregando sua aventura salva...
+                    {tr('title.loadingSave')}
                   </div>
                 ) : cloudSave ? (
                   <div className="bg-gradient-to-r from-sky-950/70 to-indigo-950/70 border border-sky-400/50 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div>
                       <div className="text-[11px] font-bold text-sky-300 uppercase tracking-wider">
-                        Jornada Salva Encontrada
+                        {tr('title.saveFound')}
                       </div>
                       <div className="text-sm font-display font-bold text-white mt-0.5">
-                        {cloudSave.trainerName} · {cloudSave.badges.length} Insígnias · {cloudSave.caughtSpeciesIds.length} Pokédex
+                        {cloudSave.trainerName} · {cloudSave.badges.length} {tr('title.badges')} · {cloudSave.caughtSpeciesIds.length} Pokédex
                       </div>
                       <div className="text-[11px] font-mono text-slate-300 mt-0.5">
-                        ${cloudSave.pokedollars.toLocaleString()} · {cloudSave.gems} Gemas · ELO {cloudSave.pvpElo}
+                        ${cloudSave.pokedollars.toLocaleString()} · {cloudSave.gems} {tr('title.gems')} · ELO {cloudSave.pvpElo}
                       </div>
                     </div>
                     <button
@@ -715,7 +722,7 @@ export const TitleScreen: React.FC<Props> = ({
                       className="w-full sm:w-auto px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-slate-950 font-display font-black text-xs flex items-center justify-center gap-1.5 shadow-lg cursor-pointer shrink-0"
                     >
                       <Play className="w-4 h-4 fill-current" />
-                      Continuar Aventura
+                      {tr('title.continueAdventure')}
                     </button>
                   </div>
                 ) : null}
@@ -734,7 +741,7 @@ export const TitleScreen: React.FC<Props> = ({
                         authTab === 'login' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      Entrar
+                      {tr('title.login')}
                     </button>
                     <button
                       type="button"
@@ -746,7 +753,7 @@ export const TitleScreen: React.FC<Props> = ({
                         authTab === 'register' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      Criar Conta
+                      {tr('title.register')}
                     </button>
                   </div>
 
@@ -756,14 +763,14 @@ export const TitleScreen: React.FC<Props> = ({
                     onClick={handleGoogleLogin}
                     className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center gap-2 shadow cursor-pointer disabled:opacity-60"
                   >
-                    <span className="font-black text-rose-600">G</span> Entrar com Google
+                    <span className="font-black text-rose-600">G</span> {tr('title.google')}
                   </button>
                 </div>
 
                 <form onSubmit={handleEmailAuth} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-400 mb-1 flex items-center gap-1">
-                      <Mail className="w-3 h-3" /> E-mail
+                      <Mail className="w-3 h-3" /> {tr('title.email')}
                     </label>
                     <input
                       type="email"
@@ -779,7 +786,7 @@ export const TitleScreen: React.FC<Props> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-400 mb-1 flex items-center gap-1">
-                      <KeyRound className="w-3 h-3" /> Senha (mín. 6)
+                      <KeyRound className="w-3 h-3" /> {tr('title.password')}
                     </label>
                     <input
                       type="password"
@@ -800,7 +807,7 @@ export const TitleScreen: React.FC<Props> = ({
                       className="w-full py-1.5 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-bold text-xs cursor-pointer transition flex items-center justify-center gap-1.5"
                     >
                       <Lock className="w-3.5 h-3.5" />
-                      {authBusy ? 'Aguarde...' : authTab === 'register' ? 'Cadastrar & Conectar' : 'Entrar na Conta'}
+                      {authBusy ? tr('title.wait') : authTab === 'register' ? tr('title.submitRegister') : tr('title.submitLogin')}
                     </button>
                   </div>
                 </form>
@@ -831,7 +838,7 @@ export const TitleScreen: React.FC<Props> = ({
                       sound.playClick();
                       setPreviewDirIdx((d) => (d + 1) % PREVIEW_DIRS.length);
                     }}
-                    title="Girar personagem (frente, lado, costas)"
+                    title={tr('title.rotate')}
                     className="absolute -bottom-1.5 -right-1.5 p-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 cursor-pointer shadow"
                   >
                     <RotateCw className="w-3 h-3" />
@@ -840,7 +847,7 @@ export const TitleScreen: React.FC<Props> = ({
 
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-400 mb-1 flex items-center gap-1">
-                    <User className="w-3 h-3" /> Nome do Treinador
+                    <User className="w-3 h-3" /> {tr('title.trainerName')}
                   </label>
                   <input
                     type="text"
@@ -854,7 +861,7 @@ export const TitleScreen: React.FC<Props> = ({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-400">Estilos Prontos:</span>
+              <span className="text-[11px] font-semibold text-slate-400">{tr('title.presets')}</span>
               <div className="flex flex-wrap items-center gap-1.5">
                 {LOOK_PRESETS.map((preset) => (
                   <button
@@ -869,18 +876,18 @@ export const TitleScreen: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={handleRandomizeLook}
-                  title="Sortear visual aleatório"
+                  title={tr('title.randomLookTitle')}
                   className="px-2.5 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition"
                 >
                   <Dices className="w-3.5 h-3.5" />
-                  Surpresa
+                  {tr('title.randomLook')}
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-slate-400 mb-1">Cabelo</span>
+                <span className="text-[11px] font-semibold text-slate-400 mb-1">{tr('title.hair')}</span>
                 <select
                   value={hairStyle}
                   onChange={(e) => {
@@ -891,14 +898,14 @@ export const TitleScreen: React.FC<Props> = ({
                 >
                   {HAIR_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {optionLabel(opt.value, opt.label, uiLang)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-slate-400 mb-1">Chapéu / Cabeça</span>
+                <span className="text-[11px] font-semibold text-slate-400 mb-1">{tr('title.hat')}</span>
                 <select
                   value={hatStyle}
                   onChange={(e) => {
@@ -909,14 +916,14 @@ export const TitleScreen: React.FC<Props> = ({
                 >
                   {HAT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {optionLabel(opt.value, opt.label, uiLang)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-slate-400 mb-1">Estilo de Roupa</span>
+                <span className="text-[11px] font-semibold text-slate-400 mb-1">{tr('title.jacket')}</span>
                 <select
                   value={jacketStyle}
                   onChange={(e) => {
@@ -927,14 +934,14 @@ export const TitleScreen: React.FC<Props> = ({
                 >
                   {JACKET_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {optionLabel(opt.value, opt.label, uiLang)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-slate-400 mb-1">Acessório Facial</span>
+                <span className="text-[11px] font-semibold text-slate-400 mb-1">{tr('title.face')}</span>
                 <select
                   value={faceAccessory}
                   onChange={(e) => {
@@ -945,13 +952,13 @@ export const TitleScreen: React.FC<Props> = ({
                 >
                   {ACCESSORY_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {optionLabel(opt.value, opt.label, uiLang)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                <span className="block text-[11px] font-semibold text-slate-400 mb-1">Presilha / Decoração</span>
+                <span className="block text-[11px] font-semibold text-slate-400 mb-1">{tr('title.decor')}</span>
                 <select
                   value={hairDecor}
                   onChange={(e) => {
@@ -962,7 +969,7 @@ export const TitleScreen: React.FC<Props> = ({
                 >
                   {DECOR_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {optionLabel(opt.value, opt.label, uiLang)}
                     </option>
                   ))}
                 </select>
@@ -970,14 +977,14 @@ export const TitleScreen: React.FC<Props> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <ColorSwatchRow label="Cor da Pele" colors={SKIN_COLORS} selected={skinColor} onSelect={setSkinColor} />
-              <ColorSwatchRow label="Cor do Cabelo" colors={HAIR_COLORS} selected={hairColor} onSelect={setHairColor} />
-              <ColorSwatchRow label="Cor dos Olhos" colors={EYE_COLORS} selected={eyeColor} onSelect={setEyeColor} />
-              <ColorSwatchRow label="Cor do Boné" colors={HAT_COLORS} selected={hatColor} onSelect={setHatColor} />
-              <ColorSwatchRow label="Cor da Roupa" colors={JACKET_COLORS} selected={jacketColor} onSelect={setJacketColor} />
-              <ColorSwatchRow label="Cor da Calça" colors={PANTS_COLORS} selected={pantsColor} onSelect={setPantsColor} />
-              <ColorSwatchRow label="Cor do Sapato" colors={SHOE_COLORS} selected={shoeColor} onSelect={setShoeColor} />
-              <ColorSwatchRow label="Cor da Mochila" colors={BACKPACK_COLORS} selected={backpackColor} onSelect={setBackpackColor} />
+              <ColorSwatchRow label={tr('title.skinColor')} colors={SKIN_COLORS} selected={skinColor} onSelect={setSkinColor} />
+              <ColorSwatchRow label={tr('title.hairColor')} colors={HAIR_COLORS} selected={hairColor} onSelect={setHairColor} />
+              <ColorSwatchRow label={tr('title.eyeColor')} colors={EYE_COLORS} selected={eyeColor} onSelect={setEyeColor} />
+              <ColorSwatchRow label={tr('title.hatColor')} colors={HAT_COLORS} selected={hatColor} onSelect={setHatColor} />
+              <ColorSwatchRow label={tr('title.jacketColor')} colors={JACKET_COLORS} selected={jacketColor} onSelect={setJacketColor} />
+              <ColorSwatchRow label={tr('title.pantsColor')} colors={PANTS_COLORS} selected={pantsColor} onSelect={setPantsColor} />
+              <ColorSwatchRow label={tr('title.shoeColor')} colors={SHOE_COLORS} selected={shoeColor} onSelect={setShoeColor} />
+              <ColorSwatchRow label={tr('title.backpackColor')} colors={BACKPACK_COLORS} selected={backpackColor} onSelect={setBackpackColor} />
             </div>
           </div>
 
@@ -985,9 +992,11 @@ export const TitleScreen: React.FC<Props> = ({
           <div className="rounded-xl bg-slate-950/80 border border-slate-800 px-3.5 py-2 flex items-center gap-3">
             <Compass className="w-5 h-5 text-amber-400 shrink-0" />
             <p className="text-[11px] text-slate-300 leading-relaxed">
-              <span className="font-bold text-amber-300">Modo História Imersivo:</span> Sua jornada começa em{' '}
-              <span className="text-white font-semibold">Pallet Town</span>. Visite o Laboratório do Prof. Carvalho para escolher um dos{' '}
-              <span className="text-white font-semibold">4 iniciais de Kanto</span> e ganhe novos iniciais ao alcançar Johto, Hoenn, Sinnoh, Unova, Kalos e Alola!
+              <span className="font-bold text-amber-300">{tr('title.storyBold')}</span> {tr('title.story1')}
+              <span className="text-white font-semibold">Pallet Town</span>
+              {tr('title.story2')}
+              <span className="text-white font-semibold">{tr('title.story3')}</span>
+              {tr('title.story4')}
             </p>
           </div>
 
@@ -996,10 +1005,10 @@ export const TitleScreen: React.FC<Props> = ({
             <div className="bg-gradient-to-r from-amber-950/60 to-slate-900/80 border border-amber-500/45 rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
               <div>
                 <div className="text-[10px] font-bold text-amber-300 uppercase tracking-wider">
-                  Checkpoint Local Encontrado
+                  {tr('title.checkpointFound')}
                 </div>
                 <div className="text-xs font-display font-bold text-white mt-0.5">
-                  {localCheckpoint.trainerName} · {localCheckpoint.badges.length} Insígnias · {localCheckpoint.caughtSpeciesIds.length} Pokédex
+                  {localCheckpoint.trainerName} · {localCheckpoint.badges.length} {tr('title.badges')} · {localCheckpoint.caughtSpeciesIds.length} Pokédex
                 </div>
               </div>
               <button
@@ -1011,7 +1020,7 @@ export const TitleScreen: React.FC<Props> = ({
                 className="w-full sm:w-auto px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-black text-xs flex items-center justify-center gap-1.5 shadow cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                Continuar Checkpoint
+                {tr('title.continueCheckpoint')}
               </button>
             </div>
           )}
@@ -1025,7 +1034,7 @@ export const TitleScreen: React.FC<Props> = ({
                 className="w-full py-2.5 bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-display font-extrabold text-sm rounded-xl shadow-xl flex items-center justify-center gap-2 cursor-pointer transition"
               >
                 <Play className="w-4 h-4 fill-current" />
-                {cloudSave ? 'Iniciar Nova Jornada em Pallet Town' : 'Começar Aventura & Salvar Progresso'}
+                {cloudSave ? tr('title.newJourneyPallet') : tr('title.startAdventureSave')}
               </button>
             ) : (
               <>
@@ -1036,14 +1045,14 @@ export const TitleScreen: React.FC<Props> = ({
                   className="w-full sm:flex-1 py-2.5 bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-display font-extrabold text-sm rounded-xl shadow-xl flex items-center justify-center gap-2 cursor-pointer transition"
                 >
                   <Cloud className="w-4 h-4" />
-                  Conectar com Google & Jogar Online
+                  {tr('title.googlePlay')}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleStartNewAdventure(true)}
                   className="w-full sm:w-auto px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs rounded-xl cursor-pointer transition whitespace-nowrap"
                 >
-                  Testar Offline (Local)
+                  {tr('title.testOffline')}
                 </button>
               </>
             )}
@@ -1056,24 +1065,23 @@ export const TitleScreen: React.FC<Props> = ({
               onClick={handleInstallClick}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-slate-950 font-display font-black text-xs flex items-center gap-1.5 shadow-lg cursor-pointer"
             >
-              📲 Instalar no Android
+              {tr('title.install')}
             </button>
-            <span className="text-[11px] text-slate-400">Instala como app no Android, iPhone e Windows (PWA)</span>
+            <span className="text-[11px] text-slate-400">{tr('title.installNote')}</span>
           </div>
           {showInstallHelp && !installPrompt && (
             <div className="rounded-xl bg-slate-950/80 border border-emerald-500/40 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-300">
-              <p className="font-bold text-emerald-300">Como instalar o PokeEevee:</p>
+              <p className="font-bold text-emerald-300">{tr('title.installTitle')}</p>
               <p>
-                <strong className="text-white">Android (Chrome):</strong> toque em ⋮ → “Instalar app” (ou “Adicionar à
-                tela inicial”).
+                <strong className="text-white">Android (Chrome):</strong> {tr('title.installAndroidBody')}
               </p>
               <p>
-                <strong className="text-white">iPhone (Safari):</strong> Compartilhar → “Adicionar à Tela de Início”.
+                <strong className="text-white">iPhone (Safari):</strong> {tr('title.installIphoneBody')}
               </p>
               <p>
-                <strong className="text-white">PC:</strong> ícone de instalação na barra de endereços.
+                <strong className="text-white">PC:</strong> {tr('title.installPcBody')}
               </p>
-              <p className="text-slate-400">O jogo instala sozinho como app, sem precisar baixar arquivo nenhum.</p>
+              <p className="text-slate-400">{tr('title.installAuto')}</p>
             </div>
           )}
         </div>
@@ -1083,24 +1091,25 @@ export const TitleScreen: React.FC<Props> = ({
       {showCookieBanner && (
         <div className="fixed inset-x-0 top-14 bottom-auto sm:top-auto sm:bottom-16 z-50 px-3 pointer-events-none">
           <div className="pointer-events-auto mx-auto max-w-3xl max-h-[55vh] overflow-y-auto rounded-2xl border border-amber-500/45 bg-slate-950/95 backdrop-blur-md shadow-2xl shadow-black/60 px-4 py-3.5">
-            <p className="text-xs font-black text-amber-300 tracking-wide">🍪 Cookies &amp; Privacidade (LGPD)</p>
+            <p className="text-xs font-black text-amber-300 tracking-wide">{tr('title.cookiesTitle')}</p>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-              Usamos cookies e armazenamento local para manter seu login e progresso salvos (essenciais). Cookies de
-              análise só entram <strong className="text-white">com a sua permissão</strong>, para melhorar o jogo —
-              nada é vendido. Você pode aceitar tudo, ficar só com os essenciais ou personalizar. Dá pra mudar depois em{' '}
-              <strong className="text-white">“Cookies / Privacidade”</strong> no rodapé.
+              {tr('title.cookiesBody1')}
+              <strong className="text-white">{tr('title.cookiesStrong')}</strong>
+              {tr('title.cookiesBody2')}
+              <strong className="text-white">{tr('title.cookiesWhere')}</strong>
+              {tr('title.cookiesBody3')}
             </p>
             {showCookiePrefs ? (
               <div className="mt-2.5 flex flex-col gap-2">
                 <label className="flex items-center justify-between gap-3 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-[11px] text-slate-300">
                   <span>
-                    <strong className="text-white">Essenciais</strong> — login e progresso salvo
+                    <strong className="text-white">{tr('title.cookieEssential')}</strong> {tr('title.cookieEssentialSub')}
                   </span>
                   <input type="checkbox" checked disabled className="w-4 h-4 accent-amber-500" />
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-[11px] text-slate-300 cursor-pointer">
                   <span>
-                    <strong className="text-white">Análise</strong> — estatísticas anônimas de uso
+                    <strong className="text-white">{tr('title.cookieAnalytics')}</strong> {tr('title.cookieAnalyticsSub')}
                   </span>
                   <input
                     type="checkbox"
@@ -1111,7 +1120,7 @@ export const TitleScreen: React.FC<Props> = ({
                 </label>
                 <label className="flex items-center justify-between gap-3 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-[11px] text-slate-300 cursor-pointer">
                   <span>
-                    <strong className="text-white">Marketing</strong> — lembretes e novidades
+                    <strong className="text-white">{tr('title.cookieMarketing')}</strong> {tr('title.cookieMarketingSub')}
                   </span>
                   <input
                     type="checkbox"
@@ -1126,14 +1135,14 @@ export const TitleScreen: React.FC<Props> = ({
                     onClick={() => saveCookieConsent(false, false)}
                     className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer"
                   >
-                    Somente essenciais
+                    {tr('title.cookieOnlyEssential')}
                   </button>
                   <button
                     type="button"
                     onClick={() => saveCookieConsent(cookieAnalytics, cookieMarketing)}
                     className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer"
                   >
-                    Salvar escolhas
+                    {tr('title.cookieSaveChoices')}
                   </button>
                 </div>
               </div>
@@ -1151,14 +1160,14 @@ export const TitleScreen: React.FC<Props> = ({
                   onClick={openCookiePrefs}
                   className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer"
                 >
-                  Personalizar
+                  {tr('title.cookieCustomize')}
                 </button>
                 <button
                   type="button"
                   onClick={() => saveCookieConsent(true, true)}
                   className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer"
                 >
-                  Aceitar tudo
+                  {tr('title.cookieAcceptAll')}
                 </button>
               </div>
             )}
@@ -1169,13 +1178,9 @@ export const TitleScreen: React.FC<Props> = ({
       {/* Rodapé legal fixo — visível logo no início do jogo */}
       <footer className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-800 bg-slate-950/90 backdrop-blur-md px-3 py-2">
         <p className="mx-auto max-w-5xl text-center text-[10px] leading-relaxed text-slate-400">
-          <span className="font-bold text-amber-300">Fan game não comercial:</span>{' '}
-          <span className="hidden sm:inline">
-            sem lucro e sem venda de conteúdo — apenas doações voluntárias para o servidor. Pokémon © seus respectivos
-            donos (Nintendo / Game Freak / The Pokémon Company). Projeto de fã, sem afiliação ou endosso oficial; todos os
-            direitos pertencem aos donos originais.
-          </span>
-          <span className="sm:hidden">sem fins lucrativos — todos os direitos pertencem aos donos originais.</span>
+          <span className="font-bold text-amber-300">{tr('title.footerBold')}</span>{' '}
+          <span className="hidden sm:inline">{tr('title.footerLong')}</span>
+          <span className="sm:hidden">{tr('title.footerShort')}</span>
         </p>
         <div className="mt-0.5 sm:mt-1 text-center">
           <button
@@ -1183,7 +1188,7 @@ export const TitleScreen: React.FC<Props> = ({
             onClick={openCookiePrefs}
             className="text-[10px] font-bold text-amber-300 underline underline-offset-2 hover:text-amber-200 cursor-pointer"
           >
-            Cookies / Privacidade (LGPD)
+            {tr('title.cookiesLink')}
           </button>
         </div>
       </footer>

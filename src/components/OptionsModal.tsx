@@ -10,6 +10,7 @@ import {
   updateGameSettings,
   useGameSettings,
 } from '../utils/settings';
+import { useTranslate } from '../utils/i18n';
 import { sound } from '../utils/audio';
 import {
   Keyboard,
@@ -54,6 +55,7 @@ const OVERWORLD_HOTKEY_ROWS: { key: keyof OverworldHotkeys; label: string; hint:
 
 export const OptionsModal: React.FC<Props> = ({ onClose }) => {
   const settings = useGameSettings();
+  const tr = useTranslate();
   const [tab, setTab] = useState<OptionsTab>('controls');
   const [rebinding, setRebinding] = useState<RebindTarget | null>(null);
   const [rebindNote, setRebindNote] = useState<string | null>(null);
@@ -523,6 +525,29 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                   >
                     2D Clássico
                   </button>
+                </div>
+              </div>
+
+              {/* Idioma da interface */}
+              <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <div className="text-xs font-bold text-white">{tr('options.uiLanguage')}</div>
+                    <div className="text-[11px] text-slate-400">
+                      {settings.uiLanguage === 'en' ? 'Menus and screens in English (battle narration stays in Portuguese for now)' : 'Menus e telas em português'}
+                    </div>
+                  </div>
+                  <select
+                    value={settings.uiLanguage}
+                    onChange={(e) => {
+                      sound.playClick();
+                      updateGameSettings((p) => ({ ...p, uiLanguage: e.target.value as 'pt' | 'en' }));
+                    }}
+                    className="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer focus:outline-none focus:border-sky-400"
+                  >
+                    <option value="pt">🇧🇷 Português</option>
+                    <option value="en">🇺🇸 English</option>
+                  </select>
                 </div>
               </div>
 
