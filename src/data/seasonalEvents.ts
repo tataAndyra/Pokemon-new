@@ -28,6 +28,7 @@ export interface SeasonalEventDef {
   gift: SeasonalGiftItem[];
   giftLabel: string;
   hubZoneId?: string;
+  hubName?: string;
   hubSpawn?: { x: number; y: number };
   huntZoneId?: string;
   huntSpeciesIds: number[];
@@ -60,6 +61,7 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     ],
     giftLabel: 'Presente de Natal',
     hubZoneId: 'event_christmas_village',
+    hubName: 'Vila Nevada',
     hubSpawn: { x: 15, y: 17 },
     huntZoneId: 'event_christmas_forest',
     huntSpeciesIds: [225, 361, 362, 478, 215, 220, 221, 473, 124, 574, 575, 576, 613, 614, 10103, 10104],
@@ -77,18 +79,23 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     endMonth: 10,
     endDay: 31,
     description:
-      'Fantasmadas rondam os Centros Pokémon: pegue seu presente assombrado de Dusk Balls e doces raros. A região temporária de caça chega em breve.',
+      'Fantasmadas rondam os Centros Pokémon: pegue seu presente assombrado de Dusk Balls e doces raros, cace fantasmas na Clareira Sombria e desperte o Darkrai no altar do nordeste.',
     introLines: [
       '🎃 Buuuh! O Halloween chegou aos Centros Pokémon!',
-      'Pegue seu presente assombrado comigo e fique de olho: a caçada fantasma abre em breve!',
+      'Pegue seu presente assombrado comigo e viaje para a Clareira Sombria pela tela de eventos!',
     ],
     gift: [
       { itemId: 'duskball', count: 3 },
       { itemId: 'rarecandy', count: 1 },
     ],
     giftLabel: 'Presente de Halloween',
-    huntSpeciesIds: [92, 93, 94, 200, 353, 354, 592, 593, 607, 608, 855, 856],
+    hubZoneId: 'event_halloween_hollow',
+    hubName: 'Clareira Sombria',
+    hubSpawn: { x: 15, y: 17 },
+    huntZoneId: 'event_halloween_hollow',
+    huntSpeciesIds: [92, 93, 94, 200, 262, 353, 425, 438, 570, 607, 622, 710, 771],
     dexGoal: 5,
+    legendary: { speciesId: 491, name: 'Darkrai', level: 70, altarNpcId: 'darkrai_altar' },
   },
   {
     id: 'easter',
@@ -102,10 +109,10 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     endDay: 15,
     easterBased: true,
     description:
-      'O Coelho de Páscoa escondeu presentes nos Centros Pokémon: ovos da sorte, Cherish Balls e doces raros. A ilha de caça abre em breve.',
+      'O Coelho de Páscoa escondeu presentes nos Centros Pokémon: ovos da sorte, Cherish Balls e doces raros. Cace no prado da Ilha dos Ovos e desperte o Shaymin no altar das flores.',
     introLines: [
       '🐰 A Páscoa chegou! O Coelho deixou presentes nos Centros Pokémon!',
-      'Resgate o seu aqui comigo e aguarde: a ilha de caça de Páscoa abre em breve!',
+      'Resgate o seu aqui comigo e viaje para a Ilha dos Ovos pela tela de eventos!',
     ],
     gift: [
       { itemId: 'cherishball', count: 1 },
@@ -113,8 +120,13 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
       { itemId: 'rarecandy', count: 1 },
     ],
     giftLabel: 'Presente de Páscoa',
-    huntSpeciesIds: [133, 196, 197, 470, 471, 699, 700, 406, 315, 548, 549],
+    hubZoneId: 'event_easter_island',
+    hubName: 'Ilha dos Ovos',
+    hubSpawn: { x: 15, y: 17 },
+    huntZoneId: 'event_easter_island',
+    huntSpeciesIds: [113, 133, 175, 183, 196, 315, 406, 440, 470, 471, 531, 548, 549, 572, 700],
     dexGoal: 5,
+    legendary: { speciesId: 492, name: 'Shaymin', level: 65, altarNpcId: 'shaymin_altar' },
   },
   {
     id: 'valentines',
@@ -137,8 +149,13 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
       { itemId: 'cherishball', count: 1 },
     ],
     giftLabel: 'Presente de Namorados',
-    huntSpeciesIds: [35, 36, 39, 40, 183, 184, 572, 573, 670, 671],
+    hubZoneId: 'event_valentines_garden',
+    hubName: 'Jardim dos Corações',
+    hubSpawn: { x: 15, y: 17 },
+    huntZoneId: 'event_valentines_garden',
+    huntSpeciesIds: [35, 36, 39, 40, 183, 370, 572, 574, 577, 670, 671],
     dexGoal: 5,
+    legendary: { speciesId: 488, name: 'Cresselia', level: 65, altarNpcId: 'cresselia_altar' },
   },
   {
     id: 'summer',
@@ -151,18 +168,23 @@ export const SEASONAL_EVENTS: SeasonalEventDef[] = [
     endMonth: 7,
     endDay: 15,
     description:
-      'Sol, praia e Dive Balls nos Centros Pokémon: o presente de verão já está pronto para resgate. A caçada litorânea abre em breve.',
+      'Sol, praia e Dive Balls nos Centros Pokémon: cace nas dunas e no mar da Praia de Verão e desperte o Kyogre no altar do píer.',
     introLines: [
       '☀️ O Verão chegou aos Centros Pokémon!',
-      'Resgate seu presente de verão aqui comigo e prepare a sunga: a caçada de praia abre em breve!',
+      'Resgate seu presente de verão aqui comigo e viaje para a Praia de Verão pela tela de eventos!',
     ],
     gift: [
       { itemId: 'diveball', count: 3 },
       { itemId: 'rarecandy', count: 1 },
     ],
     giftLabel: 'Presente de Verão',
-    huntSpeciesIds: [120, 121, 54, 55, 130, 223, 224, 550, 618, 619],
+    hubZoneId: 'event_summer_beach',
+    hubName: 'Praia de Verão',
+    hubSpawn: { x: 15, y: 17 },
+    huntZoneId: 'event_summer_beach',
+    huntSpeciesIds: [54, 55, 120, 121, 130, 222, 223, 224, 278, 279, 366, 367, 368, 619, 618, 771],
     dexGoal: 5,
+    legendary: { speciesId: 382, name: 'Kyogre', level: 70, altarNpcId: 'kyogre_altar' },
   },
 ];
 

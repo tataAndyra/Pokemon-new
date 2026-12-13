@@ -33,6 +33,10 @@ const EXTRA_SPAWNS: Record<string, [number, number][]> = {
   johto_lighthouse_1f: [[6, 9]],
   hoenn_route124_underwater: [[15, 3]],
   hoenn_route125_underwater: [[15, 3]],
+  event_halloween_hollow: [[15, 17]],
+  event_easter_island: [[15, 17]],
+  event_valentines_garden: [[15, 17]],
+  event_summer_beach: [[15, 17]],
 };
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : [
   'kanto_rock_tunnel', 'johto_dark_cave', 'kanto_diglett_cave', 'johto_slowpoke_well',

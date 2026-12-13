@@ -96,7 +96,7 @@ export const EventsModal: React.FC<Props> = ({
                     onClick={() => { sound.playHeal(); onTravelToEvent?.(active); }}
                     className="px-4 py-2.5 bg-gradient-to-r from-sky-600 to-indigo-600 hover:brightness-110 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
                   >
-                    <MapPin className="w-4 h-4" /> Viajar para a Vila Nevada
+                    <MapPin className="w-4 h-4" /> Viajar para {active.hubName || 'a região do evento'}
                   </button>
                 )}
               </div>

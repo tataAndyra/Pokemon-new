@@ -78,5 +78,8 @@ Ordem sugerida de implementação (futuro, com calma):
   Vanillite, Cubchoo, Swinub, Sneasel, Jynx, Alolan Vulpix...) via portal e pelo modal;
   saída sul → porta do Centro de Snowpoint. Quest: 5 espécies distintas da caça
   capturadas → Altar do Regice (nordeste da floresta) libera Regice Nv.70 CAPTURÁVEL.
-- Pendente: regiões caçáveis dos outros eventos (Halloween/Páscoa/Namorados/Verão hoje
-  têm presente + calendário; zonas entram depois, reusando o mesmo molde).
+- Demais eventos completos no mesmo molde (scripts/fixevents2.ts): Halloween
+  (Clareira Sombria → Darkrai), Páscoa (Ilha dos Ovos → Shaymin), Namorados
+  (Jardim dos Corações → Cresselia), Verão (Praia de Verão → Kyogre). Cada um:
+  zona única de caça com anfitrião, altar no fundo e saída p/ uma cidade temática.
+  O fluxo de altar no App é genérico por `legendary.altarNpcId`.

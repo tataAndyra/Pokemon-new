@@ -2525,7 +2525,8 @@ export default function App() {
     }
 
     // Anunciante de Evento Sazonal (todos os Centros Pokémon): abre o modal de eventos
-    if (npc.role === 'event') {
+    // (altares de lendário têm role 'event' também — passam direto pro ramo do altar abaixo)
+    if (npc.role === 'event' && !SEASONAL_EVENTS.some((ev) => ev.legendary?.altarNpcId === npc.id)) {
       const activeEv = getActiveSeasonalEvent();
       sound.playClick();
       if (activeEv) {
@@ -2553,21 +2554,23 @@ export default function App() {
       return;
     }
 
-    // Altar do Regice (Evento de Natal): quest = 5 espécies da caça capturadas; lendário capturável
-    if (npc.id === 'regice_altar') {
-      const ev = getSeasonalEventById('christmas');
-      if (!ev || !isSeasonalEventActive(ev)) {
+    // Altar de lendário de evento sazonal: quest = N espécies da caça capturadas; lendário capturável
+    const altarEvent = SEASONAL_EVENTS.find((ev) => ev.legendary?.altarNpcId === npc.id);
+    if (altarEvent?.legendary) {
+      const ev = altarEvent;
+      const leg = ev.legendary!;
+      if (!isSeasonalEventActive(ev)) {
         setDialogue({
           speaker: npc.name,
-          lines: ['A magia do Natal passou... O selo de gelo dorme até o próximo dezembro.'],
+          lines: [`${ev.icon} A magia do ${ev.shortName} passou... O selo dorme até a próxima edição do evento.`],
           index: 0,
         });
         return;
       }
-      if (caughtSpeciesIds.includes(378)) {
+      if (caughtSpeciesIds.includes(leg.speciesId)) {
         setDialogue({
           speaker: npc.name,
-          lines: ['O altar está tranquilo. O Regice já segue com você — cuide bem dele! ❄️'],
+          lines: [`O altar está tranquilo. O ${leg.name} já segue com você — cuide bem dele! ✨`],
           index: 0,
         });
         return;
@@ -2575,11 +2578,12 @@ export default function App() {
       const progress = countEventDexProgress(caughtSpeciesIds, ev);
       if (progress < ev.dexGoal) {
         sound.playHit();
+        const huntName = ev.huntZoneId && WORLD_ZONES[ev.huntZoneId] ? WORLD_ZONES[ev.huntZoneId].name : 'região do evento';
         setDialogue({
           speaker: npc.name,
           lines: [
-            `O selo de gelo resiste... Você capturou ${progress}/${ev.dexGoal} espécies da Floresta Natalina.`,
-            'Cace Delibird, Snorunt, Vanillite, Cubchoo e outros Pokémon de gelo na floresta ao sul e volte quando completar a coleção!',
+            `O selo resiste... Você capturou ${progress}/${ev.dexGoal} espécies de ${huntName}.`,
+            `Cace os Pokémon do evento na região e volte quando completar a coleção para despertar o ${leg.name}!`,
           ],
           index: 0,
         });
@@ -2588,15 +2592,15 @@ export default function App() {
       sound.playEncounter();
       setDialogue({
         speaker: npc.name,
-        lines: [`❄️ O selo se parte! O Regice desperta diante de você! (Nv.${ev.legendary?.level || 70})`, 'Capture-o para completar o Evento de Natal!'],
+        lines: [`✨ O selo se parte! O ${leg.name} desperta diante de você! (Nv.${leg.level})`, `Capture-o para completar o ${ev.name}!`],
         index: 0,
         onComplete: () => {
-          const sp = POKEMON_SPECIES.find((s) => s.id === 378) || POKEMON_SPECIES[0];
-          const regice = createPokemonInstance(sp, ev.legendary?.level || 70, { perfectIvs: true, ot: 'Altar de Neve' });
+          const sp = POKEMON_SPECIES.find((s) => s.id === leg.speciesId) || POKEMON_SPECIES[0];
+          const legendaryMon = createPokemonInstance(sp, leg.level, { perfectIvs: true, ot: 'Altar do Evento' });
           setActiveBattle({
             mode: 'wild',
-            title: 'Regice · Lendário do Evento de Natal',
-            enemies: [regice],
+            title: `${leg.name} · Lendário do ${ev.name}`,
+            enemies: [legendaryMon],
             currentEnemyIndex: 0,
             rewardMoney: 4000,
           });
