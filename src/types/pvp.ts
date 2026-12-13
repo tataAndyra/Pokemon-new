@@ -126,6 +126,7 @@ export interface PvpStatStages {
   spd: number;
   spe: number;
   eva?: number;
+  acc?: number;
 }
 
 export interface PvpPokemonView {

@@ -21,7 +21,7 @@ export const ALL_MOVES: Record<string, Move> = {
   peck: { id: 'peck', name: 'Peck', type: 'Flying', category: 'physical', power: 35, accuracy: 100, pp: 35, maxPp: 35, description: 'Bicada veloz contra o alvo.' },
   gust: { id: 'gust', name: 'Gust', type: 'Flying', category: 'special', power: 40, accuracy: 100, pp: 35, maxPp: 35, description: 'Rajada de vento criada pelas asas.' },
   poisonsting: { id: 'poisonsting', name: 'Poison Sting', type: 'Poison', category: 'physical', power: 15, accuracy: 100, pp: 35, maxPp: 35, effect: 'poison', description: 'Ferrão venenoso que pode envenenar.' },
-  mudslap: { id: 'mudslap', name: 'Mud-Slap', type: 'Ground', category: 'special', power: 20, accuracy: 100, pp: 10, maxPp: 10, description: 'Arremessa lama no rosto do oponente.' },
+  mudslap: { id: 'mudslap', name: 'Mud-Slap', type: 'Ground', category: 'special', power: 20, accuracy: 100, pp: 10, maxPp: 10, effect: 'drop_acc', description: 'Arremessa lama no rosto do oponente (precisão -1).' },
   rockthrow: { id: 'rockthrow', name: 'Rock Throw', type: 'Rock', category: 'physical', power: 50, accuracy: 90, pp: 15, maxPp: 15, makesContact: false, description: 'Lança uma rocha sólida no inimigo.' },
   bugbite: { id: 'bugbite', name: 'Bug Bite', type: 'Bug', category: 'physical', power: 60, accuracy: 100, pp: 20, maxPp: 20, description: 'Mordida rápida de inseto.' },
   lick: { id: 'lick', name: 'Lick', type: 'Ghost', category: 'physical', power: 30, accuracy: 100, pp: 30, maxPp: 30, effect: 'paralyze', description: 'Lambida espectral. Pode paralisar.' },
@@ -71,7 +71,7 @@ export const ALL_MOVES: Record<string, Move> = {
   crunch: { id: 'crunch', name: 'Crunch', type: 'Dark', category: 'physical', power: 80, accuracy: 100, pp: 15, maxPp: 15, effect: 'drop_def', description: 'Mordida poderosa com presas sombrias. Pode reduzir Def.' },
   ironhead: { id: 'ironhead', name: 'Iron Head', type: 'Steel', category: 'physical', power: 80, accuracy: 100, pp: 15, maxPp: 15, effect: 'flinch', description: 'Cabeçada metálica pesada. Pode causar flinch.' },
   flashcannon: { id: 'flashcannon', name: 'Flash Cannon', type: 'Steel', category: 'special', power: 80, accuracy: 100, pp: 10, maxPp: 10, effect: 'drop_spd', description: 'Feixe concentrado de energia metálica. Pode reduzir Sp. Def.' },
-  flash: { id: 'flash', name: 'Flash', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, description: 'Luz intensa que reduz a precisão do alvo. (HM05)' },
+  flash: { id: 'flash', name: 'Flash', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'drop_acc', description: 'Luz intensa que reduz a precisão do alvo. (HM05)' },
   moonblast: { id: 'moonblast', name: 'Moonblast', type: 'Fairy', category: 'special', power: 95, accuracy: 100, pp: 15, maxPp: 15, effect: 'drop_spa', description: 'Poder lunar feérico. Pode reduzir Sp. Atk.' },
   playrough: { id: 'playrough', name: 'Play Rough', type: 'Fairy', category: 'physical', power: 90, accuracy: 90, pp: 10, maxPp: 10, description: 'Ataque físico feérico intenso.' },
   recover: { id: 'recover', name: 'Recover', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'heal', description: 'Restaura 50% do HP máximo.' },
@@ -176,6 +176,41 @@ export const ALL_MOVES: Record<string, Move> = {
   magmastorm: { id: 'magmastorm', name: 'Magma Storm', type: 'Fire', category: 'special', power: 100, accuracy: 75, pp: 5, maxPp: 5, effect: 'burn', description: 'Turbilhão de magma ardente de Heatran.' },
   lavaplume: { id: 'lavaplume', name: 'Lava Plume', type: 'Fire', category: 'special', power: 80, accuracy: 100, pp: 15, maxPp: 15, effect: 'burn', isSpread: true, description: 'Erupção de lava com alta chance de queimadura.' },
   gyroball: { id: 'gyroball', name: 'Gyro Ball', type: 'Steel', category: 'physical', power: 90, accuracy: 100, pp: 5, maxPp: 5, description: 'Giro metálico esmagador para defensores lentos.' },
+  swift: { id: 'swift', name: 'Swift', type: 'Normal', category: 'special', power: 60, accuracy: 100, pp: 20, maxPp: 20, description: 'Estrelas que nunca erram o alvo.' },
+  aerialace: { id: 'aerialace', name: 'Aerial Ace', type: 'Flying', category: 'physical', power: 60, accuracy: 100, pp: 20, maxPp: 20, makesContact: true, description: 'Golpe aéreo que nunca erra o alvo.' },
+  shockwave: { id: 'shockwave', name: 'Shock Wave', type: 'Electric', category: 'special', power: 60, accuracy: 100, pp: 20, maxPp: 20, description: 'Choque rápido que nunca erra o alvo.' },
+  magicalleaf: { id: 'magicalleaf', name: 'Magical Leaf', type: 'Grass', category: 'special', power: 60, accuracy: 100, pp: 20, maxPp: 20, description: 'Folhas mágicas que perseguem o alvo sem errar.' },
+  magnetbomb: { id: 'magnetbomb', name: 'Magnet Bomb', type: 'Steel', category: 'physical', power: 60, accuracy: 100, pp: 20, maxPp: 20, makesContact: true, description: 'Bomba magnética que nunca erra o alvo.' },
+  eruption: { id: 'eruption', name: 'Eruption', type: 'Fire', category: 'special', power: 150, accuracy: 100, pp: 5, maxPp: 5, description: 'Erupção total; o poder cai com o HP do usuário.' },
+  waterspout: { id: 'waterspout', name: 'Water Spout', type: 'Water', category: 'special', power: 150, accuracy: 100, pp: 5, maxPp: 5, description: 'Jato total; o poder cai com o HP do usuário.' },
+  electroball: { id: 'electroball', name: 'Electro Ball', type: 'Electric', category: 'special', power: 40, accuracy: 100, pp: 10, maxPp: 10, description: 'Esfera elétrica; mais forte quanto mais rápido que o alvo.' },
+  sandattack: { id: 'sandattack', name: 'Sand Attack', type: 'Ground', category: 'status', power: 0, accuracy: 100, pp: 15, maxPp: 15, effect: 'drop_acc', description: 'Areia nos olhos: precisão do alvo -1.' },
+  smokescreen: { id: 'smokescreen', name: 'Smokescreen', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'drop_acc', description: 'Nuvem de fumaça: precisão do alvo -1.' },
+  kinesis: { id: 'kinesis', name: 'Kinesis', type: 'Psychic', category: 'status', power: 0, accuracy: 100, pp: 15, maxPp: 15, effect: 'drop_acc', description: 'Torce o espaço ao redor do alvo: precisão -1.' },
+  sweetscent: { id: 'sweetscent', name: 'Sweet Scent', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'drop_eva', description: 'Aroma doce: evasão do alvo -1.' },
+  flail: { id: 'flail', name: 'Flail', type: 'Normal', category: 'physical', power: 20, accuracy: 100, pp: 15, maxPp: 15, makesContact: true, description: 'Poder aumenta desesperadamente conforme o HP do usuário cai.' },
+  reversal: { id: 'reversal', name: 'Reversal', type: 'Fighting', category: 'physical', power: 20, accuracy: 100, pp: 15, maxPp: 15, makesContact: true, description: 'Poder aumenta conforme o HP do usuário cai.' },
+  magnitude: { id: 'magnitude', name: 'Magnitude', type: 'Ground', category: 'physical', power: 10, accuracy: 100, pp: 30, maxPp: 30, description: 'Agita o solo com poder aleatório (10 a 150).' },
+  spite: { id: 'spite', name: 'Spite', type: 'Ghost', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, description: 'Reduz em 4 o PP do último golpe usado pelo alvo.' },
+  naturespower: { id: 'naturespower', name: "Nature's Power", type: 'Normal', category: 'physical', power: 80, accuracy: 100, pp: 20, maxPp: 20, description: 'Chama o poder da natureza (varia com o terreno).' },
+  assist: { id: 'assist', name: 'Assist', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, description: 'Usa um golpe aleatório dos seus próprios golpes.' },
+  metronome: { id: 'metronome', name: 'Metronome', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, description: 'Agita o dedo e usa um golpe aleatório.' },
+  mefirst: { id: 'mefirst', name: 'Me First', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, priority: 1, description: 'Usa antes o golpe de dano do alvo com poder x1.5.' },
+  copycat: { id: 'copycat', name: 'Copycat', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, description: 'Usa o último golpe usado no campo.' },
+  mimic: { id: 'mimic', name: 'Mimic', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, description: 'Copia o último golpe do alvo para este slot.' },
+  sketch: { id: 'sketch', name: 'Sketch', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 1, maxPp: 1, description: 'Desenha e copia/aprende o último golpe do alvo.' },
+  futuresight: { id: 'futuresight', name: 'Future Sight', type: 'Psychic', category: 'special', power: 120, accuracy: 100, pp: 10, maxPp: 10, description: 'Atinge o alvo dois turnos depois com poder psíquico.' },
+  doomdesire: { id: 'doomdesire', name: 'Doom Desire', type: 'Steel', category: 'special', power: 100, accuracy: 100, pp: 5, maxPp: 5, description: 'Atinge o alvo dois turnos depois com poder de aço.' },
+  focuspunch: { id: 'focuspunch', name: 'Focus Punch', type: 'Fighting', category: 'physical', power: 150, accuracy: 100, pp: 20, maxPp: 20, priority: -3, makesContact: true, description: 'Soco concentrado que falha se o usuário for atingido antes.' },
+  horndrill: { id: 'horndrill', name: 'Horn Drill', type: 'Water', category: 'physical', power: 1, accuracy: 30, pp: 5, maxPp: 5, makesContact: true, description: 'Perfura com a broca: acerto único devastador (OHKO).' },
+  fissure: { id: 'fissure', name: 'Fissure', type: 'Ground', category: 'physical', power: 1, accuracy: 30, pp: 5, maxPp: 5, description: 'Abre uma fenda no chão: OHKO se acertar.' },
+  guillotine: { id: 'guillotine', name: 'Guillotine', type: 'Normal', category: 'physical', power: 1, accuracy: 30, pp: 5, maxPp: 5, makesContact: true, description: 'Corta o alvo com lâmina afiada: OHKO se acertar.' },
+  sheercold: { id: 'sheercold', name: 'Sheer Cold', type: 'Ice', category: 'special', power: 1, accuracy: 30, pp: 5, maxPp: 5, description: 'Frio glacial absoluto: OHKO se acertar.' },
+  transform: { id: 'transform', name: 'Transform', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, description: 'Copia espécie, status, tipos, habilidade e golpes do alvo.' },
+  gigaimpact: { id: 'gigaimpact', name: 'Giga Impact', type: 'Normal', category: 'physical', power: 150, accuracy: 90, pp: 5, maxPp: 5, makesContact: true, recharge: true, description: 'Impacto colossal que deixa o usuário recarregando.' },
+  volttackle: { id: 'volttackle', name: 'Volt Tackle', type: 'Electric', category: 'physical', power: 120, accuracy: 100, pp: 15, maxPp: 15, makesContact: true, effect: 'recoil', description: 'Investida elétrica com recuo de 1/3 do dano.' },
+  irontail: { id: 'irontail', name: 'Iron Tail', type: 'Steel', category: 'physical', power: 100, accuracy: 75, pp: 15, maxPp: 15, makesContact: true, effect: 'drop_def', description: 'Cauda de ferro pesada; pode reduzir a Defesa do alvo.' },
+  doubleteam: { id: 'doubleteam', name: 'Double Team', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 15, maxPp: 15, effect: 'buff_eva', description: 'Cria cópias: sua evasão +1.' },
   electricterrain: { id: 'electricterrain', name: 'Electric Terrain', type: 'Electric', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'electric_terrain', description: 'Eletrifica o campo por 5 turnos (+50% Electric no solo, evita Sono).' },
   psychicterrain: { id: 'psychicterrain', name: 'Psychic Terrain', type: 'Psychic', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'psychic_terrain', description: 'Campo psíquico por 5 turnos (+50% Psychic no solo, bloqueia prioridade).' },
   grassyterrain: { id: 'grassyterrain', name: 'Grassy Terrain', type: 'Grass', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'grassy_terrain', description: 'Campo gramado por 5 turnos (+50% Grass, cura 1/16 HP/turno, reduz Earthquake).' },
@@ -223,9 +258,9 @@ export const ALL_MOVES: Record<string, Move> = {
   dragontail: { id: 'dragontail', name: 'Dragon Tail', type: 'Dragon', category: 'physical', power: 60, accuracy: 90, pp: 10, maxPp: 10, description: 'Atinge e força o alvo a trocar de Pokémon.' },
   circlethrow: { id: 'circlethrow', name: 'Circle Throw', type: 'Fighting', category: 'physical', power: 60, accuracy: 90, pp: 10, maxPp: 10, description: 'Atinge e força o alvo a trocar de Pokémon.' },
   clearsmog: { id: 'clearsmog', name: 'Clear Smog', type: 'Poison', category: 'special', power: 50, accuracy: 100, pp: 15, maxPp: 15, description: 'Atinge e apaga todas as mudanças de atributos do alvo.' },
-  counter: { id: 'counter', name: 'Counter', type: 'Fighting', category: 'physical', power: 1, accuracy: 100, pp: 20, maxPp: 20, description: 'Devolve o dobro do dano físico sofrido neste turno.' },
-  mirrorcoat: { id: 'mirrorcoat', name: 'Mirror Coat', type: 'Psychic', category: 'special', power: 1, accuracy: 100, pp: 20, maxPp: 20, description: 'Devolve o dobro do dano especial sofrido neste turno.' },
-  metalburst: { id: 'metalburst', name: 'Metal Burst', type: 'Fighting', category: 'physical', power: 1, accuracy: 100, pp: 10, maxPp: 10, description: 'Devolve 1,5x o dano sofrido neste turno.' },
+  counter: { id: 'counter', name: 'Counter', type: 'Fighting', category: 'physical', power: 1, accuracy: 100, pp: 20, maxPp: 20, priority: -5, description: 'Devolve o dobro do dano físico sofrido neste turno.' },
+  mirrorcoat: { id: 'mirrorcoat', name: 'Mirror Coat', type: 'Psychic', category: 'special', power: 1, accuracy: 100, pp: 20, maxPp: 20, priority: -5, description: 'Devolve o dobro do dano especial sofrido neste turno.' },
+  metalburst: { id: 'metalburst', name: 'Metal Burst', type: 'Fighting', category: 'physical', power: 1, accuracy: 100, pp: 10, maxPp: 10, priority: -4, description: 'Devolve 1,5x o dano sofrido neste turno.' },
   pursuit: { id: 'pursuit', name: 'Pursuit', type: 'Dark', category: 'physical', power: 40, accuracy: 100, pp: 20, maxPp: 20, description: 'Se o alvo trocar, atinge o Pokémon que sai com o dobro do poder.' },
   hail: { id: 'hail', name: 'Hail', type: 'Ice', category: 'status', power: 0, accuracy: 100, pp: 10, maxPp: 10, effect: 'weather_hail', description: 'Invoca granizo por 5 turnos; fere quem não é tipo Gelo.' },
   auroraveil: { id: 'auroraveil', name: 'Aurora Veil', type: 'Ice', category: 'status', power: 0, accuracy: 100, pp: 20, maxPp: 20, effect: 'aurora_veil', description: 'Sob granizo, ergue Reflect e Light Screen ao mesmo tempo por 5 turnos.' },
@@ -488,19 +523,19 @@ export function isDoubleDamageVsSemiInvulnerable(
 
 export const Z_MOVES: Record<string, Move> = {
   Electric: { id: 'z_electric', name: 'Gigavolt Havoc (Z)', type: 'Electric', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Elétrico Supremo!' },
-  Fire: { id: 'z_fire', name: 'Inferno Overdrive (Z)', type: 'Fire', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move de Fogo Supremo!' },
+  Fire: { id: 'z_fire', name: 'Inferno Overdrive (Z)', type: 'Fire', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move de Fogo Supremo!' },
   Water: { id: 'z_water', name: 'Hydro Vortex (Z)', type: 'Water', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Aquático Supremo!' },
   Grass: { id: 'z_grass', name: 'Bloom Doom (Z)', type: 'Grass', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move de Planta Supremo!' },
   Ice: { id: 'z_ice', name: 'Subzero Slammer (Z)', type: 'Ice', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Glacial Supremo!' },
   Fighting: { id: 'z_fighting', name: 'All-Out Pummeling (Z)', type: 'Fighting', category: 'physical', power: 185, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move Lutador Supremo!' },
-  Poison: { id: 'z_poison', name: 'Acid Downpour (Z)', type: 'Poison', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Venenoso Supremo!' },
+  Poison: { id: 'z_poison', name: 'Acid Downpour (Z)', type: 'Poison', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Venenoso Supremo!' },
   Ground: { id: 'z_ground', name: 'Tectonic Rage (Z)', type: 'Ground', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Terrestre Supremo!' },
   Flying: { id: 'z_flying', name: 'Supersonic Skystrike (Z)', type: 'Flying', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move Aéreo Supremo!' },
   Psychic: { id: 'z_psychic', name: 'Shattered Psyche (Z)', type: 'Psychic', category: 'special', power: 185, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Psíquico Supremo!' },
   Bug: { id: 'z_bug', name: 'Savage Spin-Out (Z)', type: 'Bug', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move Inseto Supremo!' },
   Rock: { id: 'z_rock', name: 'Continental Crush (Z)', type: 'Rock', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Rochoso Supremo!' },
-  Ghost: { id: 'z_ghost', name: 'Never-Ending Nightmare (Z)', type: 'Ghost', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Fantasma Supremo!' },
-  Dragon: { id: 'z_dragon', name: 'Devastating Drake (Z)', type: 'Dragon', category: 'physical', power: 190, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Dracônico Supremo!' },
+  Ghost: { id: 'z_ghost', name: 'Never-Ending Nightmare (Z)', type: 'Ghost', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Fantasma Supremo!' },
+  Dragon: { id: 'z_dragon', name: 'Devastating Drake (Z)', type: 'Dragon', category: 'special', power: 190, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Dracônico Supremo!' },
   Dark: { id: 'z_dark', name: 'Black Hole Eclipse (Z)', type: 'Dark', category: 'special', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Sombrio Supremo!' },
   Steel: { id: 'z_steel', name: 'Corkscrew Crash (Z)', type: 'Steel', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move Metálico Supremo!' },
   Fairy: { id: 'z_fairy', name: 'Twinkle Tackle (Z)', type: 'Fairy', category: 'special', power: 175, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move Feérico Supremo!' },
@@ -514,7 +549,7 @@ export const EXCLUSIVE_Z_MOVES: Record<string, Move> = {
   deciduimz: { id: 'z_sinisterarrowraid', name: 'Sinister Arrow Raid (Z)', type: 'Ghost', category: 'physical', power: 180, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo do Decidueye!' },
   snorlaziumz: { id: 'z_pulverizingpancake', name: 'Pulverizing Pancake (Z)', type: 'Normal', category: 'physical', power: 200, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move exclusivo do Snorlax!' },
   pikashuniumz: { id: 'z_10000000voltthunderbolt', name: '10,000,000 Volt Thunderbolt (Z)', type: 'Electric', category: 'special', power: 195, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo do Pikachu!' },
-  eeveeiumz: { id: 'z_extremeevoboost', name: 'Extreme Evoboost (Z)', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, effect: 'buff_cm', description: 'Z-Move exclusivo do Eevee: todos os atributos sobem!' },
+  eeveeiumz: { id: 'z_extremeevoboost', name: 'Extreme Evoboost (Z)', type: 'Normal', category: 'status', power: 0, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, effect: 'buff_all', description: 'Z-Move exclusivo do Eevee: todos os atributos sobem!' },
   mimikiumz: { id: 'z_letssnuggleforever', name: "Let's Snuggle Forever (Z)", type: 'Fairy', category: 'physical', power: 190, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: "Z-Move exclusivo do Mimikyu!" },
   marshadiumz: { id: 'z_soulstealing7starstrike', name: 'Soul-Stealing 7-Star Strike (Z)', type: 'Fighting', category: 'physical', power: 195, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move exclusivo do Marshadow!' },
   kommoniumz: { id: 'z_clangoroussoulblaze', name: 'Clangorous Soulblaze (Z)', type: 'Dragon', category: 'special', power: 185, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move exclusivo do Kommo-o!' },
@@ -680,14 +715,40 @@ function getScaledZPower(baseMovePower: number, fallbackPower: number): number {
   return 100;
 }
 
+/** Golpe-base exigido pelo Z exclusivo (cânone Gen7). 'anydamaging' = qualquer golpe damaging; 'any' = qualquer golpe. */
+export const EXCLUSIVE_Z_BASE_MOVES: Record<string, string> = {
+  primariumz: 'sparklingaria',
+  inciniumz: 'darkestlariat',
+  deciduimz: 'spiritshackle',
+  snorlaziumz: 'gigaimpact',
+  pikashuniumz: 'volttackle',
+  eeveeiumz: 'any',
+  mimikiumz: 'playrough',
+  marshadiumz: 'spectralthief',
+  kommoniumz: 'clangingscales',
+  lycaniumz: 'stoneedge',
+  aloraichiumz: 'surf',
+  tapuniumz: 'anydamaging',
+  mewniumz: 'psychic',
+  solganiumz: 'sunsteelstrike',
+  lunaliumz: 'moongeistbeam',
+  ultranecroziumz: 'photongeyser',
+  genesectz: 'anydamaging',
+};
+
 export function isMoveCompatibleWithZCrystal(
   heldItem: string | undefined,
   move: Move,
   allMoves: Move[] = []
 ): boolean {
   if (!heldItem) return false;
-  const exclusiveCrystal = EXCLUSIVE_Z_MOVES[(heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
+  const crystalKey = (heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const exclusiveCrystal = EXCLUSIVE_Z_MOVES[crystalKey];
   if (exclusiveCrystal) {
+    const requiredBase = EXCLUSIVE_Z_BASE_MOVES[crystalKey];
+    if (requiredBase === 'any') return true;
+    if (requiredBase === 'anydamaging') return move.category !== 'status' && move.power > 0;
+    if (requiredBase) return move.id === requiredBase;
     return exclusiveCrystal.category === 'status' ? true : move.category !== 'status';
   }
   if (isGenericZCrystal(heldItem)) {
@@ -717,9 +778,15 @@ export function resolveZMoveForMove(
   if (!baseMove) {
     return resolveZMoveForSet(heldItem, activeTypes, [], preferPhysical);
   }
-  // Cristal exclusivo de espécie: o Z signature vence o genérico (poder fixo, sem escala)
-  const exclusiveZ = EXCLUSIVE_Z_MOVES[(heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '')];
-  if (exclusiveZ && (exclusiveZ.category === 'status' || baseMove.category !== 'status')) {
+  // Cristal exclusivo de espécie: o Z signature vence o genérico (poder fixo, sem escala) — só com o golpe-base certo
+  const crystalKey2 = (heldItem || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const exclusiveZ = EXCLUSIVE_Z_MOVES[crystalKey2];
+  const requiredBase2 = EXCLUSIVE_Z_BASE_MOVES[crystalKey2];
+  const baseOk =
+    requiredBase2 === 'any' ||
+    (requiredBase2 === 'anydamaging' && baseMove.category !== 'status' && baseMove.power > 0) ||
+    (requiredBase2 ? baseMove.id === requiredBase2 : exclusiveZ?.category === 'status' || baseMove.category !== 'status');
+  if (exclusiveZ && baseOk) {
     return { ...exclusiveZ, description: `${exclusiveZ.description} (Base: ${baseMove.name})` };
   }
   const zType: ElementType = isGenericZCrystal(heldItem)

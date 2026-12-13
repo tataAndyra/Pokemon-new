@@ -3199,6 +3199,213 @@ await runDoublesAiBattleTest();
   console.log('✓ Test 76 passed: Frustration regulado por felicidade no PvP');
 }
 
+// 77. Darkest Lariat ignora boosts de Defesa (Tackle comum não ignora)
+{
+  const runLariat = (moveIdx: number) => {
+    const inc = makeMon(727, [ALL_MOVES.darkestlariat, ALL_MOVES.quickattack], { evs: { spe: 252 } });
+    const lax = makeMon(143, [ALL_MOVES.stockpile, ALL_MOVES.growl], { evs: { hp: 252, def: 0, spe: 0 } });
+    const r = setupRoom([inc, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+    const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+    act(1, { type: 'move', moveIndex: moveIdx });
+    act(2, { type: 'move', moveIndex: 0 }); // Stockpile (+Def/SpD)
+    const mid = r.ws1.lastRoomState()!;
+    const dmgA = mid.p2.team[0].maxHp - mid.p2.team[0].hp;
+    act(1, { type: 'move', moveIndex: moveIdx });
+    act(2, { type: 'move', moveIndex: 1 }); // Growl
+    const st = r.ws1.lastRoomState()!;
+    const dmgTot = st.p2.team[0].maxHp - st.p2.team[0].hp;
+    r.engine.dispose();
+    return { first: dmgA, second: dmgTot - dmgA };
+  };
+  const lariat = runLariat(0);
+  assert.ok(lariat.second >= lariat.first * 0.8, `Darkest Lariat ignora +Def (${lariat.second} vs ${lariat.first})`);
+  const quick = runLariat(1);
+  assert.ok(quick.second < quick.first * 0.85, `Quick Attack sofre com +Def (${quick.second} vs ${quick.first})`);
+  console.log('✓ Test 77 passed: Darkest Lariat ignora boosts de defesa');
+}
+
+// 78. Brick Break quebra Reflect antes de bater
+{
+  const champ = makeMon(113, [ALL_MOVES.brickbreak], { evs: { spe: 252 } }); // Chansey: ataque mínimo, mede 2 hits sem nocautear
+  const lax = makeMon(143, [ALL_MOVES.reflect, ALL_MOVES.growl], { evs: { hp: 252, def: 252, spe: 0 } });
+  const r = setupRoom([champ, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Brick Break (antes do Reflect)
+  act(2, { type: 'move', moveIndex: 0 }); // Reflect
+  const mid = r.ws1.lastRoomState()!;
+  const dmgA = mid.p2.team[0].maxHp - mid.p2.team[0].hp;
+  act(1, { type: 'move', moveIndex: 0 }); // Brick Break sob Reflect: quebra e bate cheio
+  act(2, { type: 'move', moveIndex: 1 }); // Growl
+  const st = r.ws1.lastRoomState()!;
+  const dmgB = st.p2.team[0].maxHp - st.p2.team[0].hp - dmgA;
+  r.engine.dispose();
+  assert.ok(dmgB >= dmgA * 0.8, `Brick Break atravessa Reflect quebrando (${dmgB} vs ${dmgA})`);
+  console.log('✓ Test 78 passed: Brick Break quebra barreiras');
+}
+
+// 79. First Impression só no primeiro turno
+{
+  const golis = makeMon(770, [ALL_MOVES.firstimpression, ALL_MOVES.growl], { evs: { spe: 252 } });
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
+  const r = setupRoom([golis, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // First Impression (turno 1: acerta)
+  act(2, { type: 'move', moveIndex: 0 });
+  const hpAfterT1 = r.ws1.lastRoomState()!.p2.team[0].hp;
+  assert.ok(hpAfterT1 < r.ws1.lastRoomState()!.p2.team[0].maxHp, 'FI acerta no turno 1');
+  act(1, { type: 'move', moveIndex: 0 }); // First Impression (turno 2: falha)
+  act(2, { type: 'move', moveIndex: 0 });
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, hpAfterT1, 'FI falha fora do turno 1');
+  assert.ok(st.logs.some((l) => l.text.includes('First Impression falhou')), 'log da falha');
+  r.engine.dispose();
+  console.log('✓ Test 79 passed: First Impression só no 1º turno');
+}
+
+// 80. Spectral Thief rouba boosts positivos
+{
+  const mar = makeMon(802, [ALL_MOVES.quickattack, ALL_MOVES.spectralthief], { evs: { atk: 0, spe: 252 } });
+  const gen = makeMon(94, [ALL_MOVES.stockpile, ALL_MOVES.growl], { evs: { hp: 252, def: 252, spe: 0 } });
+  const r = setupRoom([mar, makeMon(3, [ALL_MOVES.growl])], [gen, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Quick Attack
+  act(2, { type: 'move', moveIndex: 0 }); // Stockpile (+1 Def/SpD)
+  act(1, { type: 'move', moveIndex: 1 }); // Spectral Thief rouba
+  act(2, { type: 'move', moveIndex: 1 }); // Growl
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p1.team[0].stages?.def, 1, 'Marshadow herdou +1 Def');
+  assert.equal(st.p1.team[0].stages?.spd, 1, 'Marshadow herdou +1 SpD');
+  assert.equal(st.p2.team[0].stages?.def, 0, 'Gengar perdeu o +1 Def');
+  r.engine.dispose();
+  console.log('✓ Test 80 passed: Spectral Thief rouba boosts');
+}
+
+// 81. Eruption escala com o HP do usuário
+{
+  const runEruption = (chipTurns: number) => {
+    const tork = makeMon(324, [ALL_MOVES.eruption, ALL_MOVES.growl], { evs: { spe: 0 } });
+    const lax = makeMon(143, [ALL_MOVES.seismictoss, ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
+    const r = setupRoom([tork, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+    const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+    for (let t = 0; t < chipTurns; t++) {
+      act(1, { type: 'move', moveIndex: 1 }); // Growl
+      act(2, { type: 'move', moveIndex: 0 }); // Seismic Toss
+    }
+    const before = r.ws1.lastRoomState()!.p2.team[0].hp;
+    act(1, { type: 'move', moveIndex: 0 }); // Eruption
+    act(2, { type: 'move', moveIndex: 1 }); // Growl
+    const st = r.ws1.lastRoomState()!;
+    const dmg = before - st.p2.team[0].hp;
+    r.engine.dispose();
+    return dmg;
+  };
+  const full = runEruption(0);
+  const chipped = runEruption(2);
+  assert.ok(chipped < full * 0.75, `Eruption enfraquece com HP baixo (${chipped} vs ${full})`);
+  console.log('✓ Test 81 passed: Eruption escala com HP');
+}
+
+// 82. Aura Sphere nunca erra (mesmo com +1 evasão)
+{
+  const luc = makeMon(448, [ALL_MOVES.aurasphere], { evs: { spe: 252 } });
+  const lax = makeMon(143, [ALL_MOVES.doubleteam, ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
+  const r = setupRoom([luc, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Aura Sphere
+  act(2, { type: 'move', moveIndex: 0 }); // Double Team (+1 Eva)
+  const hpT1 = r.ws1.lastRoomState()!.p2.team[0].hp;
+  act(1, { type: 'move', moveIndex: 0 }); // Aura Sphere de novo: nunca erra
+  act(2, { type: 'move', moveIndex: 1 }); // Growl
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < hpT1, 'Aura Sphere acerta mesmo com +1 evasão');
+  r.engine.dispose();
+  console.log('✓ Test 82 passed: Aura Sphere nunca erra');
+}
+
+// 83. Counter age por último (prioridade -5) e devolve o dano
+{
+  const champ = makeMon(68, [ALL_MOVES.counter], { evs: { spe: 0 } });
+  const zam = makeMon(65, [ALL_MOVES.zenheadbutt], { evs: { spe: 252 } });
+  const r = setupRoom([champ, makeMon(3, [ALL_MOVES.growl])], [zam, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(2, { type: 'move', moveIndex: 0 }); // Zen Headbutt físico (Alakazam rápido, bate primeiro)
+  act(1, { type: 'move', moveIndex: 0 }); // Counter (devolve)
+  const st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Counter devolveu o dano físico/especial sofrido');
+  r.engine.dispose();
+  console.log('✓ Test 83 passed: Counter com prioridade -5 funciona');
+}
+
+// 84. Future Sight atinge dois turnos depois
+{
+  const mew = makeMon(151, [ALL_MOVES.futuresight, ALL_MOVES.growl], { evs: { spe: 252 } });
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
+  const r = setupRoom([mew, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Future Sight (agenda)
+  act(2, { type: 'move', moveIndex: 0 });
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp, 'nada no turno 1');
+  act(1, { type: 'move', moveIndex: 1 }); // Growl
+  act(2, { type: 'move', moveIndex: 0 });
+  st = r.ws1.lastRoomState()!;
+  assert.ok(st.p2.team[0].hp < st.p2.team[0].maxHp, 'Future Sight acerta no fim do turno 2');
+  r.engine.dispose();
+  console.log('✓ Test 84 passed: Future Sight atrasado');
+}
+
+// 85. Focus Punch falha se atingido antes
+{
+  const champ = makeMon(68, [ALL_MOVES.focuspunch], { evs: { spe: 0 } });
+  const zam = makeMon(65, [ALL_MOVES.psychic], { evs: { spe: 252 } });
+  const r = setupRoom([champ, makeMon(3, [ALL_MOVES.growl])], [zam, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(2, { type: 'move', moveIndex: 0 }); // Psychic primeiro
+  act(1, { type: 'move', moveIndex: 0 }); // Focus Punch (falha: tomou dano)
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, st.p2.team[0].maxHp, 'Focus Punch falhou após ser atingido');
+  r.engine.dispose();
+  console.log('✓ Test 85 passed: Focus Punch interrompido');
+}
+
+// 86. OHKO derruba o alvo ao acertar (rng baixo acerta 30%)
+{
+  const champ = makeMon(68, [ALL_MOVES.horndrill], { evs: { spe: 0 } });
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, spe: 252 } });
+  const r = setupRoom([champ, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.1);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Horn Drill
+  act(2, { type: 'move', moveIndex: 0 });
+  const st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].hp, 0, 'OHKO derrubou Snorlax');
+  r.engine.dispose();
+  console.log('✓ Test 86 passed: Horn Drill OHKO');
+}
+
+// 87. Flatter: +1 SpA (não +2) e Thunder Wave falha em Ground
+{
+  const klefki = makeMon(707, [ALL_MOVES.flatter], { evs: { spe: 252 } });
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
+  const r = setupRoom([klefki, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Flatter
+  act(2, { type: 'move', moveIndex: 0 });
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].stages?.spa, 1, 'Flatter sobe SpA +1');
+  r.engine.dispose();
+
+  const jolteon = makeMon(135, [ALL_MOVES.thunderwave], { evs: { spe: 252 } });
+  const garchomp = makeMon(445, [ALL_MOVES.growl], { evs: { spe: 0 } });
+  const r2 = setupRoom([jolteon, makeMon(3, [ALL_MOVES.growl])], [garchomp, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act2 = (who: 1 | 2, action: any) => r2.engine.handleMessage(who === 1 ? r2.c1 : r2.c2, JSON.stringify({ type: 'battle:action', roomId: r2.roomId, action }));
+  act2(1, { type: 'move', moveIndex: 0 }); // Thunder Wave em Ground: falha
+  act2(2, { type: 'move', moveIndex: 0 });
+  st = r2.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].status, 'none', 'Thunder Wave não paralisa Ground');
+  r2.engine.dispose();
+  console.log('✓ Test 87 passed: Flatter +1 e Thunder Wave vs Ground');
+}
+
 
 
 

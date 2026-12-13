@@ -142,6 +142,7 @@ const KNOWN_HELD_ITEM_KEYS = new Set<string>([
   'kingsrock', 'razorfang', 'quickclaw', 'focusband', 'custapberry', 'absorbbulb', 'luminousmoss',
   'gripclaw', 'bindingband', 'ironball', 'laggingtail', 'fullincense', 'roomservice', 'destinyknot',
   'thickclub', 'lightball', 'metalpowder', 'quickpowder', 'everstone', 'adrenalineorb', 'ejectbutton', 'redcard',
+  'mentalherb', 'muscleband', 'wiseglasses', 'scopelens', 'razorclaw', 'griseousorb',
   'figyberry', 'iappaberry', 'aguavberry', 'wikiberry', 'magoberry', 'liechiberry', 'ganlonberry', 'salacberry',
   'petayaberry', 'apicotberry', 'keeberry', 'marangaberry', 'rowapberry',
   'oranberry', 'sitrusberry', 'cheriberry', 'chestoberry', 'pechaberry', 'rawstberry', 'aspearberry',
@@ -153,7 +154,11 @@ const KNOWN_HELD_ITEM_KEYS = new Set<string>([
 
 export function isKnownHeldItem(raw: string | undefined): boolean {
   const key = (raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return key.length > 0 && KNOWN_HELD_ITEM_KEYS.has(key);
+  if (key.length === 0) return false;
+  if (KNOWN_HELD_ITEM_KEYS.has(key)) return true;
+  // Plates do Arceus e Memories do Silvally (tipos por item, resolvidos no prepare)
+  if (key.endsWith('plate') || key.endsWith('memory')) return true;
+  return false;
 }
 
 const IRON_FIST_MOVE_KEYS = new Set<string>([
@@ -261,6 +266,7 @@ const SECONDARY_DROP_CHANCE: Record<string, number> = {
   liquidation: 0.2,
   moonblast: 0.3,
   rocksmash: 0.5,
+  mudslap: 1,
 };
 
 const SECONDARY_DROP_DEFAULT: Record<string, number> = {
@@ -324,6 +330,7 @@ export function getSecondaryStatusChance(moveId: string): number {
 /** Chance (0..1) that a damaging move's flinch secondary triggers. */
 const FLINCH_CHANCE: Record<string, number> = {
   fakeout: 1,
+  zippyzap: 1,
   darkpulse: 0.2,
   waterfall: 0.2,
   zenheadbutt: 0.2,
@@ -444,8 +451,12 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (/liquid voice/i.test(attacker.ability) && SOUND_MOVE_KEYS_CALC.has(moveIdKey)) {
     moveType = 'Water';
   }
+  // Galvanize (Alolan Golem): golpes Normal viram Electric (+20% no bp abaixo)
+  if (/galvanize/i.test(attacker.ability) && moveType === 'Normal') {
+    moveType = 'Electric';
+  }
   // Multi-Attack (Silvally): o tipo segue o tipo atual do portador (Memory equipada)
-  if (moveIdKey === 'multiattack') {
+  if (moveIdKey === 'multiattack' || moveIdKey === 'multattack') {
     moveType = attacker.types[0];
   }
   let eff = getTypeEffectiveness(moveType, defender.types);
@@ -497,6 +508,16 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
       movePower = attacker.heldItem ? 55 : 110;
     } else if (moveIdKey === 'watershuriken' && attacker.battleBondActive) {
       movePower = 20;
+    } else if (moveIdKey === 'eruption' || moveIdKey === 'waterspout') {
+      movePower = Math.max(1, Math.floor(150 * (attacker.stats.hp / Math.max(1, attacker.stats.maxHp))));
+    } else if (moveIdKey === 'flail' || moveIdKey === 'reversal') {
+      const frac = attacker.stats.hp / Math.max(1, attacker.stats.maxHp);
+      movePower = frac > 0.6875 ? 20 : frac > 0.3542 ? 40 : frac > 0.2083 ? 60 : frac > 0.1042 ? 80 : frac > 0.0417 ? 100 : 200;
+    } else if (moveIdKey === 'electroball') {
+      const atkSpe = Math.max(1, attacker.effectiveSpe ?? attacker.stats.spe);
+      const defSpe = Math.max(1, defender.effectiveSpe ?? defender.stats.spe);
+      const ratio = defSpe / atkSpe;
+      movePower = ratio >= 4 ? 150 : ratio >= 3 ? 90 : ratio >= 2 ? 60 : 40;
     } else if ((moveIdKey === 'solarbeam' || moveIdKey === 'solarblade') && (weather === 'rain' || weather === 'sand')) {
       movePower = pokeRound(movePower * 0.5);
     } else if (
@@ -531,6 +552,8 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   };
 
   if (ateBoost) chainBp(4915); // 1.2x (-ate Gen 7+)
+  if (/galvanize/i.test(attacker.ability) && move.type === 'Normal') chainBp(4915); // 1.2x Galvanize
+  if (/neuroforce/i.test(attacker.ability) && eff > 1) chainBp(5120); // 1.25x em golpes super-efetivos
   if (/technician/i.test(attacker.ability) && movePower <= 60) chainBp(6144); // 1.5x
   if (/tough claws/i.test(attacker.ability) && makesContact) chainBp(5325); // 1.3x
   if (/iron fist/i.test(attacker.ability) && IRON_FIST_MOVE_KEYS.has(moveIdKey)) chainBp(4915); // 1.2x
@@ -585,7 +608,7 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   // Attacking & Defending Stats
   const usesPhysDef = isPhys || /psyshock|psystrike|secretsword/i.test(moveIdKey);
   const atkUnaware = !ignoresAbility && /unaware/i.test(defender.ability);
-  const defUnaware = /sacredsword/i.test(moveIdKey) || /unaware/i.test(attacker.ability);
+  const defUnaware = /(sacredsword|darkestlariat|spectralthief)/i.test(moveIdKey) || /unaware/i.test(attacker.ability);
 
   const rawAtkStage = atkUnaware ? 0 : isPhys ? attacker.stages.atk : attacker.stages.spa;
   const effAtkStage = crit && rawAtkStage < 0 ? 0 : rawAtkStage;
@@ -715,8 +738,8 @@ export function calculateShowdownDamage(input: DamageCalcInput): DamageCalcResul
   if (!ignoresAbility && /dry skin/i.test(defender.ability) && moveType === 'Fire') {
     chainFinal(5120); // 1.25x
   }
-  if (!isZMove && hasHeldItem(attacker.heldItem, 'lifeorb')) {
-    chainFinal(5324); // 1.3x
+  if (!isZMove && !sheerForceActive && hasHeldItem(attacker.heldItem, 'lifeorb')) {
+    chainFinal(5324); // 1.3x (Sheer Force substitui o boost do Life Orb)
   }
   if (eff >= 2 && hasHeldItem(attacker.heldItem, 'expertbelt')) {
     chainFinal(4915); // 1.2x

@@ -124,6 +124,8 @@ interface BattlePokemon extends PokemonInstance {
   endureActive?: boolean;
   destinyBond?: boolean;
   lastMoveId?: string;
+  mimicCopyId?: string;
+  meFirstBoost?: boolean;
   dmgTakenPhysTurn?: number;
   dmgTakenSpecTurn?: number;
   choiceLockedMoveId?: string;
@@ -237,6 +239,16 @@ interface BattleRoom {
   rematch: { p1: boolean; p2: boolean };
   timer?: ReturnType<typeof setTimeout>;
   aiTimer?: ReturnType<typeof setTimeout>;
+  lastExecutedMoveId?: string;
+  pendingDelayedHits?: Array<{
+    attackerSide: 'p1' | 'p2';
+    moveId: string;
+    targetSide: 'p1' | 'p2';
+    targetUid: string;
+    targetTeamIdx: number;
+    turnsLeft: number;
+    attacker: { name: string; speciesId: number; level: number; types: [ElementType, ElementType?]; ability: string; stats: StatBlock; stages: PvpStatStages; heldItem?: string };
+  }>;
 }
 
 const MEGA_ABILITY_BY_SPECIES: Record<number, string> = {
@@ -342,13 +354,21 @@ function resolveMegaFormConfig(
 }
 
 function emptyStages(): PvpStatStages {
-  return { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+  return { atk: 0, def: 0, spa: 0, spd: 0, spe: 0, eva: 0, acc: 0 };
 }
 
 function stageMultiplier(stage: number): number {
   const s = clamp(stage, -6, 6);
   return s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
 }
+
+/** Plates do Arceus por chave de item (Multitype muda o tipo do portador). */
+const PLATE_TYPE_BY_KEY: Record<string, ElementType> = {
+  flameplate: 'Fire', splashplate: 'Water', zapplate: 'Electric', meadowplate: 'Grass', icicleplate: 'Ice',
+  fistplate: 'Fighting', toxicplate: 'Poison', earthplate: 'Ground', skyplate: 'Flying', mindplate: 'Psychic',
+  insectplate: 'Bug', stoneplate: 'Rock', ironplate: 'Steel', dracoplate: 'Dragon', dreadplate: 'Dark',
+  spookyplate: 'Ghost', pixieplate: 'Fairy', blankplate: 'Normal',
+};
 
 /** Espécies banidas do OU (e abaixo) na Gen7 SM — formato Ubers/Randbat escapam. */
 const OU_BANNED_SPECIES = new Set([
@@ -1676,8 +1696,22 @@ export class PvpServerEngine {
         }
       }
       const formMeta = raw.formId ? ALTERNATE_FORM_META[raw.formId] : undefined;
-      const effectiveTypes: [ElementType, ElementType?] = formMeta ? [...formMeta.types] : [...sp.types];
-      const stats = calculateStats(sp, targetLevel, ivs, evs, raw.nature || 'Hardy', undefined, raw.formId);
+      let effectiveTypes: [ElementType, ElementType?] = formMeta ? [...formMeta.types] : [...sp.types];
+      let formIdForStats = raw.formId;
+      const heldKeyForm = itemKeyFn(raw.heldItem);
+      const speciesFormMeta = (id: number) => ALTERNATE_FORM_META[id];
+      if (sp.id === 773 && heldKeyForm.endsWith('memory')) {
+        const memType = heldKeyForm.replace(/memory$/, '');
+        const capType = (memType.charAt(0).toUpperCase() + memType.slice(1)) as ElementType;
+        effectiveTypes = [capType];
+      } else if (sp.id === 493 && PLATE_TYPE_BY_KEY[heldKeyForm]) {
+        effectiveTypes = [PLATE_TYPE_BY_KEY[heldKeyForm]];
+      } else if (sp.id === 487 && heldKeyForm === 'griseousorb' && !raw.formId) {
+        formIdForStats = 10007;
+        const originMeta = speciesFormMeta(10007);
+        if (originMeta) effectiveTypes = [...originMeta.types];
+      }
+      const stats = calculateStats(sp, targetLevel, ivs, evs, raw.nature || 'Hardy', undefined, formIdForStats);
       const moves = (raw.moves && raw.moves.length > 0 ? raw.moves : sp.moves)
         .slice(0, 4)
         .map((mv) => {
@@ -1716,7 +1750,7 @@ export class PvpServerEngine {
       const battleMon: BattlePokemon = {
         uid: raw.uid || uid('pk'),
         speciesId: sp.id,
-        ...(raw.formId ? { formId: raw.formId } : {}),
+        ...(formIdForStats ? { formId: formIdForStats } : {}),
         name: raw.name || formMeta?.name || sp.name,
         level: targetLevel,
         exp: 0,
@@ -2854,6 +2888,7 @@ export class PvpServerEngine {
   }
 
   private runDoublesEndOfTurn(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
+    this.processDelayedHits(room, events);
     // Telas/Tailwind contam um turno por vez (por equipe)
     for (const sideKey of ['p1', 'p2'] as const) {
       const s = room[sideKey];
@@ -2896,6 +2931,7 @@ export class PvpServerEngine {
           if (pk.encoredTurns <= 0) pk.encoredMoveId = undefined;
         }
         pk.endureActive = false;
+        this.tryMentalHerb(room, sideKey, pk, events);
         if (/magic guard/i.test(pk.ability)) continue;
 
         this.applyEotExtras(room, sideKey, pk, events);
@@ -3455,6 +3491,7 @@ export class PvpServerEngine {
     if (weather === 'sun' && /chlorophyll/i.test(pk.ability)) spe = Math.floor(spe * 2);
     if (weather === 'rain' && /swift swim/i.test(pk.ability)) spe = Math.floor(spe * 2);
     if (weather === 'sand' && /sand rush/i.test(pk.ability)) spe = Math.floor(spe * 2);
+    if (weather === 'hail' && /slush rush/i.test(pk.ability)) spe = Math.floor(spe * 2);
     if (this.getEffectiveTerrain(room) === 'electric' && /surge surfer/i.test(pk.ability)) spe = Math.floor(spe * 2);
     if (pk.unburdenActive && /unburden/i.test(pk.ability)) spe = Math.floor(spe * 2);
     if (hasItemKeyFn(pk.heldItem, 'choicescarf')) spe = Math.floor(spe * 1.5);
@@ -4606,7 +4643,98 @@ export class PvpServerEngine {
     this.broadcastRoomState(room);
   }
 
+  private tryMentalHerb(room: BattleRoom, sideKey: 'p1' | 'p2', pk: BattlePokemon, events: PvpTurnAnimationEvent[]): void {
+    if (!hasItemKeyFn(pk.heldItem, 'mentalherb') || !this.itemWorksInRoom(room, pk)) return;
+    if (!((pk.tauntTurns || 0) > 0 || (pk.encoredTurns || 0) > 0 || pk.infatuated)) return;
+    this.consumeHeldItem(pk);
+    pk.tauntTurns = 0;
+    pk.encoredTurns = 0;
+    pk.encoredMoveId = undefined;
+    pk.infatuated = false;
+    const msg = `🌿 ${pk.name} curou a mente com Mental Herb!`;
+    this.addLog(room, msg, 'status');
+    events.push({ kind: 'status', side: sideKey, targetSide: sideKey, moveType: 'Grass', moveName: 'Mental Herb', label: msg });
+  }
+
+  private processDelayedHits(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
+    if (!room.pendingDelayedHits || room.pendingDelayedHits.length === 0) return;
+    const due = room.pendingDelayedHits.filter((h) => {
+      h.turnsLeft -= 1;
+      return h.turnsLeft <= 0;
+    });
+    room.pendingDelayedHits = room.pendingDelayedHits.filter((h) => h.turnsLeft > 0);
+    for (const hit of due) {
+      const defSide = room[hit.targetSide];
+      let target = defSide.team.find((m) => m.uid === hit.targetUid && m.stats.hp > 0);
+      if (!target) {
+        const slotMon = defSide.team[hit.targetTeamIdx];
+        target = slotMon && slotMon.stats.hp > 0 ? slotMon : defSide.team.find((m) => m.stats.hp > 0);
+      }
+      if (!target) continue;
+      const moveDef = ALL_MOVES[hit.moveId];
+      if (!moveDef) continue;
+      const protectedNow = room.format === 'doubles' ? Boolean(target.guardProtected) : Boolean(defSide.protectedThisTurn);
+      if (protectedNow) {
+        const pMsg = `🔮 O ${moveDef.name} de ${hit.attacker.name} foi bloqueado por Protect!`;
+        this.addLog(room, pMsg, 'system');
+        events.push({ kind: 'miss', side: hit.attackerSide, targetSide: hit.targetSide, moveId: moveDef.id, moveName: moveDef.name, moveType: moveDef.type, moveCategory: moveDef.category, label: pMsg });
+        continue;
+      }
+      const defSp = POKEMON_SPECIES.find((s) => s.id === target.speciesId);
+      const calc = calculateShowdownDamage({
+        attacker: {
+          name: hit.attacker.name,
+          level: hit.attacker.level,
+          types: hit.attacker.types,
+          stats: hit.attacker.stats as typeof target.stats,
+          stages: hit.attacker.stages,
+          status: 'none',
+          ability: hit.attacker.ability,
+          heldItem: hit.attacker.heldItem,
+          effectiveSpe: hit.attacker.stats.spe,
+          turnsActive: 99,
+        },
+        defender: {
+          name: target.name,
+          level: target.level,
+          types: this.getEffectiveTypes(defSide, target),
+          stats: target.stats,
+          stages: target.stages,
+          status: target.status,
+          ability: target.ability,
+          heldItem: target.heldItem,
+          evolvesTo: Boolean(defSp?.evolvesTo),
+          effectiveSpe: this.getEffectiveSpeed(room, defSide, target),
+          turnsActive: target.turnsActive,
+        },
+        move: moveDef,
+        weather: this.getEffectiveWeather(room),
+        terrain: this.getEffectiveTerrain(room),
+        wonderRoom: (room.wonderRoomTurns || 0) > 0,
+        magicRoom: (room.magicRoomTurns || 0) > 0,
+        gravity: this.gravityActive(room),
+        rng: () => this.rng(),
+      });
+      const dmg = calc.damage;
+      if (calc.eff === 0 || dmg <= 0) continue;
+      const fsMsg = `🔮 ${moveDef.name} de ${hit.attacker.name} atingiu ${target.name}!`;
+      this.addLog(room, fsMsg, 'damage');
+      if (target.substituteHp && target.substituteHp > 0) {
+        target.substituteHp = Math.max(0, target.substituteHp - dmg);
+        events.push({ kind: 'attack', side: hit.attackerSide, targetSide: hit.targetSide, moveId: moveDef.id, moveName: moveDef.name, moveType: calc.moveType, moveCategory: moveDef.category, damage: dmg, eff: calc.eff, hpAfter: target.stats.hp, maxHp: target.stats.maxHp, label: fsMsg });
+        continue;
+      }
+      target.stats = { ...target.stats, hp: Math.max(0, target.stats.hp - dmg) };
+      events.push({ kind: 'attack', side: hit.attackerSide, targetSide: hit.targetSide, moveId: moveDef.id, moveName: moveDef.name, moveType: calc.moveType, moveCategory: moveDef.category, damage: dmg, eff: calc.eff, hpAfter: target.stats.hp, maxHp: target.stats.maxHp, label: fsMsg });
+      if (target.stats.hp <= 0) {
+        events.push({ kind: 'faint', side: hit.targetSide, pokemonName: target.name, hpAfter: 0, maxHp: target.stats.maxHp });
+        this.addLog(room, `${target.name} desmaiou com o ${moveDef.name} atrasado!`, 'system');
+      }
+    }
+  }
+
   private runEndOfTurn(room: BattleRoom, events: PvpTurnAnimationEvent[]): void {
+    this.processDelayedHits(room, events);
     // Telas/barreiras contam um turno por vez para cada lado
     for (const sideKey of ['p1', 'p2'] as const) {
       const s = room[sideKey];
@@ -4645,6 +4773,7 @@ export class PvpServerEngine {
 
       // Taunt/Encore contam por turno; Endure só vale no turno em que foi usado
       if (pk.tauntTurns && pk.tauntTurns > 0) pk.tauntTurns -= 1;
+      this.tryMentalHerb(room, sideKey, pk, events);
       if (pk.encoredTurns && pk.encoredTurns > 0) {
         pk.encoredTurns -= 1;
         if (pk.encoredTurns <= 0) pk.encoredMoveId = undefined;
@@ -5210,6 +5339,7 @@ export class PvpServerEngine {
       if (!charged) return { triggeredPivot: false };
       move = resolveCanonicalMove(charged);
       attacker.lastMoveId = move.id;
+      room.lastExecutedMoveId = move.id;
       attacker.revealedMoves.add(move.name);
       this.addLog(room, `${attacker.name} de ${atkSide.name} desferiu ${move.name}!`, 'move');
     } else {
@@ -5230,6 +5360,80 @@ export class PvpServerEngine {
         if (!opts?.skipPp && /pressure/i.test(defender.ability)) chosen.pp = Math.max(0, chosen.pp - 1);
         attacker.lastMoveId = chosen.id;
         move = resolveCanonicalMove(chosen);
+
+        // Golpes que chamam/copiam outros golpes (Metronome/Assist/Nature's Power/Copycat/Mimic) + Me First + Future Sight
+        attacker.meFirstBoost = false;
+        if (!isZMove) {
+          const failCall = (msg: string) => {
+            this.addLog(room, msg, 'system');
+            events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: move.category, label: msg });
+            return { triggeredPivot: false };
+          };
+          if (move.id === 'mimic' && attacker.mimicCopyId && ALL_MOVES[attacker.mimicCopyId]) {
+            move = resolveCanonicalMove({ ...ALL_MOVES[attacker.mimicCopyId] });
+          } else if (move.id === 'metronome') {
+            const EXCLUDED_CALL = new Set(['metronome', 'assist', 'copycat', 'mefirst', 'mimic', 'sketch', 'naturespower', 'counter', 'mirrorcoat', 'metalburst', 'focuspunch', 'futuresight', 'doomdesire', 'struggle', 'chatter']);
+            const pool = Object.values(ALL_MOVES).filter((m) => !EXCLUDED_CALL.has(m.id));
+            const called = pool[Math.floor(this.rng() * pool.length)];
+            if (called) move = resolveCanonicalMove({ ...called, pp: called.maxPp });
+          } else if (move.id === 'assist') {
+            const pool = attacker.moves.filter((m) => m.id !== 'assist' && m.pp > 0);
+            const called = pool[Math.floor(this.rng() * pool.length)];
+            if (!called) return failCall(`${attacker.name} usou Assist, mas não havia golpe para chamar!`);
+            move = resolveCanonicalMove({ ...called, pp: called.maxPp });
+          } else if (move.id === 'naturespower') {
+            const terr = this.getEffectiveTerrain(room);
+            const byTerrain: Record<string, string> = { electric: 'hydropump', grassy: 'energyball', misty: 'moonblast', psychic: 'psychic' };
+            const calledId = byTerrain[terr] || 'triattack';
+            const called = ALL_MOVES[calledId] || ALL_MOVES.triattack || ALL_MOVES.swift;
+            if (called) move = resolveCanonicalMove({ ...called, pp: called.maxPp });
+          } else if (move.id === 'copycat') {
+            const calledId = room.lastExecutedMoveId;
+            const called = calledId && calledId !== 'copycat' ? ALL_MOVES[calledId] : undefined;
+            if (!called) return failCall(`${attacker.name} usou Copycat, mas nenhum golpe foi usado ainda!`);
+            move = resolveCanonicalMove({ ...called, pp: called.maxPp });
+          } else if (move.id === 'mefirst') {
+            const defSlotMF = defSide.team[defSide.active2Idx] === defender ? 1 : 0;
+            const targetPlanned = room.format === 'doubles' ? defSide.plannedMovesD?.[defSlotMF] : defSide.plannedMoveForTurn;
+            if (!targetPlanned || targetPlanned.category === 'status' || defSide.actedThisTurn) {
+              return failCall(`Mas ${move.name} falhou! O alvo não está usando um golpe de dano.`);
+            }
+            move = resolveCanonicalMove({ ...targetPlanned });
+            attacker.meFirstBoost = true;
+          } else if (move.id === 'futuresight' || move.id === 'doomdesire') {
+            if (!room.pendingDelayedHits) room.pendingDelayedHits = [];
+            room.pendingDelayedHits.push({
+              attackerSide: atkSideKey,
+              moveId: move.id,
+              targetSide: defSideKey,
+              targetUid: defender.uid,
+              targetTeamIdx: defSide.team.indexOf(defender),
+              turnsLeft: 2,
+              attacker: {
+                name: attacker.name,
+                speciesId: attacker.speciesId,
+                level: attacker.level,
+                types: [...atkTypes] as [ElementType, ElementType?],
+                ability: attacker.ability,
+                stats: { ...attacker.stats },
+                stages: { ...attacker.stages },
+                heldItem: attacker.heldItem,
+              },
+            });
+            const fsMsg = `🔮 ${attacker.name} previu um ataque com ${move.name}! Ele cairá em 2 turnos...`;
+            this.addLog(room, fsMsg, 'status');
+            events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: move.category, label: fsMsg });
+            room.lastExecutedMoveId = move.id;
+            return { triggeredPivot: false };
+          } else if (move.id === 'focuspunch') {
+            if ((attacker.dmgTakenPhysTurn || 0) + (attacker.dmgTakenSpecTurn || 0) > 0) {
+              return failCall(`${attacker.name} perdeu a concentração e ${move.name} falhou!`);
+            }
+          }
+          attacker.lastMoveId = move.id;
+          room.lastExecutedMoveId = move.id;
+        }
+
         if (hasItemKeyFn(attacker.heldItem, 'choiceband', 'choicespecs', 'choicescarf')) {
           attacker.choiceLockedMoveId = chosen.id;
         }
@@ -5422,6 +5626,12 @@ export class PvpServerEngine {
       } else if (/aerilate/i.test(attacker.ability)) {
         moveType = 'Flying';
         ateBoost = true;
+      } else if (/refrigerate/i.test(attacker.ability)) {
+        moveType = 'Ice';
+        ateBoost = true;
+      } else if (/galvanize/i.test(attacker.ability)) {
+        moveType = 'Electric';
+        ateBoost = true;
       }
     }
 
@@ -5547,6 +5757,14 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
+    // First Impression só funciona no primeiro turno em campo
+    if (move.id === 'firstimpression' && attacker.turnsActive > 0) {
+      const fiMsg = `First Impression falhou porque não é o primeiro turno em campo!`;
+      this.addLog(room, fiMsg, 'system');
+      events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: move.category, label: fiMsg });
+      return { triggeredPivot: false };
+    }
+
     // Fake Out fails after first active turn
     if (move.id === 'fakeout' && attacker.turnsActive > 0) {
       const msg = `Fake Out falhou porque não é o primeiro turno em campo!`;
@@ -5557,7 +5775,8 @@ export class PvpServerEngine {
 
     // Sucker Punch fails if defender already moved or isn't using a damaging move
     if (move.id === 'suckerpunch') {
-      const defMove = defSide.plannedMoveForTurn;
+      const defSlotIdx = defSide.team[defSide.active2Idx] === defender ? 1 : 0;
+      const defMove = room.format === 'doubles' ? defSide.plannedMovesD?.[defSlotIdx] : defSide.plannedMoveForTurn;
       const targetWillAttack = Boolean(
         !defSide.actedThisTurn &&
           defMove &&
@@ -5713,7 +5932,7 @@ export class PvpServerEngine {
     }
 
     // Substitute protege o usuário de golpes/status (exceto golpes de som)
-    const SOUND_SUB_BYPASS = new Set(['bugbuzz', 'chatter', 'echoedvoice', 'hypervoice', 'perishsong', 'relicsong', 'round', 'snarl', 'snore', 'uproar', 'hyperspacehole']);
+    const SOUND_SUB_BYPASS = new Set(['bugbuzz', 'chatter', 'echoedvoice', 'hypervoice', 'perishsong', 'relicsong', 'round', 'snarl', 'snore', 'uproar', 'hyperspacehole', 'taunt', 'encore', 'roar', 'whirlwind']);
     if (move.effect === 'substitute') {
       if (attacker.substituteHp && attacker.substituteHp > 0) {
         const failMsg = `${move.name} já está ativo!`;
@@ -5745,6 +5964,69 @@ export class PvpServerEngine {
       const blockedMsg = `🎭 O Substitute de ${defender.name} bloqueou ${move.name}!`;
       this.addLog(room, blockedMsg, 'system');
       events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: blockedMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Spite: -4 PP no último golpe do alvo
+    if (move.id === 'spite') {
+      const lastMv = defender.lastMoveId ? defender.moves.find((m) => m.id === defender.lastMoveId) : undefined;
+      if (!lastMv) {
+        const spMsg = `${attacker.name} usou Spite, mas não afetou ${defender.name}!`;
+        this.addLog(room, spMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: spMsg });
+        return { triggeredPivot: false };
+      }
+      lastMv.pp = Math.max(0, lastMv.pp - 4);
+      const spMsg = `💢 Spite drenou o PP de ${lastMv.name} de ${defender.name} (-4 PP)!`;
+      this.addLog(room, spMsg, 'status');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: spMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Mimic/Sketch: copia o último golpe do alvo
+    if (move.id === 'mimic' || move.id === 'sketch') {
+      const copyId = defender.lastMoveId && ALL_MOVES[defender.lastMoveId] ? defender.lastMoveId : undefined;
+      if (!copyId) {
+        const mmMsg = `${attacker.name} usou ${move.name}, mas não havia golpe para copiar!`;
+        this.addLog(room, mmMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: mmMsg });
+        return { triggeredPivot: false };
+      }
+      attacker.mimicCopyId = copyId;
+      if (move.id === 'sketch') {
+        const learned = { ...ALL_MOVES[copyId], pp: ALL_MOVES[copyId].maxPp };
+        if (usedMoveIndex >= 0 && usedMoveIndex < attacker.moves.length) attacker.moves[usedMoveIndex] = learned;
+        attacker.revealedMoves.add(learned.name);
+      }
+      const mmMsg = `🎨 ${attacker.name} copiou ${ALL_MOVES[copyId].name} de ${defender.name} com ${move.name}!`;
+      this.addLog(room, mmMsg, 'effective');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: mmMsg });
+      return { triggeredPivot: false };
+    }
+
+    // Transform: copia espécie/stats/tipos/habilidade/golpes do alvo (como Imposter)
+    if (move.id === 'transform') {
+      if (attacker.speciesId === defender.speciesId || /multitype|rks system/i.test(defender.ability)) {
+        const trMsg = `${attacker.name} usou Transform, mas não conseguiu copiar ${defender.name}!`;
+        this.addLog(room, trMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: trMsg });
+        return { triggeredPivot: false };
+      }
+      const ownMaxHp = attacker.stats.maxHp;
+      const ownHp = attacker.stats.hp;
+      attacker.stats = { ...defender.stats, hp: ownHp, maxHp: ownMaxHp };
+      attacker.types = [...defender.types] as [ElementType, ElementType?];
+      attacker.baseTypes = [...defender.types] as [ElementType, ElementType?];
+      attacker.ability = defender.ability;
+      attacker.moves = defender.moves.map((m) => ({ ...m, pp: m.maxPp }));
+      if (defender.formId) {
+        attacker.formId = defender.formId;
+        attacker.formName = defender.formName;
+      }
+      attacker.abilityOverridden = true;
+      const trMsg = `🪞 ${attacker.name} se transformou em ${defender.name} com Transform!`;
+      this.addLog(room, trMsg, 'effective');
+      events.push({ kind: 'transform', side: atkSideKey, targetSide: atkSideKey, moveType, moveName: move.name, pokemonName: defender.name, typesAfter: [...attacker.types] as [ElementType, ElementType?], label: trMsg });
       return { triggeredPivot: false };
     }
 
@@ -5874,10 +6156,17 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    // Perish Song: ambos os ativos desmaiam em 3 turnos (som ignora o Substitute)
+    // Perish Song: todos os ativos desmaiam em 3 turnos (som ignora o Substitute)
     if (move.effect === 'perish_song') {
-      attacker.perishTurns = 3;
-      if (defender.stats.hp > 0) defender.perishTurns = 3;
+      const perishTargets: BattlePokemon[] = [];
+      for (const sk of [atkSideKey, defSideKey] as const) {
+        const sd = room[sk];
+        for (const mi of [sd.activeIdx, sd.active2Idx]) {
+          const mm = mi >= 0 ? sd.team[mi] : undefined;
+          if (mm && mm.stats.hp > 0 && !perishTargets.includes(mm)) perishTargets.push(mm);
+        }
+      }
+      for (const mm of perishTargets) mm.perishTurns = 3;
       const perMsg = `🎵 ${attacker.name} cantou Perish Song! Todos os Pokémon em campo desmaiam em 3 turnos!`;
       this.addLog(room, perMsg, 'status');
       events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: perMsg });
@@ -5907,8 +6196,14 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    // Healing Wish / Lunar Dance: desmaia e o próximo entra curado (falha sem banco)
+    // Healing Wish / Lunar Dance: desmaia e o próximo entra curado (falha sem banco; em doubles falha sempre na Gen7)
     if (move.effect === 'healing_wish') {
+      if (room.format === 'doubles') {
+        const hwMsg = `${move.name} falhou (não funciona em batalhas doubles)!`;
+        this.addLog(room, hwMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: atkSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', label: hwMsg });
+        return { triggeredPivot: false };
+      }
       const hasBench = atkSide.team.some((p, i) => i !== atkSide.activeIdx && p.stats.hp > 0);
       if (!hasBench) {
         const failMsg = `${move.name} falhou (não há Pokémon no banco)!`;
@@ -6013,12 +6308,18 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    // Haze: apaga os estágios dos dois ativos
+    // Haze: apaga os estágios de todos os ativos
     if (move.effect === 'haze') {
-      attacker.stages = emptyStages();
-      attacker.atkStage = 0;
-      defender.stages = emptyStages();
-      defender.atkStage = 0;
+      for (const sk of [atkSideKey, defSideKey] as const) {
+        const sd = room[sk];
+        for (const mi of [sd.activeIdx, sd.active2Idx]) {
+          const mm = mi >= 0 ? sd.team[mi] : undefined;
+          if (mm && mm.stats.hp > 0) {
+            mm.stages = emptyStages();
+            mm.atkStage = 0;
+          }
+        }
+      }
       const hazeMsg = `🌫️ ${attacker.name} usou ${move.name}! Os atributos voltaram ao normal!`;
       this.addLog(room, hazeMsg, 'effective');
       events.push({ kind: 'buff', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: 'status', stagesAfter: { ...defender.stages }, label: hazeMsg });
@@ -6522,6 +6823,8 @@ export class PvpServerEngine {
       buff_smash: { def: -1, spd: -1, atk: 2, spa: 2, spe: 2 },
       buff_bulk: { atk: 1, def: 1 },
       buff_nasty: { spa: 2 },
+      buff_eva: { eva: 1 },
+      buff_all: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 },
     };
 
     if (move.effect && setupMap[move.effect]) {
@@ -6577,6 +6880,18 @@ export class PvpServerEngine {
         return { triggeredPivot: false };
       }
       const effStatus = move.effect;
+      // Imunidades de tipo específicas de golpes de status (Thunder Wave em Ground/Levitate,
+      // Hypnosis e afins em Dark, pós de sono em Grass) — o resto segue as imunidades da condição
+      const statusMoveTypeImmune =
+        (move.type === 'Electric' && (defTypes.includes('Ground') || (!ignoresAbility && !this.gravityActive(room) && /levitate/i.test(defender.ability)))) ||
+        (move.type === 'Psychic' && defTypes.includes('Dark')) ||
+        (['spore', 'stunspore', 'sleeppowder', 'poisonpowder'].includes(move.id) && defTypes.includes('Grass'));
+      if (statusMoveTypeImmune) {
+        const immMsg = `Não afetou ${defender.name}!`;
+        this.addLog(room, immMsg, 'system');
+        events.push({ kind: 'miss', side: atkSideKey, targetSide: defSideKey, moveId: move.id, moveName: move.name, moveType, moveCategory: move.category, label: immMsg });
+        return { triggeredPivot: false };
+      }
       if (
         !ignoresAbility &&
         defSide.safeguardTurns > 0 &&
@@ -6642,7 +6957,7 @@ export class PvpServerEngine {
         if (this.canInflictConfusion(defender, ignoresAbility)) {
           defender.confusedTurns = rollConfusionTurns(this.rng);
           if (move.id === 'swagger' || move.id === 'flatter') {
-            this.adjustStage(defender, move.id === 'swagger' ? 'atk' : 'spa', 2);
+            this.adjustStage(defender, move.id === 'swagger' ? 'atk' : 'spa', move.id === 'swagger' ? 2 : 1);
           }
           const confLabel = `${defender.name} ficou confuso!`;
           this.addLog(room, confLabel, 'status');
@@ -6658,7 +6973,9 @@ export class PvpServerEngine {
         effStatus === 'drop_def' ||
         effStatus === 'drop_spa' ||
         effStatus === 'drop_spd' ||
-        effStatus === 'drop_spe'
+        effStatus === 'drop_spe' ||
+        effStatus === 'drop_acc' ||
+        effStatus === 'drop_eva'
       ) {
         // Status moves that lower the target's stats (Growl, Leer, Tail Whip, Screech...)
         const statKey = effStatus.replace('drop_', '') as keyof PvpStatStages;
@@ -6684,7 +7001,7 @@ export class PvpServerEngine {
       return { triggeredPivot: false };
     }
 
-    // Accuracy check (Weather Thunder/Hurricane, Hustle, Compound Eyes, No Guard)
+    // Accuracy check (Weather Thunder/Hurricane, Hustle, Compound Eyes, No Guard, estágios acc/eva)
     const noGuard = /no guard/i.test(attacker.ability) || /no guard/i.test(defender.ability);
     const effWeather = this.getEffectiveWeather(room);
     let baseAcc = move.accuracy;
@@ -6692,12 +7009,25 @@ export class PvpServerEngine {
       if (effWeather === 'rain') baseAcc = 100;
       else if (effWeather === 'sun') baseAcc = 50;
     }
+    // OHKO: 30% + 30% por nível de vantagem (cânone Gen7)
+    const OHKO_MOVE_IDS = new Set(['horndrill', 'fissure', 'guillotine', 'sheercold']);
+    const isOhkoMove = OHKO_MOVE_IDS.has(move.id);
+    if (isOhkoMove) {
+      baseAcc = Math.max(1, Math.min(100, 30 + (attacker.level - defender.level) * 30));
+    }
+    const NEVER_MISS_MOVE_IDS = new Set(['aurasphere', 'swift', 'aerialace', 'shockwave', 'magicalleaf', 'magnetbomb']);
+    const neverMisses = NEVER_MISS_MOVE_IDS.has(move.id);
     const accBoost = /compound eyes/i.test(attacker.ability) ? 1.3 : 1;
     const hustlePenalty = /hustle/i.test(attacker.ability) && move.category === 'physical' ? 0.8 : 1;
+    const stageMult3 = (s: number) => (s >= 0 ? (3 + s) / 3 : 3 / (3 - s));
     const evaStage = defender.stages?.eva || 0;
-    const evaMultRaw = evaStage >= 0 ? (2 + evaStage) / 2 : 2 / (2 - evaStage);
+    const evaMultRaw = stageMult3(evaStage);
     // Keen Eye / Illuminate: ignoram aumentos de evasão do alvo
     const evaMult = /(keen eye|illuminate)/i.test(attacker.ability) && evaStage > 0 ? 1 : evaMultRaw;
+    // Estágio de precisão do atacante (Keen Eye/Illuminate ignoram quedas)
+    let accStage = attacker.stages?.acc || 0;
+    if (/(keen eye|illuminate)/i.test(attacker.ability) && accStage < 0) accStage = 0;
+    const accStageMult = stageMult3(accStage);
     let accFactor = 1;
     if (/(illuminate|keen eye)/i.test(attacker.ability)) accFactor *= 1.2;
     if (/victory star/i.test(attacker.ability)) accFactor *= 1.1;
@@ -6705,9 +7035,9 @@ export class PvpServerEngine {
     if (/snow cloak/i.test(defender.ability) && effWeather === 'hail') accFactor *= 0.8;
     if (/tangled feet/i.test(defender.ability) && defender.confusedTurns) accFactor *= 2 / 3;
     const effectiveAcc =
-      noGuard || isZMove || baseAcc >= 100
+      noGuard || isZMove || neverMisses
         ? 100
-        : Math.min(100, (baseAcc * accBoost * hustlePenalty * accFactor) / evaMult);
+        : Math.min(100, Math.max(0, (baseAcc * accBoost * hustlePenalty * accFactor * accStageMult) / evaMult));
     if (this.rng() * 100 > effectiveAcc) {
       const missMsg = `${attacker.name} usou ${move.name}, mas errou o alvo!`;
       this.addLog(room, missMsg, 'system');
@@ -6960,8 +7290,9 @@ export class PvpServerEngine {
     const makesContact = calc.makesContact;
     const sheerForceActive = calc.sheerForceActive;
     let damage = calc.damage;
-    // Telas cortam o dano pela metade (críticos e Z-moves ignoram; Infiltrator atravessa)
-    if (!crit && !isZMove && damage > 0 && !/infiltrator/i.test(attacker.ability)) {
+    // Telas cortam o dano pela metade (críticos e Z-moves ignoram; Infiltrator atravessa; Brick Break/Psychic Fangs quebram antes)
+    const breaksScreens = move.id === 'brickbreak' || move.id === 'psychicfangs';
+    if (!crit && !isZMove && damage > 0 && !breaksScreens && !/infiltrator/i.test(attacker.ability)) {
       if (move.category === 'physical' && defSide.reflectTurns > 0) damage = Math.max(1, Math.floor(damage / 2));
       else if (move.category === 'special' && defSide.lightScreenTurns > 0) damage = Math.max(1, Math.floor(damage / 2));
     }
@@ -7008,10 +7339,13 @@ export class PvpServerEngine {
     }
 
     // Dano fixo (Final Gambit/Nature's Madness/Endeavor/Seismic Toss/...): ignora defesa/telas/berry
-    const FIXED_DAMAGE_MOVES = new Set(['finalgambit', 'naturesmadness', 'superfang', 'endeavor', 'seismictoss', 'nightshade', 'sonicboom', 'dragonrage', 'guardianofalola']);
+    const FIXED_DAMAGE_MOVES = new Set(['finalgambit', 'naturesmadness', 'superfang', 'endeavor', 'seismictoss', 'nightshade', 'sonicboom', 'dragonrage', 'guardianofalola', 'horndrill', 'fissure', 'guillotine', 'sheercold']);
     if (FIXED_DAMAGE_MOVES.has(move.id)) {
       let fixed = 0;
-      if (move.id === 'finalgambit') fixed = Math.floor(attacker.stats.hp * eff);
+      if (move.id === 'horndrill' || move.id === 'fissure' || move.id === 'guillotine' || move.id === 'sheercold') {
+        // OHKO: dano total se acertar (Sturdy bloqueia; Substitute tratado adiante)
+        fixed = /sturdy/i.test(defender.ability) || (defender.substituteHp && defender.substituteHp > 0) ? 0 : defender.stats.hp;
+      } else if (move.id === 'finalgambit') fixed = Math.floor(attacker.stats.hp * eff);
       else if (move.id === 'naturesmadness' || move.id === 'superfang') fixed = Math.floor(defender.stats.hp * 0.5);
       else if (move.id === 'endeavor') fixed = Math.max(0, attacker.stats.hp - defender.stats.hp);
       else if (move.id === 'seismictoss' || move.id === 'nightshade') fixed = attacker.level;
@@ -7035,10 +7369,19 @@ export class PvpServerEngine {
         const friend = Math.max(0, Math.min(255, attacker.friendship ?? 255));
         const dynPower = move.id === 'return' ? Math.max(1, Math.floor((friend * 2) / 5)) : Math.max(1, Math.floor(((255 - friend) * 2) / 5));
         damage = Math.max(1, Math.floor((damage * Math.min(102, dynPower)) / 102));
+      } else if (move.id === 'magnitude') {
+        const rollM = this.rng();
+        const magTier = rollM < 0.05 ? 10 : rollM < 0.2 ? 30 : rollM < 0.55 ? 50 : rollM < 0.9 ? 70 : rollM < 0.95 ? 90 : rollM < 0.98 ? 110 : 150;
+        damage = Math.max(1, Math.floor((damage * magTier) / 10));
       }
       if (attacker.chargeBoost && moveType === 'Electric' && move.category !== 'status') {
         damage = Math.max(1, damage * 2);
       }
+    }
+    // Me First: x1.5 no golpe copiado
+    if (attacker.meFirstBoost) {
+      if (damage > 0 && !isZMove) damage = Math.max(1, Math.floor(damage * 1.5));
+      attacker.meFirstBoost = false;
     }
     // Peso (Heavy Metal x2 / Light Metal /2 / Iron Ball x2): Low Kick, Grass Knot, Heat Crash, Heavy Slam
     if (damage > 0 && (move.id === 'lowkick' || move.id === 'grassknot' || move.id === 'heavycrash' || move.id === 'heavyslam')) {
@@ -7346,7 +7689,7 @@ export class PvpServerEngine {
     }
 
     // Dragon Tail/Circle Throw: expulsa o alvo após o dano (se sobreviver e tiver banco)
-    if ((move.id === 'dragontail' || move.id === 'circlethrow') && !subAbsorbed && defender.stats.hp > 0) {
+    if ((move.id === 'dragontail' || move.id === 'circlethrow') && defender.stats.hp > 0) {
       const benchPoolDT = room.format === 'doubles' ? this.aliveBringIdxs(defSide) : defSide.team.map((p, i) => i).filter((i) => defSide.team[i].stats.hp > 0);
       const benchIdxs = benchPoolDT.filter((i) => i !== defSide.activeIdx && i !== defSide.active2Idx);
       if (benchIdxs.length > 0) {
@@ -7394,6 +7737,33 @@ export class PvpServerEngine {
       const smMsg = `⬇️ Smack Down derrubou ${defender.name} ao solo!`;
       this.addLog(room, smMsg, 'status');
       events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveType, moveName: move.name, label: smMsg });
+    }
+
+    // Brick Break / Psychic Fangs: quebram Reflect/Light Screen do lado do alvo ao acertar
+    if ((move.id === 'brickbreak' || move.id === 'psychicfangs') && damage > 0 && (defSide.reflectTurns > 0 || defSide.lightScreenTurns > 0)) {
+      defSide.reflectTurns = 0;
+      defSide.lightScreenTurns = 0;
+      const brMsg = `💥 ${move.name} despedaçou as barreiras de ${defender.name}!`;
+      this.addLog(room, brMsg, 'effective');
+      events.push({ kind: 'status', side: atkSideKey, targetSide: defSideKey, moveType, moveName: move.name, label: brMsg });
+    }
+
+    // Spectral Thief: rouba os boosts positivos do alvo ao acertar
+    if (move.id === 'spectralthief' && !subAbsorbed && actualDamage > 0 && attacker.stats.hp > 0) {
+      const stolenParts: string[] = [];
+      for (const k of ['atk', 'def', 'spa', 'spd', 'spe'] as const) {
+        const v = defender.stages[k] || 0;
+        if (v > 0) {
+          this.adjustStage(attacker, k, v);
+          defender.stages[k] = 0;
+          stolenParts.push(`+${v} ${k.toUpperCase()}`);
+        }
+      }
+      if (stolenParts.length > 0) {
+        const stMsg = `🌑 ${attacker.name} roubou os boosts de ${defender.name} (${stolenParts.join(', ')})!`;
+        this.addLog(room, stMsg, 'effective');
+        events.push({ kind: 'buff', side: atkSideKey, targetSide: atkSideKey, moveType, moveName: move.name, stagesAfter: { ...attacker.stages }, label: stMsg });
+      }
     }
 
     // Core Enforcer: suprime a habilidade do alvo ao acertar
@@ -7883,7 +8253,8 @@ export class PvpServerEngine {
         move.effect === 'drop_def' ||
         move.effect === 'drop_spa' ||
         move.effect === 'drop_spd' ||
-        move.effect === 'drop_spe'
+        move.effect === 'drop_spe' ||
+        move.effect === 'drop_acc'
       ) {
         // Canon secondary chances (Smogon/Showdown): e.g. Energy Ball 10%,
         // Shadow Ball 20%, Moonblast 30%, Rock Smash 50%, Rock Tomb 100%.
