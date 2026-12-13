@@ -3051,6 +3051,7 @@ export const INITIAL_ITEMS: Item[] = [
   { id: 'mewniumz', name: 'Mewnium Z', category: 'held', rarity: 'epic', source: 'gems', description: 'Cristal Z exclusivo · Libera Genesis Supernova (Mew) em batalha.', price: 0, gemPrice: 120, icon: '💎', count: 0 },
   { id: 'solganiumz', name: 'Solganium Z', category: 'held', rarity: 'epic', source: 'gems', description: 'Cristal Z exclusivo · Libera Searing Sunraze Smash (Solgaleo/Dusk Mane) em batalha.', price: 0, gemPrice: 120, icon: '💎', count: 0 },
   { id: 'lunaliumz', name: 'Lunalium Z', category: 'held', rarity: 'epic', source: 'gems', description: 'Cristal Z exclusivo · Libera Menacing Moonraze Maelstrom (Lunala/Dawn Wings) em batalha.', price: 0, gemPrice: 120, icon: '💎', count: 0 },
+  { id: 'genesectz', name: 'Genesect Z', category: 'held', rarity: 'epic', source: 'gems', description: 'Cristal Z exclusivo · Libera Ac-Zincerate (Genesect) em batalha.', price: 0, gemPrice: 120, icon: '💎', count: 0 },
 ];
 
 export const REGION_LABELS: Record<RegionId, string> = {

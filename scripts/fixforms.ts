@@ -36,6 +36,7 @@ const CRYSTALS: [string, string, string][] = [
   ['aloraichiumz', 'Aloraichium Z', 'Stoked Sparksurfer (Raichu de Alola)'], ['tapinsertz', 'Tapunium Z', 'Guardian of Alola (Tapus)'],
   ['mewniumz', 'Mewnium Z', 'Genesis Supernova (Mew)'], ['solganiumz', 'Solganium Z', 'Searing Sunraze Smash (Solgaleo/Dusk Mane)'],
   ['lunaliumz', 'Lunalium Z', 'Menacing Moonraze Maelstrom (Lunala/Dawn Wings)'],
+  ['genesectz', 'Genesect Z', 'Ac-Zincerate (Genesect)'],
 ];
 for (const [id, name, zmove] of CRYSTALS) {
   const fixedId = id === 'tapinsertz' ? 'tapuniumz' : id;

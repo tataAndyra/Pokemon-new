@@ -523,6 +523,7 @@ export const EXCLUSIVE_Z_MOVES: Record<string, Move> = {
   solganiumz: { id: 'z_searingsunrazesmash', name: 'Searing Sunraze Smash (Z)', type: 'Steel', category: 'physical', power: 200, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move de Solgaleo e Necrozma-Dusk Mane!' },
   lunaliumz: { id: 'z_menacingmoonrazemaelstrom', name: 'Menacing Moonraze Maelstrom (Z)', type: 'Ghost', category: 'special', power: 200, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move de Lunala e Necrozma-Dawn Wings!' },
   ultranecroziumz: { id: 'z_lightthatburnsthesky', name: 'Light That Burns the Sky (Z)', type: 'Psychic', category: 'special', power: 200, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: false, description: 'Z-Move supremo do Ultra Necrozma!' },
+  genesectz: { id: 'z_aczincerate', name: 'Ac-Zincerate (Z)', type: 'Normal', category: 'physical', power: 160, accuracy: 100, pp: 1, maxPp: 1, isZMove: true, makesContact: true, description: 'Z-Move exclusivo do Genesect!' },
 };
 
 export const NON_CONTACT_PHYSICAL_MOVE_KEYS = new Set<string>([

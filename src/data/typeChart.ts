@@ -448,6 +448,57 @@ export const ALTERNATE_FORM_META: Record<number, AlternateFormMeta> = {
     baseStats: { hp: 60, atk: 100, def: 60, spa: 100, spd: 60, spe: 120 },
     ability: 'Shields Down', hiddenAbility: 'Shields Down',
   },
+  // Vivillon: 18 padrões (Icy Snow com id próprio p/ não colidir com Hoopa-Unbound 10086)
+  10163: { formId: 10163, baseSpeciesId: 666, name: 'Vivillon-Icy Snow', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10087: { formId: 10087, baseSpeciesId: 666, name: 'Vivillon-Polar', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10088: { formId: 10088, baseSpeciesId: 666, name: 'Vivillon-Tundra', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10089: { formId: 10089, baseSpeciesId: 666, name: 'Vivillon-Continental', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10090: { formId: 10090, baseSpeciesId: 666, name: 'Vivillon-Garden', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10091: { formId: 10091, baseSpeciesId: 666, name: 'Vivillon-Elegant', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10092: { formId: 10092, baseSpeciesId: 666, name: 'Vivillon-Modern', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10093: { formId: 10093, baseSpeciesId: 666, name: 'Vivillon-Marine', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10200: { formId: 10200, baseSpeciesId: 666, name: 'Vivillon-Archipelago', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10201: { formId: 10201, baseSpeciesId: 666, name: 'Vivillon-High Plains', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10202: { formId: 10202, baseSpeciesId: 666, name: 'Vivillon-Sandstorm', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10203: { formId: 10203, baseSpeciesId: 666, name: 'Vivillon-River', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10204: { formId: 10204, baseSpeciesId: 666, name: 'Vivillon-Monsoon', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10205: { formId: 10205, baseSpeciesId: 666, name: 'Vivillon-Savanna', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10164: { formId: 10164, baseSpeciesId: 666, name: 'Vivillon-Sun', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10101: { formId: 10101, baseSpeciesId: 666, name: 'Vivillon-Ocean', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10102: { formId: 10102, baseSpeciesId: 666, name: 'Vivillon-Jungle', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  10162: { formId: 10162, baseSpeciesId: 666, name: 'Vivillon-Poke Ball', types: ['Bug', 'Flying'], baseStats: { hp: 80, atk: 50, def: 50, spa: 90, spd: 50, spe: 89 }, ability: 'Compound Eyes', hiddenAbility: 'Shield Dust' },
+  // Furfrou: trims (Cosméticos Gen7)
+  10115: { formId: 10115, baseSpeciesId: 676, name: 'Furfrou-Heart Trim', types: ['Normal'], baseStats: { hp: 75, atk: 80, def: 60, spa: 65, spd: 90, spe: 102 }, ability: 'Fur Coat', hiddenAbility: 'Fur Coat' },
+  10116: { formId: 10116, baseSpeciesId: 676, name: 'Furfrou-Star Trim', types: ['Normal'], baseStats: { hp: 75, atk: 80, def: 60, spa: 65, spd: 90, spe: 102 }, ability: 'Fur Coat', hiddenAbility: 'Fur Coat' },
+  10217: { formId: 10217, baseSpeciesId: 676, name: 'Furfrou-Diamond Trim', types: ['Normal'], baseStats: { hp: 75, atk: 80, def: 60, spa: 65, spd: 90, spe: 102 }, ability: 'Fur Coat', hiddenAbility: 'Fur Coat' },
+  10118: { formId: 10118, baseSpeciesId: 676, name: 'Furfrou-Debutante Trim', types: ['Normal'], baseStats: { hp: 75, atk: 80, def: 60, spa: 65, spd: 90, spe: 102 }, ability: 'Fur Coat', hiddenAbility: 'Fur Coat' },
+  10119: { formId: 10119, baseSpeciesId: 676, name: 'Furfrou-Matron Trim', types: ['Normal'], baseStats: { hp: 75, atk: 80, def: 60, spa: 65, spd: 90, spe: 102 }, ability: 'Fur Coat', hiddenAbility: 'Fur Coat' },
+  10121: { formId: 10121, baseSpeciesId: 676, name: 'Furfrou-La Reine Trim', types: ['Normal'], baseStats: { hp: 75, atk: 80, def: 60, spa: 65, spd: 90, spe: 102 }, ability: 'Fur Coat', hiddenAbility: 'Fur Coat' },
+  // Pumpkaboo/Gourgeist por tamanho (stats do PokeAPI por forma)
+  10027: { formId: 10027, baseSpeciesId: 710, name: 'Pumpkaboo-Small', types: ['Ghost', 'Grass'], baseStats: { hp: 44, atk: 66, def: 70, spa: 44, spd: 55, spe: 56 }, ability: 'Pickup', hiddenAbility: 'Insomnia' },
+  10028: { formId: 10028, baseSpeciesId: 710, name: 'Pumpkaboo-Large', types: ['Ghost', 'Grass'], baseStats: { hp: 54, atk: 66, def: 70, spa: 44, spd: 55, spe: 46 }, ability: 'Pickup', hiddenAbility: 'Insomnia' },
+  10029: { formId: 10029, baseSpeciesId: 710, name: 'Pumpkaboo-Super', types: ['Ghost', 'Grass'], baseStats: { hp: 59, atk: 66, def: 70, spa: 44, spd: 55, spe: 41 }, ability: 'Pickup', hiddenAbility: 'Insomnia' },
+  10030: { formId: 10030, baseSpeciesId: 711, name: 'Gourgeist-Small', types: ['Ghost', 'Grass'], baseStats: { hp: 55, atk: 85, def: 122, spa: 58, spd: 75, spe: 99 }, ability: 'Pickup', hiddenAbility: 'Insomnia' },
+  10031: { formId: 10031, baseSpeciesId: 711, name: 'Gourgeist-Large', types: ['Ghost', 'Grass'], baseStats: { hp: 75, atk: 95, def: 122, spa: 58, spd: 75, spe: 69 }, ability: 'Pickup', hiddenAbility: 'Insomnia' },
+  10032: { formId: 10032, baseSpeciesId: 711, name: 'Gourgeist-Super', types: ['Ghost', 'Grass'], baseStats: { hp: 85, atk: 100, def: 122, spa: 58, spd: 75, spe: 54 }, ability: 'Pickup', hiddenAbility: 'Insomnia' },
+  // Pikachu de boné (cosméticos Gen7)
+  10094: { formId: 10094, baseSpeciesId: 25, name: 'Pikachu (Original Cap)', types: ['Electric'], baseStats: { hp: 35, atk: 55, def: 40, spa: 50, spd: 50, spe: 90 }, ability: 'Static', hiddenAbility: 'Lightning Rod' },
+  10095: { formId: 10095, baseSpeciesId: 25, name: 'Pikachu (Hoenn Cap)', types: ['Electric'], baseStats: { hp: 35, atk: 55, def: 40, spa: 50, spd: 50, spe: 90 }, ability: 'Static', hiddenAbility: 'Lightning Rod' },
+  10096: { formId: 10096, baseSpeciesId: 25, name: 'Pikachu (Sinnoh Cap)', types: ['Electric'], baseStats: { hp: 35, atk: 55, def: 40, spa: 50, spd: 50, spe: 90 }, ability: 'Static', hiddenAbility: 'Lightning Rod' },
+  10097: { formId: 10097, baseSpeciesId: 25, name: 'Pikachu (Unova Cap)', types: ['Electric'], baseStats: { hp: 35, atk: 55, def: 40, spa: 50, spd: 50, spe: 90 }, ability: 'Static', hiddenAbility: 'Lightning Rod' },
+  10098: { formId: 10098, baseSpeciesId: 25, name: 'Pikachu (Kalos Cap)', types: ['Electric'], baseStats: { hp: 35, atk: 55, def: 40, spa: 50, spd: 50, spe: 90 }, ability: 'Static', hiddenAbility: 'Lightning Rod' },
+  10099: { formId: 10099, baseSpeciesId: 25, name: 'Pikachu (Alola Cap)', types: ['Electric'], baseStats: { hp: 35, atk: 55, def: 40, spa: 50, spd: 50, spe: 90 }, ability: 'Static', hiddenAbility: 'Lightning Rod' },
+  // Fêmeas com forma/ability próprias
+  10025: {
+    formId: 10025, baseSpeciesId: 678, name: 'Meowstic-Female', types: ['Psychic'],
+    baseStats: { hp: 74, atk: 48, def: 76, spa: 83, spd: 81, spe: 104 },
+    ability: 'Keen Eye', hiddenAbility: 'Competitive',
+  },
+  10551: {
+    formId: 10551, baseSpeciesId: 668, name: 'Pyroar-Female', types: ['Fire', 'Normal'],
+    baseStats: { hp: 86, atk: 68, def: 72, spa: 109, spd: 66, spe: 106 },
+    ability: 'Rivalry', hiddenAbility: 'Unnerve',
+  },
 };
 
 export function calculateStats(

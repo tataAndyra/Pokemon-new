@@ -55,7 +55,9 @@ import { WORLD_ZONES } from './data/worldMaps';
 import { createBuildingInterior } from './data/interiors';
 import { ALL_MOVES } from './data/moves';
 import type { Move, StatBlock } from './types/game';
-import { createPokemonInstance, createEggInstance, calculateStats, NATURE_LIST } from './data/typeChart';
+import { ALTERNATE_FORM_META, createPokemonInstance, createEggInstance, calculateStats, NATURE_LIST } from './data/typeChart';
+import { applyAlternateForm } from './utils/progression';
+import { derivedGender } from './utils/gender';
 import { createFactoryTeam } from './data/factoryTeams';
 import {
   REGION_STORY_CHAPTERS,
@@ -2290,7 +2292,29 @@ export default function App() {
       });
       // Transiente: só neste encontro — vira o selo "S" branco ao lado do nome.
       if (syncNature) inst.natureSynced = true;
-      enemies.push(wildHeld ? { ...inst, heldItem: wildHeld } : inst);
+      // Formas de spawn: Meowstic♀ (Competitive), Pyroar♀, Shellos/Gastrodon East (Veilstone), estações (Deerling/Sawsbuck), tamanhos (Pumpkaboo/Gourgeist)
+      let finalInst: PokemonInstance = inst;
+      if (finalInst.speciesId === 678 && derivedGender(finalInst) === 'female') {
+        finalInst = applyAlternateForm(finalInst, ALTERNATE_FORM_META[10025] ?? null);
+      } else if (finalInst.speciesId === 668 && derivedGender(finalInst) === 'female') {
+        finalInst = applyAlternateForm(finalInst, ALTERNATE_FORM_META[10551] ?? null);
+      } else if ((finalInst.speciesId === 422 || finalInst.speciesId === 423) && currentZoneId === 'sinnoh_veilstone') {
+        finalInst = applyAlternateForm(finalInst, ALTERNATE_FORM_META[finalInst.speciesId === 422 ? 10039 : 10040] ?? null);
+      } else if (finalInst.speciesId === 585 || finalInst.speciesId === 586) {
+        const monthNow = new Date().getMonth();
+        const isDeerling = finalInst.speciesId === 585;
+        const seasonFormId = monthNow >= 11 || monthNow <= 1 ? (isDeerling ? 10070 : 10073) : monthNow <= 4 ? null : monthNow <= 7 ? (isDeerling ? 10068 : 10071) : (isDeerling ? 10069 : 10072);
+        if (seasonFormId) finalInst = applyAlternateForm(finalInst, ALTERNATE_FORM_META[seasonFormId] ?? null);
+      } else if (finalInst.speciesId === 710 || finalInst.speciesId === 711) {
+        let hashSize = 0;
+        for (let ci = 0; ci < finalInst.uid.length; ci++) hashSize = (hashSize * 31 + finalInst.uid.charCodeAt(ci)) >>> 0;
+        const sizeRoll = (hashSize % 100) / 100;
+        const sizeFormId = finalInst.speciesId === 710
+          ? sizeRoll < 0.5 ? null : sizeRoll < 0.7 ? 10027 : sizeRoll < 0.9 ? 10028 : 10029
+          : sizeRoll < 0.5 ? null : sizeRoll < 0.7 ? 10030 : sizeRoll < 0.9 ? 10031 : 10032;
+        if (sizeFormId) finalInst = applyAlternateForm(finalInst, ALTERNATE_FORM_META[sizeFormId] ?? null);
+      }
+      enemies.push(wildHeld ? { ...finalInst, heldItem: wildHeld } : finalInst);
     }
 
     const huntEncExp = getHuntingEncounterExp(enemies, {
