@@ -5848,7 +5848,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '#..*...IIIIIII.==.,,,IIII,,,*..#',
       '#......IIIIIII.==.,,,IIII,,,...#',
       '#..=========...==..............#',
-      '##############====##############',
+      'ssssssssssssss====ssssssssssssss',
       '###############PP###############',
     ]),
     buildings: [
