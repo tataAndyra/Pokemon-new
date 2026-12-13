@@ -334,6 +334,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 11, targetZoneId: 'kanto_route22_victory', targetX: 30, targetY: 11, label: 'Oeste → Rota 22 / Victory Road', requiredBadges: 8 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'vir_lass',
         name: 'Treinadora Leaf',
@@ -494,6 +495,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kanto_route3', targetX: 1, targetY: 11, label: 'Leste → Rota 3 / Mt. Moon', requiredBadges: 1 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'pewter_horde_guide',
         name: 'Minerador Rock',
@@ -562,6 +564,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kanto_mt_moon', targetX: 1, targetY: 11, label: 'Leste → Caverna Mt. Moon' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 25, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'r3_lass',
         name: 'Garota Natalie',
@@ -1020,6 +1023,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 2, y: 2, targetZoneId: 'kanto_cerulean_cave_1f', targetX: 27, targetY: 18, label: 'Entrar → Caverna Cerulean', requiredBadges: 8 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 5, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'cer_cyclist_tip',
         name: 'Vendedor de Bikes',
@@ -1200,6 +1204,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 20, y: 15, targetZoneId: 'kanto_rock_tunnel', targetX: 23, targetY: 18, label: 'Entrar → Túnel da Rocha (saída sul)' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 12, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'r10_hiker',
         name: 'Montanhista Allen',
@@ -1377,6 +1382,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kanto_route8', targetX: 1, targetY: 11, label: 'Leste → Rota 8 / Lavender Town' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'saf_psychic',
         name: 'Médium Cameron',
@@ -1550,6 +1556,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kanto_route11', targetX: 1, targetY: 11, label: 'Leste → Rota 11 / Caverna Diglett' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'ver_sailor',
         name: 'Marinheiro Huey',
@@ -1817,6 +1824,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'kanto_cycling_road', targetX: 16, targetY: 1, label: 'Sul → Ciclovia (Rotas 16–18)', requiredBadges: 3 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 13, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'cel_tea_lady',
         name: 'Senhora do Chá',
@@ -2057,6 +2065,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'kanto_route12_15', targetX: 16, targetY: 1, label: 'Sul → Ponte do Silêncio (Rotas 12–15)', requiredBadges: 3 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 11, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'lav_channeler',
         name: 'Exorcista Emilia',
@@ -2237,6 +2246,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'kanto_seafoam', targetX: 16, targetY: 1, label: 'Sul → Ilhas Seafoam (Rotas 19–20)', requiredBadges: 4 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'fuc_warden_guide',
         name: 'Guia da Reserva',
@@ -2760,6 +2770,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kanto_seafoam', targetX: 1, targetY: 11, label: 'Leste → Ilhas Seafoam', requiredBadges: 4 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'cin_bill_sevii',
         name: 'Bill (Criador do PC)',
@@ -3024,6 +3035,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'johto_route29', targetX: 1, targetY: 11, label: 'Leste → Rota 29 (Johto)', requiredBadges: 3 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 11, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'indigo_guide',
         name: 'Recepcionista da Liga',
@@ -3104,6 +3116,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 19, y: 18, targetZoneId: 'kanto_vermilion', targetX: 18, targetY: 16, label: 'Seagallop Hi-Speed 7 → Vermilion', requiresItemId: 'tri_pass' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'one_dock_sailor', name: 'Marinheiro do Seagallop', role: 'guide', x: 19, y: 15, dir: 'left',
         jacketColor: '#0369a1', hairColor: '#f8fafc', hatStyle: 'visor', hatColor: '#e0f2fe',
@@ -3290,6 +3303,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 18, y: 18, targetZoneId: 'kanto_vermilion', targetX: 18, targetY: 16, label: 'Seagallop Hi-Speed 7 → Vermilion', requiresItemId: 'tri_pass' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'two_lostelle_father', name: 'Sr. Berg (Joyful Game Corner)', role: 'guide', x: 21, y: 10, dir: 'left',
         jacketColor: '#7c3aed', hairColor: '#64748b',
@@ -3348,6 +3362,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 18, y: 18, targetZoneId: 'kanto_vermilion', targetX: 18, targetY: 16, label: 'Ferry → Vermilion (Seagallop)' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 9, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       { id: 'seven_dock_sailor', name: 'Marinheiro da Ilha 7', role: 'guide', x: 17, y: 17, dir: 'down', jacketColor: '#1d4ed8', hairColor: '#78350f', dialogue: ['O ferry para Vermilion sai da praia sul. Cuidado: Seviper e Zangoose disputam estas ruínas!'] },
       { id: 'seven_ruin_trainer', name: 'Explorador Rival', role: 'trainer', x: 24, y: 7, dir: 'up', sightRange: 3, jacketColor: '#92400e', hairColor: '#451a03', dialogue: ['Procuro a relíquia das ruínas há anos. Meu Zangoose não vai sair da frente!'], team: [{ speciesId: 335, level: 40 }, { speciesId: 336, level: 41 }], rewardMoney: 3800 },
     ],
@@ -3585,6 +3600,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 2, y: 1, targetZoneId: 'sevii_icefall_cave_1f', targetX: 15, targetY: 17, label: 'Entrar → Caverna Icefall' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 17, y: 15, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       { id: 'four_dock_sailor', name: 'Marinheiro da Ilha 4', role: 'guide', x: 17, y: 16, dir: 'down', jacketColor: '#1d4ed8', hairColor: '#78350f', dialogue: ['Bem-vindo à Four Island! A lagoa leste guarda tesouros... e Heracross. Cuidado com as garras!'] },
       { id: 'four_treasure_hunter', name: 'Caçador de Tesouros', role: 'trainer', x: 27, y: 10, dir: 'left', sightRange: 3, jacketColor: '#92400e', hairColor: '#451a03', dialogue: ['O tesouro perdido da lagoa alimenta meu Heracross!'], team: [{ speciesId: 214, level: 31 }, { speciesId: 119, level: 30 }], rewardMoney: 3200 },
     ],
@@ -3647,6 +3663,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 14, y: 18, targetZoneId: 'sevii_four_island', targetX: 15, targetY: 17, label: 'Ferry → Ilha 4', requiresItemId: 'rainbow_pass' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'three_villager', name: 'Moradora Yara', role: 'guide', x: 16, y: 12, dir: 'down',
         jacketColor: '#ec4899', hairColor: '#1e293b', hairStyle: 'bob',
@@ -3789,6 +3806,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 29, y: 17, targetZoneId: 'johto_dark_cave', targetX: 29, targetY: 9, label: 'Entrar → Dark Cave (Rota 46)' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 11, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'johto_rival_silver', name: 'Rival Silver', role: 'rival', x: 14, y: 6, dir: 'down',
         jacketColor: '#0f172a', hairColor: '#dc2626',
@@ -3877,6 +3895,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 2, y: 17, targetZoneId: 'johto_national_park', targetX: 11, targetY: 1, label: 'Norte → Parque Nacional (Rota 36 — Sudowoodo bloqueia: exige SquirtBottle)', requiresItemId: 'squirtbottle' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'vio_falkner_disciple', name: 'Falcoeiro Rod', role: 'trainer', x: 20, y: 11, dir: 'left', sightRange: 4,
         jacketColor: '#0284c7', hairColor: '#38bdf8',
@@ -3959,6 +3978,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 14, y: 10, targetZoneId: 'johto_slowpoke_well', targetX: 2, targetY: 1, label: 'Descer → Poço Slowpoke' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 25, y: 16, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'ile_bug_catcher', name: 'Caçador Wayne', role: 'trainer', x: 20, y: 6, dir: 'left', sightRange: 4,
         jacketColor: '#84cc16', hairColor: '#78350f', hatStyle: 'straw_hat', hatColor: '#fde047',
@@ -4058,6 +4078,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 28, y: 2, targetZoneId: 'johto_burned_tower', targetX: 6, targetY: 17, label: 'Entrar → Torre Queimada' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 13, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       { id: 'johto_guide', name: 'Veterano de Johto', role: 'guide', x: 6, y: 7, dir: 'down', jacketColor: '#7c3aed', hairColor: '#cbd5e1', dialogue: ['Explore o Porto Olivine a oeste e o Lago da Fúria a leste antes de encarar o Ginásio Ecruteak ao norte!'] },
 
       { id: 'johto_officer', name: 'Guarda da Torre Rádio', role: 'trainer', x: 11, y: 14, dir: 'left', sightRange: 4, jacketColor: '#1e3a8a', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#3b82f6', dialogue: ['Patrulha de segurança Goldenrod! Teste sua defesa contra Growlithe e Houndoom!'], team: [{ speciesId: 58, level: 22 }, { speciesId: 229, level: 24 }], rewardMoney: 2550 },
@@ -4126,6 +4147,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 18, targetZoneId: 'johto_whirl_1f', targetX: 30, targetY: 18, label: 'Entrar → Ilhas Whirlpool (exige Surf)' },
       { x: 15, y: 0, targetZoneId: 'johto_route38', targetX: 1, targetY: 7, label: 'Norte → Rota 38 & Ecruteak' }, { x: 16, y: 0, targetZoneId: 'johto_route38', targetX: 1, targetY: 8, label: 'Norte → Rota 38 & Ecruteak' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'oli_marinheiro', name: 'Marinheiro Huey', role: 'trainer', x: 20, y: 11, dir: 'left', sightRange: 4,
         jacketColor: '#0284c7', hairColor: '#f8fafc',
@@ -4207,6 +4229,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 17, targetZoneId: 'johto_mt_mortar', targetX: 10, targetY: 2, label: 'Entrar → Mt. Mortar (Rota 42)' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 14, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'mah_rocket_scout', name: 'Infiltrado da Cabana', role: 'trainer', x: 23, y: 7, dir: 'right', sightRange: 4,
         jacketColor: '#1e293b', hairColor: '#991b1b',
@@ -4292,6 +4315,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 24, y: 3, targetZoneId: 'johto_dragons_den', targetX: 15, targetY: 18, label: 'Entrar → Toca do Dragão' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'bla_ace_ice', name: 'Ace Trainer Paul', role: 'trainer', x: 20, y: 12, dir: 'left', sightRange: 4,
         jacketColor: '#4338ca', hairColor: '#e2e8f0',
@@ -4360,6 +4384,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'johto_blackthorn', targetX: 21, targetY: 1, label: 'Sul → Blackthorn City' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 11, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'sil_ace_1', name: 'Veterano Monte Silver', role: 'trainer', x: 12, y: 11, dir: 'right', sightRange: 4,
         jacketColor: '#475569', hairColor: '#cbd5e1',
@@ -4437,6 +4462,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 0, targetZoneId: 'hoenn_petalburg', targetX: 12, targetY: 16, label: 'Norte → Petalburg City' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 11, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'hoenn_rival_brendan', name: 'Rival Brendan', role: 'rival', x: 14, y: 8, dir: 'down',
         jacketColor: '#dc2626', hairColor: '#f8fafc', hairStyle: 'short', hatStyle: 'beanie', hatColor: '#f8fafc',
@@ -4528,6 +4554,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'hoenn_mauville', targetX: 16, targetY: 18, label: 'Norte → Mauville & Deserto 111' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'sla_captain', name: 'Capitão Stern', role: 'guide', x: 19, y: 7, dir: 'left',
         jacketColor: '#1d4ed8', hairColor: '#cbd5e1',
@@ -4627,6 +4654,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 19, y: 5, targetZoneId: 'hoenn_sealed_chamber', targetX: 3, targetY: 17, label: 'Entrar → Câmara Selada' },
       { x: 20, y: 5, targetZoneId: 'hoenn_sealed_chamber', targetX: 4, targetY: 17, label: 'Entrar → Câmara Selada' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'mau_wattson', name: 'Veterano Wattson', role: 'trainer', x: 18, y: 7, dir: 'left', sightRange: 4,
         jacketColor: '#eab308', hairColor: '#cbd5e1',
@@ -4713,6 +4741,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 15, y: 0, targetZoneId: 'hoenn_route114', targetX: 9, targetY: 18, label: 'Norte → Rota 114 & Fallarbor' }, { x: 16, y: 0, targetZoneId: 'hoenn_route114', targetX: 10, targetY: 18, label: 'Norte → Rota 114 & Fallarbor' },
       { x: 27, y: 17, targetZoneId: 'hoenn_fiery_path', targetX: 29, targetY: 9, label: 'Entrar → Túnel Fiery' }, { x: 28, y: 17, targetZoneId: 'hoenn_fiery_path', targetX: 29, targetY: 10, label: 'Entrar → Túnel Fiery' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'chi_flannery', name: 'Flannery de Lavaridge', role: 'trainer', x: 19, y: 7, dir: 'left', sightRange: 4,
         jacketColor: '#dc2626', hairColor: '#ea580c',
@@ -4819,6 +4848,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'hoenn_lilycove', targetX: 1, targetY: 11, label: 'Leste → Lilycove & Monte Pyre' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'for_winona', name: 'Winona de Fortree', role: 'trainer', x: 23, y: 7, dir: 'left', sightRange: 4,
         jacketColor: '#0284c7', hairColor: '#a855f7',
@@ -4908,6 +4938,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'hoenn_route124', targetX: 10, targetY: 20, label: 'Norte → Rota 124 (Surf) & Mossdeep' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'lil_phoebe_aide', name: 'Médium do Monte Pyre', role: 'trainer', x: 19, y: 7, dir: 'left', sightRange: 4,
         jacketColor: '#7c3aed', hairColor: '#0f172a',
@@ -5003,6 +5034,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 25, y: 13, targetZoneId: 'hoenn_cave_of_origin', targetX: 26, targetY: 16, label: 'Entrar → Cave of Origin' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 11, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       { id: 'hoenn_warden', name: 'Guardião Sky Pillar', role: 'event_warden', x: 16, y: 10, dir: 'down', jacketColor: '#16a34a', hairColor: '#f8fafc', dialogue: ['Desafie Mega Rayquaza e os Bosses Sazonais!'] },
       {
         id: 'hoe_swimmer', name: 'Nadadora Cratera', role: 'trainer', x: 12, y: 8, dir: 'right', sightRange: 3,
@@ -5101,6 +5133,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'hoenn_sootopolis', targetX: 21, targetY: 1, label: 'Sul → Sootopolis City' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 11, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'evg_ace_1', name: 'Guardiã da Cascata', role: 'trainer', x: 12, y: 11, dir: 'right', sightRange: 4,
         jacketColor: '#0891b2', hairColor: '#f8fafc',
@@ -5197,6 +5230,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 0, targetZoneId: 'sinnoh_floaroma', targetX: 11, targetY: 14, label: 'Norte → Floaroma Town' },
       { x: 31, y: 9, targetZoneId: 'sinnoh_jubilife', targetX: 1, targetY: 8, label: 'Leste → Jubilife City' }, { x: 31, y: 10, targetZoneId: 'sinnoh_jubilife', targetX: 1, targetY: 9, label: 'Leste → Jubilife City' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 8, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'sinnoh_rival_barry', name: 'Rival Barry', role: 'rival', x: 14, y: 6, dir: 'down',
         jacketColor: '#eab308', hairColor: '#fde047',
@@ -5338,6 +5372,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 5, targetZoneId: 'sinnoh_old_chateau', targetX: 2, targetY: 9, label: 'Entrar → Antigo Chateau' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 16, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'ete_gardenia', name: 'Gardenia de Eterna', role: 'trainer', x: 12, y: 11, dir: 'down',
         jacketColor: '#16a34a', hairColor: '#b45309',
@@ -5486,6 +5521,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 9, targetZoneId: 'sinnoh_iron_island_interior', targetX: 2, targetY: 9, label: 'Entrar → Ilha de Ferro (mina)' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'iro_riley', name: 'Guardião da Aura Riley', role: 'trainer', x: 19, y: 7, dir: 'left',
         jacketColor: '#1d4ed8', hairColor: '#0f172a',
@@ -5583,6 +5619,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'sinnoh_coronet', targetX: 16, targetY: 18, label: 'Norte → Monte Coronet & Sunyshore' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'vei_maylene', name: 'Lutadora Maylene', role: 'trainer', x: 19, y: 7, dir: 'left',
         jacketColor: '#e11d48', hairColor: '#ec4899',
@@ -5768,6 +5805,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 5, targetZoneId: 'sinnoh_coronet_interior', targetX: 2, targetY: 9, label: 'Entrar → Mt. Coronet (interior)' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'sin_guitarist', name: 'Guitarrista Axel', role: 'trainer', x: 11, y: 10, dir: 'right', sightRange: 2,
         jacketColor: '#eab308', hairColor: '#fde047', hairStyle: 'mohawk',
@@ -5852,6 +5890,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'sinnoh_league', targetX: 16, targetY: 18, label: 'Norte → Liga de Sinnoh (Elite 4)', requiredBadges: 11 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 8, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'sno_candice', name: 'Candice de Snowpoint', role: 'trainer', x: 19, y: 7, dir: 'left',
         jacketColor: '#0284c7', hairColor: '#0f172a',
@@ -5961,6 +6000,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'sinnoh_snowpoint', targetX: 21, targetY: 1, label: 'Sul → Snowpoint City' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'sin_league_ace', name: 'Guardião do Pilar Lucas', role: 'trainer', x: 12, y: 14, dir: 'right', sightRange: 2,
         jacketColor: '#4f46e5', hairColor: '#cbd5e1', jacketStyle: 'coat',
@@ -6050,6 +6090,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 0, targetZoneId: 'unova_accumula', targetX: 11, targetY: 14, label: 'Norte → Accumula Town' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 11, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'unova_rival_cheren', name: 'Rival Cheren', role: 'rival', x: 14, y: 6, dir: 'down',
         jacketColor: '#1d4ed8', hairColor: '#0f172a',
@@ -6146,6 +6187,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'unova_nimbasa', targetX: 16, targetY: 18, label: 'Norte → Nimbasa Stadium' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'cas_burgh', name: 'Artista Burgh', role: 'trainer', x: 19, y: 7, dir: 'left',
         jacketColor: '#65a30d', hairColor: '#d97706',
@@ -6245,6 +6287,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'unova_castelia', targetX: 1, targetY: 11, label: 'Leste → Porto Castelia' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'pin_lenora', name: 'Curadora Lenora', role: 'trainer', x: 19, y: 7, dir: 'left',
         jacketColor: '#b45309', hairColor: '#78350f',
@@ -6354,6 +6397,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kalos_route5', targetX: 1, targetY: 11, label: 'Leste → Rota 5 (Kalos)', requiredBadges: 24 },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       { id: 'unova_guide', name: 'Estrategista Nimbasa', role: 'guide', x: 23, y: 9, dir: 'down', jacketColor: '#6366f1', hairColor: '#facc15', dialogue: ['Explore a Caverna Chargestone a oeste para minerar pedras e capturar Excadrill e Galvantula!'] },
       { id: 'unova_gear_station', name: 'Condutor Gear Station', role: 'travel_train', x: 12, y: 9, dir: 'down', jacketColor: '#b45309', hairColor: '#0f172a', hatStyle: 'visor', hatColor: '#f59e0b', dialogue: ['Embarque na Gear Station para Castelia, Lumiose (TGV) e demais regiões!'] },
       {
@@ -6535,6 +6579,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'unova_opelucid', targetX: 1, targetY: 9, label: 'Norte → Opelucid City', requiredBadges: 12 },
       { x: 31, y: 10, targetZoneId: 'unova_opelucid', targetX: 1, targetY: 8, label: 'Leste → Opelucid City' }, { x: 31, y: 11, targetZoneId: 'unova_opelucid', targetX: 1, targetY: 9, label: 'Leste → Opelucid City' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'dra_drayden', name: 'Mestre Drayden', role: 'trainer', x: 19, y: 6, dir: 'down',
         jacketColor: '#334155', hairColor: '#cbd5e1',
@@ -6685,6 +6730,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 9, targetZoneId: 'unova_victory_road', targetX: 2, targetY: 9, label: 'Entrar → Victory Road de Unova' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'uno_palace_guard', name: 'Sábio Gorm', role: 'trainer', x: 12, y: 14, dir: 'right', sightRange: 2,
         jacketColor: '#059669', hairColor: '#e2e8f0', jacketStyle: 'coat',
@@ -6833,6 +6879,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'kalos_connecting_cave', targetX: 16, targetY: 1, label: 'Entrar → Caverna Connecting' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'kalos_rival_serena', name: 'Rival Serena', role: 'rival', x: 14, y: 5, dir: 'down',
         jacketColor: '#e11d48', hairColor: '#d97706', hairStyle: 'long', hatStyle: 'beret', hatColor: '#e11d48', jacketStyle: 'coat',
@@ -6920,6 +6967,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kalos_shalour', targetX: 1, targetY: 11, label: 'Leste → Baía Shalour' },
       { x: 15, y: 19, targetZoneId: 'kalos_aquacorde', targetX: 10, targetY: 1, label: 'Sul → Aquacorde Town' }, { x: 16, y: 19, targetZoneId: 'kalos_aquacorde', targetX: 11, targetY: 1, label: 'Sul → Aquacorde Town' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'san_viola', name: 'Fotógrafa Viola', role: 'trainer', x: 19, y: 6, dir: 'left',
         jacketColor: '#ec4899', hairColor: '#d97706', hairStyle: 'ponytail',
@@ -7011,6 +7059,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'kalos_lumiose', targetX: 16, targetY: 18, label: 'Norte → Lumiose City' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 8, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'sha_korrina', name: 'Mestra Korrina', role: 'trainer', x: 19, y: 5, dir: 'down',
         jacketColor: '#eab308', hairColor: '#fef08a', hairStyle: 'ponytail',
@@ -7112,6 +7161,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'alola_melemele', targetX: 1, targetY: 11, label: 'Leste → Ilha Melemele (Alola)', requiredBadges: 32 },
       { x: 31, y: 9, targetZoneId: 'kalos_route15', targetX: 1, targetY: 7, label: 'Leste → Rota 15 & Laverre' }, { x: 31, y: 10, targetZoneId: 'kalos_route15', targetX: 1, targetY: 8, label: 'Leste → Rota 15 & Laverre' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       { id: 'kalos_guide', name: 'Estilista Clement', role: 'guide', x: 23, y: 9, dir: 'down', jacketColor: '#2563eb', hairColor: '#facc15', dialogue: ['Explore Laverre a oeste para encontrar Goomy e Fadas raras, e Snowbelle ao norte após vencer Olympia!'] },
       { id: 'kalos_tgv_train', name: 'Maquinista TGV Lumiose', role: 'travel_train', x: 12, y: 7, dir: 'down', jacketColor: '#1d4ed8', hairColor: '#e2e8f0', hatStyle: 'visor', hatColor: '#fde047', dialogue: ['Trem-bala TMV/TGV de Lumiose conectando Kalos a Nimbasa, Castelia e demais regiões!'] },
       { id: 'kalos_move_tutor', name: 'Tutor Competitivo Kalos', role: 'move_tutor', x: 8, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#0f172a', hatStyle: 'bandana', dialogue: ['Ensino cobertura competitiva de alto nível para enfrentar a Liga Radiante!'] },
@@ -7196,6 +7246,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'kalos_route15', targetX: 24, targetY: 8, label: 'Leste → Rota 15 & Lumiose' },
       { x: 15, y: 19, targetZoneId: 'kalos_anistar', targetX: 10, targetY: 1, label: 'Sul → Anistar City' }, { x: 16, y: 19, targetZoneId: 'kalos_anistar', targetX: 11, targetY: 1, label: 'Sul → Anistar City' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'lav_valerie', name: 'Designer Valerie', role: 'trainer', x: 19, y: 6, dir: 'down',
         jacketColor: '#f472b6', hairColor: '#0f172a', hairStyle: 'long',
@@ -7379,6 +7430,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 12, targetZoneId: 'kalos_frost_cavern', targetX: 2, targetY: 9, label: 'Entrar → Caverna Frost' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 8, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'snw_wulfric', name: 'Mestre Wulfric', role: 'trainer', x: 19, y: 7, dir: 'left',
         jacketColor: '#0284c7', hairColor: '#cbd5e1',
@@ -7511,6 +7563,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 9, targetZoneId: 'kalos_victory_road', targetX: 2, targetY: 9, label: 'Entrar → Victory Road de Kalos' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'kal_league_knight', name: 'Cavaleiro Aço Galahad', role: 'trainer', x: 12, y: 14, dir: 'right', sightRange: 2,
         jacketColor: '#475569', hairColor: '#e2e8f0',
@@ -7642,6 +7695,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 0, targetZoneId: 'alola_brooklet', targetX: 16, targetY: 18, label: 'Norte → Akala (Colina Brooklet)' },
       { x: 31, y: 10, targetZoneId: 'alola_route1', targetX: 9, targetY: 18, label: 'Leste → Rota 1 & Iki Town' }, { x: 31, y: 11, targetZoneId: 'alola_route1', targetX: 10, targetY: 18, label: 'Leste → Rota 1 & Iki Town' }, { x: 31, y: 7, targetZoneId: 'alola_verdant_cavern', targetX: 2, targetY: 9, label: 'Entrar → Caverna Verdant (Trial)' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'alola_rival_gladion', name: 'Rival Gladion', role: 'rival', x: 14, y: 5, dir: 'down',
         jacketColor: '#0f172a', hairColor: '#fde047',
@@ -7745,6 +7799,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 0, targetZoneId: 'alola_konikoni', targetX: 16, targetY: 18, label: 'Norte → Konikoni & Vulcão Wela' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 5, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'bro_mallow', name: 'Capitã Mallow', role: 'trainer', x: 19, y: 6, dir: 'down',
         jacketColor: '#16a34a', hairColor: '#4ade80', hairStyle: 'long',
@@ -7839,6 +7894,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'alola_route6', targetX: 1, targetY: 8, label: 'Leste → Rota 6 & Malie' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'kon_kiawe', name: 'Capitão Kiawe', role: 'trainer', x: 19, y: 7, dir: 'left',
         jacketColor: '#dc2626', hairColor: '#1e293b',
@@ -7935,6 +7991,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 16, y: 19, targetZoneId: 'alola_heahea', targetX: 20, targetY: 8, label: 'Sul → Heahea City' },
       { x: 0, y: 10, targetZoneId: 'alola_heahea', targetX: 20, targetY: 7, label: 'Oeste → Heahea City' }, { x: 0, y: 11, targetZoneId: 'alola_heahea', targetX: 20, targetY: 8, label: 'Oeste → Heahea City' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 7, y: 5, dir: 'left', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'aet_lusamine', name: 'Presidente Lusamine', role: 'trainer', x: 19, y: 6, dir: 'down',
         jacketColor: '#f8fafc', hairColor: '#fef08a', hairStyle: 'long',
@@ -8032,6 +8089,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'alola_poni', targetX: 16, targetY: 18, label: 'Norte → Ilha Poni (Cânion)' },
       { x: 15, y: 19, targetZoneId: 'alola_tapu_village', targetX: 9, targetY: 1, label: 'Sul → Tapu Village' }, { x: 16, y: 19, targetZoneId: 'alola_tapu_village', targetX: 10, targetY: 1, label: 'Sul → Tapu Village' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'ula_guzma', name: 'Chefe Guzma', role: 'trainer', x: 19, y: 6, dir: 'down',
         jacketColor: '#0f172a', hairColor: '#f8fafc',
@@ -8219,6 +8277,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 21, y: 0, targetZoneId: 'alola_lanakila', targetX: 16, targetY: 18, label: 'Norte → Monte Lanakila (Liga Mundial)', requiredBadges: 13 },
       { x: 0, y: 7, targetZoneId: 'alola_seafolk', targetX: 18, targetY: 7, label: 'Oeste → Seafolk Village' }, { x: 0, y: 8, targetZoneId: 'alola_seafolk', targetX: 18, targetY: 8, label: 'Oeste → Seafolk Village' }, { x: 0, y: 12, targetZoneId: 'alola_vast_poni_canyon', targetX: 2, targetY: 9, label: 'Entrar → Vast Poni Canyon' }, { x: 0, y: 13, targetZoneId: 'alola_resolution_cave', targetX: 2, targetY: 9, label: 'Entrar → Caverna Resolution' }],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       {
         id: 'pon_hapu', name: 'Kahuna Hapu', role: 'trainer', x: 19, y: 6, dir: 'down',
         jacketColor: '#d97706', hairColor: '#0f172a',
@@ -8360,6 +8419,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 0, y: 8, targetZoneId: 'alola_lanakila_interior', targetX: 2, targetY: 9, label: 'Entrar → Monte Lanakila (interior)' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 10, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       { id: 'alola_warden', name: 'Guardião Tapu', role: 'event_warden', x: 19, y: 10, dir: 'left', jacketColor: '#eab308', hairColor: '#1e293b', dialogue: ['Desafie os Chefes Lendários Sazonais!'] },
       {
         id: 'alo_ace', name: 'Desafiante Hau', role: 'trainer', x: 12, y: 14, dir: 'right', sightRange: 2,
@@ -10093,6 +10153,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       { x: 31, y: 11, targetZoneId: 'johto_whirl_1f', targetX: 1, targetY: 10, label: 'Leste → Ilhas Whirlpool' },
     ],
     npcs: [
+      { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 7, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] },
       { id: 'cia_fisherman', name: 'Pescador das Ondas', role: 'guide', x: 20, y: 12, dir: 'down', jacketColor: '#0284c7', hairColor: '#e7e5e4', hatStyle: 'straw_hat', hatColor: '#fde047', dialogue: ['Só se chega a Cianwood pelo mar ou pelas Ilhas Whirlpool. O Chuck treina o dia todo na praia — dá pra ouvir os gritos daqui!'] },
       { id: 'cia_suicune_watcher', name: 'Observadora do Penhasco', role: 'guide', x: 27, y: 3, dir: 'up', jacketColor: '#2563eb', hairColor: '#312e81', hairStyle: 'long', dialogue: ['Um Pokémon azul lendário pula do penhasco ao nordeste sempre que o mar está calmo. Os pescadores chamam de Suicune, o espelho das águas puras.'] },
       { id: 'cia_surfer', name: 'Surfista Nuno', role: 'trainer', x: 26, y: 14, dir: 'left', sightRange: 4, jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['As ondas de Cianwood forjam meus Pokémon de Água!'], team: [{ speciesId: 72, level: 26 }, { speciesId: 90, level: 27 }], rewardMoney: 2800 },
@@ -10881,7 +10942,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     signs: [{x: 16, y: 13, title: 'Petalburg City', text: 'Sul → Littleroot & Rota 101 · Sul → Littleroot & Rota 101'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'hoenn_route101', targetX: 15, targetY: 1, label: 'Sul → Littleroot & Rota 101' }, { x: 12, y: 17, targetZoneId: 'hoenn_route101', targetX: 16, targetY: 1, label: 'Sul → Littleroot & Rota 101' }, { x: 11, y: 0, targetZoneId: 'hoenn_route102', targetX: 9, targetY: 18, label: 'Norte → Rota 102' }, { x: 12, y: 0, targetZoneId: 'hoenn_route102', targetX: 10, targetY: 18, label: 'Norte → Rota 102' }, { x: 0, y: 8, targetZoneId: 'hoenn_route106', targetX: 24, targetY: 6, label: 'Oeste → Rota 106 (Surf) & Dewford' }, { x: 0, y: 9, targetZoneId: 'hoenn_route106', targetX: 24, targetY: 7, label: 'Oeste → Rota 106 (Surf) & Dewford' }],
-    npcs: [{id: 'hoenn_petalburg_guide1', name: 'Guia local', role: 'guide', x: 13, y: 14, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Petalburg City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_petalburg_guide2', name: 'Guia local', role: 'guide', x: 16, y: 14, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Petalburg City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_petalburg_trainer1', name: 'Treinador local', role: 'trainer', x: 3, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Petalburg City? Então batalhe comigo!'], team: [{speciesId: 270, level: 14}, {speciesId: 278, level: 16}], rewardMoney: 800}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 4, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'hoenn_petalburg_guide1', name: 'Guia local', role: 'guide', x: 13, y: 14, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Petalburg City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_petalburg_guide2', name: 'Guia local', role: 'guide', x: 16, y: 14, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Petalburg City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_petalburg_trainer1', name: 'Treinador local', role: 'trainer', x: 3, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Petalburg City? Então batalhe comigo!'], team: [{speciesId: 270, level: 14}, {speciesId: 278, level: 16}], rewardMoney: 800}],
     wildPool: [
       { speciesId: 263, minLv: 22, maxLv: 25, weight: 34, terrain: 'grass' },
       { speciesId: 261, minLv: 22, maxLv: 25, weight: 33, terrain: 'grass' },
@@ -10974,7 +11035,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'rus_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Rustboro'}, {id: 'rus_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Rustboro — Roxanne', gymTheme: 'rock', accentColor: '#b45309'}, {id: 'rus_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Rustboro'}, {id: 'rus_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 17, y: 12, title: 'Rustboro City', text: 'Sul → Rota 102 · Sul → Rota 102'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'hoenn_route102', targetX: 9, targetY: 1, label: 'Sul → Rota 102' }, { x: 12, y: 17, targetZoneId: 'hoenn_route102', targetX: 10, targetY: 1, label: 'Sul → Rota 102' }, { x: 11, y: 0, targetZoneId: 'hoenn_route104', targetX: 9, targetY: 20, label: 'Norte → Rota 104' }, { x: 12, y: 0, targetZoneId: 'hoenn_route104', targetX: 10, targetY: 20, label: 'Norte → Rota 104' }],
-    npcs: [{id: 'hoenn_rustboro_guide1', name: 'Guia local', role: 'guide', x: 20, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Rustboro City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_rustboro_guide2', name: 'Guia local', role: 'guide', x: 11, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Rustboro City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_rustboro_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 13, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Rustboro City? Então batalhe comigo!'], team: [{speciesId: 350, level: 14}, {speciesId: 263, level: 16}], rewardMoney: 800}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'hoenn_rustboro_guide1', name: 'Guia local', role: 'guide', x: 20, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Rustboro City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_rustboro_guide2', name: 'Guia local', role: 'guide', x: 11, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Rustboro City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_rustboro_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 13, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Rustboro City? Então batalhe comigo!'], team: [{speciesId: 350, level: 14}, {speciesId: 263, level: 16}], rewardMoney: 800}],
     wildPool: [
       { speciesId: 261, minLv: 23, maxLv: 26, weight: 40, terrain: 'grass' },
       { speciesId: 263, minLv: 23, maxLv: 26, weight: 35, terrain: 'grass' },
@@ -11065,7 +11126,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'dew_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Dewford'}, {id: 'dew_gym', kind: 'gym', x: 11, y: 2, w: 6, h: 3, label: 'Ginásio Dewford — Brawly', gymTheme: 'fighting', accentColor: '#dc2626'}, {id: 'dew_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 11, y: 14, title: 'Dewford Town', text: 'Leste → Rota 106 (Surf) · Leste → Rota 106 (Surf)'}],
     portals: [{ x: 21, y: 7, targetZoneId: 'hoenn_route106', targetX: 1, targetY: 6, label: 'Leste → Rota 106 (Surf)' }, { x: 21, y: 8, targetZoneId: 'hoenn_route106', targetX: 1, targetY: 7, label: 'Leste → Rota 106 (Surf)' }, { x: 17, y: 5, targetZoneId: 'hoenn_granite_cave', targetX: 3, targetY: 18, label: 'Entrar → Caverna Granite' }, { x: 18, y: 5, targetZoneId: 'hoenn_granite_cave', targetX: 4, targetY: 18, label: 'Entrar → Caverna Granite' }],
-    npcs: [{id: 'hoenn_dewford_guide1', name: 'Guia local', role: 'guide', x: 12, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Dewford Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_dewford_guide2', name: 'Guia local', role: 'guide', x: 8, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Dewford Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_dewford_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 14, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Dewford Town? Então batalhe comigo!'], team: [{speciesId: 263, level: 14}, {speciesId: 276, level: 16}], rewardMoney: 800}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'hoenn_dewford_guide1', name: 'Guia local', role: 'guide', x: 12, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Dewford Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_dewford_guide2', name: 'Guia local', role: 'guide', x: 8, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Dewford Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_dewford_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 14, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Dewford Town? Então batalhe comigo!'], team: [{speciesId: 263, level: 14}, {speciesId: 276, level: 16}], rewardMoney: 800}],
     wildPool: [
       { speciesId: 261, minLv: 24, maxLv: 27, weight: 28, terrain: 'grass' },
       { speciesId: 263, minLv: 24, maxLv: 27, weight: 24, terrain: 'grass' },
@@ -11186,7 +11247,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'ver_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Verdanturf'}, {id: 'ver_house1', kind: 'house', x: 13, y: 2, w: 4, h: 3, label: 'Casa'}, {id: 'ver_house2', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 8, y: 11, title: 'Verdanturf Town', text: 'Leste → Rota 117 & Mauville · Leste → Rota 117 & Mauville'}],
     portals: [{ x: 19, y: 7, targetZoneId: 'hoenn_route117', targetX: 1, targetY: 7, label: 'Leste → Rota 117 & Mauville' }, { x: 19, y: 8, targetZoneId: 'hoenn_route117', targetX: 1, targetY: 8, label: 'Leste → Rota 117 & Mauville' }],
-    npcs: [{id: 'hoenn_verdanturf_guide1', name: 'Guia local', role: 'guide', x: 10, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Verdanturf Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_verdanturf_guide2', name: 'Guia local', role: 'guide', x: 18, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Verdanturf Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_verdanturf_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Verdanturf Town? Então batalhe comigo!'], team: [{speciesId: 276, level: 14}, {speciesId: 276, level: 16}], rewardMoney: 800}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'hoenn_verdanturf_guide1', name: 'Guia local', role: 'guide', x: 10, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Verdanturf Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_verdanturf_guide2', name: 'Guia local', role: 'guide', x: 18, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Verdanturf Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_verdanturf_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Verdanturf Town? Então batalhe comigo!'], team: [{speciesId: 276, level: 14}, {speciesId: 276, level: 16}], rewardMoney: 800}],
     wildPool: [
       { speciesId: 293, minLv: 24, maxLv: 27, weight: 30, terrain: 'grass' },
       { speciesId: 261, minLv: 24, maxLv: 27, weight: 24, terrain: 'grass' },
@@ -11277,7 +11338,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'fal_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Fallarbor'}, {id: 'fal_mart', kind: 'pokemart', x: 15, y: 2, w: 4, h: 3, label: 'Mercado Fallarbor'}, {id: 'fal_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 20, y: 10, title: 'Fallarbor Town', text: 'Sul → Rota 114 & Mt. Chimney · Sul → Rota 114 & Mt. Chimney'}],
     portals: [{ x: 10, y: 15, targetZoneId: 'hoenn_route114', targetX: 9, targetY: 1, label: 'Sul → Rota 114 & Mt. Chimney' }, { x: 11, y: 15, targetZoneId: 'hoenn_route114', targetX: 10, targetY: 1, label: 'Sul → Rota 114 & Mt. Chimney' }],
-    npcs: [{id: 'hoenn_fallarbor_guide1', name: 'Guia local', role: 'guide', x: 12, y: 1, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Fallarbor Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_fallarbor_guide2', name: 'Guia local', role: 'guide', x: 13, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Fallarbor Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_fallarbor_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 1, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Fallarbor Town? Então batalhe comigo!'], team: [{speciesId: 263, level: 14}, {speciesId: 374, level: 16}], rewardMoney: 800}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'hoenn_fallarbor_guide1', name: 'Guia local', role: 'guide', x: 12, y: 1, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Fallarbor Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_fallarbor_guide2', name: 'Guia local', role: 'guide', x: 13, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Fallarbor Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_fallarbor_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 1, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Fallarbor Town? Então batalhe comigo!'], team: [{speciesId: 263, level: 14}, {speciesId: 374, level: 16}], rewardMoney: 800}],
     wildPool: [
       { speciesId: 218, minLv: 25, maxLv: 28, weight: 28, terrain: 'grass' },
       { speciesId: 327, minLv: 25, maxLv: 28, weight: 24, terrain: 'grass' },
@@ -11368,7 +11429,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'mos_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Mossdeep'}, {id: 'mos_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Mossdeep — Tate & Liza', gymTheme: 'psychic', accentColor: '#a855f7'}, {id: 'mos_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Mossdeep'}, {id: 'mos_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 4, y: 6, title: 'Mossdeep City', text: 'Sul → Rota 124 (Surf) · Sul → Rota 124 (Surf)'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'hoenn_route124', targetX: 9, targetY: 1, label: 'Sul → Rota 124 (Surf)' }, { x: 12, y: 17, targetZoneId: 'hoenn_route124', targetX: 10, targetY: 1, label: 'Sul → Rota 124 (Surf)' }, { x: 11, y: 0, targetZoneId: 'hoenn_route125', targetX: 9, targetY: 20, label: 'Norte → Rota 125 (Surf)' }, { x: 12, y: 0, targetZoneId: 'hoenn_route125', targetX: 10, targetY: 20, label: 'Norte → Rota 125 (Surf)' }, { x: 0, y: 8, targetZoneId: 'hoenn_pacifidlog', targetX: 18, targetY: 7, label: 'Oeste → Pacifidlog Town' }, { x: 0, y: 9, targetZoneId: 'hoenn_pacifidlog', targetX: 18, targetY: 8, label: 'Oeste → Pacifidlog Town' }],
-    npcs: [{id: 'hoenn_mossdeep_guide1', name: 'Guia local', role: 'guide', x: 12, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Mossdeep City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_mossdeep_guide2', name: 'Guia local', role: 'guide', x: 9, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Mossdeep City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_mossdeep_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 14, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Mossdeep City? Então batalhe comigo!'], team: [{speciesId: 276, level: 14}, {speciesId: 270, level: 16}], rewardMoney: 800}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'hoenn_mossdeep_guide1', name: 'Guia local', role: 'guide', x: 12, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Mossdeep City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_mossdeep_guide2', name: 'Guia local', role: 'guide', x: 9, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Mossdeep City!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_mossdeep_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 14, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Mossdeep City? Então batalhe comigo!'], team: [{speciesId: 276, level: 14}, {speciesId: 270, level: 16}], rewardMoney: 800}],
     wildPool: [
       { speciesId: 261, minLv: 25, maxLv: 28, weight: 24, terrain: 'grass' },
       { speciesId: 263, minLv: 25, maxLv: 28, weight: 20, terrain: 'grass' },
@@ -11460,7 +11521,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'pac_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Pacifidlog'}, {id: 'pac_house1', kind: 'house', x: 13, y: 2, w: 4, h: 3, label: 'Casa'}, {id: 'pac_house2', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 14, y: 6, title: 'Pacifidlog Town', text: 'Leste → Rota 128 (Surf) & Mossdeep · Leste → Rota 128 (Surf) & Mossdeep'}],
     portals: [{ x: 19, y: 7, targetZoneId: 'hoenn_mossdeep', targetX: 1, targetY: 8, label: 'Leste → Rota 128 (Surf) & Mossdeep' }, { x: 19, y: 8, targetZoneId: 'hoenn_mossdeep', targetX: 1, targetY: 9, label: 'Leste → Rota 128 (Surf) & Mossdeep' }],
-    npcs: [{id: 'hoenn_pacifidlog_guide1', name: 'Guia local', role: 'guide', x: 4, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Pacifidlog Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_pacifidlog_guide2', name: 'Guia local', role: 'guide', x: 18, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Pacifidlog Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_pacifidlog_trainer1', name: 'Treinador local', role: 'trainer', x: 8, y: 10, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Pacifidlog Town? Então batalhe comigo!'], team: [{speciesId: 278, level: 14}, {speciesId: 350, level: 16}], rewardMoney: 800}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'hoenn_pacifidlog_guide1', name: 'Guia local', role: 'guide', x: 4, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Pacifidlog Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_pacifidlog_guide2', name: 'Guia local', role: 'guide', x: 18, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Pacifidlog Town!', 'Cuidado com os Pokémon da região!']}, {id: 'hoenn_pacifidlog_trainer1', name: 'Treinador local', role: 'trainer', x: 8, y: 10, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Pacifidlog Town? Então batalhe comigo!'], team: [{speciesId: 278, level: 14}, {speciesId: 350, level: 16}], rewardMoney: 800}],
     wildPool: [
       { speciesId: 276, minLv: 26, maxLv: 29, weight: 28, terrain: 'grass' },
       { speciesId: 263, minLv: 26, maxLv: 29, weight: 24, terrain: 'grass' },
@@ -11511,7 +11572,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     signs: [{x: 13, y: 14, title: 'Jubilife City', text: 'Oeste → Rota 209 & Twinleaf · Oeste → Rota 209 & Twinleaf'}],
     portals: [{ x: 0, y: 8, targetZoneId: 'sinnoh_route209', targetX: 30, targetY: 9, label: 'Oeste → Rota 209 & Twinleaf' }, { x: 0, y: 9, targetZoneId: 'sinnoh_route209', targetX: 30, targetY: 10, label: 'Oeste → Rota 209 & Twinleaf' }, { x: 23, y: 8, targetZoneId: 'sinnoh_route203', targetX: 1, targetY: 7, label: 'Leste → Rota 203' }, { x: 23, y: 9, targetZoneId: 'sinnoh_route203', targetX: 1, targetY: 8, label: 'Leste → Rota 203' }, { x: 11, y: 0, targetZoneId: 'sinnoh_route218', targetX: 24, targetY: 6, label: 'Norte → Rota 218 (Surf)' }, { x: 12, y: 0, targetZoneId: 'sinnoh_route218', targetX: 24, targetY: 7, label: 'Norte → Rota 218 (Surf)' }],
-    npcs: [{id: 'sinnoh_jubilife_guide1', name: 'Guia local', role: 'guide', x: 11, y: 2, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Jubilife City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_jubilife_guide2', name: 'Guia local', role: 'guide', x: 13, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Jubilife City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_jubilife_trainer1', name: 'Treinador local', role: 'trainer', x: 2, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Jubilife City? Então batalhe comigo!'], team: [{speciesId: 405, level: 20}, {speciesId: 403, level: 26}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_jubilife_guide1', name: 'Guia local', role: 'guide', x: 11, y: 2, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Jubilife City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_jubilife_guide2', name: 'Guia local', role: 'guide', x: 13, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Jubilife City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_jubilife_trainer1', name: 'Treinador local', role: 'trainer', x: 2, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Jubilife City? Então batalhe comigo!'], team: [{speciesId: 405, level: 20}, {speciesId: 403, level: 26}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 396, minLv: 29, maxLv: 32, weight: 28, terrain: 'grass' },
       { speciesId: 403, minLv: 29, maxLv: 32, weight: 24, terrain: 'grass' },
@@ -11694,7 +11755,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     signs: [{x: 12, y: 12, title: 'Oreburgh City', text: 'Oeste → Rota 203 · Oeste → Rota 203'}],
     portals: [{ x: 0, y: 8, targetZoneId: 'sinnoh_route203', targetX: 24, targetY: 7, label: 'Oeste → Rota 203' }, { x: 0, y: 9, targetZoneId: 'sinnoh_route203', targetX: 24, targetY: 8, label: 'Oeste → Rota 203' }, { x: 23, y: 8, targetZoneId: 'sinnoh_route207', targetX: 9, targetY: 18, label: 'Leste → Rota 207 & Mt. Coronet' }, { x: 23, y: 9, targetZoneId: 'sinnoh_route207', targetX: 10, targetY: 18, label: 'Leste → Rota 207 & Mt. Coronet' }, { x: 11, y: 0, targetZoneId: 'sinnoh_oreburgh_gate', targetX: 15, targetY: 17, label: 'Entrar → Oreburgh Gate (mina)' },
       { x: 12, y: 0, targetZoneId: 'sinnoh_oreburgh_gate', targetX: 15, targetY: 17, label: 'Entrar → Oreburgh Gate (mina)' }, { x: 11, y: 17, targetZoneId: 'sinnoh_oreburgh_mine', targetX: 15, targetY: 17, label: 'Entrar → Mina de Oreburgh' }, { x: 12, y: 17, targetZoneId: 'sinnoh_oreburgh_mine', targetX: 15, targetY: 17, label: 'Entrar → Mina de Oreburgh' }],
-    npcs: [{id: 'sinnoh_oreburgh_guide1', name: 'Guia local', role: 'guide', x: 3, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Oreburgh City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_oreburgh_guide2', name: 'Guia local', role: 'guide', x: 15, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Oreburgh City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_oreburgh_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 14, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Oreburgh City? Então batalhe comigo!'], team: [{speciesId: 396, level: 25}, {speciesId: 427, level: 27}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_oreburgh_guide1', name: 'Guia local', role: 'guide', x: 3, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Oreburgh City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_oreburgh_guide2', name: 'Guia local', role: 'guide', x: 15, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Oreburgh City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_oreburgh_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 14, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Oreburgh City? Então batalhe comigo!'], team: [{speciesId: 396, level: 25}, {speciesId: 427, level: 27}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 399, minLv: 30, maxLv: 33, weight: 26, terrain: 'grass' },
       { speciesId: 401, minLv: 30, maxLv: 33, weight: 22, terrain: 'grass' },
@@ -11789,7 +11850,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'hea_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Hearthome'}, {id: 'hea_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Hearthome — Fantina', gymTheme: 'ghost', accentColor: '#7c3aed'}, {id: 'hea_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Hearthome'}, {id: 'hea_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'hea_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 13, y: 12, title: 'Hearthome City', text: 'Sul → Rota 207 · Sul → Rota 207'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'sinnoh_route207', targetX: 9, targetY: 1, label: 'Sul → Rota 207' }, { x: 12, y: 17, targetZoneId: 'sinnoh_route207', targetX: 10, targetY: 1, label: 'Sul → Rota 207' }, { x: 23, y: 8, targetZoneId: 'sinnoh_route208', targetX: 9, targetY: 18, label: 'Leste → Rota 208' }, { x: 23, y: 9, targetZoneId: 'sinnoh_route208', targetX: 10, targetY: 18, label: 'Leste → Rota 208' }],
-    npcs: [{id: 'sinnoh_hearthome_guide1', name: 'Guia local', role: 'guide', x: 14, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Hearthome City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_hearthome_guide2', name: 'Guia local', role: 'guide', x: 4, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Hearthome City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_hearthome_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 14, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Hearthome City? Então batalhe comigo!'], team: [{speciesId: 443, level: 25}, {speciesId: 443, level: 23}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_hearthome_guide1', name: 'Guia local', role: 'guide', x: 14, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Hearthome City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_hearthome_guide2', name: 'Guia local', role: 'guide', x: 4, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Hearthome City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_hearthome_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 14, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Hearthome City? Então batalhe comigo!'], team: [{speciesId: 443, level: 25}, {speciesId: 443, level: 23}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 425, minLv: 30, maxLv: 33, weight: 24, terrain: 'grass' },
       { speciesId: 431, minLv: 30, maxLv: 33, weight: 20, terrain: 'grass' },
@@ -11878,7 +11939,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'sol_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Solaceon'}, {id: 'sol_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 7, y: 12, title: 'Solaceon Town', text: 'Sul → Rota 208 · Sul → Rota 208'}],
     portals: [{ x: 10, y: 15, targetZoneId: 'sinnoh_route208', targetX: 9, targetY: 1, label: 'Sul → Rota 208' }, { x: 11, y: 15, targetZoneId: 'sinnoh_route208', targetX: 10, targetY: 1, label: 'Sul → Rota 208' }, { x: 21, y: 7, targetZoneId: 'sinnoh_route210', targetX: 1, targetY: 7, label: 'Leste → Rota 210' }, { x: 21, y: 8, targetZoneId: 'sinnoh_route210', targetX: 1, targetY: 8, label: 'Leste → Rota 210' }],
-    npcs: [{id: 'sinnoh_solaceon_guide1', name: 'Guia local', role: 'guide', x: 4, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Solaceon Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_solaceon_guide2', name: 'Guia local', role: 'guide', x: 7, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Solaceon Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_solaceon_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Solaceon Town? Então batalhe comigo!'], team: [{speciesId: 443, level: 20}, {speciesId: 396, level: 25}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_solaceon_guide1', name: 'Guia local', role: 'guide', x: 4, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Solaceon Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_solaceon_guide2', name: 'Guia local', role: 'guide', x: 7, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Solaceon Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_solaceon_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Solaceon Town? Então batalhe comigo!'], team: [{speciesId: 443, level: 20}, {speciesId: 396, level: 25}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 399, minLv: 30, maxLv: 33, weight: 24, terrain: 'grass' },
       { speciesId: 396, minLv: 30, maxLv: 33, weight: 22, terrain: 'grass' },
@@ -11965,7 +12026,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'cel_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Celestic'}, {id: 'cel_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 8, y: 10, title: 'Celestic Town', text: 'Oeste → Rota 210 · Oeste → Rota 210'}],
     portals: [{ x: 21, y: 7, targetZoneId: 'sinnoh_route210', targetX: 24, targetY: 7, label: 'Oeste → Rota 210' }, { x: 21, y: 8, targetZoneId: 'sinnoh_route210', targetX: 24, targetY: 8, label: 'Oeste → Rota 210' }, { x: 10, y: 15, targetZoneId: 'sinnoh_route214', targetX: 9, targetY: 1, label: 'Sul → Rota 214' }, { x: 11, y: 15, targetZoneId: 'sinnoh_route214', targetX: 10, targetY: 1, label: 'Sul → Rota 214' }],
-    npcs: [{id: 'sinnoh_celestic_guide1', name: 'Guia local', role: 'guide', x: 15, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Celestic Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_celestic_guide2', name: 'Guia local', role: 'guide', x: 18, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Celestic Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_celestic_trainer1', name: 'Treinador local', role: 'trainer', x: 18, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Celestic Town? Então batalhe comigo!'], team: [{speciesId: 418, level: 26}, {speciesId: 396, level: 24}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_celestic_guide1', name: 'Guia local', role: 'guide', x: 15, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Celestic Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_celestic_guide2', name: 'Guia local', role: 'guide', x: 18, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Celestic Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_celestic_trainer1', name: 'Treinador local', role: 'trainer', x: 18, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Celestic Town? Então batalhe comigo!'], team: [{speciesId: 418, level: 26}, {speciesId: 396, level: 24}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 433, minLv: 31, maxLv: 34, weight: 22, terrain: 'grass' },
       { speciesId: 441, minLv: 31, maxLv: 34, weight: 20, terrain: 'grass' },
@@ -12053,7 +12114,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'pas_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Pastoria'}, {id: 'pas_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Pastoria — Crasher Wake', gymTheme: 'water', accentColor: '#0284c7'}, {id: 'pas_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Pastoria'}, {id: 'pas_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'pas_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 14, y: 13, title: 'Pastoria City', text: 'Norte → Rota 214 · Norte → Rota 214'}],
     portals: [{ x: 11, y: 0, targetZoneId: 'sinnoh_route214', targetX: 9, targetY: 18, label: 'Norte → Rota 214' }, { x: 12, y: 0, targetZoneId: 'sinnoh_route214', targetX: 10, targetY: 18, label: 'Norte → Rota 214' }, { x: 23, y: 8, targetZoneId: 'sinnoh_route212', targetX: 1, targetY: 7, label: 'Leste → Rota 212' }, { x: 23, y: 9, targetZoneId: 'sinnoh_route212', targetX: 1, targetY: 8, label: 'Leste → Rota 212' }],
-    npcs: [{id: 'sinnoh_pastoria_guide1', name: 'Guia local', role: 'guide', x: 12, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Pastoria City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_pastoria_guide2', name: 'Guia local', role: 'guide', x: 11, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Pastoria City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_pastoria_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Pastoria City? Então batalhe comigo!'], team: [{speciesId: 418, level: 23}, {speciesId: 443, level: 28}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_pastoria_guide1', name: 'Guia local', role: 'guide', x: 12, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Pastoria City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_pastoria_guide2', name: 'Guia local', role: 'guide', x: 11, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Pastoria City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_pastoria_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Pastoria City? Então batalhe comigo!'], team: [{speciesId: 418, level: 23}, {speciesId: 443, level: 28}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 418, minLv: 31, maxLv: 34, weight: 26, terrain: 'grass' },
       { speciesId: 396, minLv: 30, maxLv: 33, weight: 22, terrain: 'grass' },
@@ -12177,7 +12238,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'can_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Canalave'}, {id: 'can_gym', kind: 'gym', x: 11, y: 2, w: 6, h: 3, label: 'Ginásio Canalave — Byron', gymTheme: 'steel', accentColor: '#64748b'}, {id: 'can_mart', kind: 'pokemart', x: 16, y: 2, w: 4, h: 3, label: 'Mercado Canalave'}, {id: 'can_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 12, y: 12, title: 'Canalave City', text: 'Leste → Rota 218 (Surf) · Leste → Rota 218 (Surf)'}],
     portals: [{ x: 21, y: 7, targetZoneId: 'sinnoh_route218', targetX: 1, targetY: 6, label: 'Leste → Rota 218 (Surf)' }, { x: 21, y: 8, targetZoneId: 'sinnoh_route218', targetX: 1, targetY: 7, label: 'Leste → Rota 218 (Surf)' }],
-    npcs: [{id: 'sinnoh_canalave_guide1', name: 'Guia local', role: 'guide', x: 1, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Canalave City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_canalave_guide2', name: 'Guia local', role: 'guide', x: 19, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Canalave City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_canalave_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 11, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Canalave City? Então batalhe comigo!'], team: [{speciesId: 443, level: 23}, {speciesId: 403, level: 22}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_canalave_guide1', name: 'Guia local', role: 'guide', x: 1, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Canalave City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_canalave_guide2', name: 'Guia local', role: 'guide', x: 19, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Canalave City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_canalave_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 11, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Canalave City? Então batalhe comigo!'], team: [{speciesId: 443, level: 23}, {speciesId: 403, level: 22}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 431, minLv: 32, maxLv: 35, weight: 24, terrain: 'grass' },
       { speciesId: 425, minLv: 32, maxLv: 35, weight: 20, terrain: 'grass' },
@@ -12221,7 +12282,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'flo_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Floaroma'}, {id: 'flo_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 7, y: 10, title: 'Floaroma Town', text: 'Sul → Twinleaf & Jubilife · Sul → Twinleaf & Jubilife'}],
     portals: [{ x: 10, y: 15, targetZoneId: 'sinnoh_route209', targetX: 15, targetY: 1, label: 'Sul → Twinleaf & Jubilife' }, { x: 11, y: 15, targetZoneId: 'sinnoh_route209', targetX: 16, targetY: 1, label: 'Sul → Twinleaf & Jubilife' }, { x: 10, y: 0, targetZoneId: 'sinnoh_eterna_forest', targetX: 15, targetY: 18, label: 'Norte → Floresta Eterna' }, { x: 11, y: 0, targetZoneId: 'sinnoh_eterna_forest', targetX: 16, targetY: 18, label: 'Norte → Floresta Eterna' }],
-    npcs: [{id: 'sinnoh_floaroma_guide1', name: 'Guia local', role: 'guide', x: 8, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Floaroma Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_floaroma_guide2', name: 'Guia local', role: 'guide', x: 8, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Floaroma Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_floaroma_trainer1', name: 'Treinador local', role: 'trainer', x: 15, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Floaroma Town? Então batalhe comigo!'], team: [{speciesId: 443, level: 23}, {speciesId: 443, level: 23}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_floaroma_guide1', name: 'Guia local', role: 'guide', x: 8, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Floaroma Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_floaroma_guide2', name: 'Guia local', role: 'guide', x: 8, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Floaroma Town!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_floaroma_trainer1', name: 'Treinador local', role: 'trainer', x: 15, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Floaroma Town? Então batalhe comigo!'], team: [{speciesId: 443, level: 23}, {speciesId: 443, level: 23}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 420, minLv: 30, maxLv: 33, weight: 26, terrain: 'grass' },
       { speciesId: 415, minLv: 30, maxLv: 33, weight: 22, terrain: 'grass' },
@@ -12267,7 +12328,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'ete_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Eterna'}, {id: 'ete_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Eterna — Gardenia', gymTheme: 'grass', accentColor: '#16a34a'}, {id: 'ete_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Eterna'}, {id: 'ete_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'ete_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 13, y: 9, title: 'Eterna City', text: 'Sul → Floresta Eterna · Sul → Floresta Eterna'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'sinnoh_eterna_forest', targetX: 15, targetY: 1, label: 'Sul → Floresta Eterna' }, { x: 12, y: 17, targetZoneId: 'sinnoh_eterna_forest', targetX: 16, targetY: 1, label: 'Sul → Floresta Eterna' }, { x: 11, y: 0, targetZoneId: 'sinnoh_route211', targetX: 9, targetY: 18, label: 'Norte → Rota 211 & Mt. Coronet' }, { x: 12, y: 0, targetZoneId: 'sinnoh_route211', targetX: 10, targetY: 18, label: 'Norte → Rota 211 & Mt. Coronet' }],
-    npcs: [{id: 'sinnoh_eterna_guide1', name: 'Guia local', role: 'guide', x: 17, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Eterna City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_eterna_guide2', name: 'Guia local', role: 'guide', x: 12, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Eterna City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_eterna_trainer1', name: 'Treinador local', role: 'trainer', x: 18, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Eterna City? Então batalhe comigo!'], team: [{speciesId: 396, level: 22}, {speciesId: 427, level: 26}], rewardMoney: 1200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'sinnoh_eterna_guide1', name: 'Guia local', role: 'guide', x: 17, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Eterna City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_eterna_guide2', name: 'Guia local', role: 'guide', x: 12, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Eterna City!', 'Cuidado com os Pokémon da região!']}, {id: 'sinnoh_eterna_trainer1', name: 'Treinador local', role: 'trainer', x: 18, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Eterna City? Então batalhe comigo!'], team: [{speciesId: 396, level: 22}, {speciesId: 427, level: 26}], rewardMoney: 1200}],
     wildPool: [
       { speciesId: 406, minLv: 30, maxLv: 33, weight: 26, terrain: 'grass' },
       { speciesId: 415, minLv: 30, maxLv: 33, weight: 22, terrain: 'grass' },
@@ -12362,7 +12423,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     signs: [{x: 6, y: 8, title: 'Accumula Town', text: 'Sul → Rota 4 & Deserto · Sul → Rota 4 & Deserto'}],
     portals: [{ x: 10, y: 15, targetZoneId: 'unova_route4', targetX: 15, targetY: 1, label: 'Sul → Rota 4 & Deserto' }, { x: 11, y: 15, targetZoneId: 'unova_route4', targetX: 16, targetY: 1, label: 'Sul → Rota 4 & Deserto' }, { x: 10, y: 0, targetZoneId: 'unova_striaton', targetX: 11, targetY: 16, label: 'Norte → Striaton City' }, { x: 11, y: 0, targetZoneId: 'unova_striaton', targetX: 12, targetY: 16, label: 'Norte → Striaton City' }],
-    npcs: [{id: 'unova_accumula_guide1', name: 'Guia local', role: 'guide', x: 13, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Accumula Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_accumula_guide2', name: 'Guia local', role: 'guide', x: 11, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Accumula Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_accumula_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Accumula Town? Então batalhe comigo!'], team: [{speciesId: 554, level: 30}, {speciesId: 633, level: 34}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_accumula_guide1', name: 'Guia local', role: 'guide', x: 13, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Accumula Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_accumula_guide2', name: 'Guia local', role: 'guide', x: 11, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Accumula Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_accumula_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Accumula Town? Então batalhe comigo!'], team: [{speciesId: 554, level: 30}, {speciesId: 633, level: 34}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 511, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
       { speciesId: 513, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
@@ -12414,7 +12475,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'str_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Striaton'}, {id: 'str_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Striaton — Trio Elemental', gymTheme: 'grass', accentColor: '#ea580c'}, {id: 'str_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Striaton'}, {id: 'str_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'str_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 21, y: 9, title: 'Striaton City', text: 'Sul → Accumula Town · Sul → Accumula Town'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'unova_accumula', targetX: 10, targetY: 1, label: 'Sul → Accumula Town' }, { x: 12, y: 17, targetZoneId: 'unova_accumula', targetX: 11, targetY: 1, label: 'Sul → Accumula Town' }, { x: 11, y: 0, targetZoneId: 'unova_nacrene', targetX: 11, targetY: 16, label: 'Norte → Nacrene City' }, { x: 12, y: 0, targetZoneId: 'unova_nacrene', targetX: 12, targetY: 16, label: 'Norte → Nacrene City' }],
-    npcs: [{id: 'unova_striaton_guide1', name: 'Guia local', role: 'guide', x: 5, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Striaton City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_striaton_guide2', name: 'Guia local', role: 'guide', x: 9, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Striaton City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_striaton_trainer1', name: 'Treinador local', role: 'trainer', x: 19, y: 10, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Striaton City? Então batalhe comigo!'], team: [{speciesId: 552, level: 33}, {speciesId: 554, level: 36}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_striaton_guide1', name: 'Guia local', role: 'guide', x: 5, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Striaton City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_striaton_guide2', name: 'Guia local', role: 'guide', x: 9, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Striaton City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_striaton_trainer1', name: 'Treinador local', role: 'trainer', x: 19, y: 10, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Striaton City? Então batalhe comigo!'], team: [{speciesId: 552, level: 33}, {speciesId: 554, level: 36}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 524, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
       { speciesId: 532, minLv: 37, maxLv: 41, weight: 20, terrain: 'grass' },
@@ -12465,7 +12526,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'nac_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Nacrene'}, {id: 'nac_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Nacrene — Lenora', gymTheme: 'normal', accentColor: '#d97706'}, {id: 'nac_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Nacrene'}, {id: 'nac_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'nac_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 19, y: 8, title: 'Nacrene City', text: 'Sul → Striaton City · Sul → Striaton City'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'unova_striaton', targetX: 11, targetY: 1, label: 'Sul → Striaton City' }, { x: 12, y: 17, targetZoneId: 'unova_striaton', targetX: 12, targetY: 1, label: 'Sul → Striaton City' }, { x: 11, y: 0, targetZoneId: 'unova_castelia', targetX: 15, targetY: 18, label: 'Norte → Castelia City' }, { x: 12, y: 0, targetZoneId: 'unova_castelia', targetX: 16, targetY: 18, label: 'Norte → Castelia City' }],
-    npcs: [{id: 'unova_nacrene_guide1', name: 'Guia local', role: 'guide', x: 11, y: 16, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Nacrene City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_nacrene_guide2', name: 'Guia local', role: 'guide', x: 8, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Nacrene City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_nacrene_trainer1', name: 'Treinador local', role: 'trainer', x: 6, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Nacrene City? Então batalhe comigo!'], team: [{speciesId: 633, level: 31}, {speciesId: 552, level: 33}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_nacrene_guide1', name: 'Guia local', role: 'guide', x: 11, y: 16, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Nacrene City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_nacrene_guide2', name: 'Guia local', role: 'guide', x: 8, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Nacrene City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_nacrene_trainer1', name: 'Treinador local', role: 'trainer', x: 6, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Nacrene City? Então batalhe comigo!'], team: [{speciesId: 633, level: 31}, {speciesId: 552, level: 33}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 506, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
       { speciesId: 519, minLv: 37, maxLv: 41, weight: 20, terrain: 'grass' },
@@ -12517,7 +12578,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'dri_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Driftveil'}, {id: 'dri_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Driftveil — Clay', gymTheme: 'ground', accentColor: '#b45309'}, {id: 'dri_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Driftveil'}, {id: 'dri_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'dri_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 14, y: 13, title: 'Driftveil City', text: 'Sul → Nimbasa City · Sul → Nimbasa City'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'unova_nimbasa', targetX: 20, targetY: 1, label: 'Sul → Nimbasa City' }, { x: 12, y: 17, targetZoneId: 'unova_nimbasa', targetX: 21, targetY: 1, label: 'Sul → Nimbasa City' }, { x: 11, y: 0, targetZoneId: 'unova_mistralton', targetX: 11, targetY: 16, label: 'Norte → Mistralton City' }, { x: 12, y: 0, targetZoneId: 'unova_mistralton', targetX: 12, targetY: 16, label: 'Norte → Mistralton City' }],
-    npcs: [{id: 'unova_driftveil_guide1', name: 'Guia local', role: 'guide', x: 12, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Driftveil City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_driftveil_guide2', name: 'Guia local', role: 'guide', x: 11, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Driftveil City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_driftveil_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Driftveil City? Então batalhe comigo!'], team: [{speciesId: 633, level: 31}, {speciesId: 552, level: 36}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_driftveil_guide1', name: 'Guia local', role: 'guide', x: 12, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Driftveil City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_driftveil_guide2', name: 'Guia local', role: 'guide', x: 11, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Driftveil City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_driftveil_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Driftveil City? Então batalhe comigo!'], team: [{speciesId: 633, level: 31}, {speciesId: 552, level: 36}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 554, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
       { speciesId: 559, minLv: 37, maxLv: 41, weight: 20, terrain: 'grass' },
@@ -12614,7 +12675,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'mis_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Mistralton'}, {id: 'mis_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Mistralton — Skyla', gymTheme: 'flying', accentColor: '#38bdf8'}, {id: 'mis_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Mistralton'}, {id: 'mis_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'mis_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 14, y: 8, title: 'Mistralton City', text: 'Sul → Driftveil City · Sul → Driftveil City'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'unova_driftveil', targetX: 11, targetY: 1, label: 'Sul → Driftveil City' }, { x: 12, y: 17, targetZoneId: 'unova_driftveil', targetX: 12, targetY: 1, label: 'Sul → Driftveil City' }, { x: 11, y: 0, targetZoneId: 'unova_icirrus', targetX: 11, targetY: 16, label: 'Norte → Icirrus City' }, { x: 12, y: 0, targetZoneId: 'unova_icirrus', targetX: 12, targetY: 16, label: 'Norte → Icirrus City' }, { x: 7, y: 10, targetZoneId: 'unova_mistralton_cave', targetX: 15, targetY: 17, label: 'Entrar → Caverna Mistralton' },],
-    npcs: [{id: 'unova_mistralton_guide1', name: 'Guia local', role: 'guide', x: 20, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Mistralton City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_mistralton_guide2', name: 'Guia local', role: 'guide', x: 4, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Mistralton City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_mistralton_trainer1', name: 'Treinador local', role: 'trainer', x: 17, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Mistralton City? Então batalhe comigo!'], team: [{speciesId: 633, level: 28}, {speciesId: 594, level: 34}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_mistralton_guide1', name: 'Guia local', role: 'guide', x: 20, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Mistralton City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_mistralton_guide2', name: 'Guia local', role: 'guide', x: 4, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Mistralton City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_mistralton_trainer1', name: 'Treinador local', role: 'trainer', x: 17, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Mistralton City? Então batalhe comigo!'], team: [{speciesId: 633, level: 28}, {speciesId: 594, level: 34}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 536, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
       { speciesId: 527, minLv: 37, maxLv: 41, weight: 18, terrain: 'grass' },
@@ -12711,7 +12772,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'ici_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Icirrus'}, {id: 'ici_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Icirrus — Brycen', gymTheme: 'ice', accentColor: '#7dd3fc'}, {id: 'ici_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Icirrus'}, {id: 'ici_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'ici_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 12, y: 16, title: 'Icirrus City', text: 'Sul → Mistralton City · Sul → Mistralton City'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'unova_mistralton', targetX: 11, targetY: 1, label: 'Sul → Mistralton City' }, { x: 12, y: 17, targetZoneId: 'unova_mistralton', targetX: 12, targetY: 1, label: 'Sul → Mistralton City' }, { x: 11, y: 0, targetZoneId: 'unova_opelucid', targetX: 11, targetY: 16, label: 'Norte → Opelucid City' }, { x: 12, y: 0, targetZoneId: 'unova_opelucid', targetX: 12, targetY: 16, label: 'Norte → Opelucid City' }, { x: 15, y: 16, targetZoneId: 'unova_twist_mountain', targetX: 15, targetY: 17, label: 'Entrar → Twist Mountain' },],
-    npcs: [{id: 'unova_icirrus_guide1', name: 'Guia local', role: 'guide', x: 10, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Icirrus City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_icirrus_guide2', name: 'Guia local', role: 'guide', x: 11, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Icirrus City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_icirrus_trainer1', name: 'Treinador local', role: 'trainer', x: 8, y: 10, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Icirrus City? Então batalhe comigo!'], team: [{speciesId: 570, level: 31}, {speciesId: 554, level: 35}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_icirrus_guide1', name: 'Guia local', role: 'guide', x: 10, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Icirrus City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_icirrus_guide2', name: 'Guia local', role: 'guide', x: 11, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Icirrus City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_icirrus_trainer1', name: 'Treinador local', role: 'trainer', x: 8, y: 10, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Icirrus City? Então batalhe comigo!'], team: [{speciesId: 570, level: 31}, {speciesId: 554, level: 35}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 543, minLv: 37, maxLv: 41, weight: 20, terrain: 'grass' },
       { speciesId: 590, minLv: 37, maxLv: 41, weight: 18, terrain: 'grass' },
@@ -12764,7 +12825,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'ope_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Opelucid'}, {id: 'ope_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Opelucid — Iris', gymTheme: 'dragon', accentColor: '#7c3aed'}, {id: 'ope_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Opelucid'}, {id: 'ope_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'ope_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 15, y: 9, title: 'Opelucid City', text: 'Sul → Icirrus City · Sul → Icirrus City'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'unova_icirrus', targetX: 11, targetY: 1, label: 'Sul → Icirrus City' }, { x: 12, y: 17, targetZoneId: 'unova_icirrus', targetX: 12, targetY: 1, label: 'Sul → Icirrus City' }, { x: 11, y: 0, targetZoneId: 'unova_league', targetX: 15, targetY: 18, label: 'Norte → Liga Unova' }, { x: 12, y: 0, targetZoneId: 'unova_league', targetX: 16, targetY: 18, label: 'Norte → Liga Unova' }, { x: 0, y: 8, targetZoneId: 'unova_dragonspiral', targetX: 30, targetY: 10, label: 'Oeste → Torre Dragonspiral' }, { x: 0, y: 9, targetZoneId: 'unova_dragonspiral', targetX: 30, targetY: 11, label: 'Oeste → Torre Dragonspiral' }, { x: 23, y: 8, targetZoneId: 'unova_route13', targetX: 1, targetY: 7, label: 'Leste → Rota 13 & Lacunosa' }, { x: 23, y: 9, targetZoneId: 'unova_route13', targetX: 1, targetY: 8, label: 'Leste → Rota 13 & Lacunosa' }],
-    npcs: [{id: 'unova_opelucid_guide1', name: 'Guia local', role: 'guide', x: 12, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Opelucid City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_opelucid_guide2', name: 'Guia local', role: 'guide', x: 15, y: 14, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Opelucid City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_opelucid_trainer1', name: 'Treinador local', role: 'trainer', x: 16, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Opelucid City? Então batalhe comigo!'], team: [{speciesId: 633, level: 29}, {speciesId: 633, level: 36}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_opelucid_guide1', name: 'Guia local', role: 'guide', x: 12, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Opelucid City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_opelucid_guide2', name: 'Guia local', role: 'guide', x: 15, y: 14, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Opelucid City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_opelucid_trainer1', name: 'Treinador local', role: 'trainer', x: 16, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Opelucid City? Então batalhe comigo!'], team: [{speciesId: 633, level: 29}, {speciesId: 633, level: 36}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 570, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
       { speciesId: 509, minLv: 37, maxLv: 41, weight: 18, terrain: 'grass' },
@@ -12865,7 +12926,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'lac_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Lacunosa'}, {id: 'lac_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 16, y: 10, title: 'Lacunosa Town', text: 'Oeste → Rota 13 · Oeste → Rota 13'}],
     portals: [{ x: 0, y: 7, targetZoneId: 'unova_route13', targetX: 24, targetY: 7, label: 'Oeste → Rota 13' }, { x: 0, y: 8, targetZoneId: 'unova_route13', targetX: 24, targetY: 8, label: 'Oeste → Rota 13' }, { x: 10, y: 15, targetZoneId: 'unova_undella', targetX: 10, targetY: 1, label: 'Sul → Undella Town' }, { x: 11, y: 15, targetZoneId: 'unova_undella', targetX: 11, targetY: 1, label: 'Sul → Undella Town' }],
-    npcs: [{id: 'unova_lacunosa_guide1', name: 'Guia local', role: 'guide', x: 14, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Lacunosa Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_lacunosa_guide2', name: 'Guia local', role: 'guide', x: 8, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Lacunosa Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_lacunosa_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 1, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Lacunosa Town? Então batalhe comigo!'], team: [{speciesId: 554, level: 30}, {speciesId: 594, level: 32}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_lacunosa_guide1', name: 'Guia local', role: 'guide', x: 14, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Lacunosa Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_lacunosa_guide2', name: 'Guia local', role: 'guide', x: 8, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Lacunosa Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_lacunosa_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 1, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Lacunosa Town? Então batalhe comigo!'], team: [{speciesId: 554, level: 30}, {speciesId: 594, level: 32}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 582, minLv: 37, maxLv: 41, weight: 20, terrain: 'grass' },
       { speciesId: 613, minLv: 37, maxLv: 41, weight: 18, terrain: 'grass' },
@@ -12914,7 +12975,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'und_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Undella'}, {id: 'und_mart', kind: 'pokemart', x: 16, y: 2, w: 4, h: 3, label: 'Mercado Undella'}, {id: 'und_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 10, y: 11, title: 'Undella Town', text: 'Norte → Lacunosa Town · Norte → Lacunosa Town'}],
     portals: [{ x: 10, y: 0, targetZoneId: 'unova_lacunosa', targetX: 10, targetY: 14, label: 'Norte → Lacunosa Town' }, { x: 11, y: 0, targetZoneId: 'unova_lacunosa', targetX: 11, targetY: 14, label: 'Norte → Lacunosa Town' }, { x: 21, y: 7, targetZoneId: 'unova_blackcity', targetX: 1, targetY: 7, label: 'Leste → Black City' }, { x: 21, y: 8, targetZoneId: 'unova_blackcity', targetX: 1, targetY: 8, label: 'Leste → Black City' }],
-    npcs: [{id: 'unova_undella_guide1', name: 'Guia local', role: 'guide', x: 11, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Undella Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_undella_guide2', name: 'Guia local', role: 'guide', x: 11, y: 2, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Undella Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_undella_trainer1', name: 'Treinador local', role: 'trainer', x: 20, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Undella Town? Então batalhe comigo!'], team: [{speciesId: 570, level: 33}, {speciesId: 552, level: 31}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_undella_guide1', name: 'Guia local', role: 'guide', x: 11, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Undella Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_undella_guide2', name: 'Guia local', role: 'guide', x: 11, y: 2, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Undella Town!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_undella_trainer1', name: 'Treinador local', role: 'trainer', x: 20, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Undella Town? Então batalhe comigo!'], team: [{speciesId: 570, level: 33}, {speciesId: 552, level: 31}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 587, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
       { speciesId: 585, minLv: 37, maxLv: 41, weight: 18, terrain: 'grass' },
@@ -12960,7 +13021,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'bla_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Black City'}, {id: 'bla_mart', kind: 'pokemart', x: 16, y: 2, w: 4, h: 3, label: 'Mercado Black City'}, {id: 'bla_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 10, y: 1, title: 'Black City', text: 'Oeste → Undella Town · Oeste → Undella Town'}],
     portals: [{ x: 0, y: 7, targetZoneId: 'unova_undella', targetX: 20, targetY: 7, label: 'Oeste → Undella Town' }, { x: 0, y: 8, targetZoneId: 'unova_undella', targetX: 20, targetY: 8, label: 'Oeste → Undella Town' }],
-    npcs: [{id: 'unova_blackcity_guide1', name: 'Guia local', role: 'guide', x: 18, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Black City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_blackcity_guide2', name: 'Guia local', role: 'guide', x: 9, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Black City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_blackcity_trainer1', name: 'Treinador local', role: 'trainer', x: 13, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Black City? Então batalhe comigo!'], team: [{speciesId: 550, level: 34}, {speciesId: 551, level: 30}], rewardMoney: 1600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'unova_blackcity_guide1', name: 'Guia local', role: 'guide', x: 18, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Black City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_blackcity_guide2', name: 'Guia local', role: 'guide', x: 9, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Black City!', 'Cuidado com os Pokémon da região!']}, {id: 'unova_blackcity_trainer1', name: 'Treinador local', role: 'trainer', x: 13, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Black City? Então batalhe comigo!'], team: [{speciesId: 550, level: 34}, {speciesId: 551, level: 30}], rewardMoney: 1600}],
     wildPool: [
       { speciesId: 559, minLv: 37, maxLv: 41, weight: 22, terrain: 'grass' },
       { speciesId: 560, minLv: 39, maxLv: 43, weight: 18, terrain: 'grass' },
@@ -13010,7 +13071,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'van_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Vaniville'}, {id: 'van_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'van_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 1, y: 7, title: 'Vaniville Town', text: 'Oeste → Rota 5 · Oeste → Rota 5'}],
     portals: [{ x: 0, y: 7, targetZoneId: 'kalos_route5', targetX: 15, targetY: 1, label: 'Oeste → Rota 5' }, { x: 0, y: 8, targetZoneId: 'kalos_route5', targetX: 16, targetY: 1, label: 'Oeste → Rota 5' }, { x: 21, y: 7, targetZoneId: 'kalos_aquacorde', targetX: 1, targetY: 7, label: 'Leste → Aquacorde Town' }, { x: 21, y: 8, targetZoneId: 'kalos_aquacorde', targetX: 1, targetY: 8, label: 'Leste → Aquacorde Town' }],
-    npcs: [{id: 'kalos_vaniville_guide1', name: 'Guia local', role: 'guide', x: 20, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Vaniville Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_vaniville_guide2', name: 'Guia local', role: 'guide', x: 9, y: 3, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Vaniville Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_vaniville_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 5, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Vaniville Town? Então batalhe comigo!'], team: [{speciesId: 669, level: 35}, {speciesId: 661, level: 40}], rewardMoney: 2200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'kalos_vaniville_guide1', name: 'Guia local', role: 'guide', x: 20, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Vaniville Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_vaniville_guide2', name: 'Guia local', role: 'guide', x: 9, y: 3, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Vaniville Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_vaniville_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 5, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Vaniville Town? Então batalhe comigo!'], team: [{speciesId: 669, level: 35}, {speciesId: 661, level: 40}], rewardMoney: 2200}],
     wildPool: [
       { speciesId: 661, minLv: 45, maxLv: 49, weight: 24, terrain: 'grass' },
       { speciesId: 659, minLv: 45, maxLv: 49, weight: 22, terrain: 'grass' },
@@ -13060,7 +13121,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     signs: [{x: 3, y: 8, title: 'Aquacorde Town', text: 'Oeste → Vaniville Town · Oeste → Vaniville Town'}],
     portals: [{ x: 0, y: 7, targetZoneId: 'kalos_vaniville', targetX: 20, targetY: 7, label: 'Oeste → Vaniville Town' }, { x: 0, y: 8, targetZoneId: 'kalos_vaniville', targetX: 20, targetY: 8, label: 'Oeste → Vaniville Town' }, { x: 10, y: 0, targetZoneId: 'kalos_santalune', targetX: 15, targetY: 18, label: 'Norte → Santalune City' }, { x: 11, y: 0, targetZoneId: 'kalos_santalune', targetX: 16, targetY: 18, label: 'Norte → Santalune City' }],
-    npcs: [{id: 'kalos_aquacorde_guide1', name: 'Guia local', role: 'guide', x: 8, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Aquacorde Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_aquacorde_guide2', name: 'Guia local', role: 'guide', x: 18, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Aquacorde Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_aquacorde_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 4, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Aquacorde Town? Então batalhe comigo!'], team: [{speciesId: 656, level: 38}, {speciesId: 133, level: 38}], rewardMoney: 2200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'kalos_aquacorde_guide1', name: 'Guia local', role: 'guide', x: 8, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Aquacorde Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_aquacorde_guide2', name: 'Guia local', role: 'guide', x: 18, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Aquacorde Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_aquacorde_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 4, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Aquacorde Town? Então batalhe comigo!'], team: [{speciesId: 656, level: 38}, {speciesId: 133, level: 38}], rewardMoney: 2200}],
     wildPool: [
       { speciesId: 661, minLv: 45, maxLv: 49, weight: 24, terrain: 'grass' },
       { speciesId: 659, minLv: 45, maxLv: 49, weight: 22, terrain: 'grass' },
@@ -13152,7 +13213,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'cou_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Coumarine'}, {id: 'cou_gym', kind: 'gym', x: 11, y: 2, w: 6, h: 3, label: 'Ginásio Coumarine — Ramos', gymTheme: 'grass', accentColor: '#16a34a'}, {id: 'cou_mart', kind: 'pokemart', x: 16, y: 2, w: 4, h: 3, label: 'Mercado Coumarine'}, {id: 'cou_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'cou_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 3, y: 9, title: 'Coumarine City', text: 'Leste → Shalour City · Leste → Shalour City'}],
     portals: [{ x: 21, y: 7, targetZoneId: 'kalos_shalour', targetX: 1, targetY: 10, label: 'Leste → Shalour City' }, { x: 21, y: 8, targetZoneId: 'kalos_shalour', targetX: 1, targetY: 11, label: 'Leste → Shalour City' }, { x: 0, y: 7, targetZoneId: 'kalos_cyllage', targetX: 20, targetY: 7, label: 'Oeste → Cyllage City' }, { x: 0, y: 8, targetZoneId: 'kalos_cyllage', targetX: 20, targetY: 8, label: 'Oeste → Cyllage City' }],
-    npcs: [{id: 'kalos_coumarine_guide1', name: 'Guia local', role: 'guide', x: 11, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Coumarine City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_coumarine_guide2', name: 'Guia local', role: 'guide', x: 10, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Coumarine City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_coumarine_trainer1', name: 'Treinador local', role: 'trainer', x: 18, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Coumarine City? Então batalhe comigo!'], team: [{speciesId: 679, level: 40}, {speciesId: 661, level: 37}], rewardMoney: 2200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'kalos_coumarine_guide1', name: 'Guia local', role: 'guide', x: 11, y: 13, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Coumarine City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_coumarine_guide2', name: 'Guia local', role: 'guide', x: 10, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Coumarine City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_coumarine_trainer1', name: 'Treinador local', role: 'trainer', x: 18, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Coumarine City? Então batalhe comigo!'], team: [{speciesId: 679, level: 40}, {speciesId: 661, level: 37}], rewardMoney: 2200}],
     wildPool: [
       { speciesId: 667, minLv: 47, maxLv: 51, weight: 22, terrain: 'grass' },
       { speciesId: 670, minLv: 47, maxLv: 51, weight: 18, terrain: 'grass' },
@@ -13199,7 +13260,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'cyl_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Cyllage'}, {id: 'cyl_gym', kind: 'gym', x: 11, y: 2, w: 6, h: 3, label: 'Ginásio Cyllage — Grant', gymTheme: 'rock', accentColor: '#b45309'}, {id: 'cyl_mart', kind: 'pokemart', x: 16, y: 2, w: 4, h: 3, label: 'Mercado Cyllage'}, {id: 'cyl_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'cyl_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 5, y: 8, title: 'Cyllage City', text: 'Leste → Coumarine City · Leste → Coumarine City'}],
     portals: [{ x: 21, y: 7, targetZoneId: 'kalos_coumarine', targetX: 1, targetY: 7, label: 'Leste → Coumarine City' }, { x: 21, y: 8, targetZoneId: 'kalos_coumarine', targetX: 1, targetY: 8, label: 'Leste → Coumarine City' }, { x: 10, y: 15, targetZoneId: 'kalos_ambrette', targetX: 10, targetY: 1, label: 'Sul → Ambrette Town' }, { x: 11, y: 15, targetZoneId: 'kalos_ambrette', targetX: 11, targetY: 1, label: 'Sul → Ambrette Town' }],
-    npcs: [{id: 'kalos_cyllage_guide1', name: 'Guia local', role: 'guide', x: 9, y: 3, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Cyllage City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_cyllage_guide2', name: 'Guia local', role: 'guide', x: 4, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Cyllage City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_cyllage_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 5, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Cyllage City? Então batalhe comigo!'], team: [{speciesId: 133, level: 39}, {speciesId: 129, level: 43}], rewardMoney: 2200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'kalos_cyllage_guide1', name: 'Guia local', role: 'guide', x: 9, y: 3, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Cyllage City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_cyllage_guide2', name: 'Guia local', role: 'guide', x: 4, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Cyllage City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_cyllage_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 5, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Cyllage City? Então batalhe comigo!'], team: [{speciesId: 133, level: 39}, {speciesId: 129, level: 43}], rewardMoney: 2200}],
     wildPool: [
       { speciesId: 676, minLv: 47, maxLv: 51, weight: 22, terrain: 'grass' },
       { speciesId: 677, minLv: 47, maxLv: 51, weight: 20, terrain: 'grass' },
@@ -13290,7 +13351,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'amb_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Ambrette'}, {id: 'amb_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'amb_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 6, y: 7, title: 'Ambrette Town', text: 'Norte → Cyllage City · Norte → Cyllage City'}],
     portals: [{ x: 10, y: 0, targetZoneId: 'kalos_cyllage', targetX: 10, targetY: 14, label: 'Norte → Cyllage City' }, { x: 11, y: 0, targetZoneId: 'kalos_cyllage', targetX: 11, targetY: 14, label: 'Norte → Cyllage City' }, { x: 21, y: 7, targetZoneId: 'kalos_camphrier', targetX: 1, targetY: 7, label: 'Leste → Camphrier Town' }, { x: 21, y: 8, targetZoneId: 'kalos_camphrier', targetX: 1, targetY: 8, label: 'Leste → Camphrier Town' }, { x: 0, y: 7, targetZoneId: 'kalos_glittering_cave', targetX: 2, targetY: 9, label: 'Entrar → Caverna Glittering' },],
-    npcs: [{id: 'kalos_ambrette_guide1', name: 'Guia local', role: 'guide', x: 9, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Ambrette Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_ambrette_guide2', name: 'Guia local', role: 'guide', x: 17, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Ambrette Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_ambrette_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Ambrette Town? Então batalhe comigo!'], team: [{speciesId: 669, level: 35}, {speciesId: 669, level: 42}], rewardMoney: 2200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'kalos_ambrette_guide1', name: 'Guia local', role: 'guide', x: 9, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Ambrette Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_ambrette_guide2', name: 'Guia local', role: 'guide', x: 17, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Ambrette Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_ambrette_trainer1', name: 'Treinador local', role: 'trainer', x: 10, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Ambrette Town? Então batalhe comigo!'], team: [{speciesId: 669, level: 35}, {speciesId: 669, level: 42}], rewardMoney: 2200}],
     wildPool: [
       { speciesId: 688, minLv: 47, maxLv: 51, weight: 22, terrain: 'grass' },
       { speciesId: 690, minLv: 47, maxLv: 51, weight: 20, terrain: 'grass' },
@@ -13337,7 +13398,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'cam_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Camphrier'}, {id: 'cam_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'cam_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 11, y: 5, title: 'Camphrier Town', text: 'Oeste → Ambrette Town · Oeste → Ambrette Town'}],
     portals: [{ x: 0, y: 7, targetZoneId: 'kalos_ambrette', targetX: 20, targetY: 7, label: 'Oeste → Ambrette Town' }, { x: 0, y: 8, targetZoneId: 'kalos_ambrette', targetX: 20, targetY: 8, label: 'Oeste → Ambrette Town' }, { x: 21, y: 7, targetZoneId: 'kalos_lumiose', targetX: 1, targetY: 10, label: 'Leste → Lumiose City' }, { x: 21, y: 8, targetZoneId: 'kalos_lumiose', targetX: 1, targetY: 11, label: 'Leste → Lumiose City' }],
-    npcs: [{id: 'kalos_camphrier_guide1', name: 'Guia local', role: 'guide', x: 12, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Camphrier Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_camphrier_guide2', name: 'Guia local', role: 'guide', x: 18, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Camphrier Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_camphrier_trainer1', name: 'Treinador local', role: 'trainer', x: 18, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Camphrier Town? Então batalhe comigo!'], team: [{speciesId: 692, level: 38}, {speciesId: 669, level: 39}], rewardMoney: 2200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'kalos_camphrier_guide1', name: 'Guia local', role: 'guide', x: 12, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Camphrier Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_camphrier_guide2', name: 'Guia local', role: 'guide', x: 18, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Camphrier Town!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_camphrier_trainer1', name: 'Treinador local', role: 'trainer', x: 18, y: 8, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Camphrier Town? Então batalhe comigo!'], team: [{speciesId: 692, level: 38}, {speciesId: 669, level: 39}], rewardMoney: 2200}],
     wildPool: [
       { speciesId: 674, minLv: 47, maxLv: 51, weight: 22, terrain: 'grass' },
       { speciesId: 708, minLv: 47, maxLv: 51, weight: 20, terrain: 'grass' },
@@ -13383,7 +13444,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'ani_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Anistar'}, {id: 'ani_gym', kind: 'gym', x: 11, y: 2, w: 6, h: 3, label: 'Ginásio Anistar — Olympia', gymTheme: 'psychic', accentColor: '#7dd3fc'}, {id: 'ani_mart', kind: 'pokemart', x: 16, y: 2, w: 4, h: 3, label: 'Mercado Anistar'}, {id: 'ani_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'ani_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 8, y: 8, title: 'Anistar City', text: 'Norte → Laverre City · Norte → Laverre City'}],
     portals: [{ x: 10, y: 0, targetZoneId: 'kalos_laverre', targetX: 15, targetY: 18, label: 'Norte → Laverre City' }, { x: 11, y: 0, targetZoneId: 'kalos_laverre', targetX: 16, targetY: 18, label: 'Norte → Laverre City' }, { x: 10, y: 15, targetZoneId: 'kalos_snowbelle', targetX: 15, targetY: 18, label: 'Sul → Snowbelle City' }, { x: 11, y: 15, targetZoneId: 'kalos_snowbelle', targetX: 16, targetY: 18, label: 'Sul → Snowbelle City' }],
-    npcs: [{id: 'kalos_anistar_guide1', name: 'Guia local', role: 'guide', x: 16, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Anistar City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_anistar_guide2', name: 'Guia local', role: 'guide', x: 18, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Anistar City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_anistar_trainer1', name: 'Treinador local', role: 'trainer', x: 16, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Anistar City? Então batalhe comigo!'], team: [{speciesId: 692, level: 40}, {speciesId: 692, level: 38}], rewardMoney: 2200}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'kalos_anistar_guide1', name: 'Guia local', role: 'guide', x: 16, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Anistar City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_anistar_guide2', name: 'Guia local', role: 'guide', x: 18, y: 9, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Anistar City!', 'Cuidado com os Pokémon da região!']}, {id: 'kalos_anistar_trainer1', name: 'Treinador local', role: 'trainer', x: 16, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Anistar City? Então batalhe comigo!'], team: [{speciesId: 692, level: 40}, {speciesId: 692, level: 38}], rewardMoney: 2200}],
     wildPool: [
       { speciesId: 702, minLv: 47, maxLv: 51, weight: 22, terrain: 'grass' },
       { speciesId: 669, minLv: 47, maxLv: 51, weight: 20, terrain: 'grass' },
@@ -13530,7 +13591,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'iki_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Iki Town'}, {id: 'iki_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'iki_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 15, y: 7, title: 'Iki Town', text: 'Sul → Rota 1 · Sul → Rota 1'}],
     portals: [{ x: 10, y: 15, targetZoneId: 'alola_route1', targetX: 9, targetY: 1, label: 'Sul → Rota 1' }, { x: 11, y: 15, targetZoneId: 'alola_route1', targetX: 10, targetY: 1, label: 'Sul → Rota 1' }],
-    npcs: [{id: 'alola_ikitown_guide1', name: 'Guia local', role: 'guide', x: 10, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Iki Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_ikitown_guide2', name: 'Guia local', role: 'guide', x: 8, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Iki Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_ikitown_trainer1', name: 'Treinador local', role: 'trainer', x: 19, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Iki Town? Então batalhe comigo!'], team: [{speciesId: 778, level: 43}, {speciesId: 746, level: 42}], rewardMoney: 2600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'alola_ikitown_guide1', name: 'Guia local', role: 'guide', x: 10, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Iki Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_ikitown_guide2', name: 'Guia local', role: 'guide', x: 8, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Iki Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_ikitown_trainer1', name: 'Treinador local', role: 'trainer', x: 19, y: 9, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Iki Town? Então batalhe comigo!'], team: [{speciesId: 778, level: 43}, {speciesId: 746, level: 42}], rewardMoney: 2600}],
     wildPool: [
       { speciesId: 731, minLv: 50, maxLv: 54, weight: 26, terrain: 'grass' },
       { speciesId: 734, minLv: 50, maxLv: 54, weight: 24, terrain: 'grass' },
@@ -13626,7 +13687,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'hea_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Heahea'}, {id: 'hea_mart', kind: 'pokemart', x: 16, y: 2, w: 4, h: 3, label: 'Mercado Heahea'}, {id: 'hea_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'hea_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 18, y: 6, title: 'Heahea City', text: 'Sul → Rota 4 · Sul → Rota 4'}],
     portals: [{ x: 10, y: 15, targetZoneId: 'alola_route4', targetX: 9, targetY: 1, label: 'Sul → Rota 4' }, { x: 11, y: 15, targetZoneId: 'alola_route4', targetX: 10, targetY: 1, label: 'Sul → Rota 4' }, { x: 10, y: 0, targetZoneId: 'alola_route5', targetX: 9, targetY: 18, label: 'Norte → Rota 5' }, { x: 11, y: 0, targetZoneId: 'alola_route5', targetX: 10, targetY: 18, label: 'Norte → Rota 5' }, { x: 21, y: 7, targetZoneId: 'alola_aether', targetX: 1, targetY: 10, label: 'Leste → Paraíso Aether' }, { x: 21, y: 8, targetZoneId: 'alola_aether', targetX: 1, targetY: 11, label: 'Leste → Paraíso Aether' }],
-    npcs: [{id: 'alola_heahea_guide1', name: 'Guia local', role: 'guide', x: 10, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Heahea City!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_heahea_guide2', name: 'Guia local', role: 'guide', x: 15, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Heahea City!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_heahea_trainer1', name: 'Treinador local', role: 'trainer', x: 7, y: 11, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Heahea City? Então batalhe comigo!'], team: [{speciesId: 744, level: 38}, {speciesId: 733, level: 42}], rewardMoney: 2600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'alola_heahea_guide1', name: 'Guia local', role: 'guide', x: 10, y: 12, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Heahea City!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_heahea_guide2', name: 'Guia local', role: 'guide', x: 15, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Heahea City!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_heahea_trainer1', name: 'Treinador local', role: 'trainer', x: 7, y: 11, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Heahea City? Então batalhe comigo!'], team: [{speciesId: 744, level: 38}, {speciesId: 733, level: 42}], rewardMoney: 2600}],
     wildPool: [
       { speciesId: 731, minLv: 52, maxLv: 56, weight: 24, terrain: 'grass' },
       { speciesId: 732, minLv: 54, maxLv: 58, weight: 16, terrain: 'grass' },
@@ -13723,7 +13784,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'pan_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Paniola'}, {id: 'pan_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'pan_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 18, y: 7, title: 'Paniola Town', text: 'Sul → Rota 5 · Sul → Rota 5'}],
     portals: [{ x: 10, y: 15, targetZoneId: 'alola_route5', targetX: 9, targetY: 1, label: 'Sul → Rota 5' }, { x: 11, y: 15, targetZoneId: 'alola_route5', targetX: 10, targetY: 1, label: 'Sul → Rota 5' }],
-    npcs: [{id: 'alola_paniola_guide1', name: 'Guia local', role: 'guide', x: 10, y: 2, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Paniola Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_paniola_guide2', name: 'Guia local', role: 'guide', x: 2, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Paniola Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_paniola_trainer1', name: 'Treinador local', role: 'trainer', x: 20, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Paniola Town? Então batalhe comigo!'], team: [{speciesId: 350, level: 43}, {speciesId: 778, level: 41}], rewardMoney: 2600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'alola_paniola_guide1', name: 'Guia local', role: 'guide', x: 10, y: 2, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Paniola Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_paniola_guide2', name: 'Guia local', role: 'guide', x: 2, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Paniola Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_paniola_trainer1', name: 'Treinador local', role: 'trainer', x: 20, y: 6, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Paniola Town? Então batalhe comigo!'], team: [{speciesId: 350, level: 43}, {speciesId: 778, level: 41}], rewardMoney: 2600}],
     wildPool: [
       { speciesId: 749, minLv: 53, maxLv: 57, weight: 26, terrain: 'grass' },
       { speciesId: 759, minLv: 53, maxLv: 57, weight: 20, terrain: 'grass' },
@@ -13814,7 +13875,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'mal_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Malie'}, {id: 'mal_mart', kind: 'pokemart', x: 16, y: 2, w: 4, h: 3, label: 'Mercado Malie'}, {id: 'mal_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'mal_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 9, y: 7, title: 'Malie City', text: 'Oeste → Rota 6 · Oeste → Rota 6'}],
     portals: [{ x: 0, y: 7, targetZoneId: 'alola_route6', targetX: 24, targetY: 7, label: 'Oeste → Rota 6' }, { x: 0, y: 8, targetZoneId: 'alola_route6', targetX: 24, targetY: 8, label: 'Oeste → Rota 6' }, { x: 21, y: 7, targetZoneId: 'alola_route7', targetX: 1, targetY: 7, label: 'Leste → Rota 7' }, { x: 21, y: 8, targetZoneId: 'alola_route7', targetX: 1, targetY: 8, label: 'Leste → Rota 7' }],
-    npcs: [{id: 'alola_malie_guide1', name: 'Guia local', role: 'guide', x: 15, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Malie City!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_malie_guide2', name: 'Guia local', role: 'guide', x: 9, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Malie City!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_malie_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 3, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Malie City? Então batalhe comigo!'], team: [{speciesId: 742, level: 41}, {speciesId: 748, level: 43}], rewardMoney: 2600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'alola_malie_guide1', name: 'Guia local', role: 'guide', x: 15, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Malie City!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_malie_guide2', name: 'Guia local', role: 'guide', x: 9, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Malie City!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_malie_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 3, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Malie City? Então batalhe comigo!'], team: [{speciesId: 742, level: 41}, {speciesId: 748, level: 43}], rewardMoney: 2600}],
     wildPool: [
       { speciesId: 765, minLv: 56, maxLv: 60, weight: 22, terrain: 'grass' },
       { speciesId: 766, minLv: 56, maxLv: 60, weight: 20, terrain: 'grass' },
@@ -13909,7 +13970,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'tap_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Tapu Village'}, {id: 'tap_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'tap_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 8, y: 12, title: 'Tapu Village', text: 'Norte → Ilha Ula’ula · Norte → Ilha Ula’ula'}],
     portals: [{ x: 9, y: 0, targetZoneId: 'alola_ulaula', targetX: 15, targetY: 18, label: 'Norte → Ilha Ula’ula' }, { x: 10, y: 0, targetZoneId: 'alola_ulaula', targetX: 16, targetY: 18, label: 'Norte → Ilha Ula’ula' }, { x: 9, y: 15, targetZoneId: 'alola_po_town', targetX: 10, targetY: 1, label: 'Sul → Po Town' }, { x: 10, y: 15, targetZoneId: 'alola_po_town', targetX: 11, targetY: 1, label: 'Sul → Po Town' }],
-    npcs: [{id: 'alola_tapu_village_guide1', name: 'Guia local', role: 'guide', x: 11, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Tapu Village!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_tapu_village_guide2', name: 'Guia local', role: 'guide', x: 15, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Tapu Village!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_tapu_village_trainer1', name: 'Treinador local', role: 'trainer', x: 7, y: 10, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Tapu Village? Então batalhe comigo!'], team: [{speciesId: 778, level: 45}, {speciesId: 745, level: 45}], rewardMoney: 2600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'alola_tapu_village_guide1', name: 'Guia local', role: 'guide', x: 11, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Tapu Village!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_tapu_village_guide2', name: 'Guia local', role: 'guide', x: 15, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Tapu Village!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_tapu_village_trainer1', name: 'Treinador local', role: 'trainer', x: 7, y: 10, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Tapu Village? Então batalhe comigo!'], team: [{speciesId: 778, level: 45}, {speciesId: 745, level: 45}], rewardMoney: 2600}],
     wildPool: [
       { speciesId: 775, minLv: 57, maxLv: 61, weight: 24, terrain: 'grass' },
       { speciesId: 774, minLv: 57, maxLv: 61, weight: 18, terrain: 'grass' },
@@ -13953,7 +14014,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'po_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Po Town'}, {id: 'po_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'po_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 1, y: 7, title: 'Po Town', text: 'Norte → Tapu Village · Norte → Tapu Village'}],
     portals: [{ x: 10, y: 0, targetZoneId: 'alola_tapu_village', targetX: 9, targetY: 14, label: 'Norte → Tapu Village' }, { x: 11, y: 0, targetZoneId: 'alola_tapu_village', targetX: 10, targetY: 14, label: 'Norte → Tapu Village' }],
-    npcs: [{id: 'alola_po_town_guide1', name: 'Guia local', role: 'guide', x: 17, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Po Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_po_town_guide2', name: 'Guia local', role: 'guide', x: 9, y: 4, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Po Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_po_town_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 12, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Po Town? Então batalhe comigo!'], team: [{speciesId: 746, level: 45}, {speciesId: 746, level: 42}], rewardMoney: 2600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'alola_po_town_guide1', name: 'Guia local', role: 'guide', x: 17, y: 6, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Po Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_po_town_guide2', name: 'Guia local', role: 'guide', x: 9, y: 4, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Po Town!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_po_town_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 12, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Po Town? Então batalhe comigo!'], team: [{speciesId: 746, level: 45}, {speciesId: 746, level: 42}], rewardMoney: 2600}],
     wildPool: [
       { speciesId: 757, minLv: 57, maxLv: 61, weight: 24, terrain: 'grass' },
       { speciesId: 758, minLv: 59, maxLv: 63, weight: 16, terrain: 'grass' },
@@ -13997,7 +14058,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'sea_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Seafolk'}, {id: 'sea_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'sea_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 4, y: 7, title: 'Seafolk Village', text: 'Leste → Ilha Poni · Leste → Ilha Poni'}],
     portals: [{ x: 19, y: 7, targetZoneId: 'alola_poni', targetX: 1, targetY: 7, label: 'Leste → Ilha Poni' }, { x: 19, y: 8, targetZoneId: 'alola_poni', targetX: 1, targetY: 8, label: 'Leste → Ilha Poni' }],
-    npcs: [{id: 'alola_seafolk_guide1', name: 'Guia local', role: 'guide', x: 12, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Seafolk Village!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_seafolk_guide2', name: 'Guia local', role: 'guide', x: 10, y: 2, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Seafolk Village!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_seafolk_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Seafolk Village? Então batalhe comigo!'], team: [{speciesId: 744, level: 39}, {speciesId: 746, level: 44}], rewardMoney: 2600}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'alola_seafolk_guide1', name: 'Guia local', role: 'guide', x: 12, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Seafolk Village!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_seafolk_guide2', name: 'Guia local', role: 'guide', x: 10, y: 2, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Seafolk Village!', 'Cuidado com os Pokémon da região!']}, {id: 'alola_seafolk_trainer1', name: 'Treinador local', role: 'trainer', x: 9, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Seafolk Village? Então batalhe comigo!'], team: [{speciesId: 744, level: 39}, {speciesId: 746, level: 44}], rewardMoney: 2600}],
     wildPool: [
       { speciesId: 751, minLv: 57, maxLv: 61, weight: 22, terrain: 'grass' },
       { speciesId: 752, minLv: 59, maxLv: 63, weight: 16, terrain: 'grass' },
@@ -14042,7 +14103,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'che_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Cherrygrove'}, {id: 'che_house1', kind: 'house', x: 2, y: 11, w: 4, h: 3, label: 'Casa'}, {id: 'che_house2', kind: 'house', x: 16, y: 11, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 14, y: 11, title: 'Cherrygrove City', text: 'Sul → New Bark & Rota 29 · Sul → New Bark & Rota 29'}],
     portals: [{ x: 10, y: 15, targetZoneId: 'johto_route29', targetX: 15, targetY: 1, label: 'Sul → New Bark & Rota 29' }, { x: 11, y: 15, targetZoneId: 'johto_route29', targetX: 16, targetY: 1, label: 'Sul → New Bark & Rota 29' }, { x: 10, y: 0, targetZoneId: 'johto_route30', targetX: 9, targetY: 18, label: 'Norte → Rota 30' }, { x: 11, y: 0, targetZoneId: 'johto_route30', targetX: 10, targetY: 18, label: 'Norte → Rota 30' }],
-    npcs: [{id: 'johto_cherrygrove_guide1', name: 'Guia local', role: 'guide', x: 15, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Cherrygrove City!', 'Cuidado com os Pokémon da região!']}, {id: 'johto_cherrygrove_guide2', name: 'Guia local', role: 'guide', x: 7, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Cherrygrove City!', 'Cuidado com os Pokémon da região!']}, {id: 'johto_cherrygrove_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 13, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Cherrygrove City? Então batalhe comigo!'], team: [{speciesId: 163, level: 14}, {speciesId: 183, level: 19}], rewardMoney: 1000}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'johto_cherrygrove_guide1', name: 'Guia local', role: 'guide', x: 15, y: 7, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Cherrygrove City!', 'Cuidado com os Pokémon da região!']}, {id: 'johto_cherrygrove_guide2', name: 'Guia local', role: 'guide', x: 7, y: 8, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Cherrygrove City!', 'Cuidado com os Pokémon da região!']}, {id: 'johto_cherrygrove_trainer1', name: 'Treinador local', role: 'trainer', x: 11, y: 13, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Cherrygrove City? Então batalhe comigo!'], team: [{speciesId: 163, level: 14}, {speciesId: 183, level: 19}], rewardMoney: 1000}],
     wildPool: [{"speciesId":161,"minLv":15,"maxLv":19,"weight":26,"terrain":"grass"},{"speciesId":163,"minLv":15,"maxLv":19,"weight":22,"terrain":"grass"},{"speciesId":16,"minLv":15,"maxLv":19,"weight":20,"terrain":"grass"},{"speciesId":187,"minLv":16,"maxLv":19,"weight":16,"terrain":"grass"},{"speciesId":172,"minLv":14,"maxLv":17,"weight":8,"terrain":"grass"}],
   },
   johto_route30: {
@@ -14270,7 +14331,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     buildings: [{id: 'ecr_center', kind: 'pokecenter', x: 2, y: 2, w: 4, h: 3, label: 'Centro Ecruteak'}, {id: 'ecr_gym', kind: 'gym', x: 9, y: 2, w: 6, h: 3, label: 'Ginásio Ecruteak — Morty', gymTheme: 'ghost', accentColor: '#7c3aed'}, {id: 'ecr_mart', kind: 'pokemart', x: 18, y: 2, w: 4, h: 3, label: 'Mercado Ecruteak'}, {id: 'ecr_house1', kind: 'house', x: 2, y: 13, w: 4, h: 3, label: 'Casa'}, {id: 'ecr_house2', kind: 'house', x: 18, y: 13, w: 4, h: 3, label: 'Casa'}],
     signs: [{x: 7, y: 9, title: 'Ecruteak City', text: 'Sul → Rota 36 & Parque Nacional · Sul → Rota 36 & Parque Nacional'}],
     portals: [{ x: 11, y: 17, targetZoneId: 'johto_route36', targetX: 9, targetY: 1, label: 'Sul → Rota 36 & Parque Nacional' }, { x: 12, y: 17, targetZoneId: 'johto_route36', targetX: 10, targetY: 1, label: 'Sul → Rota 36 & Parque Nacional' }, { x: 0, y: 8, targetZoneId: 'johto_route38', targetX: 24, targetY: 7, label: 'Oeste → Rota 38 & Olivine' }, { x: 0, y: 9, targetZoneId: 'johto_route38', targetX: 24, targetY: 8, label: 'Oeste → Rota 38 & Olivine' }, { x: 23, y: 8, targetZoneId: 'johto_mahogany', targetX: 1, targetY: 10, label: 'Leste → Mahogany & Lago da Fúria' }, { x: 23, y: 9, targetZoneId: 'johto_mahogany', targetX: 1, targetY: 11, label: 'Leste → Mahogany & Lago da Fúria' }],
-    npcs: [{id: 'johto_ecruteak_guide1', name: 'Guia local', role: 'guide', x: 13, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Ecruteak City!', 'Cuidado com os Pokémon da região!']}, {id: 'johto_ecruteak_guide2', name: 'Guia local', role: 'guide', x: 12, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Ecruteak City!', 'Cuidado com os Pokémon da região!']}, {id: 'johto_ecruteak_trainer1', name: 'Treinador local', role: 'trainer', x: 2, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Ecruteak City? Então batalhe comigo!'], team: [{speciesId: 161, level: 20}, {speciesId: 129, level: 21}], rewardMoney: 1000}],
+    npcs: [ { id: 'event_announcer', name: 'Anunciante do Evento', role: 'event', x: 3, y: 6, dir: 'right', jacketColor: '#dc2626', hairColor: '#f8fafc', jacketStyle: 'coat', dialogue: ['🎉 Eventos sazonais acontecem aqui no Centro Pokémon! Fale comigo para ver o evento ativo, resgatar seu presente e viajar para a caçada!', 'Natal, Halloween, Páscoa, Namorados e Verão — cada estação tem presente e uma região de caça especial.'] }, {id: 'johto_ecruteak_guide1', name: 'Guia local', role: 'guide', x: 13, y: 11, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Ecruteak City!', 'Cuidado com os Pokémon da região!']}, {id: 'johto_ecruteak_guide2', name: 'Guia local', role: 'guide', x: 12, y: 10, dir: 'down', jacketColor: '#0ea5e9', hairColor: '#78350f', dialogue: ['Bem-vindo a Ecruteak City!', 'Cuidado com os Pokémon da região!']}, {id: 'johto_ecruteak_trainer1', name: 'Treinador local', role: 'trainer', x: 2, y: 7, dir: 'down', jacketColor: '#dc2626', hairColor: '#1e293b', dialogue: ['Você também está viajando por Ecruteak City? Então batalhe comigo!'], team: [{speciesId: 161, level: 20}, {speciesId: 129, level: 21}], rewardMoney: 1000}],
     wildPool: [{"speciesId":92,"minLv":16,"maxLv":20,"weight":26,"terrain":"grass"},{"speciesId":163,"minLv":15,"maxLv":19,"weight":22,"terrain":"grass"},{"speciesId":161,"minLv":15,"maxLv":19,"weight":18,"terrain":"grass"},{"speciesId":187,"minLv":16,"maxLv":20,"weight":14,"terrain":"grass"},{"speciesId":200,"minLv":18,"maxLv":22,"weight":8,"terrain":"grass"},{"speciesId":198,"minLv":18,"maxLv":22,"weight":8,"terrain":"grass"}],
   },
   johto_route38: {
@@ -14790,6 +14851,109 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
     ],
     parentZoneId: 'hoenn_route125',
   } as WorldMapZone,
+  event_christmas_village: {
+    id: 'event_christmas_village', name: 'Vila Nevada', subtitle: 'Evento de Natal · Vila temporária de gelo',
+    region: 'sinnoh', width: 32, height: 20, requiredBadges: 0,
+    palette: { grass: '#bfdbfe', grassAlt: '#93c5fd', tallGrass: '#3b82f6', darkGrass: '#1e40af', path: '#e2e8f0', pathBorder: '#94a3b8', water: '#0284c7', tree: '#334155', treeDark: '#1e293b', ambient: 'snow' },
+    tiles: parseTiles([
+      "###############PP###############",
+      "#IIIIIIIIIIIIII==IIIIIIIIIIIIII#",
+      "#I#####I###IIII==III####I#####I#",
+      "#I#####I###IIII==III####I#####I#",
+      "#I#####IIIIIIII==IIIIIIII#####I#",
+      "#IIIIIIIIIIIIII==IIIIIIIIIIIIII#",
+      "#IIIIIIIIIIIIII==IIIIIIIIIIIIII#",
+      "#IIIIIIIIIIIIII==IIIIIIIIIIIIII#",
+      "#IIIIIIIIIII========IIIIIIIIIII#",
+      "#IIIIIIIIIII========IIIIIIIIIII#",
+      "#==============================#",
+      "#==============================#",
+      "#IIIIIIIIIII========IIIII####II#",
+      "#IIIIIIIIIII========IIIII####II#",
+      "#I#####IIIIIIII==IIIIIIII####II#",
+      "#I#####IIIIIIII==IIIIIII~~~~~~I#",
+      "#I#####I###IIII==IIIIIII~~~~~~I#",
+      "#IIIIIII###IIII==III###I~~~~~~I#",
+      "#IIIIIIIIIIIIII==III###IIIIIIII#",
+      "###############PP###############",
+    ]),
+    buildings: [
+      { id: "xmas_house1", kind: "house", x: 2, y: 2, w: 5, h: 3, label: "Casa da Vila" },
+      { id: "xmas_house2", kind: "house", x: 25, y: 2, w: 5, h: 3, label: "Casa da Vila" },
+      { id: "xmas_house3", kind: "house", x: 2, y: 14, w: 5, h: 3, label: "Casa da Vila" },
+      { id: "xmas_house4", kind: "house", x: 25, y: 12, w: 4, h: 3, label: "Casa da Vila" },
+    ],
+    signs: [
+      { x: 13, y: 8, title: "Vila Nevada", text: "Evento de Natal! Norte: Floresta Natalina (caça). Sul: saída para Snowpoint. Pegue seu presente com o Papai Noel na praça!" },
+      { x: 17, y: 1, title: "Floresta Natalina", text: "Pokémon de gelo selvagens. Capture 5 espécies diferentes para despertar o Regice!" },
+    ],
+    portals: [
+      { x: 15, y: 0, targetZoneId: "event_christmas_forest", targetX: 15, targetY: 18, label: "Norte → Floresta Natalina" },
+      { x: 16, y: 0, targetZoneId: "event_christmas_forest", targetX: 16, targetY: 18, label: "Norte → Floresta Natalina" },
+      { x: 15, y: 19, targetZoneId: "sinnoh_snowpoint", targetX: 5, targetY: 7, label: "Sul → Snowpoint City" },
+      { x: 16, y: 19, targetZoneId: "sinnoh_snowpoint", targetX: 5, targetY: 7, label: "Sul → Snowpoint City" },
+    ],
+    npcs: [
+      { id: "santa_event", name: "Papai Noel", role: "event", x: 17, y: 10, dir: "down", jacketColor: "#dc2626", hairColor: "#f8fafc", jacketStyle: "coat", eventId: "christmas", dialogue: ["Ho ho ho! Bem-vindo à Vila Nevada!", "Pegue seu presente de Natal comigo e boa caça na Floresta Natalina!"] },
+      { id: "xmas_guide", name: "Anfitrião da Vila", role: "guide", x: 14, y: 12, dir: "down", jacketColor: "#0ea5e9", hairColor: "#78350f", dialogue: ["A Floresta fica ao norte da vila.", "Capture 5 espécies diferentes na floresta para despertar o Regice no altar do nordeste!"] },
+      { id: "xmas_forester", name: "Guardião da Floresta", role: "guide", x: 17, y: 2, dir: "up", jacketColor: "#166534", hairColor: "#1e293b", dialogue: ["Cuidado com o caminho, treinador. Delibird e Vanillite adoram essa neve!", "O altar do Regice fica no nordeste da floresta."] },
+    ],
+    wildPool: [],
+  },
+  event_christmas_forest: {
+    id: 'event_christmas_forest', name: 'Floresta Natalina', subtitle: 'Evento de Natal · Caça de Pokémon de gelo',
+    region: 'sinnoh', width: 32, height: 20, requiredBadges: 0,
+    palette: { grass: '#bfdbfe', grassAlt: '#93c5fd', tallGrass: '#3b82f6', darkGrass: '#1e40af', path: '#e2e8f0', pathBorder: '#94a3b8', water: '#0284c7', tree: '#334155', treeDark: '#1e293b', ambient: 'snow' },
+    tiles: parseTiles([
+      "################################",
+      "#IIIIIIIIIIIIIIIIIIIIIIIIIIIIII#",
+      "#I##########IIIIIIIIIII=+======#",
+      "#II;;,,,,IIIIIIIIIIIIII========#",
+      "#II,,,,,,IIIIII================#",
+      "#II,,,,,,IIIIII================#",
+      "#I####IIIIIIIII==IIIIII========#",
+      "#I####II,,,,III==II###IIIIIIIII#",
+      "#I####II,,,,III==II#########III#",
+      "#I####IIIII###I==IIIII######III#",
+      "#IIIIIIIIII###I==IIIII######III#",
+      "#IIIIIIIIII###I==IIIIIIIIIIIIII#",
+      "#II,,,,,;;IIIII==IIIIIIIIIIIIII#",
+      "#II,,,,,#####II==III;;,,,####II#",
+      "#II,,,,,#####II==III,,,,,####II#",
+      "#IIIIIII#####II==III,,,,,####II#",
+      "#IIIIIII#####II==IIIIIIII####II#",
+      "#III########III==I####III####II#",
+      "#III########III==I####IIIIIIIII#",
+      "###############PP###############",
+    ]),
+    buildings: [],
+    signs: [
+      { x: 14, y: 17, title: "Floresta Natalina", text: "Caça de Pokémon de gelo! O altar do Regice fica no nordeste, seguindo a trilha iluminada." },
+      { x: 23, y: 6, title: "Altar do Regice", text: "Capture 5 espécies distintas desta floresta para quebrar o selo de gelo." },
+    ],
+    portals: [
+      { x: 15, y: 19, targetZoneId: "event_christmas_village", targetX: 15, targetY: 1, label: "Sul → Vila Nevada" },
+      { x: 16, y: 19, targetZoneId: "event_christmas_village", targetX: 16, targetY: 1, label: "Sul → Vila Nevada" },
+    ],
+    npcs: [
+      { id: "regice_altar", name: "Altar do Regice", role: "event", x: 28, y: 3, dir: "down", jacketColor: "#0ea5e9", hairColor: "#e0f2fe", jacketStyle: "kimono", eventId: "christmas", dialogue: ["Uma estátua de gelo antigo aguarda..."] },
+      { id: "xmas_forest_guide", name: "Guardião da Floresta", role: "guide", x: 14, y: 6, dir: "right", jacketColor: "#166534", hairColor: "#1e293b", dialogue: ["O altar fica no nordeste, seguindo a trilha!", "Mostre 5 espécies da floresta na sua Pokédex para despertar o Regice."] },
+    ],
+    wildPool: [
+      { speciesId: 225, minLv: 38, maxLv: 48, weight: 18, terrain: 'grass' },
+      { speciesId: 361, minLv: 36, maxLv: 46, weight: 20, terrain: 'grass' },
+      { speciesId: 574, minLv: 38, maxLv: 48, weight: 16, terrain: 'grass' },
+      { speciesId: 613, minLv: 40, maxLv: 50, weight: 16, terrain: 'grass' },
+      { speciesId: 220, minLv: 36, maxLv: 46, weight: 14, terrain: 'grass' },
+      { speciesId: 215, minLv: 42, maxLv: 52, weight: 12, terrain: 'grass' },
+      { speciesId: 10103, minLv: 40, maxLv: 50, weight: 10, terrain: 'grass' },
+      { speciesId: 124, minLv: 44, maxLv: 52, weight: 8, terrain: 'grass' },
+      { speciesId: 575, minLv: 44, maxLv: 52, weight: 6, terrain: 'grass' },
+      { speciesId: 221, minLv: 46, maxLv: 54, weight: 5, terrain: 'grass' },
+      { speciesId: 362, minLv: 48, maxLv: 55, weight: 3, terrain: 'grass' },
+      { speciesId: 614, minLv: 48, maxLv: 55, weight: 3, terrain: 'grass' },
+    ],
+  },
 };
 
 const INDOOR_ONLY_ROLES = new Set([
@@ -14972,4 +15136,5 @@ export const ZONE_ORDER = [
   'alola_lanakila', 'alola_lanakila_interior',
  'hoenn_route124_underwater',
  'hoenn_route125_underwater',
+  'event_christmas_village', 'event_christmas_forest',
 ];

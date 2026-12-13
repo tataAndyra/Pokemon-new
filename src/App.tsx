@@ -52,6 +52,19 @@ import {
   SEASONAL_EVENTS_DATA,
 } from './data/pokemonData';
 import { WORLD_ZONES } from './data/worldMaps';
+import {
+  SEASONAL_EVENTS,
+  getActiveSeasonalEvent,
+  getNextSeasonalEvent,
+  getSeasonalEventById,
+  isSeasonalEventActive,
+  daysUntilSeasonalEvent,
+  seasonalEventDaysRemaining,
+  countEventDexProgress,
+  readClaimedEventGifts,
+  claimSeasonalEventGift,
+  type SeasonalEventDef,
+} from './data/seasonalEvents';
 import { createBuildingInterior } from './data/interiors';
 import { ALL_MOVES } from './data/moves';
 import type { Move, StatBlock } from './types/game';
@@ -545,6 +558,30 @@ export default function App() {
   };
   const [inventory, setInventory] = useState<Item[]>(INITIAL_ITEMS);
   const [events, setEvents] = useState<SeasonalEvent[]>(SEASONAL_EVENTS_DATA);
+  const [claimedEventGifts, setClaimedEventGifts] = useState<string[]>(() => readClaimedEventGifts());
+  const handleClaimEventGift = (ev: SeasonalEventDef) => {
+    if (!claimSeasonalEventGift(ev.id)) {
+      addNotification('🎁 Você já resgatou o presente deste evento!');
+      return;
+    }
+    ev.gift.forEach((g) => grantItem(g.itemId, g.count));
+    setClaimedEventGifts(readClaimedEventGifts());
+    sound.playBadge();
+    addNotification(`🎁 ${ev.giftLabel} resgatado: ${ev.gift.map((g) => {
+      const it = INITIAL_ITEMS.find((i) => i.id === g.itemId);
+      return `${it?.icon || ''} ${it?.name || g.itemId} ×${g.count}`;
+    }).join(', ')}!`);
+  };
+  const handleTravelToEvent = (ev: SeasonalEventDef) => {
+    if (!ev.hubZoneId || !WORLD_ZONES[ev.hubZoneId]) return;
+    setActiveModal(null);
+    setActiveInteriorZone(null);
+    setMountMode('walk');
+    setCurrentZoneId(ev.hubZoneId);
+    setPlayerPos(ev.hubSpawn || { x: 15, y: 11 });
+    sound.playHeal();
+    addNotification(`${ev.icon} Você chegou à ${WORLD_ZONES[ev.hubZoneId].name}!`);
+  };
 
   // Mercado P2P: SÓ o que os players anunciam. Nenhum anúncio semeado/NPC, nada dado de graça. Preço livre. Shiny NÃO entra.
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
@@ -2487,6 +2524,87 @@ export default function App() {
       return;
     }
 
+    // Anunciante de Evento Sazonal (todos os Centros Pokémon): abre o modal de eventos
+    if (npc.role === 'event') {
+      const activeEv = getActiveSeasonalEvent();
+      sound.playClick();
+      if (activeEv) {
+        setDialogue({
+          speaker: npc.name,
+          lines: [...activeEv.introLines, 'Vou abrir o painel do evento — resgate seu presente e boa caçada!'],
+          index: 0,
+          onComplete: () => setActiveModal('events'),
+        });
+      } else {
+        const nextEv = getNextSeasonalEvent();
+        const days = nextEv ? daysUntilSeasonalEvent(nextEv) : 0;
+        setDialogue({
+          speaker: npc.name,
+          lines: [
+            '🎉 Eventos sazonais acontecem aqui nos Centros Pokémon!',
+            nextEv
+              ? `Nenhum evento ativo agora. O próximo é ${nextEv.icon} ${nextEv.name} (${nextEv.windowLabel}) — faltam ${days} dia${days === 1 ? '' : 's'}!`
+              : 'Volte sempre: novos eventos chegam a cada estação!',
+          ],
+          index: 0,
+          onComplete: () => setActiveModal('events'),
+        });
+      }
+      return;
+    }
+
+    // Altar do Regice (Evento de Natal): quest = 5 espécies da caça capturadas; lendário capturável
+    if (npc.id === 'regice_altar') {
+      const ev = getSeasonalEventById('christmas');
+      if (!ev || !isSeasonalEventActive(ev)) {
+        setDialogue({
+          speaker: npc.name,
+          lines: ['A magia do Natal passou... O selo de gelo dorme até o próximo dezembro.'],
+          index: 0,
+        });
+        return;
+      }
+      if (caughtSpeciesIds.includes(378)) {
+        setDialogue({
+          speaker: npc.name,
+          lines: ['O altar está tranquilo. O Regice já segue com você — cuide bem dele! ❄️'],
+          index: 0,
+        });
+        return;
+      }
+      const progress = countEventDexProgress(caughtSpeciesIds, ev);
+      if (progress < ev.dexGoal) {
+        sound.playHit();
+        setDialogue({
+          speaker: npc.name,
+          lines: [
+            `O selo de gelo resiste... Você capturou ${progress}/${ev.dexGoal} espécies da Floresta Natalina.`,
+            'Cace Delibird, Snorunt, Vanillite, Cubchoo e outros Pokémon de gelo na floresta ao sul e volte quando completar a coleção!',
+          ],
+          index: 0,
+        });
+        return;
+      }
+      sound.playEncounter();
+      setDialogue({
+        speaker: npc.name,
+        lines: [`❄️ O selo se parte! O Regice desperta diante de você! (Nv.${ev.legendary?.level || 70})`, 'Capture-o para completar o Evento de Natal!'],
+        index: 0,
+        onComplete: () => {
+          const sp = POKEMON_SPECIES.find((s) => s.id === 378) || POKEMON_SPECIES[0];
+          const regice = createPokemonInstance(sp, ev.legendary?.level || 70, { perfectIvs: true, ot: 'Altar de Neve' });
+          setActiveBattle({
+            mode: 'wild',
+            title: 'Regice · Lendário do Evento de Natal',
+            enemies: [regice],
+            currentEnemyIndex: 0,
+            rewardMoney: 4000,
+          });
+        },
+      });
+      return;
+    }
+
     // BOSS Lendário (sistema único): altar exige TODAS as insígnias + Pokémon Nv.100.
     const legendaryBossCfg = LEGENDARY_BOSS_CONFIGS[npc.id];
     if (legendaryBossCfg) {
@@ -4132,6 +4250,15 @@ export default function App() {
       {activeModal === 'events' && (
         <EventsModal
           events={events}
+          seasonalActive={getActiveSeasonalEvent()}
+          claimedGifts={claimedEventGifts}
+          caughtIds={caughtSpeciesIds}
+          dexProgress={(() => {
+            const a = getActiveSeasonalEvent();
+            return a ? countEventDexProgress(caughtSpeciesIds, a) : 0;
+          })()}
+          onClaimGift={handleClaimEventGift}
+          onTravelToEvent={handleTravelToEvent}
           onTriggerBossBattle={(ev) => {
             setActiveModal(null);
             const sp = POKEMON_SPECIES.find((s) => s.id === ev.bossSpeciesId) || POKEMON_SPECIES[0];

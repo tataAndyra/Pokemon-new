@@ -64,3 +64,19 @@ Ordem sugerida de implementação (futuro, com calma):
 2. Zonas de evento (4–5 mapas por evento, reutilizar moldes multi-andar/rotas).
 3. Quests por mapa + trava por Pokédex do evento.
 4. Lendário caçável por mapa (spawn/quest-boss) + drops/coleção do evento.
+
+### Implementado (v1 — Natal completo, demais eventos com presente/calendário)
+- `src/data/seasonalEvents.ts`: calendário automático (Natal 1–26/dez, Halloween 20–31/out,
+  Páscoa por computus Sex Santa–Seg de Páscoa, Namorados 10–14/fev, Verão 21/jun–15/jul).
+- NPC "Anunciante do Evento" (role `event`) ao lado da porta de TODOS os Centros Pokémon
+  (103 zonas, scripts/fixeventnpcs*.ts) → abre o modal de Eventos com presente único
+  por evento (localStorage), countdown e viagem.
+- Modal de Eventos: card do evento ativo (presente, viagem, progresso da Pokédex do
+  evento com chips por espécie) + calendário anual; raids rotativas mantidas abaixo.
+- Chip no HUD do overworld quando há evento ativo (canto superior direito).
+- Natal: Vila Nevada (hub, Papai Noel) + Floresta Natalina (caça: Delibird, Snorunt,
+  Vanillite, Cubchoo, Swinub, Sneasel, Jynx, Alolan Vulpix...) via portal e pelo modal;
+  saída sul → porta do Centro de Snowpoint. Quest: 5 espécies distintas da caça
+  capturadas → Altar do Regice (nordeste da floresta) libera Regice Nv.70 CAPTURÁVEL.
+- Pendente: regiões caçáveis dos outros eventos (Halloween/Páscoa/Namorados/Verão hoje
+  têm presente + calendário; zonas entram depois, reusando o mesmo molde).

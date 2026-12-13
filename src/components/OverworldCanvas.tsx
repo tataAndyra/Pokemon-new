@@ -33,6 +33,7 @@ import {
 import { getOverworldFollowerSizePx } from '../utils/pokemonScale';
 import { getDayPhase, resolveZoneWeather, type DayPhase, type WeatherKind } from '../utils/environment';
 import { WORLD_ZONES, usesFloorEncounters, isFloorTriggerTile } from '../data/worldMaps';
+import { getActiveSeasonalEvent, seasonalEventDaysRemaining } from '../data/seasonalEvents';
 import {
   Backpack,
   Users,
@@ -495,6 +496,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   const [followerSide, setFollowerSide] = useState<'front' | 'back'>('front');
   const followerSideRef = useRef<'front' | 'back'>('front');
   const [hudNowMs, setHudNowMs] = useState(() => Date.now());
+  const seasonalActive = getActiveSeasonalEvent(new Date(hudNowMs));
   const settings = useGameSettings();
 
   useEffect(() => {
@@ -5722,6 +5724,9 @@ export const OverworldCanvas: React.FC<Props> = ({
             } else if (npc.role === 'casino') {
               tag = `♣ ${npc.name}`;
               tagColor = '#d8b4fe';
+            } else if (npc.role === 'event') {
+              tag = `🎁 ${npc.name}`;
+              tagColor = '#fda4af';
             } else if (npc.role === 'event_warden') {
               tag = `⚡ ${npc.name}`;
               tagColor = '#fdba74';
@@ -6606,6 +6611,18 @@ export const OverworldCanvas: React.FC<Props> = ({
               {activeHordeOutbreaks.some((o) => o.zoneId === zone.id)
                 ? `Horda Aqui: ${activeHordeOutbreaks.find((o) => o.zoneId === zone.id)?.speciesName}`
                 : `Hordas 3h (${activeHordeOutbreaks.length})`}
+            </span>
+          </button>
+        )}
+        {seasonalActive && (
+          <button
+            onClick={() => { sound.playClick(); onOpenModal('events'); }}
+            title={`Evento sazonal ativo: ${seasonalActive.name} (${seasonalActive.windowLabel})`}
+            className="pointer-events-auto rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 border shadow-lg transition cursor-pointer backdrop-blur-md bg-rose-950/85 hover:bg-rose-900 border-rose-700/70 text-rose-200"
+          >
+            <span>{seasonalActive.icon}</span>
+            <span className="whitespace-nowrap">
+              {seasonalActive.shortName} · {seasonalEventDaysRemaining(seasonalActive, new Date(hudNowMs))}d
             </span>
           </button>
         )}

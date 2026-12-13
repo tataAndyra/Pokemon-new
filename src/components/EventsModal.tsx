@@ -1,15 +1,42 @@
 import React from 'react';
 import { SeasonalEvent } from '../types/game';
+import { INITIAL_ITEMS, POKEMON_SPECIES } from '../data/pokemonData';
+import {
+  SEASONAL_EVENTS,
+  daysUntilSeasonalEvent,
+  seasonalEventDaysRemaining,
+  isSeasonalEventActive,
+  type SeasonalEventDef,
+} from '../data/seasonalEvents';
 import { sound } from '../utils/audio';
-import { Flame, Swords, X } from 'lucide-react';
+import { CalendarDays, Flame, Gift, MapPin, Swords, X } from 'lucide-react';
 
 interface Props {
   events: SeasonalEvent[];
   onTriggerBossBattle: (ev: SeasonalEvent) => void;
   onClose: () => void;
+  seasonalActive?: SeasonalEventDef | null;
+  claimedGifts?: string[];
+  caughtIds?: number[];
+  dexProgress?: number;
+  onClaimGift?: (ev: SeasonalEventDef) => void;
+  onTravelToEvent?: (ev: SeasonalEventDef) => void;
 }
 
-export const EventsModal: React.FC<Props> = ({ events, onTriggerBossBattle, onClose }) => {
+export const EventsModal: React.FC<Props> = ({
+  events,
+  onTriggerBossBattle,
+  onClose,
+  seasonalActive,
+  claimedGifts = [],
+  caughtIds = [],
+  dexProgress = 0,
+  onClaimGift,
+  onTravelToEvent,
+}) => {
+  const caughtSet = new Set(caughtIds);
+  const active = seasonalActive || null;
+
   return (
     <div className="fixed inset-0 bg-slate-950/85 z-40 flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
@@ -18,7 +45,7 @@ export const EventsModal: React.FC<Props> = ({ events, onTriggerBossBattle, onCl
             <Flame className="w-5 h-5 text-orange-400" />
             <div>
               <h2 className="font-display font-bold text-lg text-white">Eventos Sazonais & Raids Lendárias</h2>
-              <p className="text-xs text-slate-400">Derrote Chefes Lendários rotativos para ganhar Master Balls, Ability Patches e capturas raras</p>
+              <p className="text-xs text-slate-400">Eventos automáticos por estação nos Centros Pokémon + Chefes Lendários rotativos</p>
             </div>
           </div>
           <button onClick={onClose} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
@@ -26,46 +53,170 @@ export const EventsModal: React.FC<Props> = ({ events, onTriggerBossBattle, onCl
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-          {events.map((ev) => (
-            <div key={ev.id} className="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
-              <div>
-                <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="font-bold uppercase text-orange-400">{ev.region}</span>
-                  <span className="font-mono text-amber-300">{ev.endsAt}</span>
-                </div>
-                <h3 className="font-display font-bold text-base text-white mb-1.5">{ev.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed mb-4">{ev.description}</p>
-
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center gap-3">
-                  <img src={ev.bossSprite} alt={ev.bossName} referrerPolicy="no-referrer" className="w-16 h-16 object-contain" />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-sm text-white truncate">{ev.bossName}</div>
-                    <div className="text-[11px] font-mono text-slate-400">Nv.{ev.bossLevel} · HP Raid Global</div>
-                    <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5">
-                      <div
-                        className="h-full bg-gradient-to-r from-red-500 to-amber-500"
-                        style={{ width: `${Math.max(5, (ev.currentBossHp / ev.bossHp) * 100)}%` }}
-                      />
-                    </div>
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* ===== Evento sazonal ativo ===== */}
+          {active ? (
+            <section className="bg-slate-950 border border-rose-700/60 rounded-2xl p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">{active.icon}</span>
+                    <h3 className="font-display font-bold text-lg text-white">{active.name}</h3>
+                    <span className="px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/50 text-rose-300 text-[10px] font-bold uppercase tracking-wide">
+                      Ativo · termina em {seasonalEventDaysRemaining(active)} dia{seasonalEventDaysRemaining(active) === 1 ? '' : 's'}
+                    </span>
                   </div>
-                </div>
-                <div className="text-[11px] text-emerald-400 font-semibold mt-2.5">
-                  Recompensa: {ev.rewardItem}
+                  <p className="text-xs text-slate-400 mt-1">{active.windowLabel}</p>
+                  <p className="text-sm text-slate-300 leading-relaxed mt-2 max-w-2xl">{active.description}</p>
                 </div>
               </div>
 
-              <button
-                onClick={() => {
-                  sound.playEncounter();
-                  onTriggerBossBattle(ev);
-                }}
-                className="w-full py-2.5 bg-gradient-to-r from-red-600 to-amber-500 hover:brightness-110 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Swords className="w-4 h-4" /> Enfrentar Boss Lendário
-              </button>
+              <div className="flex flex-wrap items-center gap-3 mt-4">
+                <div className="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                  <Gift className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span className="text-xs text-slate-200">
+                    {active.giftLabel}: {active.gift.map((g) => {
+                      const it = INITIAL_ITEMS.find((i) => i.id === g.itemId);
+                      return `${it?.icon || '🎁'} ${it?.name || g.itemId} ×${g.count}`;
+                    }).join(' · ')}
+                  </span>
+                </div>
+                {claimedGifts.includes(active.id) ? (
+                  <span className="px-4 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-xs font-bold">✓ Presente resgatado</span>
+                ) : (
+                  <button
+                    onClick={() => { sound.playBadge(); onClaimGift?.(active); }}
+                    className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-white font-bold rounded-xl text-xs cursor-pointer"
+                  >
+                    🎁 Resgatar presente
+                  </button>
+                )}
+                {active.hubZoneId && (
+                  <button
+                    onClick={() => { sound.playHeal(); onTravelToEvent?.(active); }}
+                    className="px-4 py-2.5 bg-gradient-to-r from-sky-600 to-indigo-600 hover:brightness-110 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <MapPin className="w-4 h-4" /> Viajar para a Vila Nevada
+                  </button>
+                )}
+              </div>
+
+              {active.huntSpeciesIds.length > 0 && (
+                <div className="mt-4">
+                  <div className="flex items-center justify-between text-xs mb-1.5">
+                    <span className="font-bold text-slate-200">Pokédex do evento {active.legendary ? `· meta: capturar ${active.dexGoal} espécies p/ despertar o ${active.legendary.name}` : `· meta: ${active.dexGoal} espécies`}</span>
+                    <span className="font-mono text-sky-300">{dexProgress}/{active.dexGoal}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-sky-500 to-rose-500 transition-all"
+                      style={{ width: `${Math.min(100, (dexProgress / Math.max(1, active.dexGoal)) * 100)}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 mt-2.5">
+                    {active.huntSpeciesIds.map((sid) => {
+                      const sp = POKEMON_SPECIES.find((s) => s.id === sid);
+                      const got = caughtSet.has(sid);
+                      return (
+                        <span
+                          key={sid}
+                          className={`px-2 py-1 rounded-lg border text-[11px] font-semibold ${got ? 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300' : 'bg-slate-900 border-slate-700 text-slate-500'}`}
+                        >
+                          {got ? '✓ ' : ''}{sp?.name || `#${sid}`}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {!active.hubZoneId && <p className="text-[11px] text-slate-500 mt-2">A região de caça deste evento abre em breve!</p>}
+                </div>
+              )}
+            </section>
+          ) : (
+            <section className="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex items-center gap-3">
+              <CalendarDays className="w-6 h-6 text-sky-400 shrink-0" />
+              <p className="text-sm text-slate-300">
+                Nenhum evento sazonal ativo agora — o Anunciante dos Centros Pokémon avisa na hora que o próximo começar!
+              </p>
+            </section>
+          )}
+
+          {/* ===== Calendário anual ===== */}
+          <section>
+            <h3 className="font-display font-bold text-white flex items-center gap-2 mb-3">
+              <CalendarDays className="w-4 h-4 text-sky-400" /> Calendário de eventos
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {SEASONAL_EVENTS.map((ev) => {
+                const isActive = isSeasonalEventActive(ev);
+                const days = daysUntilSeasonalEvent(ev);
+                return (
+                  <div key={ev.id} className={`rounded-2xl border p-4 ${isActive ? 'bg-rose-950/40 border-rose-500/60' : 'bg-slate-950 border-slate-800'}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xl">{ev.icon}</span>
+                      {isActive ? (
+                        <span className="px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/50 text-rose-300 text-[10px] font-bold uppercase">Ativo agora</span>
+                      ) : (
+                        <span className="text-[11px] font-mono text-slate-400">em {days} dia{days === 1 ? '' : 's'}</span>
+                      )}
+                    </div>
+                    <h4 className="font-bold text-white mt-1.5">{ev.name}</h4>
+                    <p className="text-[11px] text-slate-400">{ev.windowLabel}</p>
+                    <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">{ev.description}</p>
+                  </div>
+                );
+              })}
             </div>
-          ))}
+          </section>
+
+          {/* ===== Raids rotativas (existente) ===== */}
+          {events.length > 0 && (
+            <section>
+              <h3 className="font-display font-bold text-white flex items-center gap-2 mb-3">
+                <Swords className="w-4 h-4 text-orange-400" /> Raids Lendárias rotativas
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {events.map((ev) => (
+                  <div key={ev.id} className="bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="font-bold uppercase text-orange-400">{ev.region}</span>
+                        <span className="font-mono text-amber-300">{ev.endsAt}</span>
+                      </div>
+                      <h3 className="font-display font-bold text-base text-white mb-1.5">{ev.title}</h3>
+                      <p className="text-xs text-slate-400 leading-relaxed mb-4">{ev.description}</p>
+
+                      <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center gap-3">
+                        <img src={ev.bossSprite} alt={ev.bossName} referrerPolicy="no-referrer" className="w-16 h-16 object-contain" />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-bold text-sm text-white truncate">{ev.bossName}</div>
+                          <div className="text-[11px] font-mono text-slate-400">Nv.{ev.bossLevel} · HP Raid Global</div>
+                          <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                            <div
+                              className="h-full bg-gradient-to-r from-red-500 to-amber-500"
+                              style={{ width: `${Math.max(5, (ev.currentBossHp / ev.bossHp) * 100)}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-[11px] text-emerald-400 font-semibold mt-2.5">
+                        Recompensa: {ev.rewardItem}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        sound.playEncounter();
+                        onTriggerBossBattle(ev);
+                      }}
+                      className="w-full py-2.5 bg-gradient-to-r from-red-600 to-amber-500 hover:brightness-110 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Swords className="w-4 h-4" /> Enfrentar Boss Lendário
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

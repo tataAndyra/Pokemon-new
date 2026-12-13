@@ -441,6 +441,7 @@ export type NpcRole =
   | 'daycare'
   | 'fossil_reviver'
   | 'relic_buyer'
+  | 'event'
   | 'guide';
 
 export type GymThemeId =
@@ -493,6 +494,8 @@ export interface MapNpc {
   giftItemId?: string;
   /** Diálogo extra exibido quando o gift é entregue. */
   giftDialogue?: string[];
+  /** ID do evento sazonal (NPCs de evento, ex.: 'christmas'). */
+  eventId?: string;
 }
 
 export interface MapPortal {
