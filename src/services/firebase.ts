@@ -642,6 +642,38 @@ export async function devSendPokemonToUser(
   return slot;
 }
 
+export type SupportKind = 'doacao' | 'contato';
+
+/**
+ * Formulário público "Me paga um café (sem leite)" da tela inicial.
+ * Grava em `support_inbox` (Firestore): qualquer visitante consegue
+ * CRIAR (inclusive convidado sem login), mas só a conta DEV lê
+ * (rules: get/list só isDev). O destino nunca é exibido na tela.
+ */
+export async function sendSupportMessage(input: {
+  name: string;
+  contact: string;
+  kind: SupportKind;
+  amount?: string;
+  message?: string;
+}): Promise<void> {
+  const name = input.name.trim().slice(0, 32) || 'Treinador';
+  const contact = input.contact.trim().slice(0, 80);
+  if (contact.length < 3) {
+    throw new Error('Deixe um Discord ou e-mail válido pra te chamarmos.');
+  }
+  const amount = (input.amount || '').trim().slice(0, 32);
+  const message = (input.message || '').trim().slice(0, 500);
+  await addDoc(collection(db, 'support_inbox'), {
+    name,
+    contact,
+    kind: input.kind,
+    ...(amount ? { amount } : {}),
+    ...(message ? { message } : {}),
+    createdAt: serverTimestamp(),
+  });
+}
+
 export interface ChatMessage {
   id?: string;
   senderName: string;

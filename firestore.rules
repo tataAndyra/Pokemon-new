@@ -129,6 +129,17 @@ service cloud.firestore {
         && data.lastSeen is number && data.lastSeen >= 0;
     }
 
+    function isValidSupportMessage(data) {
+      return data.keys().hasAll(['name', 'contact', 'kind', 'createdAt'])
+        && data.keys().hasOnly(['name', 'contact', 'kind', 'amount', 'message', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 32
+        && data.contact is string && data.contact.size() >= 3 && data.contact.size() <= 80
+        && data.kind in ['doacao', 'contato']
+        && (!('amount' in data) || (data.amount is string && data.amount.size() <= 32))
+        && (!('message' in data) || (data.message is string && data.message.size() <= 500))
+        && data.createdAt is timestamp;
+    }
+
     function isValidMarketListing(data, listingId) {
       return data.keys().hasAll(['id', 'sellerUid', 'sellerName', 'type', 'price', 'currency', 'status', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['id', 'sellerUid', 'sellerName', 'type', 'pokemon', 'item', 'price', 'currency', 'status', 'buyerUid', 'buyerName', 'createdAt', 'updatedAt'])
@@ -382,6 +393,19 @@ service cloud.firestore {
         && incoming().text is string && incoming().text.size() <= 500
         && incoming().timestamp is number;
       allow delete: if isSignedIn() && isValidId(messageId) && existing().senderUid == request.auth.uid;
+    }
+
+    match /support_inbox/{messageId} {
+      // Formulário público "Me paga um café (sem leite)" da tela inicial:
+      // qualquer visitante GRAVA (inclusive convidado sem login — sem isso
+      // o botão não funcionaria pra quem testa offline), mas só a conta do
+      // dono (isDev, pelo e-mail do token) LÊ. O destino nunca é exibido
+      // na tela; as mensagens ficam aqui, visíveis só pro DEV no console.
+      allow create: if isValidId(messageId)
+        && isValidSupportMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow get, list: if isDev();
+      allow update, delete: if false;
     }
   }
 }

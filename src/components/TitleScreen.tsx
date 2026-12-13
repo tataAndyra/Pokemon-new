@@ -23,6 +23,7 @@ import {
   Play,
   Lock,
   BookOpen,
+  Coffee,
   User,
   KeyRound,
   Mail,
@@ -36,6 +37,7 @@ import {
 } from 'lucide-react';
 import { OptionsModal } from './OptionsModal';
 import { GameGuideModal } from './GameGuideModal';
+import { SupportModal } from './SupportModal';
 import { formatKeyLabel, useGameSettings } from '../utils/settings';
 import { getActiveSeasonalEvent, seasonalEventDaysRemaining } from '../data/seasonalEvents';
 import { useTranslate, useUiLanguage, optionLabel, seasonalEventName } from '../utils/i18n';
@@ -293,6 +295,7 @@ export const TitleScreen: React.FC<Props> = ({
   const [previewDirIdx, setPreviewDirIdx] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const settings = useGameSettings();
   const tr = useTranslate();
   const uiLang = useUiLanguage();
@@ -584,6 +587,17 @@ export const TitleScreen: React.FC<Props> = ({
       )}
 
       <div className="fixed top-3.5 right-3.5 z-30 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            sound.playClick();
+            setGuideOpen(true);
+          }}
+          className="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-amber-500/60 text-xs font-bold text-amber-200 flex items-center gap-1.5 shadow-lg cursor-pointer transition backdrop-blur-md"
+        >
+          <BookOpen className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">{uiLang === 'en' ? 'Game Guide' : 'Guia de Jogo'}</span>
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -1087,6 +1101,17 @@ export const TitleScreen: React.FC<Props> = ({
             </button>
             <button
               type="button"
+              onClick={() => {
+                sound.playClick();
+                setSupportOpen(true);
+              }}
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-slate-950 font-display font-black text-xs flex items-center gap-1.5 shadow-lg cursor-pointer"
+            >
+              <Coffee className="w-4 h-4" />
+              {uiLang === 'en' ? 'Buy me a coffee (no milk)' : 'Me paga um café (sem leite)'}
+            </button>
+            <button
+              type="button"
               onClick={handleInstallClick}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-slate-950 font-display font-black text-xs flex items-center gap-1.5 shadow-lg cursor-pointer"
             >
@@ -1220,6 +1245,7 @@ export const TitleScreen: React.FC<Props> = ({
 
       {optionsOpen && <OptionsModal onClose={() => setOptionsOpen(false)} />}
       <GameGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
     </div>
   );
 };

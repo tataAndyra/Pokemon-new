@@ -268,7 +268,7 @@ export const GameGuideModal: React.FC<{ open: boolean; onClose: () => void }> = 
           </label>
         </div>
 
-        <div className="overflow-y-auto px-3.5 py-3 flex flex-col gap-2">
+        <div className="overflow-y-auto px-3.5 py-3 min-h-0 flex-1 space-y-2">
           {filtered.length === 0 && (
             <p className="text-sm text-slate-400 py-6 text-center">
               {uiLang === 'en' ? 'Nothing found for this search.' : 'Nada encontrado para essa busca.'}
