@@ -3723,6 +3723,28 @@ await runDoublesAiBattleTest();
   console.log('✓ Test 104 passed: Kee Berry qualquer HP + Sash consumido');
 }
 
+// 105. Toxic no PvP: aplica veneno grave e escala o dano por turno (1/16, 2/16...)
+{
+  const crobat = makeMon(169, [ALL_MOVES.toxic, ALL_MOVES.growl], { evs: { spe: 252 } });
+  const lax = makeMon(143, [ALL_MOVES.growl], { evs: { hp: 252, spe: 0 } });
+  const r = setupRoom([crobat, makeMon(3, [ALL_MOVES.growl])], [lax, makeMon(9, [ALL_MOVES.growl])], 0.9);
+  const act = (who: 1 | 2, action: any) => r.engine.handleMessage(who === 1 ? r.c1 : r.c2, JSON.stringify({ type: 'battle:action', roomId: r.roomId, action }));
+  act(1, { type: 'move', moveIndex: 0 }); // Toxic
+  act(2, { type: 'move', moveIndex: 0 });
+  let st = r.ws1.lastRoomState()!;
+  assert.equal(st.p2.team[0].status, 'toxic', 'Toxic aplicou veneno grave');
+  const hpAfterT1 = st.p2.team[0].hp;
+  const tick1 = st.p2.team[0].maxHp - hpAfterT1;
+  assert.ok(tick1 > 0, 'Toxic já causou dano no fim do turno 1');
+  act(1, { type: 'move', moveIndex: 1 }); // Growl
+  act(2, { type: 'move', moveIndex: 0 });
+  st = r.ws1.lastRoomState()!;
+  const tick2 = hpAfterT1 - st.p2.team[0].hp;
+  assert.ok(tick2 > tick1 * 1.4, `dano do Toxic escala (${tick2} > ${tick1})`);
+  r.engine.dispose();
+  console.log('✓ Test 105 passed: Toxic aplica e escala no PvP');
+}
+
 
 
 

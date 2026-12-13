@@ -6517,6 +6517,18 @@ export const BattleScreen: React.FC<Props> = ({
     'idle' | 'throwing' | 'absorbed' | 'wobble1' | 'wobble2' | 'wobble3' | 'success' | 'escaped'
   >('idle');
 
+  // Turno de item/Poké Bola/berry também é turno: conta tempo em campo e roda o fim de turno
+  // (ticks de veneno/queimadura, clima, Leftovers etc. — não só em turnos de golpe)
+  const finishItemTurn = () => {
+    playerTurnsOnFieldRef.current += 1;
+    enemyTurnsOnFieldRef.current += 1;
+    runEndOfTurnStatus((bothAlive) => {
+      if (bothAlive && !enemiesRef.current.every((en) => en.stats.hp <= 0)) {
+        setBusy(false);
+      }
+    });
+  };
+
   const handleUseBall = (ballId: string) => {
     if (busy || battle.mode === 'trainer' || battle.mode === 'gym' || battle.mode === 'pvp') return;
     setShowBag(false);
@@ -6606,7 +6618,7 @@ export const BattleScreen: React.FC<Props> = ({
                   setPokeballThrown(null);
                   setCaptureStage('idle');
                   executeEnemyAttack((alive) => {
-                    if (alive) setBusy(false);
+                    if (!alive) return; finishItemTurn();
                   });
                 }, 800);
               }
@@ -6703,7 +6715,7 @@ export const BattleScreen: React.FC<Props> = ({
     pushLog(`Você usou ${itemName} em ${player.name}!`);
     schedule(() => {
       executeEnemyAttack((alive) => {
-        if (alive) setBusy(false);
+        if (!alive) return; finishItemTurn();
       });
     }, 680);
   };
@@ -6734,7 +6746,7 @@ export const BattleScreen: React.FC<Props> = ({
       pushLog(`🍒 ${activePkBerry.name} comeu Persim Berry e curou a confusão!`);
       schedule(() => {
         executeEnemyAttack((alive) => {
-          if (alive) setBusy(false);
+          if (!alive) return; finishItemTurn();
         });
       }, 680);
       return;
@@ -6818,7 +6830,7 @@ export const BattleScreen: React.FC<Props> = ({
     pushLog(`🍒 ${note}`);
     schedule(() => {
       executeEnemyAttack((alive) => {
-        if (alive) setBusy(false);
+        if (!alive) return; finishItemTurn();
       });
     }, 760);
   };
@@ -6867,7 +6879,7 @@ export const BattleScreen: React.FC<Props> = ({
         setBusy(true);
         schedule(() => {
           executeEnemyAttack((alive) => {
-            if (alive) setBusy(false);
+            if (!alive) return; finishItemTurn();
           });
         }, 760);
         return;
@@ -6890,7 +6902,7 @@ export const BattleScreen: React.FC<Props> = ({
         setBusy(true);
         schedule(() => {
           executeEnemyAttack((alive) => {
-            if (alive) setBusy(false);
+            if (!alive) return; finishItemTurn();
           });
         }, 760);
         return;
@@ -7040,7 +7052,7 @@ export const BattleScreen: React.FC<Props> = ({
       setBusy(true);
       schedule(() => {
         executeEnemyAttack((alive) => {
-          if (alive) setBusy(false);
+          if (!alive) return; finishItemTurn();
         });
       }, 760);
     }
