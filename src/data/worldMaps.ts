@@ -5852,11 +5852,11 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
       '###############PP###############',
     ]),
     buildings: [
-      { id: 'sno_station', kind: 'station', x: 7, y: 1, w: 6, h: 4, label: 'Estação Polar' },
+      { id: 'sno_station', kind: 'station', x: 24, y: 14, w: 5, h: 3, label: 'Estação Polar' },
       { id: 'sno_center', kind: 'pokecenter', x: 3, y: 4, w: 4, h: 3, label: 'Centro Snowpoint' },
-      { id: 'sno_house', kind: 'house', x: 13, y: 1, w: 6, h: 3, label: 'Templo Nevado (Candice)' },
+      { id: 'sno_house', kind: 'house', x: 1, y: 14, w: 6, h: 3, label: 'Casa Snowpoint' },
       { id: 'sno_mart', kind: 'pokemart', x: 24, y: 4, w: 4, h: 3, label: 'Mercado Polar Sinnoh' },
-      { id: 'cand_gym', kind: 'gym', x: 1, y: 14, w: 6, h: 3, label: 'Ginásio Snowpoint — Candice', gymTheme: 'ice', accentColor: '#38bdf8' },
+      { id: 'cand_gym', kind: 'gym', x: 13, y: 1, w: 6, h: 3, label: 'Ginásio Snowpoint — Candice', gymTheme: 'ice', accentColor: '#38bdf8' },
     ],
     signs: [
       { x: 10, y: 7, title: 'Lago Acuity & Snowpoint', text: 'Norte: Hall da Liga de Sinnoh (Campeã Cynthia!). Sul: Monte Coronet.' },
@@ -5879,7 +5879,7 @@ export const WORLD_ZONES: Record<string, WorldMapZone> = {
         rewardMoney: 4800, rewardGems: 18,
       },
       {
-        id: 'sno_polar_train', name: 'Maquinista Polar', role: 'travel_train', x: 8, y: 5, dir: 'up',
+        id: 'sno_polar_train', name: 'Maquinista Polar', role: 'travel_train', x: 25, y: 17, dir: 'up',
         jacketColor: '#0284c7', hairColor: '#e2e8f0', hatStyle: 'visor', hatColor: '#bae6fd',
         dialogue: ['Expresso da Nevasca ligando Snowpoint ao sul em alta velocidade!'],
       },

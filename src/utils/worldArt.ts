@@ -2807,26 +2807,50 @@ export function drawBuilding(
         ctx.stroke();
       }
     } else if (theme === 'ice') {
-      // Pingentes de gelo sob o beiral + neve no topo da fachada
-      ctx.fillStyle = '#e0f2fe';
-      for (let ix = bx + 14; ix < bx + bw - 10; ix += 16) {
-        const icLen = 10 + ((ix * 7) % 12);
+      // Gelo de verdade: pilastras azul-gelo nos cantos, faixas/juntas de
+      // pedra fria, pingentes longos azul-escuro sob o beiral e neve com
+      // sombra no topo (nada de branco-sobre-branco invisível).
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(bx + 6, facadeTop, 12, facadeH);
+      ctx.fillRect(bx + bw - 18, facadeTop, 12, facadeH);
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(bx + 6, facadeTop, 12, facadeH);
+      ctx.strokeRect(bx + bw - 18, facadeTop, 12, facadeH);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(bx + 4, facadeTop - 4, 16, 7);
+      ctx.fillRect(bx + bw - 20, facadeTop - 4, 16, 7);
+      ctx.strokeStyle = 'rgba(3,105,161,0.4)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(bx + 8, facadeTop + facadeH * 0.45);
+      ctx.lineTo(bx + bw - 8, facadeTop + facadeH * 0.45);
+      ctx.stroke();
+      for (let sx = bx + 30; sx < bx + bw - 24; sx += 34) {
+        ctx.beginPath();
+        ctx.moveTo(sx, facadeTop + 4);
+        ctx.lineTo(sx, facadeTop + facadeH - 10);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#7dd3fc';
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 1.1;
+      for (let ix = bx + 22; ix < bx + bw - 26; ix += 17) {
+        const icLen = 16 + ((ix * 7) % 18);
         ctx.beginPath();
         ctx.moveTo(ix, facadeTop + 2);
-        ctx.lineTo(ix + 7, facadeTop + 2);
-        ctx.lineTo(ix + 3.5, facadeTop + 2 + icLen);
+        ctx.lineTo(ix + 8, facadeTop + 2);
+        ctx.lineTo(ix + 4, facadeTop + 2 + icLen);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
       }
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
       ctx.roundRect(bx + 8, facadeTop - 3, bw - 16, 8, 4);
       ctx.fill();
-      ctx.fillStyle = 'rgba(224,242,254,0.85)';
-      for (let fx = bx + 24; fx < bx + bw - 16; fx += 42) {
-        ctx.fillRect(fx, facadeTop + 26, 5, 5);
-        ctx.fillRect(fx + 12, facadeTop + 44, 4, 4);
-      }
+      ctx.fillStyle = 'rgba(125,211,252,0.9)';
+      ctx.fillRect(bx + 8, facadeTop + 5, bw - 16, 2);
     } else if (!isLeague && theme !== 'tournament') {
       // Fallback genérico p/ temas sem textura própria: faixa de trim + hatch sutil
       ctx.fillStyle = pal.trim;
@@ -4254,19 +4278,6 @@ export function drawBuilding(
     ctx.beginPath();
     ctx.arc(clockX, clockY, 1.8, 0, Math.PI * 2);
     ctx.fill();
-    // Letreiro
-    const signW = Math.min(bw * 0.66, 158);
-    ctx.fillStyle = '#1e3a8a';
-    ctx.beginPath();
-    ctx.roundRect(scx - signW / 2, wallY + 4, signW, 16, 4);
-    ctx.fill();
-    ctx.strokeStyle = '#fde68a';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText((b.label || 'ESTAÇÃO').toUpperCase().slice(0, 24), scx, wallY + 15.5);
     // Janelas arqueadas laterais
     for (const wx of [bx + 18, bx + bw - 52]) {
       ctx.fillStyle = '#7dd3fc';
@@ -4289,8 +4300,8 @@ export function drawBuilding(
     ctx.fillStyle = '#7c2d12';
     ctx.beginPath();
     ctx.moveTo(scx - entryDoorW / 2, by + bh - 4);
-    ctx.lineTo(scx - entryDoorW / 2, wallY + 30);
-    ctx.arc(scx, wallY + 30, entryDoorW / 2, Math.PI, 0);
+    ctx.lineTo(scx - entryDoorW / 2, wallY + 36);
+    ctx.ellipse(scx, wallY + 36, entryDoorW / 2, 18, 0, Math.PI, 0);
     ctx.lineTo(scx + entryDoorW / 2, by + bh - 4);
     ctx.closePath();
     ctx.fill();
@@ -4300,7 +4311,7 @@ export function drawBuilding(
     // Janela única arqueada + maçaneta
     ctx.fillStyle = '#bae6fd';
     ctx.beginPath();
-    ctx.roundRect(scx - 7, wallY + 24, 14, 17, [7, 7, 2, 2]);
+    ctx.roundRect(scx - 7, wallY + 28, 14, 17, [7, 7, 2, 2]);
     ctx.fill();
     ctx.strokeStyle = '#431407';
     ctx.lineWidth = 1.4;
@@ -4309,34 +4320,26 @@ export function drawBuilding(
     ctx.beginPath();
     ctx.arc(scx + 9, by + bh - 22, 2.2, 0, Math.PI * 2);
     ctx.fill();
-    // Cobertura da plataforma sobre a porta (beiral inclinado + colunas)
-    ctx.fillStyle = '#334155';
+    // Letreiro POR CIMA da porta (sem toldo cobrindo: era o toldo+caixas
+    // que faziam a estação parecer uma caixa cagada)
+    const signW = Math.min(bw * 0.66, 158);
+    ctx.fillStyle = '#1e3a8a';
     ctx.beginPath();
-    ctx.moveTo(scx - 74, wallY + 26);
-    ctx.lineTo(scx + 74, wallY + 26);
-    ctx.lineTo(scx + 84, wallY + 42);
-    ctx.lineTo(scx - 84, wallY + 42);
-    ctx.closePath();
+    ctx.roundRect(scx - signW / 2, wallY + 2, signW, 16, 4);
     ctx.fill();
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#475569';
-    for (const colX of [scx - 78, scx + 72]) ctx.fillRect(colX, wallY + 42, 6, Math.max(0, by + bh - 18 - (wallY + 42)));
-    // Caixas de bagagem ao lado da porta
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(scx + 34, by + bh - 30, 22, 14);
-    ctx.fillRect(scx + 38, by + bh - 42, 16, 12);
-    ctx.strokeStyle = '#451a03';
+    ctx.strokeStyle = '#fde68a';
     ctx.lineWidth = 1.4;
-    ctx.strokeRect(scx + 34, by + bh - 30, 22, 14);
-    ctx.strokeRect(scx + 38, by + bh - 42, 16, 12);
-    // Banco da plataforma à esquerda da porta
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText((b.label || 'ESTAÇÃO').toUpperCase().slice(0, 24), scx, wallY + 13.5);
+    // Banco da plataforma no canto esquerdo da fachada
     ctx.fillStyle = '#78350f';
-    ctx.fillRect(scx - 66, by + bh - 26, 30, 5);
-    ctx.fillRect(scx - 66, by + bh - 21, 30, 3);
-    ctx.fillRect(scx - 62, by + bh - 18, 4, 6);
-    ctx.fillRect(scx - 42, by + bh - 18, 4, 6);
+    ctx.fillRect(bx + 12, by + bh - 26, 30, 5);
+    ctx.fillRect(bx + 12, by + bh - 21, 30, 3);
+    ctx.fillRect(bx + 16, by + bh - 18, 4, 6);
+    ctx.fillRect(bx + 36, by + bh - 18, 4, 6);
     // Plataforma elevada (topo claro + face escura) — Magnet Train é maglev, sem trilhos/rodas
     ctx.fillStyle = '#a8a29e';
     ctx.fillRect(bx + 6, by + bh - 16, bw - 12, 5);
@@ -4363,7 +4366,7 @@ export function drawBuilding(
     // Trem maglev sobre a guia (direita), saia afunilada sem rodas
     const trainX = bx + bw * 0.58;
     const trainW = bw * 0.38;
-    const trainH = 32;
+    const trainH = 38;
     const trainY = guideY - trainH;
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
@@ -4388,7 +4391,7 @@ export function drawBuilding(
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#dc2626';
-    ctx.fillRect(trainX + 2, trainY + 21, trainW - 4, 6);
+    ctx.fillRect(trainX + 2, trainY + 27, trainW - 4, 6);
     ctx.fillStyle = '#7dd3fc';
     for (let wx3 = trainX + 10; wx3 < trainX + trainW - 22; wx3 += 22) {
       ctx.beginPath();
@@ -4404,11 +4407,11 @@ export function drawBuilding(
     ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(trainX + trainW - 12, trainY + 25, 6, 0, Math.PI * 2);
+    ctx.arc(trainX + trainW - 12, trainY + 31, 6, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.arc(trainX + trainW - 12, trainY + 25, 2.2, 0, Math.PI * 2);
+    ctx.arc(trainX + trainW - 12, trainY + 31, 2.2, 0, Math.PI * 2);
     ctx.fill();
     // Catenária sobre a estação
     ctx.strokeStyle = 'rgba(69,26,3,0.7)';
