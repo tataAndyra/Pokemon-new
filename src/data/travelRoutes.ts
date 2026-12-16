@@ -5,6 +5,7 @@ export type TransportKind = 'boat' | 'train';
 export interface TransportStop {
   zoneId: string;
   title: string;
+  titleEn?: string;
   stationName: string;
   region: RegionId;
   regionLabel: string;
@@ -13,6 +14,7 @@ export interface TransportStop {
   arrivalX: number;
   arrivalY: number;
   description: string;
+  descriptionEn?: string;
   connectionsLabel: string;
   /** Item-chave obrigatorio para embarcar (ex.: Tri-Pass nas Ilhas Sevii). */
   requiresItemId?: string;
@@ -31,6 +33,7 @@ export const BOAT_ROUTES: TransportStop[] = [
   {
     zoneId: 'kanto_vermilion',
     title: 'Porto de Vermilion',
+    titleEn: 'Vermilion Port',
     stationName: 'Doca do S.S. Aqua / Seagallop',
     region: 'kanto',
     regionLabel: 'Kanto',
@@ -39,11 +42,13 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalX: 16,
     arrivalY: 15,
     description: 'Porto canonico de Vermilion. O S.S. Aqua faz a rota Olivine <-> Vermilion.',
+    descriptionEn: 'Canonical port of Vermilion. The S.S. Aqua runs the Olivine <-> Vermilion route.',
     connectionsLabel: 'Olivine (S.S. Aqua)',
   },
   {
     zoneId: 'johto_olivine',
     title: 'Porto Olivine',
+    titleEn: 'Olivine Port',
     stationName: 'Terminal S.S. Aqua',
     region: 'johto',
     regionLabel: 'Johto',
@@ -52,11 +57,13 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 13,
     description: 'O S.S. Aqua liga Olivine (Johto) a Vermilion (Kanto).',
+    descriptionEn: 'The S.S. Aqua connects Olivine (Johto) to Vermilion (Kanto).',
     connectionsLabel: 'Vermilion (S.S. Aqua)',
   },
   {
     zoneId: 'hoenn_slateport',
     title: 'Porto Slateport',
+    titleEn: 'Slateport Port',
     stationName: 'Estaleiro S.S. Tidal',
     region: 'hoenn',
     regionLabel: 'Hoenn',
@@ -65,11 +72,13 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 14,
     description: 'Porto de Hoenn. S.S. Tidal (rota intra-regional) e ferry inter-regional para Johto/Sinnoh.',
+    descriptionEn: 'Port of Hoenn. S.S. Tidal (intra-regional route) and inter-regional ferry to Johto/Sinnoh.',
     connectionsLabel: 'Lilycove (S.S. Tidal) · Johto/Kanto · Sinnoh (Canalave)',
   },
   {
     zoneId: 'hoenn_lilycove',
     title: 'Porto Lilycove',
+    titleEn: 'Lilycove Port',
     stationName: 'Cais Leste S.S. Tidal',
     region: 'hoenn',
     regionLabel: 'Hoenn',
@@ -78,11 +87,13 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 13,
     description: 'Baia oriental de Hoenn. S.S. Tidal (rota intra-regional).',
+    descriptionEn: 'Eastern bay of Hoenn. S.S. Tidal (intra-regional route).',
     connectionsLabel: 'Slateport (S.S. Tidal)',
   },
   {
     zoneId: 'sinnoh_canalave',
     title: 'Porto Canalave',
+    titleEn: 'Canalave Port',
     stationName: 'Terminal Marítimo de Canalave',
     region: 'sinnoh',
     regionLabel: 'Sinnoh',
@@ -91,11 +102,13 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 14,
     description: 'Porto de Canalave (Sinnoh). Balsas inter-regionais ligam Hoenn a Sinnoh pelo oceano norte.',
+    descriptionEn: 'Port of Canalave (Sinnoh). Inter-regional ferries link Hoenn to Sinnoh across the northern ocean.',
     connectionsLabel: 'Hoenn (Slateport/Lilycove) · Unova (Castelia)',
   },
   {
     zoneId: 'unova_castelia',
     title: 'Porto Castelia',
+    titleEn: 'Castelia Port',
     stationName: 'Pier Skyarrow - Castelia City',
     region: 'unova',
     regionLabel: 'Unova',
@@ -104,11 +117,13 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 14,
     description: 'Castelia (Unova) é a grande cidade portuária: balsas para Sinnoh e voos para Kalos partem daqui.',
+    descriptionEn: 'Castelia (Unova) is the great port city: ferries to Sinnoh and flights to Kalos depart from here.',
     connectionsLabel: 'Sinnoh (Canalave) · Kalos (Lumiose)',
   },
   {
     zoneId: 'kalos_lumiose',
     title: 'Aeroporto Lumiose (Prism Tower Line)',
+    titleEn: 'Lumiose Airport (Prism Tower Line)',
     stationName: 'Aeroporto Internacional de Lumiose',
     region: 'kalos',
     regionLabel: 'Kalos',
@@ -117,11 +132,13 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 14,
     description: 'Hub aéreo de Kalos: voos diretos para Unova e Alola, com trens para o resto do continente.',
+    descriptionEn: 'Air hub of Kalos: direct flights to Unova and Alola, with trains to the rest of the continent.',
     connectionsLabel: 'Unova (Castelia) · Alola (Melemele)',
   },
   {
     zoneId: 'alola_melemele',
     title: 'Aeroporto Hau\'oli (Melemele)',
+    titleEn: 'Hau\'oli Airport (Melemele)',
     stationName: 'Aeroporto Internacional de Hau\'oli',
     region: 'alola',
     regionLabel: 'Alola',
@@ -130,6 +147,7 @@ export const BOAT_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 14,
     description: 'Porta aérea de Alola: voos de Kalos chegam à Ilha Melemele, terra dos Grandes Trials.',
+    descriptionEn: 'Air gateway of Alola: flights from Kalos arrive at Melemele Island, land of the Grand Trials.',
     connectionsLabel: 'Kalos (Lumiose)',
   },
 ];
@@ -144,6 +162,7 @@ export const TRAIN_ROUTES: TransportStop[] = [
   {
     zoneId: 'kanto_saffron',
     title: 'Estacao Saffron (Magnet Train)',
+    titleEn: 'Saffron Station (Magnet Train)',
     stationName: 'Trem Magneto - Kanto/Johto',
     region: 'kanto',
     regionLabel: 'Kanto',
@@ -152,11 +171,13 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 12,
     arrivalY: 11,
     description: 'Trem Magneto liga Saffron (Kanto) a Goldenrod (Johto).',
+    descriptionEn: 'The Magnet Train connects Saffron (Kanto) to Goldenrod (Johto).',
     connectionsLabel: 'Goldenrod (Johto)',
   },
   {
     zoneId: 'johto_goldenrod',
     title: 'Estacao Goldenrod (Magnet Train)',
+    titleEn: 'Goldenrod Station (Magnet Train)',
     stationName: 'Terminal Central Magneto',
     region: 'johto',
     regionLabel: 'Johto',
@@ -165,11 +186,13 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 21,
     arrivalY: 7,
     description: 'Conexao direta Goldenrod (Johto) <-> Saffron (Kanto).',
+    descriptionEn: 'Direct connection Goldenrod (Johto) <-> Saffron (Kanto).',
     connectionsLabel: 'Saffron (Kanto)',
   },
   {
     zoneId: 'hoenn_mauville',
     title: 'Teleferico Mauville',
+    titleEn: 'Mauville Cable Car',
     stationName: 'Teleferico Rota 112',
     region: 'hoenn',
     regionLabel: 'Hoenn',
@@ -178,11 +201,13 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 6,
     description: 'Teleferico canonico entre Mauville e o topo do Mt. Chimney.',
+    descriptionEn: 'Canonical cable car between Mauville and the top of Mt. Chimney.',
     connectionsLabel: 'Mt. Chimney (Teleferico)',
   },
   {
     zoneId: 'hoenn_chimney',
     title: 'Topo Mt. Chimney (Teleferico)',
+    titleEn: 'Mt. Chimney Summit (Cable Car)',
     stationName: 'Estacao Alpina do Vulcao',
     region: 'hoenn',
     regionLabel: 'Hoenn',
@@ -191,6 +216,7 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 7,
     description: 'Teleferico do Mt. Chimney de volta a Mauville.',
+    descriptionEn: 'Cable car from Mt. Chimney back to Mauville.',
     connectionsLabel: 'Mauville City (Gratuito)',
   },
   // ======================================================================
@@ -201,6 +227,7 @@ export const TRAIN_ROUTES: TransportStop[] = [
   {
     zoneId: 'sevii_one_island',
     title: 'Ilha 1 (One Island)',
+    titleEn: 'One Island',
     stationName: 'Doca Seagallop · Rede de Comunicacoes',
     region: 'kanto',
     regionLabel: 'Ilhas Sevii',
@@ -209,12 +236,14 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 17,
     description: 'One Island: Centro Pokemon, Rede de Comunicacoes (Celio) e Kindle Road ao norte.',
+    descriptionEn: 'One Island: Pokémon Center, Communications Network (Celio) and Kindle Road to the north.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilhas 2 e 3',
     requiresItemId: 'tri_pass',
   },
   {
     zoneId: 'sevii_two_island',
     title: 'Ilha 2 (Two Island)',
+    titleEn: 'Two Island',
     stationName: 'Doca Seagallop · Costa Bravo',
     region: 'kanto',
     regionLabel: 'Ilhas Sevii',
@@ -223,12 +252,14 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 17,
     description: 'Two Island: Ilha dos Jogos (Joyful Game Corner) e a Costa Brave ao leste.',
+    descriptionEn: 'Two Island: Joyful Game Corner and Cape Brave to the east.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilhas 1 e 3',
     requiresItemId: 'tri_pass',
   },
   {
     zoneId: 'sevii_three_island',
     title: 'Ilha 3 (Three Island)',
+    titleEn: 'Three Island',
     stationName: 'Doca Seagallop · Ponte Bond',
     region: 'kanto',
     regionLabel: 'Ilhas Sevii',
@@ -237,12 +268,14 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 17,
     description: 'Three Island: Ponte Bond a oeste leva a Floresta de Berries (Lostelle).',
+    descriptionEn: 'Three Island: Bond Bridge to the west leads to Berry Forest (Lostelle).',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilhas 1 e 2',
     requiresItemId: 'tri_pass',
   },
   {
     zoneId: 'sevii_four_island',
     title: 'Ilha 4 (Four Island)',
+    titleEn: 'Four Island',
     stationName: 'Doca Seagallop · Praia do Tesouro',
     region: 'kanto',
     regionLabel: 'Ilhas Sevii',
@@ -251,12 +284,14 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 17,
     description: 'Four Island: lagoa dos Heracross ao leste e caminho para a Ilha 5 ao norte.',
+    descriptionEn: 'Four Island: Heracross pond to the east and path to Five Island to the north.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilha 3 · Ilha 5',
     requiresItemId: 'rainbow_pass',
   },
   {
     zoneId: 'sevii_five_island',
     title: 'Ilha 5 (Five Island)',
+    titleEn: 'Five Island',
     stationName: 'Doca Seagallop · Meadows',
     region: 'kanto',
     regionLabel: 'Ilhas Sevii',
@@ -265,12 +300,14 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 18,
     description: 'Five Island: os prados floridos do nordeste guardam Tangela raros.',
+    descriptionEn: 'Five Island: the flowering meadows in the northeast hold rare Tangela.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilha 4 · Ilha 6',
     requiresItemId: 'rainbow_pass',
   },
   {
     zoneId: 'sevii_six_island',
     title: 'Ilha 6 (Six Island)',
+    titleEn: 'Six Island',
     stationName: 'Doca Seagallop · Ruínas',
     region: 'kanto',
     regionLabel: 'Ilhas Sevii',
@@ -279,12 +316,14 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 15,
     arrivalY: 17,
     description: 'Six Island: ruínas ao norte onde Seviper e Zangoose se enfrentam.',
+    descriptionEn: 'Six Island: ruins to the north where Seviper and Zangoose face off.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilha 5 · Ilha 7',
     requiresItemId: 'rainbow_pass',
   },
   {
     zoneId: 'sevii_seven_island',
     title: 'Ilha 7 (Seven Island)',
+    titleEn: 'Seven Island',
     stationName: 'Doca Seagallop · Praia Sul',
     region: 'kanto',
     regionLabel: 'Ilhas Sevii',
@@ -293,6 +332,7 @@ export const TRAIN_ROUTES: TransportStop[] = [
     arrivalX: 18,
     arrivalY: 17,
     description: 'Seven Island: a jóia remota das Sevii, com ruínas ao norte e ferry direto para Vermilion.',
+    descriptionEn: 'Seven Island: the remote jewel of the Sevii, with ruins to the north and direct ferry to Vermilion.',
     connectionsLabel: 'Vermilion (Hi-Speed 7) · Ilha 6',
     requiresItemId: 'rainbow_pass',
   },

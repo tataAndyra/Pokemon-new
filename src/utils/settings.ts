@@ -99,7 +99,7 @@ export function matchesHotkey(eventKey: string, boundKey: string): boolean {
 export function formatKeyLabel(key: string): string {
   const norm = normalizeHotkey(key);
   if (!norm) return '—';
-  if (norm === 'space' || norm === ' ') return 'ESPAÇO';
+  if (norm === 'space' || norm === ' ') return getGameSettings().uiLanguage === 'en' ? 'SPACE' : 'ESPAÇO';
   if (norm === 'escape') return 'ESC';
   if (norm === 'enter') return 'ENTER';
   if (norm === 'backspace') return 'BACK';

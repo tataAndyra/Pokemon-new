@@ -4,10 +4,11 @@ import { POKEMON_SPECIES, REGION_LABELS } from '../data/pokemonData';
 import { TYPE_COLORS } from '../data/typeChart';
 import { getAbilityDescription } from '../data/abilities';
 import { WORLD_ZONES } from '../data/worldMaps';
-import { POKEMON_RARITY_META } from '../utils/rarity';
+import { POKEMON_RARITY_META, pokemonRarityLabel } from '../utils/rarity';
 import { getSpeciesLearnset } from '../utils/learnsets';
 import { getPokemonFallbackUrl, getPokemonSpriteUrl } from '../utils/sprites';
 import { sound } from '../utils/audio';
+import { useUiLanguage } from '../utils/i18n';
 import { BookOpen, Search, Sparkles, X, ArrowRight, MapPin, Shield, Zap } from 'lucide-react';
 
 interface Props {
@@ -30,6 +31,7 @@ export const Pokedex: React.FC<Props> = ({
   spriteMode,
   onClose,
 }) => {
+  const uiLang = useUiLanguage();
   const [regionFilter, setRegionFilter] = useState<'all' | RegionId>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | PokemonRarity>('all');
   const [onlyCaught, setOnlyCaught] = useState(false);
@@ -100,7 +102,7 @@ export const Pokedex: React.FC<Props> = ({
         const terrains = Array.from(
           new Set(
             matches.map((m) =>
-              m.terrain === 'water' ? 'Água' : m.terrain === 'horde' ? 'Horda' : 'Grama'
+              m.terrain === 'water' ? (uiLang === 'en' ? 'Water' : 'Água') : m.terrain === 'horde' ? (uiLang === 'en' ? 'Horde' : 'Horda') : (uiLang === 'en' ? 'Grass' : 'Grama')
             )
           )
         );
@@ -130,11 +132,11 @@ export const Pokedex: React.FC<Props> = ({
             </div>
             <div>
               <h2 className="font-display font-bold text-base sm:text-lg text-white">
-                Pokédex Nacional Completa (Gen 1–7)
+                {uiLang === 'en' ? 'Complete National Pokédex (Gen 1–7)' : 'Pokédex Nacional Completa (Gen 1–7)'}
               </h2>
               <p className="text-xs text-slate-400">
-                Capturados: <span className="text-emerald-400 font-bold">{caughtSpeciesIds.length}</span> /{' '}
-                {POKEMON_SPECIES.length} espécies · Habilidades, Stats, Evoluções & Sprites
+                {uiLang === 'en' ? 'Caught:' : 'Capturados:'} <span className="text-emerald-400 font-bold">{caughtSpeciesIds.length}</span> /{' '}
+                {uiLang === 'en' ? `${POKEMON_SPECIES.length} species · Abilities, Stats, Evolutions & Sprites` : `${POKEMON_SPECIES.length} espécies · Habilidades, Stats, Evoluções & Sprites`}
               </p>
             </div>
           </div>
@@ -159,7 +161,7 @@ export const Pokedex: React.FC<Props> = ({
               type="button"
               onClick={onClose}
               className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
-              aria-label="Fechar Pokédex"
+              aria-label={uiLang === 'en' ? 'Close Pokédex' : 'Fechar Pokédex'}
             >
               <X className="w-4 h-4" />
             </button>
@@ -174,7 +176,7 @@ export const Pokedex: React.FC<Props> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar nome, #ID, tipo ou habilidade..."
+              placeholder={uiLang === 'en' ? 'Search name, #ID, type or ability...' : 'Buscar nome, #ID, tipo ou habilidade...'}
               className="w-full bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-400"
             />
           </div>
@@ -187,7 +189,7 @@ export const Pokedex: React.FC<Props> = ({
                 regionFilter === 'all' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
               }`}
             >
-              Todas
+              {uiLang === 'en' ? 'All' : 'Todas'}
             </button>
             {(Object.keys(REGION_LABELS) as RegionId[]).map((r) => (
               <button
@@ -208,7 +210,7 @@ export const Pokedex: React.FC<Props> = ({
             onChange={(e) => setRarityFilter(e.target.value as 'all' | PokemonRarity)}
             className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-slate-200 focus:outline-none"
           >
-            <option value="all">Todas Raridades</option>
+            <option value="all">{uiLang === 'en' ? 'All Rarities' : 'Todas Raridades'}</option>
             {(Object.keys(POKEMON_RARITY_META) as PokemonRarity[]).map((rk) => (
               <option key={rk} value={rk}>
                 {POKEMON_RARITY_META[rk].label}
@@ -225,7 +227,7 @@ export const Pokedex: React.FC<Props> = ({
                 : 'bg-slate-800 border-slate-700 text-slate-300'
             }`}
           >
-            {onlyCaught ? '✓ Somente Capturados' : 'Somente Capturados'}
+            {onlyCaught ? (uiLang === 'en' ? '✓ Caught Only' : '✓ Somente Capturados') : (uiLang === 'en' ? 'Caught Only' : 'Somente Capturados')}
           </button>
         </div>
 
@@ -235,7 +237,7 @@ export const Pokedex: React.FC<Props> = ({
           <div className="lg:col-span-7 xl:col-span-8 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 content-start">
             {filtered.length === 0 ? (
               <div className="col-span-full text-center py-12 text-slate-400 text-sm">
-                Nenhuma espécie encontrada com esses filtros.
+                {uiLang === 'en' ? 'No species found with these filters.' : 'Nenhuma espécie encontrada com esses filtros.'}
               </div>
             ) : (
               filtered.map((sp) => {
@@ -268,7 +270,7 @@ export const Pokedex: React.FC<Props> = ({
                     <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
                       <span>#{String(sp.id).padStart(3, '0')} · {sp.region.toUpperCase()}</span>
                       <span className={caught ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
-                        {caught ? '✓ Capturado' : rarityMeta.label}
+                        {caught ? (uiLang === 'en' ? '✓ Caught' : '✓ Capturado') : pokemonRarityLabel(sp.rarity, uiLang === 'en')}
                       </span>
                     </div>
 
@@ -301,8 +303,8 @@ export const Pokedex: React.FC<Props> = ({
                     </div>
 
                     <div className="text-[10px] text-slate-400 border-t border-slate-800/80 pt-1.5 flex items-center justify-between gap-1">
-                      <span className="truncate">Hab: {sp.ability}</span>
-                      <span className={`font-semibold shrink-0 ${rarityMeta.textColor}`}>{rarityMeta.label}</span>
+                      <span className="truncate">{uiLang === 'en' ? 'Ability:' : 'Hab:'} {sp.ability}</span>
+                      <span className={`font-semibold shrink-0 ${rarityMeta.textColor}`}>{pokemonRarityLabel(sp.rarity, uiLang === 'en')}</span>
                     </div>
                   </button>
                 );
@@ -379,12 +381,12 @@ export const Pokedex: React.FC<Props> = ({
               {/* Abilities with Explanations */}
               <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 flex flex-col gap-2.5">
                 <h4 className="text-xs font-display font-bold text-slate-200 flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-emerald-400" /> Habilidades da Espécie
+                  <Shield className="w-3.5 h-3.5 text-emerald-400" /> {uiLang === 'en' ? 'Species Abilities' : 'Habilidades da Espécie'}
                 </h4>
                 <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-white">{selected.ability}</span>
-                    <span className="text-[10px] font-mono text-emerald-400">Habilidade Padrão</span>
+                    <span className="text-[10px] font-mono text-emerald-400">{uiLang === 'en' ? 'Standard Ability' : 'Habilidade Padrão'}</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
                     {getAbilityDescription(selected.ability)}
@@ -404,7 +406,7 @@ export const Pokedex: React.FC<Props> = ({
               {/* Base Stats + BST */}
               <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-display font-bold text-slate-200">Status Base (BST: {bst})</h4>
+                  <h4 className="text-xs font-display font-bold text-slate-200">{uiLang === 'en' ? `Base Stats (BST: ${bst})` : `Status Base (BST: ${bst})`}</h4>
                   <span className="text-[10px] font-mono text-slate-400">
                     EV Yield:{' '}
                     {Object.entries(selected.evYield)
@@ -432,7 +434,7 @@ export const Pokedex: React.FC<Props> = ({
               {/* Evolution Chain */}
               {evoChain.length > 1 && (
                 <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 flex flex-col gap-2">
-                  <h4 className="text-xs font-display font-bold text-slate-200">Cadeia Evolutiva</h4>
+                  <h4 className="text-xs font-display font-bold text-slate-200">{uiLang === 'en' ? 'Evolution Chain' : 'Cadeia Evolutiva'}</h4>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {evoChain.map((step, idx) => (
                       <React.Fragment key={step.species.id}>
@@ -459,7 +461,7 @@ export const Pokedex: React.FC<Props> = ({
                         {idx < evoChain.length - 1 && (
                           <div className="flex flex-col items-center text-[9px] font-mono text-emerald-400">
                             <ArrowRight className="w-3 h-3" />
-                            <span>Nv.{step.evolveLevel}</span>
+                            <span>{uiLang === 'en' ? 'Lv.' : 'Nv.'}{step.evolveLevel}</span>
                           </div>
                         )}
                       </React.Fragment>
@@ -471,7 +473,7 @@ export const Pokedex: React.FC<Props> = ({
               {/* Level-Up Learnset */}
               <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 flex flex-col gap-2">
                 <h4 className="text-xs font-display font-bold text-slate-200 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5 text-amber-400" /> Golpes por Nível (Learnset)
+                  <Zap className="w-3.5 h-3.5 text-amber-400" /> {uiLang === 'en' ? 'Moves by Level (Learnset)' : 'Golpes por Nível (Learnset)'}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {getSpeciesLearnset(selected).map((entry) => {
@@ -483,7 +485,7 @@ export const Pokedex: React.FC<Props> = ({
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[11px] font-bold text-white truncate">
-                            <span className="text-amber-400 font-mono mr-1">Nv.{entry.level}</span>
+                            <span className="text-amber-400 font-mono mr-1">{uiLang === 'en' ? 'Lv.' : 'Nv.'}{entry.level}</span>
                             {mv.name}
                           </span>
                           <span
@@ -505,11 +507,11 @@ export const Pokedex: React.FC<Props> = ({
               {/* Habitats */}
               <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 flex flex-col gap-2">
                 <h4 className="text-xs font-display font-bold text-slate-200 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-sky-400" /> Rotas & Habitats Conhecidos
+                  <MapPin className="w-3.5 h-3.5 text-sky-400" /> {uiLang === 'en' ? 'Known Routes & Habitats' : 'Rotas & Habitats Conhecidos'}
                 </h4>
                 {habitats.length === 0 ? (
                   <p className="text-[11px] text-slate-400">
-                    Obtido via Evolução, Raids Sazonais, Cassino de Celadon ou Escolha Inicial.
+                    {uiLang === 'en' ? 'Obtained via Evolution, Seasonal Raids, Celadon Game Corner or Starter Choice.' : 'Obtido via Evolução, Raids Sazonais, Cassino de Celadon ou Escolha Inicial.'}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-1.5">

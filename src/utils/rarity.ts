@@ -99,3 +99,42 @@ export const SOURCE_LABEL: Record<ItemSource, string> = {
   reward: 'Liga / Raid Lendária',
   craft: 'Forja & Mineração',
 };
+
+/** Rótulos EN das raridades/fontes (PT segue nos mapas acima). */
+export const RARITY_LABEL_EN: Record<ItemRarity, string> = {
+  common: 'Common',
+  uncommon: 'Uncommon',
+  rare: 'Rare',
+  epic: 'Epic',
+  legendary: 'Legendary',
+};
+
+export const POKEMON_RARITY_LABEL_EN: Record<PokemonRarity, string> = {
+  common: 'Common',
+  uncommon: 'Uncommon',
+  rare: 'Rare',
+  very_rare: 'Very Rare',
+  extremely_rare: 'Extremely Rare',
+  ultra_rare: 'Ultra Rare',
+  legendary: 'Legendary',
+};
+
+export const SOURCE_LABEL_EN: Record<ItemSource, string> = {
+  mart: 'PokéMart',
+  casino: 'Casino Exclusive',
+  gems: 'Relic (Gems)',
+  reward: 'League / Legendary Raid',
+  craft: 'Forge & Mining',
+};
+
+export function pokemonRarityLabel(rarity: PokemonRarity, en: boolean): string {
+  return en ? POKEMON_RARITY_LABEL_EN[rarity] : POKEMON_RARITY_META[rarity].label;
+}
+
+export function itemRarityLabel(rarity: ItemRarity, en: boolean): string {
+  return en ? RARITY_LABEL_EN[rarity] : RARITY_STYLE[rarity].label;
+}
+
+export function itemSourceLabel(source: ItemSource, en: boolean): string {
+  return en ? SOURCE_LABEL_EN[source] : SOURCE_LABEL[source];
+}

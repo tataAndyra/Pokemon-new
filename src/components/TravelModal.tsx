@@ -2,7 +2,38 @@ import React, { useMemo, useState } from 'react';
 import { RegionId } from '../types/game';
 import { BOAT_ROUTES, TRAIN_ROUTES, TransportStop } from '../data/travelRoutes';
 import { sound } from '../utils/audio';
+import { useUiLanguage } from '../utils/i18n';
 import { Ship, TrainFront, X, Lock, MapPin, Navigation } from 'lucide-react';
+
+const STATION_NAME_EN: Record<string, string> = {
+  'Doca do S.S. Aqua / Seagallop': 'S.S. Aqua Dock / Seagallop',
+  'Terminal S.S. Aqua': 'S.S. Aqua Terminal',
+  'Estaleiro S.S. Tidal': 'S.S. Tidal Shipyard',
+  'Cais Leste S.S. Tidal': 'S.S. Tidal East Pier',
+  'Terminal Marítimo de Canalave': 'Canalave Maritime Terminal',
+  'Pier Skyarrow - Castelia City': 'Skyarrow Pier - Castelia City',
+  'Aeroporto Internacional de Lumiose': 'Lumiose International Airport',
+  "Aeroporto Internacional de Hau'oli": "Hau'oli International Airport",
+  'Trem Magneto - Kanto/Johto': 'Magnet Train - Kanto/Johto',
+  'Terminal Central Magneto': 'Magneto Central Terminal',
+  'Teleferico Rota 112': 'Route 112 Cable Car',
+  'Estacao Alpina do Vulcao': 'Volcano Alpine Station',
+  'Doca Seagallop · Rede de Comunicacoes': 'Seagallop Dock · Communications Network',
+  'Doca Seagallop · Costa Bravo': 'Seagallop Dock · Brave Coast',
+  'Doca Seagallop · Ponte Bond': 'Seagallop Dock · Bond Bridge',
+  'Doca Seagallop · Praia do Tesouro': 'Seagallop Dock · Treasure Beach',
+  'Doca Seagallop · Meadows': 'Seagallop Dock · Meadows',
+  'Doca Seagallop · Ruínas': 'Seagallop Dock · Ruins',
+  'Doca Seagallop · Praia Sul': 'Seagallop Dock · South Beach',
+};
+
+function connectionsLabelEn(label: string): string {
+  return label
+    .replaceAll('Ilhas ', 'Islands ')
+    .replaceAll('Ilha ', 'Island ')
+    .replaceAll('(Teleferico)', '(Cable Car)')
+    .replaceAll('(Gratuito)', '(Free)');
+}
 
 interface Props {
   mode: 'travel_boat' | 'travel_train';
@@ -35,6 +66,7 @@ export const TravelModal: React.FC<Props> = ({
   onClose,
 }) => {
   const [regionFilter, setRegionFilter] = useState<'all' | RegionId>('all');
+  const uiLang = useUiLanguage();
   const isBoat = mode === 'travel_boat';
   const routes = isBoat ? BOAT_ROUTES : TRAIN_ROUTES;
 
@@ -61,13 +93,13 @@ export const TravelModal: React.FC<Props> = ({
             <div>
               <h2 className="font-display font-bold text-lg text-white">
                 {isBoat
-                  ? 'Rede Marítima & Cruzeiros Pokémon'
-                  : 'Ferrovia Magnet Train, Metrô & Teleféricos'}
+                  ? (uiLang === 'en' ? 'Pokémon Maritime Network & Cruises' : 'Rede Marítima & Cruzeiros Pokémon')
+                  : (uiLang === 'en' ? 'Magnet Train Railway, Subway & Cable Cars' : 'Ferrovia Magnet Train, Metrô & Teleféricos')}
               </h2>
               <p className="text-xs text-slate-400">
                 {isBoat
-                  ? 'Embarque no S.S. Anne, S.S. Aqua, S.S. Tidal e balsas intercontinentais entre portos.'
-                  : 'Viaje pelo Trem Magneto (Kanto ↔ Johto), Teleférico de Hoenn, Metrô Unova e TGV de Kalos.'}
+                  ? (uiLang === 'en' ? 'Board the S.S. Anne, S.S. Aqua, S.S. Tidal and intercontinental ferries between ports.' : 'Embarque no S.S. Anne, S.S. Aqua, S.S. Tidal e balsas intercontinentais entre portos.')
+                  : (uiLang === 'en' ? 'Travel on the Magnet Train (Kanto ↔ Johto), Hoenn Cable Car, Unova Subway and Kalos TGV.' : 'Viaje pelo Trem Magneto (Kanto ↔ Johto), Teleférico de Hoenn, Metrô Unova e TGV de Kalos.')}
               </p>
             </div>
           </div>
@@ -75,7 +107,7 @@ export const TravelModal: React.FC<Props> = ({
           <div className="flex items-center gap-2.5">
             <div className="hidden sm:flex items-center gap-2 text-xs font-mono">
               <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200">
-                🏅 {badgesCount} Insígnias
+                🏅 {badgesCount} {uiLang === 'en' ? 'Badges' : 'Insígnias'}
               </span>
               <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold">
                 ${pokedollars.toLocaleString('pt-BR')}
@@ -112,7 +144,7 @@ export const TravelModal: React.FC<Props> = ({
                   : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
               }`}
             >
-              {tab.label}
+              {tab.id === 'all' ? (uiLang === 'en' ? 'All' : 'Todas') : tab.label}
             </button>
           ))}
         </div>
@@ -141,12 +173,12 @@ export const TravelModal: React.FC<Props> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                        {stop.regionLabel}
+                        {uiLang === 'en' && stop.regionLabel === 'Ilhas Sevii' ? 'Sevii Islands' : stop.regionLabel}
                       </span>
                       <h3 className="font-display font-bold text-base text-white mt-1.5">
-                        {stop.title}
+                        {uiLang === 'en' && stop.titleEn ? stop.titleEn : stop.title}
                       </h3>
-                      <p className="text-[11px] font-semibold text-sky-300">{stop.stationName}</p>
+                      <p className="text-[11px] font-semibold text-sky-300">{uiLang === 'en' ? STATION_NAME_EN[stop.stationName] ?? stop.stationName : stop.stationName}</p>
                     </div>
 
                     <div className="text-right shrink-0">
@@ -157,14 +189,14 @@ export const TravelModal: React.FC<Props> = ({
                             : 'bg-amber-500/15 border-amber-500/35 text-amber-300'
                         }`}
                       >
-                        {stop.ticketPrice === 0 ? 'Gratuito' : `$${stop.ticketPrice}`}
+                        {stop.ticketPrice === 0 ? (uiLang === 'en' ? 'Free' : 'Gratuito') : `$${stop.ticketPrice}`}
                       </span>
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-300 mt-2 leading-relaxed">{stop.description}</p>
+                  <p className="text-xs text-slate-300 mt-2 leading-relaxed">{uiLang === 'en' && stop.descriptionEn ? stop.descriptionEn : stop.description}</p>
                   <p className="text-[11px] text-slate-400 mt-2">
-                    <span className="font-bold text-slate-300">Conexões:</span> {stop.connectionsLabel}
+                    <span className="font-bold text-slate-300">{uiLang === 'en' ? 'Connections:' : 'Conexões:'}</span> {uiLang === 'en' ? connectionsLabelEn(stop.connectionsLabel) : stop.connectionsLabel}
                   </p>
                 </div>
 
@@ -172,7 +204,7 @@ export const TravelModal: React.FC<Props> = ({
                   <span className="text-[11px] text-slate-400">
                     {itemLocked ? (
                       <span className="text-rose-300 font-semibold flex items-center gap-1">
-                        <Lock className="w-3.5 h-3.5" /> Requer{' '}
+                        <Lock className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Requires' : 'Requer'}{' '}
                         {stop.requiresItemId === 'tri_pass'
                           ? 'Tri-Pass'
                           : stop.requiresItemId === 'rainbow_pass'
@@ -181,10 +213,10 @@ export const TravelModal: React.FC<Props> = ({
                       </span>
                     ) : badgeLocked ? (
                       <span className="text-rose-300 font-semibold flex items-center gap-1">
-                        <Lock className="w-3.5 h-3.5" /> Requer {stop.requiredBadges} Insígnias
+                        <Lock className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Requires' : 'Requer'} {stop.requiredBadges} {uiLang === 'en' ? 'Badges' : 'Insígnias'}
                       </span>
                     ) : (
-                      <span className="text-emerald-300">Rota liberada</span>
+                      <span className="text-emerald-300">{uiLang === 'en' ? 'Route unlocked' : 'Rota liberada'}</span>
                     )}
                   </span>
 
@@ -203,17 +235,17 @@ export const TravelModal: React.FC<Props> = ({
                   >
                     {isHere ? (
                       <>
-                        <MapPin className="w-3.5 h-3.5" /> Você está aqui
+                        <MapPin className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'You are here' : 'Você está aqui'}
                       </>
                     ) : badgeLocked || itemLocked ? (
                       <>
-                        <Lock className="w-3.5 h-3.5" /> Bloqueado
+                        <Lock className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Locked' : 'Bloqueado'}
                       </>
                     ) : cantAfford ? (
-                      'Saldo insuficiente'
+                      uiLang === 'en' ? 'Insufficient funds' : 'Saldo insuficiente'
                     ) : (
                       <>
-                        <Navigation className="w-3.5 h-3.5" /> Embarcar
+                        <Navigation className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Board' : 'Embarcar'}
                       </>
                     )}
                   </button>

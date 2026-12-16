@@ -66,6 +66,7 @@ import {
   useGameSettings,
 } from '../utils/settings';
 import { useAutoTranslatedTexts } from '../utils/chatTranslation';
+import { useUiLanguage } from '../utils/i18n';
 
 interface Props {
   room: PvpRoomStateView;
@@ -86,6 +87,17 @@ const FORMAT_LABELS: Record<PvpRoomStateView['format'], string> = {
   lc: 'Little Cup (LC) Nv.5',
   doubles: 'Doubles 6v6 Nv.100',
   random: 'Random Battle Nv.100',
+};
+
+const FORMAT_LABELS_EN: Record<PvpRoomStateView['format'], string> = {
+  ou: 'OU Competitive Lv.100',
+  ubers: 'Ubers Lv.100',
+  uu: 'UU Competitive Lv.100',
+  ru: 'RU Competitive Lv.100',
+  nu: 'NU Competitive Lv.100',
+  lc: 'Little Cup (LC) Lv.5',
+  doubles: 'Doubles 6v6 Lv.100',
+  random: 'Random Battle Lv.100',
 };
 
 const spriteUrlFor = (
@@ -134,7 +146,7 @@ const cloneRoomView = (r: PvpRoomStateView): PvpRoomStateView => ({
   eloChange: r.eloChange ? { ...r.eloChange } : undefined,
 });
 
-const formatStageBadges = (mon?: PvpPokemonView): { label: string; positive: boolean }[] => {
+const formatStageBadges = (mon?: PvpPokemonView, lang: 'pt' | 'en' = 'pt'): { label: string; positive: boolean }[] => {
   if (!mon) return [];
   const stages: PvpStatStages = mon.stages || {
     atk: mon.atkStage || 0,
@@ -159,9 +171,9 @@ const formatStageBadges = (mon?: PvpPokemonView): { label: string; positive: boo
         positive: val > 0,
       };
     });
-  if (mon.confusedTurns) badges.push({ label: 'CONFUSÃO', positive: false });
-  if (mon.seededBySide) badges.push({ label: 'SEMENTE', positive: false });
-  if (mon.rampageMoveId) badges.push({ label: 'FÚRIA', positive: false });
+  if (mon.confusedTurns) badges.push({ label: (lang === 'en' ? 'CONFUSION' : 'CONFUSÃO'), positive: false });
+  if (mon.seededBySide) badges.push({ label: (lang === 'en' ? 'SEEDED' : 'SEMENTE'), positive: false });
+  if (mon.rampageMoveId) badges.push({ label: (lang === 'en' ? 'RAMPAGE' : 'FÚRIA'), positive: false });
   return badges;
 };
 
@@ -291,6 +303,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
     oppActive2 && oppActive2.hp > 0 ? (oppActive2.isMega && oppActive2.megaTypes ? oppActive2.megaTypes : oppActive2.types || ['Normal']) : null;
 
   const settings = useGameSettings();
+  const uiLang = useUiLanguage();
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [megaArmed, setMegaArmed] = useState(false);
   const [zArmed, setZArmed] = useState(false);
@@ -1166,7 +1179,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
         shownMove.category === 'status' ? 1 : getTypeEffectiveness(shownMove.type, types);
       const eff = effVs(oppActiveTypes);
       const eff2 = oppActive2Types ? effVs(oppActive2Types) : eff;
-      const effLabel = (e: number) => (e >= 2 ? `${e}x SUPER` : e > 0 && e < 1 ? `${e}x RES` : e === 0 ? 'IMUNE' : '');
+      const effLabel = (e: number) => (e >= 2 ? `${e}x SUPER` : e > 0 && e < 1 ? `${e}x RES` : e === 0 ? (uiLang === 'en' ? 'IMMUNE' : 'IMUNE') : '');
       const effBadge = eff2 !== eff ? `${effLabel(eff) || `${eff}x`}/${effLabel(eff2) || `${eff2}x`}` : effLabel(eff);
       const isChoiceBlocked = Boolean(choiceLockedId && mv.id !== choiceLockedId);
       const isChoiceLockedThis = Boolean(choiceLockedId && mv.id === choiceLockedId);
@@ -1197,7 +1210,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
         moveDisabled,
       };
     });
-  }, [myActive, myActiveTypes, oppActiveTypes, zArmed, canZMove, zMove.category, isPlayingEvents, isChargingTurn2]);
+  }, [myActive, myActiveTypes, oppActiveTypes, zArmed, canZMove, zMove.category, isPlayingEvents, isChargingTurn2, uiLang]);
 
   const needsTargetPick = (mv: { isSpread?: boolean; id: string; effect?: string; category: string }): boolean => {
     if (!isDoublesRoom || mv.isSpread) return false;
@@ -1348,8 +1361,8 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
       : { delta: displayRoom.eloChange.p2Delta, newElo: displayRoom.eloChange.p2NewElo }
     : null;
 
-  const myStageBadges = formatStageBadges(myActive);
-  const oppStageBadges = formatStageBadges(oppActive);
+  const myStageBadges = formatStageBadges(myActive, uiLang);
+  const oppStageBadges = formatStageBadges(oppActive, uiLang);
 
   return (
     <div
@@ -1363,22 +1376,22 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="px-2 py-1 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-300 text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0">
               <Swords className="w-3.5 h-3.5" />
-              {isSpectator ? 'Espectador' : 'PvP Ao Vivo'}
+              {isSpectator ? (uiLang === 'en' ? 'Spectator' : 'Espectador') : (uiLang === 'en' ? 'Live PvP' : 'PvP Ao Vivo')}
             </span>
             <div className="min-w-0">
               <div className="font-display font-bold text-xs sm:text-sm text-white truncate">
                 {me.name} ({me.elo}) vs {opp.name} ({opp.elo})
               </div>
               <div className="text-[10px] font-mono text-slate-400 truncate">
-                {FORMAT_LABELS[displayRoom.format]} ·{' '}
+                {(uiLang === 'en' ? FORMAT_LABELS_EN[displayRoom.format] : FORMAT_LABELS[displayRoom.format])} ·{' '}
                 {displayRoom.tournamentTitle
                   ? displayRoom.tournamentTitle
                   : displayRoom.isAi
                   ? 'Master AI'
                   : displayRoom.ranked
-                  ? 'Ranqueada'
+                  ? (uiLang === 'en' ? 'Ranked' : 'Ranqueada')
                   : 'Casual'}{' '}
-                · Turno {displayRoom.turn}
+                · {uiLang === 'en' ? 'Turn' : 'Turno'} {displayRoom.turn}
               </div>
             </div>
           </div>
@@ -1391,11 +1404,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 sound.playClick();
                 setOptionsOpen(true);
               }}
-              title="Opções & Hotkeys"
+              title={uiLang === 'en' ? 'Options & Hotkeys' : 'Opções & Hotkeys'}
               className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-lg text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition"
             >
               <Settings className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">Opções</span>
+              <span className="hidden sm:inline">{uiLang === 'en' ? 'Options' : 'Opções'}</span>
             </button>
             {displayRoom.spectatorCount > 0 && (
               <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-mono text-slate-300 tabular-nums whitespace-nowrap">
@@ -1427,13 +1440,13 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     }}
                     className="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Confirmar
+                    {uiLang === 'en' ? 'Confirm' : 'Confirmar'}
                   </button>
                   <button
                     onClick={() => setConfirmForfeit(false)}
                     className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    Não
+                    {uiLang === 'en' ? 'No' : 'Não'}
                   </button>
                 </div>
               ) : (
@@ -1441,7 +1454,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                   onClick={() => setConfirmForfeit(true)}
                   className="px-2.5 py-1 bg-slate-800 hover:bg-rose-900/50 border border-slate-600 hover:border-rose-500/50 text-slate-200 rounded-lg text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition"
                 >
-                  <Flag className="w-3 h-3" /> Render-se
+                  <Flag className="w-3 h-3" /> {uiLang === 'en' ? 'Forfeit' : 'Render-se'}
                 </button>
               )
             ) : (
@@ -1452,7 +1465,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 }}
                 className="px-3 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition"
               >
-                Sair da Arena
+                {uiLang === 'en' ? 'Leave Arena' : 'Sair da Arena'}
               </button>
             )}
           </div>
@@ -1525,7 +1538,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                   {myActive.status === 'freeze' && (
                     <Snowflake
                       className="w-3.5 h-3.5 text-cyan-300 shrink-0 drop-shadow-[0_0_6px_rgba(56,189,248,0.85)]"
-                      aria-label="Congelado"
+                      aria-label={uiLang === 'en' ? 'Frozen' : 'Congelado'}
                     />
                   )}
                   <div
@@ -1572,7 +1585,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
             );
           })() : (
             <div className="bg-slate-900/75 border border-emerald-400/20 rounded-xl px-3 py-2 flex items-center justify-between">
-              <span className="text-xs font-mono text-emerald-300/80">{me.name} · Preparando titular...</span>
+              <span className="text-xs font-mono text-emerald-300/80">{me.name} · {uiLang === 'en' ? 'Preparing lead...' : 'Preparando titular...'}</span>
               <TeamPips team={me.team} activeIdx={-1} />
             </div>
           )}
@@ -1642,7 +1655,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                   {oppActive.status === 'freeze' && (
                     <Snowflake
                       className="w-3.5 h-3.5 text-cyan-300 shrink-0 drop-shadow-[0_0_6px_rgba(56,189,248,0.85)]"
-                      aria-label="Congelado"
+                      aria-label={uiLang === 'en' ? 'Frozen' : 'Congelado'}
                     />
                   )}
                   <div
@@ -1690,7 +1703,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
           })() : (
             <div className="bg-slate-900/75 border border-rose-400/20 rounded-xl px-3 py-2 flex items-center justify-between">
               <TeamPips team={opp.team} activeIdx={-1} alignRight />
-              <span className="text-xs font-mono text-rose-300/80">{opp.name} · Preparando titular...</span>
+              <span className="text-xs font-mono text-rose-300/80">{opp.name} · {uiLang === 'en' ? 'Preparing lead...' : 'Preparando titular...'}</span>
             </div>
           )}
         </div>
@@ -1707,7 +1720,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
               {!arenaImgError && (
                 <img
                   src={pvpArenaBgUrl}
-                  alt="Estádio PvP"
+                  alt={uiLang === 'en' ? 'PvP Stadium' : 'Estádio PvP'}
                   loading="eager"
                   decoding="sync"
                   fetchPriority="high"
@@ -1734,7 +1747,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
               {!stageVisualReady && (
                 <div className="absolute inset-0 z-20 bg-slate-950/90 flex items-center justify-center pointer-events-none">
                   <span className="text-xs font-display font-bold tracking-wider uppercase text-slate-300">
-                    Carregando estádio...
+                    {uiLang === 'en' ? 'Loading stadium...' : 'Carregando estádio...'}
                   </span>
                 </div>
               )}
@@ -1745,37 +1758,37 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 <div className="absolute top-2.5 left-2.5 z-25 flex items-center gap-1.5 pointer-events-none flex-wrap">
                   {displayRoom.weather === 'sun' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-500/25 border border-amber-400/60 text-amber-200 text-[10px] font-bold backdrop-blur-sm whitespace-nowrap">
-                      <Sun className="w-3 h-3" /> Sol Intenso
+                      <Sun className="w-3 h-3" /> {uiLang === 'en' ? 'Harsh Sunlight' : 'Sol Intenso'}
                     </span>
                   )}
                   {displayRoom.weather === 'rain' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-500/25 border border-sky-400/60 text-sky-200 text-[10px] font-bold backdrop-blur-sm whitespace-nowrap">
-                      <CloudRain className="w-3 h-3" /> Chuva
+                      <CloudRain className="w-3 h-3" /> {uiLang === 'en' ? 'Rain' : 'Chuva'}
                     </span>
                   )}
                   {displayRoom.weather === 'sand' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-yellow-700/35 border border-yellow-500/60 text-yellow-200 text-[10px] font-bold backdrop-blur-sm whitespace-nowrap">
-                      <Wind className="w-3 h-3" /> Areia
+                      <Wind className="w-3 h-3" /> {uiLang === 'en' ? 'Sand' : 'Areia'}
                     </span>
                   )}
                   {displayRoom.terrain === 'electric' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-yellow-400/25 border border-yellow-300/60 text-yellow-100 text-[10px] font-bold backdrop-blur-sm whitespace-nowrap">
-                      <Zap className="w-3 h-3" /> Terreno Elétrico
+                      <Zap className="w-3 h-3" /> {uiLang === 'en' ? 'Electric Terrain' : 'Terreno Elétrico'}
                     </span>
                   )}
                   {displayRoom.terrain === 'psychic' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-fuchsia-500/25 border border-fuchsia-400/60 text-fuchsia-100 text-[10px] font-bold backdrop-blur-sm whitespace-nowrap">
-                      <Sparkles className="w-3 h-3" /> Terreno Psíquico
+                      <Sparkles className="w-3 h-3" /> {uiLang === 'en' ? 'Psychic Terrain' : 'Terreno Psíquico'}
                     </span>
                   )}
                   {displayRoom.terrain === 'grassy' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-500/25 border border-emerald-400/60 text-emerald-100 text-[10px] font-bold backdrop-blur-sm whitespace-nowrap">
-                      <Leaf className="w-3 h-3" /> Terreno Gramado
+                      <Leaf className="w-3 h-3" /> {uiLang === 'en' ? 'Grassy Terrain' : 'Terreno Gramado'}
                     </span>
                   )}
                   {displayRoom.terrain === 'misty' && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-pink-400/25 border border-pink-300/60 text-pink-100 text-[10px] font-bold backdrop-blur-sm whitespace-nowrap">
-                      <Cloud className="w-3 h-3" /> Terreno Nebuloso
+                      <Cloud className="w-3 h-3" /> {uiLang === 'en' ? 'Misty Terrain' : 'Terreno Nebuloso'}
                     </span>
                   )}
                 </div>
@@ -2004,9 +2017,9 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
               {pendingTargetPick && isDoublesRoom && (
                 <div className="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
                   <div className="bg-slate-900 border border-slate-700 rounded-2xl p-4 w-full max-w-sm shadow-2xl flex flex-col gap-2.5">
-                    <div className="text-sm font-bold text-white text-center">Escolha o alvo</div>
+                    <div className="text-sm font-bold text-white text-center">{uiLang === 'en' ? 'Choose the target' : 'Escolha o alvo'}</div>
                     <div className="text-[11px] text-slate-400 text-center -mt-1">
-                      {myActive?.moves?.[pendingTargetPick.moveIndex]?.name} — {myActive?.name} (lado {selectedSlot === 0 ? 'esquerdo' : 'direito'})
+                      {myActive?.moves?.[pendingTargetPick.moveIndex]?.name} — {myActive?.name} ({uiLang === 'en' ? 'side' : 'lado'} {selectedSlot === 0 ? (uiLang === 'en' ? 'left' : 'esquerdo') : (uiLang === 'en' ? 'right' : 'direito')})
                     </div>
                     {[
                       { slot: 0, mon: oppActive },
@@ -2024,7 +2037,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           }}
                           className="min-h-11 px-3 py-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/50 text-rose-100 text-sm font-bold cursor-pointer"
                         >
-                          {tSlot === 0 ? 'Oponente esquerdo' : 'Oponente direito'}: {tMon.name} ({tMon.hp}/{tMon.maxHp})
+                          {tSlot === 0 ? (uiLang === 'en' ? 'Left opponent' : 'Oponente esquerdo') : (uiLang === 'en' ? 'Right opponent' : 'Oponente direito')}: {tMon.name} ({tMon.hp}/{tMon.maxHp})
                         </button>
                       ) : null
                     )}
@@ -2033,7 +2046,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                       onClick={() => { sound.playClick(); setPendingTargetPick(null); }}
                       className="min-h-11 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer"
                     >
-                      Cancelar
+                      {uiLang === 'en' ? 'Cancel' : 'Cancelar'}
                     </button>
                   </div>
                 </div>
@@ -2046,10 +2059,10 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="font-display font-bold text-sm sm:text-base text-white">
-                          Preview de Equipe · Escolha seu Titular (Lead)
+                          {uiLang === 'en' ? 'Team Preview · Choose Your Lead' : 'Preview de Equipe · Escolha seu Titular (Lead)'}
                         </h3>
                         <p className="text-[11px] text-slate-400">
-                          Analise a equipe de {opp.name} antes de abrir o combate
+                          {uiLang === 'en' ? <>Analyze {opp.name}'s team before starting the battle</> : <>Analise a equipe de {opp.name} antes de abrir o combate</>}
                         </p>
                       </div>
                       <span className="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-mono font-bold tabular-nums">
@@ -2059,7 +2072,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
 
                     <div className="bg-slate-950/80 border border-rose-500/30 rounded-xl p-2.5">
                       <div className="text-[10px] font-mono uppercase text-rose-300 mb-1.5">
-                        Equipe de {opp.name}
+                        {uiLang === 'en' ? 'Team of' : 'Equipe de'} {opp.name}
                       </div>
                       <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                         {opp.team.map((m) => (
@@ -2083,12 +2096,12 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     <div>
                       <div className="text-[10px] font-mono uppercase text-emerald-300 mb-1.5">
                         {isSpectator
-                          ? `Equipe de ${me.name}`
+                          ? (uiLang === 'en' ? `Team of ${me.name}` : `Equipe de ${me.name}`)
                           : me.readyAction
-                          ? `Lead confirmado! Aguardando ${opp.name}...`
+                          ? (uiLang === 'en' ? `Lead confirmed! Waiting for ${opp.name}...` : `Lead confirmado! Aguardando ${opp.name}...`)
                           : isDoublesRoom
-                            ? `Escolha 4 para levar (os 2 primeiros são os titulares): ${bringSel.length}/4`
-                            : 'Clique no seu Pokémon inicial:'}
+                            ? (uiLang === 'en' ? `Choose 4 to bring (the first 2 are the leads): ${bringSel.length}/4` : `Escolha 4 para levar (os 2 primeiros são os titulares): ${bringSel.length}/4`)
+                            : (uiLang === 'en' ? 'Click your starting Pokémon:' : 'Clique no seu Pokémon inicial:')}
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                         {me.team.map((m, idx) => (
@@ -2138,7 +2151,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                         }}
                         className="min-h-11 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-sm font-black cursor-pointer"
                       >
-                        Confirmar os {bringSel.length}/4 titulares
+                        {uiLang === 'en' ? 'Confirm the' : 'Confirmar os'} {bringSel.length}/4 {uiLang === 'en' ? 'leads' : 'titulares'}
                       </button>
                     )}
                   </div>
@@ -2163,10 +2176,10 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     <div>
                       <h3 className="font-display font-bold text-xl text-white">
                         {isSpectator
-                          ? `${displayRoom[displayRoom.winnerSide || 'p1'].name} Venceu!`
+                          ? uiLang === 'en' ? `${displayRoom[displayRoom.winnerSide || 'p1'].name} won!` : `${displayRoom[displayRoom.winnerSide || 'p1'].name} Venceu!`
                           : didWin
-                          ? 'Vitória na Arena Online!'
-                          : 'Derrota na Arena'}
+                          ? uiLang === 'en' ? 'Victory in the Online Arena!' : 'Vitória na Arena Online!'
+                          : uiLang === 'en' ? 'Defeat in the Arena' : 'Derrota na Arena'}
                       </h3>
                       <p className="text-xs text-slate-400 mt-0.5">{displayRoom.winReason}</p>
                     </div>
@@ -2198,11 +2211,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           <RotateCcw className="w-3.5 h-3.5" />
                           {displayRoom.rematchRequested[mySideKey]
                             ? displayRoom.rematchRequested[oppSideKey]
-                              ? 'Iniciando...'
-                              : 'Revanche Enviada'
+                              ? uiLang === 'en' ? 'Starting...' : 'Iniciando...'
+                              : uiLang === 'en' ? 'Rematch Sent' : 'Revanche Enviada'
                             : displayRoom.rematchRequested[oppSideKey]
-                            ? 'Aceitar Revanche!'
-                            : 'Pedir Revanche'}
+                            ? uiLang === 'en' ? 'Accept Rematch!' : 'Aceitar Revanche!'
+                            : uiLang === 'en' ? 'Request Rematch' : 'Pedir Revanche'}
                         </button>
                       )}
                       <button
@@ -2212,11 +2225,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                         }}
                         className="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold rounded-xl text-xs whitespace-nowrap cursor-pointer"
                       >
-                        Voltar ao Lobby
+                        {uiLang === 'en' ? 'Back to Lobby' : 'Voltar ao Lobby'}
                       </button>
                     </div>
                     {!isSpectator && !displayRoom.rematchRequested[mySideKey] && (
-                      <div className="text-[11px] text-slate-400 font-mono">↻ Voltando ao lobby automaticamente…</div>
+                      <div className="text-[11px] text-slate-400 font-mono">{uiLang === 'en' ? '↻ Returning to the lobby automatically…' : '↻ Voltando ao lobby automaticamente…'}</div>
                     )}
                   </div>
                 </div>
@@ -2229,10 +2242,10 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 {isPlayingEvents ? (
                   <div className="py-3 px-3 rounded-xl bg-slate-950/90 border border-amber-500/35 flex items-center justify-between text-xs">
                     <span className="text-amber-200 font-semibold truncate">
-                      {activeBanner || 'Resolvendo turno em andamento...'}
+                      {activeBanner || uiLang === 'en' ? 'Resolving turn in progress...' : 'Resolvendo turno em andamento...'}
                     </span>
                     <span className="font-mono font-bold text-amber-300 tabular-nums shrink-0 ml-2">
-                      Turno {displayRoom.turn}
+                      {uiLang === 'en' ? 'Turn' : 'Turno'} {displayRoom.turn}
                     </span>
                   </div>
                 ) : displayRoom.phase === 'forced_switch' ? (
@@ -2240,20 +2253,20 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     <div className="text-xs font-bold text-amber-300 flex items-center justify-between">
                       <span>
                         {me.switchReason === 'pivot'
-                          ? 'Seu golpe tático abriu espaço para troca! Escolha quem entra em campo:'
-                          : 'Seu Pokémon desmaiou! Escolha o substituto na barra abaixo:'}
+                          ? uiLang === 'en' ? 'Your tactical move opened a chance to switch! Choose who comes in:' : 'Seu golpe tático abriu espaço para troca! Escolha quem entra em campo:'
+                          : uiLang === 'en' ? 'Your Pokémon fainted! Choose a replacement in the bar below:' : 'Seu Pokémon desmaiou! Escolha o substituto na barra abaixo:'}
                       </span>
                       <span className="font-mono tabular-nums">{timerText}</span>
                     </div>
                   ) : (
                     <div className="text-xs font-mono text-slate-300 py-2 text-center">
-                      Aguardando {opp.name} enviar o próximo Pokémon...
+                      {uiLang === 'en' ? 'Waiting for' : 'Aguardando'} {opp.name}{uiLang === 'en' ? ' to send the next Pokémon...' : ' enviar o próximo Pokémon...'}
                     </div>
                   )
                 ) : (isDoublesRoom ? submittedSlots[selectedSlot] : me.readyAction) ? (
                   <div className="py-2.5 px-3 rounded-xl bg-slate-950/90 border border-emerald-500/35 flex items-center justify-between text-xs">
                     <span className="text-emerald-300 font-semibold">
-                      Jogada registrada! Aguardando decisão de {opp.name}...
+                      {uiLang === 'en' ? 'Move registered! Waiting for' : 'Jogada registrada! Aguardando decisão de'} {opp.name}...
                     </span>
                     <span className="font-mono font-bold text-amber-300 tabular-nums">{timerText}</span>
                   </div>
@@ -2282,7 +2295,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                                       : 'bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-750'
                               }`}
                             >
-                              {sl === 0 ? 'Lado esquerdo' : 'Lado direito'}: {monSl.name}{doneSl ? ' ✓' : ''}
+                              {sl === 0 ? (uiLang === 'en' ? 'Left side' : 'Lado esquerdo') : (uiLang === 'en' ? 'Right side' : 'Lado direito')}: {monSl.name}{doneSl ? ' ✓' : ''}
                             </button>
                           );
                         }))}
@@ -2292,7 +2305,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                       <div className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/50 text-[11px] font-semibold text-amber-200 flex items-center justify-between gap-2">
                         <span className="truncate flex items-center gap-1.5">
                           <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                          Poder Z armado! Escolha qual golpe transformar em Z-Move:
+                          {uiLang === 'en' ? 'Z-Power armed! Choose which move to turn into a Z-Move:' : 'Poder Z armado! Escolha qual golpe transformar em Z-Move:'}
                         </span>
                         <button
                           type="button"
@@ -2307,7 +2320,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                               {formatKeyLabel(settings.battleHotkeys.back)}
                             </span>
                           )}
-                          Voltar
+                          {uiLang === 'en' ? 'Back' : 'Voltar'}
                         </button>
                       </div>
                     )}
@@ -2347,17 +2360,17 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                               disabled={moveDisabled}
                               title={
                                 isChargeLockedThis
-                                  ? `Turno 2: finalize ${mv.name}!`
+                                  ? uiLang === 'en' ? `Turn 2: finish ${mv.name}!` : `Turno 2: finalize ${mv.name}!`
                                   : isChargeLockedOther
-                                  ? `Aguardando finalizar ${myActive?.chargingMoveName || 'golpe em carregamento'}.`
+                                  ? uiLang === 'en' ? `Waiting to finish ${myActive?.chargingMoveName || 'charging move'}.` : `Aguardando finalizar ${myActive?.chargingMoveName || 'golpe em carregamento'}.`
                                   : isZIncompatible
-                                  ? `Incompatível com ${myActive?.heldItem}.`
+                                  ? uiLang === 'en' ? `Incompatible with ${myActive?.heldItem}.` : `Incompatível com ${myActive?.heldItem}.`
                                   : isZMode
-                                  ? `${zMv.name} (via ${mv.name}) · Poder ${zMv.power}`
+                                  ? uiLang === 'en' ? `${zMv.name} (via ${mv.name}) · Power ${zMv.power}` : `${zMv.name} (via ${mv.name}) · Poder ${zMv.power}`
                                   : isChoiceBlocked
-                                  ? `Bloqueado por ${myActive?.heldItem}: troque de Pokémon para liberar outros golpes.`
+                                  ? uiLang === 'en' ? `Locked by ${myActive?.heldItem}: switch Pokémon to unlock other moves.` : `Bloqueado por ${myActive?.heldItem}: troque de Pokémon para liberar outros golpes.`
                                   : isAssaultBlocked
-                                  ? 'Bloqueado por Assault Vest.'
+                                  ? uiLang === 'en' ? 'Blocked by Assault Vest.' : 'Bloqueado por Assault Vest.'
                                   : undefined
                               }
                               onClick={() => {
@@ -2399,7 +2412,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                                 <div className="flex items-center gap-1 shrink-0">
                                   {isChargeLockedThis && (
                                     <span className="text-[8px] font-mono font-bold uppercase px-1 py-[1px] rounded bg-emerald-400 text-slate-950">
-                                      Turno 2
+                                      {uiLang === 'en' ? 'Turn 2' : 'Turno 2'}
                                     </span>
                                   )}
                                   {isChoiceLockedThis && !isZMode && !isChargeLockedThis && (
@@ -2429,13 +2442,13 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                                     : `Pwr ${mv.power || '—'} · PP ${mv.pp}/${mv.maxPp}`}
                                 </span>
                                 {isChargeLockedThis ? (
-                                  <span className="font-bold text-emerald-200 shrink-0">DISPARAR!</span>
+                                  <span className="font-bold text-emerald-200 shrink-0">{uiLang === 'en' ? 'UNLEASH!' : 'DISPARAR!'}</span>
                                 ) : isChargeLockedOther ? (
-                                  <span className="font-bold text-slate-300 shrink-0">CARREGANDO</span>
+                                  <span className="font-bold text-slate-300 shrink-0">{uiLang === 'en' ? 'CHARGING' : 'CARREGANDO'}</span>
                                 ) : isZIncompatible ? (
-                                  <span className="font-bold text-rose-200 shrink-0">INCOMPATÍVEL</span>
+                                  <span className="font-bold text-rose-200 shrink-0">{uiLang === 'en' ? 'INCOMPATIBLE' : 'INCOMPATÍVEL'}</span>
                                 ) : isChoiceBlocked ? (
-                                  <span className="font-bold text-amber-200 shrink-0">TRAVADO</span>
+                                  <span className="font-bold text-amber-200 shrink-0">{uiLang === 'en' ? 'LOCKED' : 'TRAVADO'}</span>
                                 ) : isAssaultBlocked ? (
                                   <span className="font-bold text-rose-200 shrink-0">ASSAULT VEST</span>
                                 ) : (
@@ -2470,8 +2483,8 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           }}
                           title={
                             canMega
-                              ? 'Clique para armar a Mega Evolução neste turno'
-                              : 'Mega indisponível: use a pedra mega desta espécie (ou Dragon Ascent no Rayquaza)'
+                              ? uiLang === 'en' ? 'Click to arm Mega Evolution this turn' : 'Clique para armar a Mega Evolução neste turno'
+                              : uiLang === 'en' ? 'Mega unavailable: use this species Mega Stone (or Dragon Ascent on Rayquaza)' : 'Mega indisponível: use a pedra mega desta espécie (ou Dragon Ascent no Rayquaza)'
                           }
                           className={`flex-1 min-h-11 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition ${
                             !canMega
@@ -2487,7 +2500,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                             </span>
                           )}
                           <Flame className="w-3.5 h-3.5 shrink-0" />
-                          {megaArmed ? 'Mega Armado' : 'Mega Evoluir'}
+                          {megaArmed ? (uiLang === 'en' ? 'Mega Armed' : 'Mega Armado') : (uiLang === 'en' ? 'Mega Evolve' : 'Mega Evoluir')}
                         </button>
 
                         <button
@@ -2498,8 +2511,8 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           }}
                           title={
                             canZMove
-                              ? `${zMove.name} — Clique para armar e selecionar qual golpe transformar em Z-Move`
-                              : 'Sem Z-Crystal disponível'
+                              ? uiLang === 'en' ? `${zMove.name} — Click to arm and select which move to turn into a Z-Move` : `${zMove.name} — Clique para armar e selecionar qual golpe transformar em Z-Move`
+                              : uiLang === 'en' ? 'No Z-Crystal available' : 'Sem Z-Crystal disponível'
                           }
                           style={canZMove ? getMoveButtonStyle(zMove.type) : undefined}
                           className={`flex-1 min-h-11 px-2.5 py-1.5 rounded-xl border-2 text-[11px] font-bold flex items-center justify-center gap-1 min-w-0 cursor-pointer transition ${
@@ -2518,7 +2531,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           <Zap className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">
                             {zArmed
-                              ? 'Cancelar Z'
+                              ? uiLang === 'en' ? 'Cancel Z' : 'Cancelar Z'
                               : canZMove
                               ? `Z: ${zMove.name.replace(/\s*\(Z\)$/i, '')}`
                               : 'Z-Move'}
@@ -2533,7 +2546,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 <div className="pt-1 border-t border-slate-800/90">
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                     <span className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1 shrink-0 mr-1">
-                      <RefreshCw className="w-3 h-3" /> Trocar:
+                      <RefreshCw className="w-3 h-3" /> {uiLang === 'en' ? 'Switch:' : 'Trocar:'}
                     </span>
                     {me.team.map((mon, idx) => {
                       const isCurrent = idx === me.activeIdx || (isDoublesRoom && idx === me.active2Idx);
@@ -2608,7 +2621,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Eye className="w-3.5 h-3.5" /> Golpes
+                <Eye className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Moves' : 'Golpes'}
               </button>
               <button
                 onClick={() => setRightTab('chat')}
@@ -2636,7 +2649,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
             {rightTab === 'intel' && (
               <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
                 <div className="text-[10px] font-mono uppercase text-slate-400">
-                  Golpes revelados de {opp.name}
+                  {uiLang === 'en' ? 'Revealed moves of' : 'Golpes revelados de'} {opp.name}
                 </div>
                 {opp.team.map((m) => (
                   <div
@@ -2670,7 +2683,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           </span>
                         ))
                       ) : (
-                        <span className="text-[10px] text-slate-500 italic">Nenhum golpe revelado</span>
+                        <span className="text-[10px] text-slate-500 italic">{uiLang === 'en' ? 'No revealed moves' : 'Nenhum golpe revelado'}</span>
                       )}
                     </div>
                   </div>
@@ -2683,7 +2696,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 <div className="px-2.5 py-1.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-1.5 shrink-0">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold text-sky-300">
                     <Languages className="w-3.5 h-3.5" />
-                    <span>Tradutor</span>
+                    <span>{uiLang === 'en' ? 'Translator' : 'Tradutor'}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <select
@@ -2695,7 +2708,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                           chatLanguage: e.target.value as ChatLanguageCode,
                         }));
                       }}
-                      aria-label="Idioma do chat PvP"
+                      aria-label={uiLang === 'en' ? 'PvP chat language' : 'Idioma do chat PvP'}
                       className="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-sky-400"
                     >
                       {CHAT_LANGUAGES.map((l) => (
@@ -2732,7 +2745,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                       onClick={retryPvpTranslation}
                       className="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                     >
-                      <RefreshCw className="w-2.5 h-2.5" /> Tentar
+                      <RefreshCw className="w-2.5 h-2.5" /> {uiLang === 'en' ? 'Retry' : 'Tentar'}
                     </button>
                   </div>
                 )}
@@ -2740,7 +2753,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-1.5 text-xs">
                   {displayRoom.chat.length === 0 ? (
                     <div className="text-slate-500 text-center py-6 text-[11px]">
-                      Converse ao vivo com seu oponente ou espectadores!
+                      {uiLang === 'en' ? 'Chat live with your opponent or spectators!' : 'Converse ao vivo com seu oponente ou espectadores!'}
                     </div>
                   ) : (
                     displayRoom.chat.map((c) => {
@@ -2767,8 +2780,8 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                               <Languages className="w-2.5 h-2.5" />
                               <span>
                                 {showingOriginal
-                                  ? 'Ver traduzido'
-                                  : `Traduzido de ${tr!.detectedLang} · Ver original`}
+                                  ? uiLang === 'en' ? 'Show translation' : 'Ver traduzido'
+                                  : uiLang === 'en' ? `Translated from ${tr!.detectedLang} · Show original` : `Traduzido de ${tr!.detectedLang} · Ver original`}
                               </span>
                             </button>
                           )}
@@ -2780,7 +2793,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
 
                 {pvpChatTranslating && (
                   <div className="px-2.5 py-0.5 text-[10px] text-sky-300 bg-slate-950 border-t border-slate-800 shrink-0">
-                    Traduzindo chat...
+                    {uiLang === 'en' ? 'Translating chat...' : 'Traduzindo chat...'}
                   </div>
                 )}
 
@@ -2791,7 +2804,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                   <input
                     value={chatText}
                     onChange={(e) => setChatText(e.target.value)}
-                    placeholder="Enviar mensagem..."
+                    placeholder={uiLang === 'en' ? 'Send a message...' : 'Enviar mensagem...'}
                     maxLength={180}
                     className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400"
                   />

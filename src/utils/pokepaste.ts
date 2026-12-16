@@ -2,6 +2,7 @@ import type { Move, PokemonInstance, PokemonSpecies, StatBlock } from '../types/
 import { POKEMON_SPECIES } from '../data/pokemonData.ts';
 import { ALL_MOVES, NON_CONTACT_PHYSICAL_MOVE_KEYS } from '../data/moves.ts';
 import { ALTERNATE_FORM_META, calculateStats, createPokemonInstance, NATURES } from '../data/typeChart.ts';
+import { getGameSettings } from './settings.ts';
 
 export interface PokepasteParseResult {
   team: PokemonInstance[];
@@ -210,7 +211,7 @@ function resolveMove(rawName: string, species: PokemonSpecies): Move {
     priority: isProtect ? 4 : undefined,
     makesContact,
     effect: inferredEffect,
-    description: `Golpe competitivo importado (${cleanName}).`,
+    description: getGameSettings().uiLanguage === 'en' ? `Imported competitive move (${cleanName}).` : `Golpe competitivo importado (${cleanName}).`,
   };
 }
 
@@ -228,6 +229,7 @@ function parseStatSpread(line: string, base: StatBlock, maxPerStat: number): Sta
 }
 
 export function parsePokepasteDetailed(text: string): PokepasteParseResult {
+  const en = getGameSettings().uiLanguage === 'en';
   const blocks = text
     .split(/\r?\n\s*\r?\n/)
     .map((b) => b.trim())
@@ -274,7 +276,7 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
       }
     }
     if (!foundSpecies) {
-      warnings.push(`Espécie "${speciesQuery}" não reconhecida; ignorada.`);
+      warnings.push(en ? `Species "${speciesQuery}" not recognized; skipped.` : `Espécie "${speciesQuery}" não reconhecida; ignorada.`);
       continue;
     }
 
@@ -282,7 +284,9 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
     const formMeta = formId ? ALTERNATE_FORM_META[formId] : undefined;
     if (!formMeta && speciesQuery.toLowerCase().startsWith(foundSpecies.name.toLowerCase() + '-')) {
       warnings.push(
-        `Forma "${speciesQuery}" ainda sem dados próprios no jogo; importado como ${foundSpecies.name} (forma base).`
+        en
+          ? `Form "${speciesQuery}" has no dedicated data in-game yet; imported as ${foundSpecies.name} (base form).`
+          : `Forma "${speciesQuery}" ainda sem dados próprios no jogo; importado como ${foundSpecies.name} (forma base).`
       );
     }
 
@@ -319,7 +323,7 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
         const rawNat = line.replace(/\s+Nature$/i, '').trim();
         const matchedNature = Object.keys(NATURES).find((n) => n.toLowerCase() === rawNat.toLowerCase());
         if (matchedNature) nature = matchedNature;
-        else warnings.push(`Natureza "${rawNat}" não reconhecida em ${foundSpecies.name}; usando Hardy.`);
+        else warnings.push(en ? `Nature "${rawNat}" not recognized on ${foundSpecies.name}; using Hardy.` : `Natureza "${rawNat}" não reconhecida em ${foundSpecies.name}; usando Hardy.`);
       } else if (line.startsWith('-')) {
         moveNames.push(line.replace(/^-+/, '').trim());
       }
@@ -336,7 +340,9 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
         evTotal -= over;
       }
       warnings.push(
-        `EVs de "${nickname || foundSpecies.name}" excediam 510 e foram ajustados para o limite canônico.`
+        en
+          ? `EVs of "${nickname || foundSpecies.name}" exceeded 510 and were adjusted to the canonical limit.`
+          : `EVs de "${nickname || foundSpecies.name}" excediam 510 e foram ajustados para o limite canônico.`
       );
     }
 
@@ -363,7 +369,7 @@ export function parsePokepasteDetailed(text: string): PokepasteParseResult {
       const seenMoveIds = new Set<string>();
       inst.moves = moveNames.slice(0, 4).map((m) => resolveMove(m, foundSpecies)).filter((mv) => {
         if (seenMoveIds.has(mv.id)) {
-          warnings.push(`Golpe duplicado "${mv.name}" removido de ${foundSpecies.name}.`);
+          warnings.push(en ? `Duplicate move "${mv.name}" removed from ${foundSpecies.name}.` : `Golpe duplicado "${mv.name}" removido de ${foundSpecies.name}.`);
           return false;
         }
         seenMoveIds.add(mv.id);

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { TYPE_COLORS } from '../data/typeChart';
 import type { ElementType, StatusCondition } from '../types/game';
+import { getGameSettings } from './settings';
 
 export function getMoveButtonStyle(type: ElementType): CSSProperties {
   const color = TYPE_COLORS[type] || '#64748b';
@@ -29,10 +30,11 @@ export interface StatusUiMeta {
   hpTrackClass?: string;
 }
 
-const STATUS_UI_MAP: Record<Exclude<StatusCondition, 'none'>, StatusUiMeta> = {
+const STATUS_UI_MAP: Record<Exclude<StatusCondition, 'none'>, StatusUiMeta & { labelEn: string }> = {
   freeze: {
     code: 'FRZ',
     label: 'Congelado',
+    labelEn: 'Frozen',
     badgeClass: 'bg-cyan-400/25 border-cyan-300 text-cyan-100 shadow-[0_0_8px_rgba(34,211,238,0.45)]',
     cardAccentClass: 'border-cyan-300/80 shadow-[0_0_16px_rgba(34,211,238,0.28)]',
     hpTrackClass: 'bg-cyan-950/90 border-cyan-300/65',
@@ -40,31 +42,38 @@ const STATUS_UI_MAP: Record<Exclude<StatusCondition, 'none'>, StatusUiMeta> = {
   burn: {
     code: 'BRN',
     label: 'Queimado',
+    labelEn: 'Burned',
     badgeClass: 'bg-orange-500/25 border-orange-400/80 text-orange-100',
   },
   paralyze: {
     code: 'PAR',
     label: 'Paralisado',
+    labelEn: 'Paralyzed',
     badgeClass: 'bg-amber-400/25 border-amber-300/80 text-amber-100',
   },
   poison: {
     code: 'PSN',
     label: 'Envenenado',
+    labelEn: 'Poisoned',
     badgeClass: 'bg-purple-500/25 border-purple-400/80 text-purple-100',
   },
   toxic: {
     code: 'TXC',
     label: 'Envenenado (grave)',
+    labelEn: 'Badly Poisoned',
     badgeClass: 'bg-fuchsia-600/30 border-fuchsia-400/80 text-fuchsia-100 shadow-[0_0_8px_rgba(217,70,239,0.45)]',
   },
   sleep: {
     code: 'SLP',
     label: 'Dormindo',
+    labelEn: 'Asleep',
     badgeClass: 'bg-indigo-500/25 border-indigo-400/80 text-indigo-100',
   },
 };
 
 export function getStatusUi(status?: StatusCondition): StatusUiMeta | null {
   if (!status || status === 'none') return null;
-  return STATUS_UI_MAP[status] || null;
+  const meta = STATUS_UI_MAP[status];
+  if (!meta) return null;
+  return getGameSettings().uiLanguage === 'en' ? { ...meta, label: meta.labelEn } : meta;
 }

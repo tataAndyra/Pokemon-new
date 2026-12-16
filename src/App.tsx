@@ -178,6 +178,7 @@ import {
   rollSpecialOreKind,
 } from './utils/skills';
 import { matchesHotkey, useGameSettings } from './utils/settings';
+import { useUiLanguage } from './utils/i18n';
 import {
   getEnvironmentOverride,
   setEnvironmentOverride,
@@ -188,6 +189,7 @@ import { resolveHmFieldAccessWithLegacy } from './utils/hmField';
 import { preloadAllBattleBackgrounds } from './utils/battleBackgrounds';
 
 export default function App() {
+  const uiLang = useUiLanguage();
   const [gameStarted, setGameStarted] = useState(false);
   // Edições de mapa do Editor DEV (localStorage) aplicadas uma vez no boot.
   const mapOverridesBootRef = useRef(false);
@@ -252,103 +254,103 @@ export default function App() {
   const LEGENDARY_BOSS_CONFIGS: Record<string, LegendaryBossConfig> = {
     mewtwo_boss: {
       npcId: 'mewtwo_boss', speciesId: 150, displayName: 'Mewtwo', icon: '☠️',
-      title: '☠️ Mewtwo · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_mewtwo_boss_wins_v1',
-      eggSpeciesIds: [151, 150], eggDisplayName: 'Ovo Lendário', eggItemId: 'legendaryegg',
+      title: uiLang === 'en' ? '☠️ Mewtwo · Legendary Boss (Lv.100)' : '☠️ Mewtwo · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_mewtwo_boss_wins_v1',
+      eggSpeciesIds: [151, 150], eggDisplayName: uiLang === 'en' ? 'Legendary Egg' : 'Ovo Lendário', eggItemId: 'legendaryegg',
     },
     articuno_boss: {
       npcId: 'articuno_boss', speciesId: 144, displayName: 'Articuno', icon: '❄️',
-      title: '❄️ Articuno · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_articuno_boss_wins_v1',
-      eggSpeciesIds: [144], eggDisplayName: 'Ovo do Articuno', eggItemId: 'legendaryegg_articuno',
+      title: uiLang === 'en' ? '❄️ Articuno · Legendary Boss (Lv.100)' : '❄️ Articuno · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_articuno_boss_wins_v1',
+      eggSpeciesIds: [144], eggDisplayName: uiLang === 'en' ? 'Articuno Egg' : 'Ovo do Articuno', eggItemId: 'legendaryegg_articuno',
     },
     zapdos_boss: {
       npcId: 'zapdos_boss', speciesId: 145, displayName: 'Zapdos', icon: '⚡',
-      title: '⚡ Zapdos · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_zapdos_boss_wins_v1',
-      eggSpeciesIds: [145], eggDisplayName: 'Ovo do Zapdos', eggItemId: 'legendaryegg_zapdos',
+      title: uiLang === 'en' ? '⚡ Zapdos · Legendary Boss (Lv.100)' : '⚡ Zapdos · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_zapdos_boss_wins_v1',
+      eggSpeciesIds: [145], eggDisplayName: uiLang === 'en' ? 'Zapdos Egg' : 'Ovo do Zapdos', eggItemId: 'legendaryegg_zapdos',
     },
     moltres_boss: {
       npcId: 'moltres_boss', speciesId: 146, displayName: 'Moltres', icon: '🔥',
-      title: '🔥 Moltres · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_moltres_boss_wins_v1',
-      eggSpeciesIds: [146], eggDisplayName: 'Ovo do Moltres', eggItemId: 'legendaryegg_moltres',
+      title: uiLang === 'en' ? '🔥 Moltres · Legendary Boss (Lv.100)' : '🔥 Moltres · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_moltres_boss_wins_v1',
+      eggSpeciesIds: [146], eggDisplayName: uiLang === 'en' ? 'Moltres Egg' : 'Ovo do Moltres', eggItemId: 'legendaryegg_moltres',
     },
     celebi_boss: {
       npcId: 'celebi_boss', speciesId: 251, displayName: 'Celebi', icon: '🌿',
-      title: '🌿 Celebi · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_celebi_boss_wins_v1',
-      eggSpeciesIds: [251], eggDisplayName: 'Ovo do Celebi', eggItemId: 'legendaryegg_celebi',
+      title: uiLang === 'en' ? '🌿 Celebi · Legendary Boss (Lv.100)' : '🌿 Celebi · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_celebi_boss_wins_v1',
+      eggSpeciesIds: [251], eggDisplayName: uiLang === 'en' ? 'Celebi Egg' : 'Ovo do Celebi', eggItemId: 'legendaryegg_celebi',
     },
     suicune_boss: {
       npcId: 'suicune_boss', speciesId: 245, displayName: 'Suicune', icon: '💧',
-      title: '💧 Suicune · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_suicune_boss_wins_v1',
-      eggSpeciesIds: [245], eggDisplayName: 'Ovo do Suicune', eggItemId: 'legendaryegg_suicune',
+      title: uiLang === 'en' ? '💧 Suicune · Legendary Boss (Lv.100)' : '💧 Suicune · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_suicune_boss_wins_v1',
+      eggSpeciesIds: [245], eggDisplayName: uiLang === 'en' ? 'Suicune Egg' : 'Ovo do Suicune', eggItemId: 'legendaryegg_suicune',
     },
     raikou_boss: {
       npcId: 'raikou_boss', speciesId: 243, displayName: 'Raikou', icon: '🌩️',
-      title: '🌩️ Raikou · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_raikou_boss_wins_v1',
-      eggSpeciesIds: [243], eggDisplayName: 'Ovo do Raikou', eggItemId: 'legendaryegg_raikou',
+      title: uiLang === 'en' ? '🌩️ Raikou · Legendary Boss (Lv.100)' : '🌩️ Raikou · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_raikou_boss_wins_v1',
+      eggSpeciesIds: [243], eggDisplayName: uiLang === 'en' ? 'Raikou Egg' : 'Ovo do Raikou', eggItemId: 'legendaryegg_raikou',
     },
     entei_boss: {
       npcId: 'entei_boss', speciesId: 244, displayName: 'Entei', icon: '🔥',
-      title: '🔥 Entei · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_entei_boss_wins_v1',
-      eggSpeciesIds: [244], eggDisplayName: 'Ovo do Entei', eggItemId: 'legendaryegg_entei',
+      title: uiLang === 'en' ? '🔥 Entei · Legendary Boss (Lv.100)' : '🔥 Entei · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_entei_boss_wins_v1',
+      eggSpeciesIds: [244], eggDisplayName: uiLang === 'en' ? 'Entei Egg' : 'Ovo do Entei', eggItemId: 'legendaryegg_entei',
     },
     lugia_boss: {
       npcId: 'lugia_boss', speciesId: 249, displayName: 'Lugia', icon: '🌊',
-      title: '🌊 Lugia · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_lugia_boss_wins_v1',
-      eggSpeciesIds: [249], eggDisplayName: 'Ovo do Lugia', eggItemId: 'legendaryegg_lugia',
+      title: uiLang === 'en' ? '🌊 Lugia · Legendary Boss (Lv.100)' : '🌊 Lugia · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_lugia_boss_wins_v1',
+      eggSpeciesIds: [249], eggDisplayName: uiLang === 'en' ? 'Lugia Egg' : 'Ovo do Lugia', eggItemId: 'legendaryegg_lugia',
     },
     hooh_boss: {
       npcId: 'hooh_boss', speciesId: 250, displayName: 'Ho-Oh', icon: '🌈',
-      title: '🌈 Ho-Oh · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_hooh_boss_wins_v1',
-      eggSpeciesIds: [250], eggDisplayName: 'Ovo do Ho-Oh', eggItemId: 'legendaryegg_hooh',
+      title: uiLang === 'en' ? '🌈 Ho-Oh · Legendary Boss (Lv.100)' : '🌈 Ho-Oh · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_hooh_boss_wins_v1',
+      eggSpeciesIds: [250], eggDisplayName: uiLang === 'en' ? 'Ho-Oh Egg' : 'Ovo do Ho-Oh', eggItemId: 'legendaryegg_hooh',
     },
     groudon_boss: {
       npcId: 'groudon_boss', speciesId: 383, displayName: 'Groudon', icon: '🌋',
-      title: '🌋 Groudon · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_groudon_boss_wins_v1',
-      eggSpeciesIds: [383], eggDisplayName: 'Ovo do Groudon', eggItemId: 'legendaryegg_groudon',
+      title: uiLang === 'en' ? '🌋 Groudon · Legendary Boss (Lv.100)' : '🌋 Groudon · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_groudon_boss_wins_v1',
+      eggSpeciesIds: [383], eggDisplayName: uiLang === 'en' ? 'Groudon Egg' : 'Ovo do Groudon', eggItemId: 'legendaryegg_groudon',
     },
     kyogre_boss: {
       npcId: 'kyogre_boss', speciesId: 382, displayName: 'Kyogre', icon: '🌊',
-      title: '🌊 Kyogre · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_kyogre_boss_wins_v1',
-      eggSpeciesIds: [382], eggDisplayName: 'Ovo do Kyogre', eggItemId: 'legendaryegg_kyogre',
+      title: uiLang === 'en' ? '🌊 Kyogre · Legendary Boss (Lv.100)' : '🌊 Kyogre · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_kyogre_boss_wins_v1',
+      eggSpeciesIds: [382], eggDisplayName: uiLang === 'en' ? 'Kyogre Egg' : 'Ovo do Kyogre', eggItemId: 'legendaryegg_kyogre',
     },
     rayquaza_boss: {
       npcId: 'rayquaza_boss', speciesId: 384, displayName: 'Rayquaza', icon: '🐉',
-      title: '🐉 Rayquaza · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_rayquaza_boss_wins_v1',
-      eggSpeciesIds: [384], eggDisplayName: 'Ovo do Rayquaza', eggItemId: 'legendaryegg_rayquaza',
+      title: uiLang === 'en' ? '🐉 Rayquaza · Legendary Boss (Lv.100)' : '🐉 Rayquaza · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_rayquaza_boss_wins_v1',
+      eggSpeciesIds: [384], eggDisplayName: uiLang === 'en' ? 'Rayquaza Egg' : 'Ovo do Rayquaza', eggItemId: 'legendaryegg_rayquaza',
     },
     shaymin_boss: {
       npcId: 'shaymin_boss', speciesId: 492, displayName: 'Shaymin', icon: '🌸',
-      title: '🌸 Shaymin · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_shaymin_boss_wins_v1',
-      eggSpeciesIds: [492], eggDisplayName: 'Ovo do Shaymin', eggItemId: 'legendaryegg_shaymin',
+      title: uiLang === 'en' ? '🌸 Shaymin · Legendary Boss (Lv.100)' : '🌸 Shaymin · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_shaymin_boss_wins_v1',
+      eggSpeciesIds: [492], eggDisplayName: uiLang === 'en' ? 'Shaymin Egg' : 'Ovo do Shaymin', eggItemId: 'legendaryegg_shaymin',
     },
     regigigas_boss: {
       npcId: 'regigigas_boss', speciesId: 486, displayName: 'Regigigas', icon: '🏔️',
-      title: '🏔️ Regigigas · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_regigigas_boss_wins_v1',
-      eggSpeciesIds: [486], eggDisplayName: 'Ovo do Regigigas', eggItemId: 'legendaryegg_regigigas',
+      title: uiLang === 'en' ? '🏔️ Regigigas · Legendary Boss (Lv.100)' : '🏔️ Regigigas · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_regigigas_boss_wins_v1',
+      eggSpeciesIds: [486], eggDisplayName: uiLang === 'en' ? 'Regigigas Egg' : 'Ovo do Regigigas', eggItemId: 'legendaryegg_regigigas',
     },
     dialga_boss: {
       npcId: 'dialga_boss', speciesId: 483, displayName: 'Dialga', icon: '⏳',
-      title: '⏳ Dialga · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_dialga_boss_wins_v1',
-      eggSpeciesIds: [483], eggDisplayName: 'Ovo do Dialga', eggItemId: 'legendaryegg_dialga',
+      title: uiLang === 'en' ? '⏳ Dialga · Legendary Boss (Lv.100)' : '⏳ Dialga · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_dialga_boss_wins_v1',
+      eggSpeciesIds: [483], eggDisplayName: uiLang === 'en' ? 'Dialga Egg' : 'Ovo do Dialga', eggItemId: 'legendaryegg_dialga',
     },
     virizion_boss: {
       npcId: 'virizion_boss', speciesId: 640, displayName: 'Virizion', icon: '🍃',
-      title: '🍃 Virizion · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_virizion_boss_wins_v1',
-      eggSpeciesIds: [640], eggDisplayName: 'Ovo do Virizion', eggItemId: 'legendaryegg_virizion',
+      title: uiLang === 'en' ? '🍃 Virizion · Legendary Boss (Lv.100)' : '🍃 Virizion · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_virizion_boss_wins_v1',
+      eggSpeciesIds: [640], eggDisplayName: uiLang === 'en' ? 'Virizion Egg' : 'Ovo do Virizion', eggItemId: 'legendaryegg_virizion',
     },
     thundurus_boss: {
       npcId: 'thundurus_boss', speciesId: 642, displayName: 'Thundurus', icon: '🌩️',
-      title: '🌩️ Thundurus · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_thundurus_boss_wins_v1',
-      eggSpeciesIds: [642], eggDisplayName: 'Ovo do Thundurus', eggItemId: 'legendaryegg_thundurus',
+      title: uiLang === 'en' ? '🌩️ Thundurus · Legendary Boss (Lv.100)' : '🌩️ Thundurus · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_thundurus_boss_wins_v1',
+      eggSpeciesIds: [642], eggDisplayName: uiLang === 'en' ? 'Thundurus Egg' : 'Ovo do Thundurus', eggItemId: 'legendaryegg_thundurus',
     },
     zekrom_boss: {
       npcId: 'zekrom_boss', speciesId: 644, displayName: 'Zekrom', icon: '⚫',
-      title: '⚫ Zekrom · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_zekrom_boss_wins_v1',
-      eggSpeciesIds: [644], eggDisplayName: 'Ovo do Zekrom', eggItemId: 'legendaryegg_zekrom',
+      title: uiLang === 'en' ? '⚫ Zekrom · Legendary Boss (Lv.100)' : '⚫ Zekrom · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_zekrom_boss_wins_v1',
+      eggSpeciesIds: [644], eggDisplayName: uiLang === 'en' ? 'Zekrom Egg' : 'Ovo do Zekrom', eggItemId: 'legendaryegg_zekrom',
     },
     reshiram_boss: {
       npcId: 'reshiram_boss', speciesId: 643, displayName: 'Reshiram', icon: '⚪',
-      title: '⚪ Reshiram · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_reshiram_boss_wins_v1',
-      eggSpeciesIds: [643], eggDisplayName: 'Ovo do Reshiram', eggItemId: 'legendaryegg_reshiram',
+      title: uiLang === 'en' ? '⚪ Reshiram · Legendary Boss (Lv.100)' : '⚪ Reshiram · Boss Lendário (Nv.100)', winsStorageKey: 'pkm_reshiram_boss_wins_v1',
+      eggSpeciesIds: [643], eggDisplayName: uiLang === 'en' ? 'Reshiram Egg' : 'Ovo do Reshiram', eggItemId: 'legendaryegg_reshiram',
     },
   };
   const getLegendaryBossWins = (cfg: LegendaryBossConfig): number => {
@@ -452,7 +454,7 @@ export default function App() {
     const now = Date.now();
     const status = getGoldRushStatus(lastGoldRushClaim, now);
     if (!status.canClaim) {
-      addNotification('⏳ Gold Rush ainda está em recarga (a cada 6h).');
+      addNotification(uiLang === 'en' ? '⏳ Gold Rush is still on cooldown (every 6h).' : '⏳ Gold Rush ainda está em recarga (a cada 6h).');
       return;
     }
     sound.playCatchSuccess();
@@ -484,7 +486,7 @@ export default function App() {
     }
 
     addNotification(
-      '🪙 GOLD RUSH ATIVO (20 min)! Chance 1/100 de Pedra Dourada ou Diamante! +$3.500, +35 Gemas e 1× Star Piece!'
+      uiLang === 'en' ? '🪙 GOLD RUSH ACTIVE (20 min)! 1/100 chance of a Golden Stone or Diamond! +$3,500, +35 Gems and 1× Star Piece!' : '🪙 GOLD RUSH ATIVO (20 min)! Chance 1/100 de Pedra Dourada ou Diamante! +$3.500, +35 Gemas e 1× Star Piece!'
     );
   };
 
@@ -531,7 +533,7 @@ export default function App() {
       const nextRepel = repelStepsRef.current - 1;
       repelStepsRef.current = nextRepel;
       setRepelSteps(nextRepel);
-      if (nextRepel === 0) addNotification('🛡️ O efeito do Repel acabou!');
+      if (nextRepel === 0) addNotification(uiLang === 'en' ? '🛡️ The Repel effect wore off!' : '🛡️ O efeito do Repel acabou!');
     }
     const currentParty = partyRef.current;
     if (!currentParty.some((p) => p.isEgg)) return;
@@ -547,7 +549,7 @@ export default function App() {
       const sp = POKEMON_SPECIES.find((s) => s.id === (p.eggHatchSpeciesId ?? p.speciesId));
       if (!sp) return p;
       // Chance de shiny também no choco (0.4% = mesma base dos selvagens).
-      const baby = createPokemonInstance(sp, 5, { ot: 'Ovo', shiny: Math.random() < 0.004 });
+      const baby = createPokemonInstance(sp, 5, { ot: uiLang === 'en' ? 'Egg' : 'Ovo', shiny: Math.random() < 0.004 });
       hatched.push(baby);
       return baby;
     });
@@ -555,7 +557,7 @@ export default function App() {
     for (const baby of hatched) {
       sound.playShiny();
       setCaughtSpeciesIds((prev) => (prev.includes(baby.speciesId) ? prev : [...prev, baby.speciesId]));
-      addNotification(`🥚 O ovo chocou! ✨ ${baby.name} Nv.5 nasceu e entrou para a equipe!`);
+      addNotification(uiLang === 'en' ? `🥚 The egg hatched! ✨ ${baby.name} Lv.5 was born and joined the team!` : `🥚 O ovo chocou! ✨ ${baby.name} Nv.5 nasceu e entrou para a equipe!`);
     }
   };
   const [inventory, setInventory] = useState<Item[]>(INITIAL_ITEMS);
@@ -563,13 +565,16 @@ export default function App() {
   const [claimedEventGifts, setClaimedEventGifts] = useState<string[]>(() => readClaimedEventGifts());
   const handleClaimEventGift = (ev: SeasonalEventDef) => {
     if (!claimSeasonalEventGift(ev.id)) {
-      addNotification('🎁 Você já resgatou o presente deste evento!');
+      addNotification(uiLang === 'en' ? '🎁 You already claimed this event gift!' : '🎁 Você já resgatou o presente deste evento!');
       return;
     }
     ev.gift.forEach((g) => grantItem(g.itemId, g.count));
     setClaimedEventGifts(readClaimedEventGifts());
     sound.playBadge();
-    addNotification(`🎁 ${ev.giftLabel} resgatado: ${ev.gift.map((g) => {
+    addNotification(uiLang === 'en' ? `🎁 ${ev.giftLabel} claimed: ${ev.gift.map((g) => {
+      const it = INITIAL_ITEMS.find((i) => i.id === g.itemId);
+      return `${it?.icon || ''} ${it?.name || g.itemId} ×${g.count}`;
+    }).join(', ')}!` : `🎁 ${ev.giftLabel} resgatado: ${ev.gift.map((g) => {
       const it = INITIAL_ITEMS.find((i) => i.id === g.itemId);
       return `${it?.icon || ''} ${it?.name || g.itemId} ×${g.count}`;
     }).join(', ')}!`);
@@ -582,7 +587,7 @@ export default function App() {
     setCurrentZoneId(ev.hubZoneId);
     setPlayerPos(ev.hubSpawn || { x: 15, y: 11 });
     sound.playHeal();
-    addNotification(`${ev.icon} Você chegou à ${WORLD_ZONES[ev.hubZoneId].name}!`);
+    addNotification(uiLang === 'en' ? `${ev.icon} You arrived at ${WORLD_ZONES[ev.hubZoneId].name}!` : `${ev.icon} Você chegou à ${WORLD_ZONES[ev.hubZoneId].name}!`);
   };
 
   // Mercado P2P: SÓ o que os players anunciam. Nenhum anúncio semeado/NPC, nada dado de graça. Preço livre. Shiny NÃO entra.
@@ -601,7 +606,7 @@ export default function App() {
     if (snap.activeIdx >= party.length) return;
     setActiveBattle({ ...snap.battle, enemies: snap.enemies });
     setRestoreSnap(snap);
-    addNotification('🔁 Batalha restaurada de onde você parou!');
+    addNotification(uiLang === 'en' ? '🔁 Battle restored from where you left off!' : '🔁 Batalha restaurada de onde você parou!');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameStarted, pendingBattleSnap, customization.name, party.length]);
   const [dialogue, setDialogue] = useState<{
@@ -687,7 +692,11 @@ export default function App() {
           }
           sound.playCatchSuccess();
           addNotification(
-            `Venda concluída no Marketplace! ${payout.buyerName} comprou ${payout.summary} (+${
+            uiLang === 'en' ? `Sale completed on the Marketplace! ${payout.buyerName} bought ${payout.summary} (+${
+              payout.currency === 'gems'
+                ? `${payout.amount} Gems`
+                : `$${payout.amount.toLocaleString()}`
+            }).` : `Venda concluída no Marketplace! ${payout.buyerName} comprou ${payout.summary} (+${
               payout.currency === 'gems'
                 ? `${payout.amount} Gemas`
                 : `$${payout.amount.toLocaleString()}`
@@ -852,7 +861,7 @@ export default function App() {
       if (!notifiedChallengesRef.current.has(ch.challengeId)) {
         notifiedChallengesRef.current.add(ch.challengeId);
         if (activeModal !== 'pvp' && !pvpSocket.room) {
-          addNotification(`⚔️ ${ch.fromName} desafiou você para PvP! Abra Arena PvP para aceitar.`);
+          addNotification(uiLang === 'en' ? `⚔️ ${ch.fromName} challenged you to a PvP battle! Open the PvP Arena to accept.` : `⚔️ ${ch.fromName} desafiou você para PvP! Abra Arena PvP para aceitar.`);
         }
       }
     }
@@ -869,8 +878,8 @@ export default function App() {
     if (room.isAi) {
       addNotification(
         won
-          ? '🤖 Vitória sobre a I.A. Master PvP!'
-          : '🤖 A I.A. Master PvP venceu este treino competitivo.'
+          ? uiLang === 'en' ? '🤖 Victory over the Master PvP AI!' : '🤖 Vitória sobre a I.A. Master PvP!'
+          : uiLang === 'en' ? '🤖 The Master PvP AI won this competitive practice match.' : '🤖 A I.A. Master PvP venceu este treino competitivo.'
       );
       return;
     }
@@ -878,8 +887,8 @@ export default function App() {
     if (!room.ranked) {
       addNotification(
         won
-          ? '🤝 Vitória na partida Casual PvP! (Sem alteração de ELO)'
-          : '🤝 Partida Casual PvP encerrada.'
+          ? uiLang === 'en' ? '🤝 Victory in the Casual PvP match! (No ELO change)' : '🤝 Vitória na partida Casual PvP! (Sem alteração de ELO)'
+          : uiLang === 'en' ? '🤝 Casual PvP match ended.' : '🤝 Partida Casual PvP encerrada.'
       );
       return;
     }
@@ -890,7 +899,7 @@ export default function App() {
     }
     if (won) {
       setPvpWins((w) => w + 1);
-      addNotification('⚔️ Vitória Ranqueada PvP! Ranking ELO atualizado.');
+      addNotification(uiLang === 'en' ? '⚔️ Ranked PvP Victory! ELO ranking updated.' : '⚔️ Vitória Ranqueada PvP! Ranking ELO atualizado.');
     } else {
       setPvpLosses((l) => l + 1);
     }
@@ -1010,12 +1019,12 @@ export default function App() {
   const handleCraftRecipe = (recipe: CraftingRecipe) => {
     const cost = recipe.pokedollarsCost ?? 0;
     if (pokedollars < cost) {
-      addNotification('PokéDollars insuficientes para forjar este item!');
+      addNotification(uiLang === 'en' ? 'Not enough PokéDollars to forge this item!' : 'PokéDollars insuficientes para forjar este item!');
       return;
     }
     const missing = recipe.ingredients.find((ing) => (inventory.find((i) => i.id === ing.itemId)?.count || 0) < ing.qty);
     if (missing) {
-      addNotification(`Faltam materiais: ${missing.label}!`);
+      addNotification(uiLang === 'en' ? `Missing materials: ${missing.label}!` : `Faltam materiais: ${missing.label}!`);
       return;
     }
     sound.playBadge();
@@ -1029,7 +1038,7 @@ export default function App() {
         return { ...it, count };
       })
     );
-    addNotification(`⚒️ Forjou com sucesso: ${recipe.resultQty > 1 ? `${recipe.resultQty}× ` : ''}${recipe.resultName}!`);
+    addNotification(uiLang === 'en' ? `⚒️ Forged successfully: ${recipe.resultQty > 1 ? `${recipe.resultQty}× ` : ''}${recipe.resultName}!` : `⚒️ Forjou com sucesso: ${recipe.resultQty > 1 ? `${recipe.resultQty}× ` : ''}${recipe.resultName}!`);
   };
 
   const healAllParty = () => {
@@ -1173,7 +1182,7 @@ export default function App() {
   const startTradeWith = async (op: OnlinePresence) => {
     if (!firebaseUser || offlineGuest || creatingTradeRef.current) return;
     if (!isPokecenterZoneId(effectiveZoneId) || op.zoneId !== effectiveZoneId) {
-      addNotification('🤝 Os dois precisam estar no mesmo PokéCenter para trocar.');
+      addNotification(uiLang === 'en' ? '🤝 Both players need to be at the same PokéCenter to trade.' : '🤝 Os dois precisam estar no mesmo PokéCenter para trocar.');
       return;
     }
     creatingTradeRef.current = true;
@@ -1189,11 +1198,11 @@ export default function App() {
       console.error('[trade] falha ao abrir troca:', err);
       const code = (err as { code?: string })?.code || '';
       if (code.includes('resource-exhausted')) {
-        addNotification('🤝 Cota do Firestore estourada — tenta de novo em alguns minutos (reseta ~5h da manhã).');
+        addNotification(uiLang === 'en' ? '🤝 Firestore quota exceeded — try again in a few minutes (resets around 5am).' : '🤝 Cota do Firestore estourada — tenta de novo em alguns minutos (reseta ~5h da manhã).');
       } else if (code.includes('permission-denied')) {
-        addNotification('🤝 Permissão negada — publique as novas regras do Firestore (firestore.rules).');
+        addNotification(uiLang === 'en' ? '🤝 Permission denied — publish the new Firestore rules (firestore.rules).' : '🤝 Permissão negada — publique as novas regras do Firestore (firestore.rules).');
       } else {
-        addNotification('🤝 Não consegui abrir a troca agora.');
+        addNotification(uiLang === 'en' ? '🤝 I could not open the trade right now.' : '🤝 Não consegui abrir a troca agora.');
       }
     } finally {
       creatingTradeRef.current = false;
@@ -1234,23 +1243,23 @@ export default function App() {
       console.error('Erro ao enviar oferta de troca:', err);
       if ((err as { code?: string })?.code === 'not-found') {
         closeTradeSession();
-        addNotification('🤝 Essa troca foi encerrada — abre uma nova conversa.');
+        addNotification(uiLang === 'en' ? '🤝 This trade has ended — start a new conversation.' : '🤝 Essa troca foi encerrada — abre uma nova conversa.');
         return;
       }
       const msg = err instanceof Error ? err.message.slice(0, 90) : String(err).slice(0, 90);
-      addNotification(`🤝 Erro ao enviar sua oferta: ${msg}`);
+      addNotification(uiLang === 'en' ? `🤝 Error sending your offer: ${msg}` : `🤝 Erro ao enviar sua oferta: ${msg}`);
     }
   };
   const handleTradeAccept = async () => {
     if (!tradeSession || !firebaseUser) return;
     if (!tradeCanComplete) {
-      addNotification('🤝 Os dois precisam estar no mesmo PokéCenter para confirmar.');
+      addNotification(uiLang === 'en' ? '🤝 Both players need to be at the same PokéCenter to confirm.' : '🤝 Os dois precisam estar no mesmo PokéCenter para confirmar.');
       return;
     }
     const isFrom = tradeSession.fromUid === firebaseUser.uid;
     const myMoneyOffer = (isFrom ? tradeSession.fromMoney : tradeSession.toMoney) || 0;
     if (myMoneyOffer > pokedollars) {
-      addNotification('💰 PokéDollars insuficientes para essa oferta!');
+      addNotification(uiLang === 'en' ? '💰 Not enough PokéDollars for this offer!' : '💰 PokéDollars insuficientes para essa oferta!');
       return;
     }
     sound.playClick();
@@ -1265,11 +1274,11 @@ export default function App() {
       console.error('Erro ao confirmar troca:', err);
       if ((err as { code?: string })?.code === 'not-found') {
         closeTradeSession();
-        addNotification('🤝 Essa troca foi encerrada — abre uma nova conversa.');
+        addNotification(uiLang === 'en' ? '🤝 This trade has ended — start a new conversation.' : '🤝 Essa troca foi encerrada — abre uma nova conversa.');
         return;
       }
       const msg = err instanceof Error ? err.message.slice(0, 90) : String(err).slice(0, 90);
-      addNotification(`🤝 Erro ao confirmar a troca: ${msg}`);
+      addNotification(uiLang === 'en' ? `🤝 Error confirming the trade: ${msg}` : `🤝 Erro ao confirmar a troca: ${msg}`);
     }
   };
   const handleTradeCancel = async () => {
@@ -1307,7 +1316,7 @@ export default function App() {
     const myItemOffer = isFrom ? tradeSession.fromItem : tradeSession.toItem;
     const theirItemOffer = isFrom ? tradeSession.toItem : tradeSession.fromItem;
     if (pokedollars < myMoneyOffer) {
-      addNotification('💰 PokéDollars insuficientes para concluir a troca!');
+      addNotification(uiLang === 'en' ? '💰 Not enough PokéDollars to complete the trade!' : '💰 PokéDollars insuficientes para concluir a troca!');
       return;
     }
     processingTradesRef.current.add(tradeSession.id);
@@ -1320,7 +1329,7 @@ export default function App() {
           if (!claimFailedNotifiedRef.current.has(tradeSession.id)) {
             claimFailedNotifiedRef.current.add(tradeSession.id);
             addNotification(
-              '🤝 A troca ainda não pode ser concluída: os dois precisam estar no mesmo PokéCenter e online. Assim que os dois confirmarem, ela executa.'
+              uiLang === 'en' ? '🤝 The trade cannot be completed yet: both players need to be at the same PokéCenter and online. As soon as both confirm, it will execute.' : '🤝 A troca ainda não pode ser concluída: os dois precisam estar no mesmo PokéCenter e online. Assim que os dois confirmarem, ela executa.'
             );
           }
           return;
@@ -1348,12 +1357,12 @@ export default function App() {
         sound.playBadge();
         addNotification(
           received
-            ? `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}: ${received.name} é seu!`
-            : `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}!`
+            ? uiLang === 'en' ? `🤝 Trade completed with ${isFrom ? tradeSession.toName : tradeSession.fromName}: ${received.name} is yours!` : `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}: ${received.name} é seu!`
+            : uiLang === 'en' ? `🤝 Trade completed with ${isFrom ? tradeSession.toName : tradeSession.fromName}!` : `🤝 Troca concluída com ${isFrom ? tradeSession.toName : tradeSession.fromName}!`
         );
       } catch (err) {
         console.error('Erro ao concluir troca:', err);
-        addNotification('🤝 Não foi possível concluir a troca. Tente novamente.');
+        addNotification(uiLang === 'en' ? '🤝 The trade could not be completed. Please try again.' : '🤝 Não foi possível concluir a troca. Tente novamente.');
       } finally {
         processingTradesRef.current.delete(tradeSession.id);
       }
@@ -1376,12 +1385,12 @@ export default function App() {
       if (!hasItem(id)) grantItem(id, 1);
     });
     sound.playBadge();
-    addNotification(`🛠️ DEV: todas as ${BADGES.length} insígnias + Bicycle/Surf Board/HMs liberados!`);
+    addNotification(uiLang === 'en' ? `🛠️ DEV: all ${BADGES.length} badges + Bicycle/Surf Board/HMs unlocked!` : `🛠️ DEV: todas as ${BADGES.length} insígnias + Bicycle/Surf Board/HMs liberados!`);
   };
   const devGrantRiches = () => {
     setPokedollars((p) => p + 100000);
     setGems((g) => g + 5000);
-    addNotification('🛠️ DEV: +$100.000 e +5.000 gemas!');
+    addNotification(uiLang === 'en' ? '🛠️ DEV: +$100,000 and +5,000 gems!' : '🛠️ DEV: +$100.000 e +5.000 gemas!');
   };
   const devGrantKit = () => {
     grantItem('masterball', 10);
@@ -1390,19 +1399,19 @@ export default function App() {
     grantItem('rarecandy', 20);
     grantItem('escaperope', 10);
     sound.playShiny();
-    addNotification('🛠️ DEV: kit supremo entregue (Master Balls, Ultra Balls, Full Restores, Rare Candies, Escape Ropes)!');
+    addNotification(uiLang === 'en' ? '🛠️ DEV: supreme kit delivered (Master Balls, Ultra Balls, Full Restores, Rare Candies, Escape Ropes)!' : '🛠️ DEV: kit supremo entregue (Master Balls, Ultra Balls, Full Restores, Rare Candies, Escape Ropes)!');
   };
   const devGrantHerbOrbs = () => {
     grantItem('powerherb', 1);
     grantItem('redorb', 1);
     grantItem('blueorb', 1);
     sound.playShiny();
-    addNotification('🛠️ DEV: 🌿 Power Herb + 🔴 Red Orb + 🔵 Blue Orb entregues na mochila!');
+    addNotification(uiLang === 'en' ? '🛠️ DEV: 🌿 Power Herb + 🔴 Red Orb + 🔵 Blue Orb delivered to your bag!' : '🛠️ DEV: 🌿 Power Herb + 🔴 Red Orb + 🔵 Blue Orb entregues na mochila!');
   };
   const devGrantAllItems = () => {
     for (const it of INITIAL_ITEMS) grantItem(it.id, it.rarity === 'legendary' ? 1 : 5);
     sound.playShiny();
-    addNotification(`🛠️ DEV: TODOS os ${INITIAL_ITEMS.length} itens do jogo entregues na mochila (5x cada, lendários 1x)!`);
+    addNotification(uiLang === 'en' ? `🛠️ DEV: ALL ${INITIAL_ITEMS.length} game items delivered to your bag (5x each, legendaries 1x)!` : `🛠️ DEV: TODOS os ${INITIAL_ITEMS.length} itens do jogo entregues na mochila (5x cada, lendários 1x)!`);
   };
   const devPartyLevel100 = () => {
     const next = partyRef.current.map((p) => {
@@ -1430,7 +1439,7 @@ export default function App() {
     });
     setParty(next);
     sound.playBadge();
-    addNotification('⭐ DEV: equipe inteira no Nv.100 (ovos ignorados)!');
+    addNotification(uiLang === 'en' ? '⭐ DEV: entire team at Lv.100 (eggs ignored)!' : '⭐ DEV: equipe inteira no Nv.100 (ovos ignorados)!');
   };
   // Time UBER competitivo Lv.100 shiny: nature/EVs/item por set (estilo Showdown Gen 7).
   const devUberTeam = () => {
@@ -1472,7 +1481,7 @@ export default function App() {
     setParty(team);
     setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...team.map((t) => t.speciesId)])));
     sound.playBadge();
-    addNotification('☠️ DEV: TIME UBER Lv.100 shiny montado (nature/EVs/item competitivos)! Time anterior foi pro PC Box.');
+    addNotification(uiLang === 'en' ? '☠️ DEV: UBER Lv.100 shiny team assembled (competitive nature/EVs/item)! Previous team sent to the PC Box.' : '☠️ DEV: TIME UBER Lv.100 shiny montado (nature/EVs/item competitivos)! Time anterior foi pro PC Box.');
   };
   // Time EEVEE LUTIONS completo (DEV): 6 evoluções na party (shiny) + 12 no PC Box, Lv.100 com
   // nature/EVs/moveset/item competitivos de Gen 7. Todos os Eevees ficam na party e na Box.
@@ -1550,7 +1559,7 @@ export default function App() {
     setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, ...team.map((t) => t.speciesId), ...boxAdds.map((t) => t.speciesId)])));
     sound.playShiny();
     addNotification(
-      `🌈 DEV: TIME EEVEE LUTIONS Lv.100 montado — ${team.length} shiny na party e ${boxAdds.length} no PC Box (Eevee, Flareon, Leafeon + versões normais), com nature/EVs/moveset/item.`
+      uiLang === 'en' ? `🌈 DEV: EEVEE LUTIONS Lv.100 team assembled — ${team.length} shiny in the party and ${boxAdds.length} in the PC Box (Eevee, Flareon, Leafeon + normal versions), with nature/EVs/moveset/item.` : `🌈 DEV: TIME EEVEE LUTIONS Lv.100 montado — ${team.length} shiny na party e ${boxAdds.length} no PC Box (Eevee, Flareon, Leafeon + versões normais), com nature/EVs/moveset/item.`
     );
   };
   // DEV: adiciona QUALQUER Pokémon escolhido (party se houver espaço, senão PC Box).
@@ -1572,7 +1581,7 @@ export default function App() {
     setCaughtSpeciesIds((prev) => (prev.includes(sp.id) ? prev : [...prev, sp.id]));
     sound.playShiny();
     addNotification(
-      `🛠️ DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl} adicionado ${toPc ? 'ao PC Box' : 'à party'} (${mon.moves.length} golpes).`
+      uiLang === 'en' ? `🛠️ DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl} added ${toPc ? 'to the PC Box' : 'to the party'} (${mon.moves.length} moves).` : `🛠️ DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl} adicionado ${toPc ? 'ao PC Box' : 'à party'} (${mon.moves.length} golpes).`
     );
   };
   // DEV: envia o Pokémon escolhido (bloco de cima) para o NICK digitado —
@@ -1582,7 +1591,7 @@ export default function App() {
     if (!sp || devGiftBusy) return;
     const nick = devGiftNick.trim();
     if (!nick) {
-      addNotification('🛠️ DEV: digite o nick ou o ID da pessoa.');
+      addNotification(uiLang === 'en' ? '🛠️ DEV: enter the person nick or ID.' : '🛠️ DEV: digite o nick ou o ID da pessoa.');
       return;
     }
     const lvl = Math.max(1, Math.min(100, Math.floor(Number(devMonLevel) || 100)));
@@ -1607,7 +1616,7 @@ export default function App() {
         : await devFindGiftTarget(nick);
       if (!target) {
         addNotification(
-          `🛠️ DEV: não achei ninguém online com nick ou ID "${nick}" — a pessoa precisa estar ONLINE agora ou já ter salvo na nuvem uma vez.`
+          uiLang === 'en' ? `🛠️ DEV: found no one online with nick or ID "${nick}" — the person must be ONLINE now or have saved to the cloud at least once.` : `🛠️ DEV: não achei ninguém online com nick ou ID "${nick}" — a pessoa precisa estar ONLINE agora ou já ter salvo na nuvem uma vez.`
         );
         return;
       }
@@ -1616,21 +1625,21 @@ export default function App() {
       addNotification(
         `🎁 DEV: ${sp.name}${devMonShiny ? ' ✨ shiny' : ''} Lv.${lvl}` +
           `${devGiftNature ? ` nature ${devGiftNature}` : ''}` +
-          `${devGiftHa ? ' (hab. oculta)' : ''} enviado para ${target.trainerName}` +
-          ` (${slot === 'party' ? 'party' : 'PC Box'}) — funciona com a pessoa OFFLINE!`
+          uiLang === 'en' ? `${devGiftHa ? ' (hidden ability)' : ''} sent to ${target.trainerName}` : `${devGiftHa ? ' (hab. oculta)' : ''} enviado para ${target.trainerName}` +
+          uiLang === 'en' ? ` (${slot === 'party' ? 'party' : 'PC Box'}) — works even if the person is OFFLINE!` : ` (${slot === 'party' ? 'party' : 'PC Box'}) — funciona com a pessoa OFFLINE!`
       );
     } catch (err) {
       console.error('DEV: falha ao enviar presente', err);
       const raw = err instanceof Error ? err.message : String(err);
       let msg = raw.slice(0, 140);
       if (/permission/i.test(raw)) {
-        msg = 'permissão negada — publique as novas regras do Firestore';
+        msg = uiLang === 'en' ? 'permission denied — publish the new Firestore rules' : 'permissão negada — publique as novas regras do Firestore';
       } else if (/resource-exhausted|quota/i.test(raw)) {
-        msg = 'cota do Firebase estourada — volta às 5h da manhã';
+        msg = uiLang === 'en' ? 'Firebase quota exceeded — resets at 5am' : 'cota do Firebase estourada — volta às 5h da manhã';
       } else if (/offline|network/i.test(raw)) {
-        msg = 'sem conexão';
+        msg = uiLang === 'en' ? 'no connection' : 'sem conexão';
       }
-      addNotification(`🛠️ DEV: não consegui enviar para "${nick}" (${msg}).`);
+      addNotification(uiLang === 'en' ? `🛠️ DEV: could not send to "${nick}" (${msg}).` : `🛠️ DEV: não consegui enviar para "${nick}" (${msg}).`);
     } finally {
       setDevGiftBusy(false);
     }
@@ -1646,7 +1655,7 @@ export default function App() {
       POKEMON_SPECIES.find((x) => x.name.toLowerCase() === 'ralts') ||
       POKEMON_SPECIES.find((x) => x.id === 280);
     if (!sp) {
-      if (!silent) addNotification('🛠️ DEV: espécie Ralts não encontrada nos dados.');
+      if (!silent) addNotification(uiLang === 'en' ? '🛠️ DEV: Ralts species not found in the data.' : '🛠️ DEV: espécie Ralts não encontrada nos dados.');
       return false;
     }
     setDevRaltsBusy(true);
@@ -1662,8 +1671,8 @@ export default function App() {
       if (!silent) {
         addNotification(
           result === 'created'
-            ? `🛒 DEV: Ralts ✨ shiny Timid Nv.50 anunciado por ${DEV_RALTS_LISTING_PRICE} PokéDollars — é só comprar no Marketplace!`
-            : '🛒 DEV: o anúncio do Ralts já existe (ativo ou já vendido) — nada duplicado.'
+            ? uiLang === 'en' ? `🛒 DEV: Ralts ✨ shiny Timid Lv.50 listed for ${DEV_RALTS_LISTING_PRICE} PokéDollars — just buy it on the Marketplace!` : `🛒 DEV: Ralts ✨ shiny Timid Nv.50 anunciado por ${DEV_RALTS_LISTING_PRICE} PokéDollars — é só comprar no Marketplace!`
+            : uiLang === 'en' ? '🛒 DEV: the Ralts listing already exists (active or already sold) — nothing duplicated.' : '🛒 DEV: o anúncio do Ralts já existe (ativo ou já vendido) — nada duplicado.'
         );
       }
       return true;
@@ -1672,10 +1681,10 @@ export default function App() {
       if (!silent) {
         const raw = err instanceof Error ? err.message : String(err);
         let msg = raw.slice(0, 120);
-        if (/permission/i.test(raw)) msg = 'permissão negada — publique as novas regras do Firestore';
-        else if (/resource-exhausted|quota/i.test(raw)) msg = 'cota do Firebase estourada — volta às 5h da manhã';
-        else if (/offline|network/i.test(raw)) msg = 'sem conexão';
-        addNotification(`🛒 DEV: não consegui anunciar o Ralts (${msg}).`);
+        if (/permission/i.test(raw)) msg = uiLang === 'en' ? 'permission denied — publish the new Firestore rules' : 'permissão negada — publique as novas regras do Firestore';
+        else if (/resource-exhausted|quota/i.test(raw)) msg = uiLang === 'en' ? 'Firebase quota exceeded — resets at 5am' : 'cota do Firebase estourada — volta às 5h da manhã';
+        else if (/offline|network/i.test(raw)) msg = uiLang === 'en' ? 'no connection' : 'sem conexão';
+        addNotification(uiLang === 'en' ? `🛒 DEV: could not list the Ralts (${msg}).` : `🛒 DEV: não consegui anunciar o Ralts (${msg}).`);
       }
       return false;
     } finally {
@@ -1708,8 +1717,8 @@ export default function App() {
     sound.playShiny();
     addNotification(
       changed > 0
-        ? `🔴🔵 DEV: Orbs Primais equipados em ${changed} mon(s) (Red Orb no Groudon, Blue Orb no Kyogre)!`
-        : '🔴🔵 DEV: Red Orb e Blue Orb entregues na mochila (nenhum Groudon/Kyogre na party/PC).'
+        ? uiLang === 'en' ? `🔴🔵 DEV: Primal Orbs equipped on ${changed} mon(s) (Red Orb on Groudon, Blue Orb on Kyogre)!` : `🔴🔵 DEV: Orbs Primais equipados em ${changed} mon(s) (Red Orb no Groudon, Blue Orb no Kyogre)!`
+        : uiLang === 'en' ? '🔴🔵 DEV: Red Orb and Blue Orb delivered to your bag (no Groudon/Kyogre in party/PC).' : '🔴🔵 DEV: Red Orb e Blue Orb entregues na mochila (nenhum Groudon/Kyogre na party/PC).'
     );
   };
   const devTeleport = (zoneId: string) => {
@@ -1741,14 +1750,14 @@ export default function App() {
         }
       }
     }
-    if (!landing) { addNotification('🛠️ DEV: nenhum tile seguro nesta zona.'); return; }
+    if (!landing) { addNotification(uiLang === 'en' ? '🛠️ DEV: no safe tile in this zone.' : '🛠️ DEV: nenhum tile seguro nesta zona.'); return; }
     setActiveBattle(null);
     setDialogue(null);
     setActiveInteriorZone(null);
     setMountMode('walk');
     setCurrentZoneId(zoneId);
     setPlayerPos(landing);
-    addNotification(`🌀 DEV: teleportou para ${zone.name}!`);
+    addNotification(uiLang === 'en' ? `🌀 DEV: teleported to ${zone.name}!` : `🌀 DEV: teleportou para ${zone.name}!`);
   };
 
   const buildCloudPayload = useCallback((): Omit<CloudSaveData, 'ownerUid' | 'createdAt' | 'updatedAt'> => {
@@ -1839,12 +1848,12 @@ export default function App() {
           timeout,
         ]);
         if (outcome === 'timeout') {
-          addNotification('⏳ Sem resposta do servidor (rede ou cota diária do Firestore) — save segue na fila.');
+          addNotification(uiLang === 'en' ? '⏳ No response from the server (network or daily Firestore quota) — save stays queued.' : '⏳ Sem resposta do servidor (rede ou cota diária do Firestore) — save segue na fila.');
           return;
         }
         setCloudSave({ ...payload, ownerUid: firebaseUser.uid });
         if (notifySuccess) {
-          addNotification('☁️ Progresso salvo na nuvem com sucesso!');
+          addNotification(uiLang === 'en' ? '☁️ Progress saved to the cloud successfully!' : '☁️ Progresso salvo na nuvem com sucesso!');
         }
       } catch (err) {
         console.error('Erro ao salvar na nuvem:', err);
@@ -1852,17 +1861,17 @@ export default function App() {
         if (msg.includes('Quota exceeded')) {
           if (!quotaNotifiedRef.current) {
             quotaNotifiedRef.current = true;
-            addNotification('📶 Cota diária do Firestore acabou — volta ao normal de madrugada. O checkpoint local continua salvando.');
+            addNotification(uiLang === 'en' ? '📶 Daily Firestore quota used up — it resets overnight. The local checkpoint keeps saving.' : '📶 Cota diária do Firestore acabou — volta ao normal de madrugada. O checkpoint local continua salvando.');
           }
         } else if (msg.includes('permissions')) {
           console.error(
             'SAVE RECUSADO PELAS RULES: abra o Firebase Console → Firestore → saves/{seu uid} e apague o campo "saveVersion" se existir (legado de build antiga).'
           );
           if (notifySuccess) {
-            addNotification('🔒 Save recusado pelas rules — detalhe no console do navegador.');
+            addNotification(uiLang === 'en' ? '🔒 Save rejected by the rules — details in the browser console.' : '🔒 Save recusado pelas rules — detalhe no console do navegador.');
           }
         } else if (notifySuccess) {
-          addNotification('⚠️ Não foi possível salvar na nuvem agora.');
+          addNotification(uiLang === 'en' ? '⚠️ Could not save to the cloud right now.' : '⚠️ Não foi possível salvar na nuvem agora.');
         }
       } finally {
         setCloudSaving(false);
@@ -1882,11 +1891,11 @@ export default function App() {
         window.localStorage.setItem('pkm_local_checkpoint_v1', JSON.stringify(payload));
         setLocalCheckpoint(payload);
         if (notifySuccess) {
-          addNotification('💾 Checkpoint local salvo com sucesso!');
+          addNotification(uiLang === 'en' ? '💾 Local checkpoint saved successfully!' : '💾 Checkpoint local salvo com sucesso!');
         }
       } catch {
         if (notifySuccess) {
-          addNotification('⚠️ Não foi possível gravar o checkpoint local.');
+          addNotification(uiLang === 'en' ? '⚠️ Could not write the local checkpoint.' : '⚠️ Não foi possível gravar o checkpoint local.');
         }
       }
     },
@@ -2046,14 +2055,14 @@ export default function App() {
   const handleContinueCloudSave = (save: CloudSaveData) => {
     restoreSaveSnapshot(save, {
       offline: false,
-      toastMessage: `☁️ Bem-vindo de volta, ${save.trainerName}! Aventura carregada com sucesso.`,
+      toastMessage: uiLang === 'en' ? `☁️ Welcome back, ${save.trainerName}! Adventure loaded successfully.` : `☁️ Bem-vindo de volta, ${save.trainerName}! Aventura carregada com sucesso.`,
     });
   };
 
   const handleContinueLocalCheckpoint = (save: CloudSaveData) => {
     restoreSaveSnapshot(save, {
       offline: !firebaseUser,
-      toastMessage: `💾 Checkpoint local carregado! Bem-vindo de volta, ${save.trainerName}.`,
+      toastMessage: uiLang === 'en' ? `💾 Local checkpoint loaded! Welcome back, ${save.trainerName}.` : `💾 Checkpoint local carregado! Bem-vindo de volta, ${save.trainerName}.`,
     });
   };
 
@@ -2101,18 +2110,18 @@ export default function App() {
     setActiveStoryChapter(REGION_STORY_CHAPTERS.kanto);
     addNotification(
       options?.offline
-        ? `Bem-vindo a Pallet Town, ${custom.name}! Vá ao Laboratório do Prof. Carvalho!`
-        : `Bem-vindo a Pallet Town, ${custom.name}! Fale com o Prof. Carvalho no Laboratório.`
+        ? uiLang === 'en' ? `Welcome to Pallet Town, ${custom.name}! Go to Professor Oak's Lab!` : `Bem-vindo a Pallet Town, ${custom.name}! Vá ao Laboratório do Prof. Carvalho!`
+        : uiLang === 'en' ? `Welcome to Pallet Town, ${custom.name}! Talk to Prof. Oak in the Lab.` : `Bem-vindo a Pallet Town, ${custom.name}! Fale com o Prof. Carvalho no Laboratório.`
     );
   };
 
   const handleEmptyPartyWarning = () => {
     sound.playHit();
     setDialogue({
-      speaker: 'Prof. Carvalho',
+      speaker: uiLang === 'en' ? 'Prof. Oak' : 'Prof. Carvalho',
       lines: [
-        'Ei! Espere! Não entre na grama alta ou tente pescar sem um Pokémon!',
-        'Pokémon selvagens vivem lá fora. Entre no meu Laboratório (prédio dourado aqui em Pallet Town) e fale comigo para escolher um dos 4 iniciais de Kanto!',
+        uiLang === 'en' ? 'Hey! Wait! Do not enter the tall grass or try to fish without a Pokémon!' : 'Ei! Espere! Não entre na grama alta ou tente pescar sem um Pokémon!',
+        uiLang === 'en' ? 'Wild Pokémon live out there. Enter my Lab (the golden building here in Pallet Town) and talk to me to choose one of the 4 Kanto starters!' : 'Pokémon selvagens vivem lá fora. Entre no meu Laboratório (prédio dourado aqui em Pallet Town) e fale comigo para escolher um dos 4 iniciais de Kanto!',
       ],
       index: 0,
     });
@@ -2138,10 +2147,10 @@ export default function App() {
       const next = [...partyRef.current, starterPk];
       partyRef.current = next;
       setParty(next);
-      addNotification(`🎉 ${species.name} (Nv. 5) entrou para a sua equipe!`);
+      addNotification(uiLang === 'en' ? `🎉 ${species.name} (Lv. 5) joined your team!` : `🎉 ${species.name} (Nv. 5) entrou para a sua equipe!`);
     } else {
       setPcBox((prev) => [...prev, starterPk]);
-      addNotification(`💻 Equipe cheia! ${species.name} (Nv. 5) foi enviado para o seu PC Box!`);
+      addNotification(uiLang === 'en' ? `💻 Team full! ${species.name} (Lv. 5) was sent to your PC Box!` : `💻 Equipe cheia! ${species.name} (Nv. 5) foi enviado para o seu PC Box!`);
     }
     setActiveStarterOffer(null);
   };
@@ -2159,7 +2168,7 @@ export default function App() {
     if (res.leveledUp) {
       syncTrainerAccountLevel(res.nextLevel, miningLevel, huntingLevel);
       addNotification(
-        `🎣 Nível de Pesca subiu para Nv. ${res.nextLevel}! Maior chance de raridades aquáticas!`
+        uiLang === 'en' ? `🎣 Fishing Level rose to Lv. ${res.nextLevel}! Greater chance of aquatic rarities!` : `🎣 Nível de Pesca subiu para Nv. ${res.nextLevel}! Maior chance de raridades aquáticas!`
       );
     }
   };
@@ -2172,7 +2181,7 @@ export default function App() {
     if (res.leveledUp) {
       syncTrainerAccountLevel(fishingLevel, res.nextLevel, huntingLevel);
       addNotification(
-        `⛏️ Mineração subiu para Nv. ${res.nextLevel}! Veios mais valiosos liberados!`
+        uiLang === 'en' ? `⛏️ Mining rose to Lv. ${res.nextLevel}! Richer veins unlocked!` : `⛏️ Mineração subiu para Nv. ${res.nextLevel}! Veios mais valiosos liberados!`
       );
     }
     return res.nextLevel;
@@ -2186,7 +2195,9 @@ export default function App() {
     if (res.leveledUp) {
       syncTrainerAccountLevel(fishingLevel, miningLevel, res.nextLevel);
       addNotification(
-        `🏹 Nível de Caça (Hunting) subiu para Nv. ${res.nextLevel}! +${Math.round(
+        uiLang === 'en' ? `🏹 Hunting Level rose to Lv. ${res.nextLevel}! +${Math.round(
+          getHuntingRareBonus(res.nextLevel) * 100
+        )}% chance of rarities!` : `🏹 Nível de Caça (Hunting) subiu para Nv. ${res.nextLevel}! +${Math.round(
           getHuntingRareBonus(res.nextLevel) * 100
         )}% chance de raridades!`
       );
@@ -2256,7 +2267,7 @@ export default function App() {
     }
     if (!partyRef.current.some((pk) => pk.stats.hp > 0 && !pk.isEgg)) {
       healAllParty();
-      addNotification('🏥 Sua equipe estava sem energia e foi restaurada automaticamente!');
+      addNotification(uiLang === 'en' ? '🏥 Your team had no energy left and was restored automatically!' : '🏥 Sua equipe estava sem energia e foi restaurada automaticamente!');
       return;
     }
     const leadMon = partyRef.current.find((pk) => !pk.isEgg && pk.stats.hp > 0) || partyRef.current[0];
@@ -2369,33 +2380,33 @@ export default function App() {
     const rarityLabel = POKEMON_RARITY_META[chosenSp.rarity].label;
     if (isSoloLegendary) {
       sound.playShiny();
-      addNotification(`⚡ Encontro Lendário Raro! ${chosenSp.name} apareceu! (+${huntEncExp} EXP Caça)`);
+      addNotification(uiLang === 'en' ? `⚡ Rare Legendary Encounter! ${chosenSp.name} appeared! (+${huntEncExp} EXP Hunting)` : `⚡ Encontro Lendário Raro! ${chosenSp.name} apareceu! (+${huntEncExp} EXP Caça)`);
     } else if (enemies.some((e) => e.shiny)) {
       sound.playShiny();
-      addNotification(`Um ${chosenSp.name} SHINY apareceu${count > 1 ? ' na horda!' : '!'} (+${huntEncExp} EXP Caça)`);
+      addNotification(uiLang === 'en' ? `A ${chosenSp.name} SHINY appeared${count > 1 ? ' in the horde!' : '!'} (+${huntEncExp} EXP Hunting)` : `Um ${chosenSp.name} SHINY apareceu${count > 1 ? ' na horda!' : '!'} (+${huntEncExp} EXP Caça)`);
     } else if (triggerOutbreak && zoneOutbreak) {
       sound.playEncounter();
-      addNotification(`🔥 Outbreak de 3h! Uma horda de 3× ${chosenSp.name} (${rarityLabel}) surgiu!`);
+      addNotification(uiLang === 'en' ? `🔥 3h Outbreak! A horde of 3× ${chosenSp.name} (${rarityLabel}) appeared!` : `🔥 Outbreak de 3h! Uma horda de 3× ${chosenSp.name} (${rarityLabel}) surgiu!`);
     } else if (fieldFx.attractType && chosenSp.types.includes(fieldFx.attractType)) {
-      addNotification(`[${fieldFx.leadAbility}] Atraíu ${chosenSp.name} (${fieldFx.attractType})!`);
+      addNotification(uiLang === 'en' ? `[${fieldFx.leadAbility}] Attracted ${chosenSp.name} (${fieldFx.attractType})!` : `[${fieldFx.leadAbility}] Atraíu ${chosenSp.name} (${fieldFx.attractType})!`);
     } else if (syncedAny && fieldFx.synchronizeNature) {
-      addNotification(`[Synchronize] ${chosenSp.name} apareceu com natureza ${fieldFx.synchronizeNature}!`);
+      addNotification(uiLang === 'en' ? `[Synchronize] ${chosenSp.name} appeared with nature ${fieldFx.synchronizeNature}!` : `[Synchronize] ${chosenSp.name} apareceu com natureza ${fieldFx.synchronizeNature}!`);
     } else if (foundHeldAny && (fieldFx.leadAbility === 'Compound Eyes' || fieldFx.leadAbility === 'Super Luck')) {
-      addNotification(`[${fieldFx.leadAbility}] ${chosenSp.name} está segurando um item!`);
+      addNotification(uiLang === 'en' ? `[${fieldFx.leadAbility}] ${chosenSp.name} is holding an item!` : `[${fieldFx.leadAbility}] ${chosenSp.name} está segurando um item!`);
     }
 
     setActiveBattle({
       mode: isSoloLegendary ? 'wild' : terrain === 'horde' ? 'horde' : 'wild',
       terrain,
       title: isSoloLegendary
-        ? `Lendário · ${chosenSp.name}`
+        ? uiLang === 'en' ? `Legendary · ${chosenSp.name}` : `Lendário · ${chosenSp.name}`
         : count > 1
         ? triggerOutbreak
           ? `Outbreak 3h · 3× ${chosenSp.name} (${rarityLabel})`
-          : `Horda · 3× ${chosenSp.name} (${rarityLabel})`
+          : uiLang === 'en' ? `Horde · 3× ${chosenSp.name} (${rarityLabel})` : `Horda · 3× ${chosenSp.name} (${rarityLabel})`
         : terrain === 'water'
-        ? `Aquático · ${chosenSp.name} (${rarityLabel})`
-        : `Selvagem · ${chosenSp.name} (${rarityLabel})`,
+        ? uiLang === 'en' ? `Aquatic · ${chosenSp.name} (${rarityLabel})` : `Aquático · ${chosenSp.name} (${rarityLabel})`
+        : uiLang === 'en' ? `Wild · ${chosenSp.name} (${rarityLabel})` : `Selvagem · ${chosenSp.name} (${rarityLabel})`,
       enemies,
       currentEnemyIndex: 0,
       rewardMoney: enemies.reduce((sum, e) => sum + wildCashForLevel(e.level), 0) * (isSoloLegendary ? 3 : 1),
@@ -2406,12 +2417,12 @@ export default function App() {
     if (npc.id === 'ss_anne_captain' && !hasItem('hm01')) {
       grantItem('hm01', 1);
       sound.playBadge();
-      addNotification('💽 Recebeu HM01 · Cut (Reutilizável) do Capitão do S.S. Anne!');
+      addNotification(uiLang === 'en' ? '💽 Received HM01 · Cut (Reusable) from the S.S. Anne Captain!' : '💽 Recebeu HM01 · Cut (Reutilizável) do Capitão do S.S. Anne!');
       setDialogue({
         speaker: npc.name,
         lines: [
           ...npc.dialogue,
-          'Receba a HM01 (Cut)! HMs são discos reutilizáveis na Mochila que nunca somem após ensinar seus Pokémon.',
+          uiLang === 'en' ? 'Take HM01 (Cut)! HMs are reusable discs in your Bag that never disappear after teaching your Pokémon.' : 'Receba a HM01 (Cut)! HMs são discos reutilizáveis na Mochila que nunca somem após ensinar seus Pokémon.',
         ],
         index: 0,
       });
@@ -2423,7 +2434,7 @@ export default function App() {
       if (badges.length < 7) {
         setDialogue({
           speaker: npc.name,
-          lines: ['Volte quando tiver a Insígnia Vulcão (Blaine)! Aí meu barco parte para as Ilhas Sevii.'],
+          lines: [uiLang === 'en' ? 'Come back when you have the Volcano Badge (Blaine)! Then my ship sails to the Sevii Islands.' : 'Volte quando tiver a Insígnia Vulcão (Blaine)! Aí meu barco parte para as Ilhas Sevii.'],
           index: 0,
         });
         return;
@@ -2433,7 +2444,7 @@ export default function App() {
         speaker: npc.name,
         lines: [
           ...npc.dialogue,
-          'Suba a bordo! Nossa primeira parada é a Ilha 1 — o Centro de Rede Pokémon está esperando por você.',
+          uiLang === 'en' ? 'Come aboard! Our first stop is Island 1 — the Pokémon Network Center is waiting for you.' : 'Suba a bordo! Nossa primeira parada é a Ilha 1 — o Centro de Rede Pokémon está esperando por você.',
         ],
         index: 0,
         onComplete: () => {
@@ -2441,7 +2452,7 @@ export default function App() {
           setMountMode('walk');
           setCurrentZoneId('sevii_one_island');
           setPlayerPos({ x: 15, y: 17 });
-          addNotification('⛴️ Bill te levou de barco até a Ilha 1 (One Island)!');
+          addNotification(uiLang === 'en' ? '⛴️ Bill took you by boat to Island 1 (One Island)!' : '⛴️ Bill te levou de barco até a Ilha 1 (One Island)!');
         },
       });
       return;
@@ -2450,7 +2461,7 @@ export default function App() {
     if (npc.giftItemId && !hasItem(npc.giftItemId)) {
       grantItem(npc.giftItemId, 1);
       sound.playBadge();
-      addNotification(`🎁 ${npc.name} entregou um item-chave para você!`);
+      addNotification(uiLang === 'en' ? `🎁 ${npc.name} gave you a key item!` : `🎁 ${npc.name} entregou um item-chave para você!`);
       setDialogue({
         speaker: npc.name,
         lines: [...npc.dialogue, ...(npc.giftDialogue || [])],
@@ -2509,8 +2520,8 @@ export default function App() {
           speaker: npc.name,
           lines: [
             profOffer.region === 'kanto'
-              ? 'Olá! Bem-vindo ao meu Laboratório! Escolha um destes 4 Pokémon iniciais para iniciar sua aventura!'
-              : `Que ótimo encontrar você em ${profOffer.region.toUpperCase()}! Separei 3 iniciais regionais para fortalecer sua jornada!`,
+              ? uiLang === 'en' ? 'Hello! Welcome to my Lab! Choose one of these 4 starter Pokémon to begin your adventure!' : 'Olá! Bem-vindo ao meu Laboratório! Escolha um destes 4 Pokémon iniciais para iniciar sua aventura!'
+              : uiLang === 'en' ? `Great to see you in ${profOffer.region.toUpperCase()}! I set aside 3 regional starters to strengthen your journey!` : `Que ótimo encontrar você em ${profOffer.region.toUpperCase()}! Separei 3 iniciais regionais para fortalecer sua jornada!`,
           ],
           index: 0,
           onComplete: () => setActiveStarterOffer(profOffer),
@@ -2520,7 +2531,7 @@ export default function App() {
       setDialogue({
         speaker: npc.name,
         lines: [
-          `Você já escolheu seu parceiro de ${profOffer.region.toUpperCase()}! Continue capturando novas espécies para completar as 809 entradas da Pokédex!`,
+          uiLang === 'en' ? `You already chose your partner from ${profOffer.region.toUpperCase()}! Keep catching new species to complete all 809 Pokédex entries!` : `Você já escolheu seu parceiro de ${profOffer.region.toUpperCase()}! Continue capturando novas espécies para completar as 809 entradas da Pokédex!`,
         ],
         index: 0,
       });
@@ -2539,7 +2550,7 @@ export default function App() {
             ...(settings.uiLanguage === 'en' && activeEv.introLinesEn ? activeEv.introLinesEn : activeEv.introLines),
             settings.uiLanguage === 'en'
               ? 'I\'ll open the event panel — claim your gift and happy hunting!'
-              : 'Vou abrir o painel do evento — resgate seu presente e boa caçada!',
+              : uiLang === 'en' ? 'I will open the event panel — claim your gift and happy hunting!' : 'Vou abrir o painel do evento — resgate seu presente e boa caçada!',
           ],
           index: 0,
           onComplete: () => setActiveModal('events'),
@@ -2550,10 +2561,10 @@ export default function App() {
         setDialogue({
           speaker: npc.name,
           lines: [
-            '🎉 Eventos sazonais acontecem aqui nos Centros Pokémon!',
+            uiLang === 'en' ? '🎉 Seasonal events happen here at Pokémon Centers!' : '🎉 Eventos sazonais acontecem aqui nos Centros Pokémon!',
             nextEv
-              ? `Nenhum evento ativo agora. O próximo é ${nextEv.icon} ${nextEv.name} (${nextEv.windowLabel}) — faltam ${days} dia${days === 1 ? '' : 's'}!`
-              : 'Volte sempre: novos eventos chegam a cada estação!',
+              ? uiLang === 'en' ? `No event active right now. The next one is ${nextEv.icon} ${nextEv.name} (${nextEv.windowLabel}) — ${days} day${days === 1 ? '' : 's'} away!` : `Nenhum evento ativo agora. O próximo é ${nextEv.icon} ${nextEv.name} (${nextEv.windowLabel}) — faltam ${days} dia${days === 1 ? '' : 's'}!`
+              : uiLang === 'en' ? 'Come back anytime: new events arrive every season!' : 'Volte sempre: novos eventos chegam a cada estação!',
           ],
           index: 0,
           onComplete: () => setActiveModal('events'),
@@ -2569,7 +2580,7 @@ export default function App() {
       if (!isSeasonalEventActive(ev)) {
         setDialogue({
           speaker: npc.name,
-          lines: [`${ev.icon} A magia do ${ev.shortName} passou... O selo dorme até a próxima edição do evento.`],
+          lines: [uiLang === 'en' ? `${ev.icon} The magic of ${ev.shortName} has passed... The seal sleeps until the next edition of the event.` : `${ev.icon} A magia do ${ev.shortName} passou... O selo dorme até a próxima edição do evento.`],
           index: 0,
         });
         return;
@@ -2577,7 +2588,7 @@ export default function App() {
       if (caughtSpeciesIds.includes(leg.speciesId)) {
         setDialogue({
           speaker: npc.name,
-          lines: [`O altar está tranquilo. O ${leg.name} já segue com você — cuide bem dele! ✨`],
+          lines: [uiLang === 'en' ? `The altar is calm. The ${leg.name} is already traveling with you — take good care of it! ✨` : `O altar está tranquilo. O ${leg.name} já segue com você — cuide bem dele! ✨`],
           index: 0,
         });
         return;
@@ -2586,7 +2597,7 @@ export default function App() {
       const goal = leg.dexGoal ?? ev.dexGoal;
       const progress = countEventSpecies(caughtSpeciesIds, huntIds);
       const huntName =
-        (leg.zoneId && WORLD_ZONES[leg.zoneId]?.name) || (ev.huntZoneId && WORLD_ZONES[ev.huntZoneId]?.name) || 'região do evento';
+        (leg.zoneId && WORLD_ZONES[leg.zoneId]?.name) || (ev.huntZoneId && WORLD_ZONES[ev.huntZoneId]?.name) || uiLang === 'en' ? 'event region' : 'região do evento';
       const requiresName = leg.requiresSpeciesId
         ? POKEMON_SPECIES.find((s) => s.id === leg.requiresSpeciesId)?.name
         : undefined;
@@ -2597,9 +2608,9 @@ export default function App() {
           speaker: npc.name,
           lines: [
             chainLocked
-              ? `O selo maior resiste... Primeiro desperte e capture o ${requiresName} anterior desta região.`
-              : `O selo resiste... Você capturou ${progress}/${goal} espécies de ${huntName}.`,
-            `Cace os Pokémon de ${huntName} e volte quando completar a coleção para despertar o ${leg.name}!`,
+              ? uiLang === 'en' ? `The greater seal resists... First awaken and catch the previous ${requiresName} from this region.` : `O selo maior resiste... Primeiro desperte e capture o ${requiresName} anterior desta região.`
+              : uiLang === 'en' ? `The seal resists... You caught ${progress}/${goal} species from ${huntName}.` : `O selo resiste... Você capturou ${progress}/${goal} espécies de ${huntName}.`,
+            uiLang === 'en' ? `Hunt the Pokémon from ${huntName} and come back when you complete the collection to awaken the ${leg.name}!` : `Cace os Pokémon de ${huntName} e volte quando completar a coleção para despertar o ${leg.name}!`,
           ],
           index: 0,
         });
@@ -2608,14 +2619,14 @@ export default function App() {
       sound.playEncounter();
       setDialogue({
         speaker: npc.name,
-        lines: [`✨ O selo se parte! O ${leg.name} desperta diante de você! (Nv.${leg.level})`, `Capture-o para completar o ${ev.name}!`],
+        lines: [uiLang === 'en' ? `✨ The seal breaks! The ${leg.name} awakens before you! (Lv.${leg.level})` : `✨ O selo se parte! O ${leg.name} desperta diante de você! (Nv.${leg.level})`, uiLang === 'en' ? `Catch it to complete the ${ev.name}!` : `Capture-o para completar o ${ev.name}!`],
         index: 0,
         onComplete: () => {
           const sp = POKEMON_SPECIES.find((s) => s.id === leg.speciesId) || POKEMON_SPECIES[0];
-          const legendaryMon = createPokemonInstance(sp, leg.level, { perfectIvs: true, ot: 'Altar do Evento' });
+          const legendaryMon = createPokemonInstance(sp, leg.level, { perfectIvs: true, ot: uiLang === 'en' ? 'Event Altar' : 'Altar do Evento' });
           setActiveBattle({
             mode: 'wild',
-            title: `${leg.name} · Lendário do ${ev.name}`,
+            title: uiLang === 'en' ? `${leg.name} · Legendary of the ${ev.name}` : `${leg.name} · Lendário do ${ev.name}`,
             enemies: [legendaryMon],
             currentEnemyIndex: 0,
             rewardMoney: 4000,
@@ -2637,9 +2648,9 @@ export default function App() {
           speaker: npc.name,
           lines: [
             !hasAllBadges
-              ? `A barreira do altar resiste... Você tem ${badges.length}/${BADGES.length} insígnias. Só com TODAS as insígnias o selo se abre.`
-              : `O selo exige mais poder... Tenha ao menos um Pokémon no Nv.100 para desafiar ${cfg.displayName}.`,
-            'Volte quando estiver digno. O lendário não conhece piedade.',
+              ? uiLang === 'en' ? `The altar barrier resists... You have ${badges.length}/${BADGES.length} badges. Only with ALL badges does the seal open.` : `A barreira do altar resiste... Você tem ${badges.length}/${BADGES.length} insígnias. Só com TODAS as insígnias o selo se abre.`
+              : uiLang === 'en' ? `The seal demands more power... Have at least one Pokémon at Lv.100 to challenge ${cfg.displayName}.` : `O selo exige mais poder... Tenha ao menos um Pokémon no Nv.100 para desafiar ${cfg.displayName}.`,
+            uiLang === 'en' ? 'Come back when you are worthy. The legendary knows no mercy.' : 'Volte quando estiver digno. O lendário não conhece piedade.',
           ],
           index: 0,
         });
@@ -2650,10 +2661,10 @@ export default function App() {
       setDialogue({
         speaker: npc.name,
         lines: [
-          `${cfg.displayName} desperta! (Nv.100 · vitórias registradas: ${wins})`,
+          uiLang === 'en' ? `${cfg.displayName} awakens! (Lv.100 · recorded wins: ${wins})` : `${cfg.displayName} desperta! (Nv.100 · vitórias registradas: ${wins})`,
           wins >= 30
-            ? `O altar está saturado de energia... há chance de nascer um ${cfg.eggDisplayName.toUpperCase()} nesta batalha!`
-            : `Após 30 vitórias o altar pode gerar um ${cfg.eggDisplayName}. Faltam ${Math.max(0, 30 - wins)}.`,
+            ? uiLang === 'en' ? `The altar is saturated with energy... there is a chance a ${cfg.eggDisplayName.toUpperCase()} will hatch in this battle!` : `O altar está saturado de energia... há chance de nascer um ${cfg.eggDisplayName.toUpperCase()} nesta batalha!`
+            : uiLang === 'en' ? `After 30 wins the altar may generate a ${cfg.eggDisplayName}. Remaining: ${Math.max(0, 30 - wins)}.` : `Após 30 vitórias o altar pode gerar um ${cfg.eggDisplayName}. Faltam ${Math.max(0, 30 - wins)}.`,
         ],
         index: 0,
         onComplete: () => {
@@ -2686,15 +2697,15 @@ export default function App() {
         setDialogue({
           speaker: npc.name,
           lines: [
-            'Ora, um treinador! Pegue minha velha vara — pesquei muitos Magikarp com ela.',
-            '🎣 Você recebeu a Old Rod! Vá até a beira da água (tile azul) e pressione [F] para pescar. Pescar sobe seu Nível de Pesca!',
+            uiLang === 'en' ? 'Well, a trainer! Take my old rod — I caught plenty of Magikarp with it.' : 'Ora, um treinador! Pegue minha velha vara — pesquei muitos Magikarp com ela.',
+            uiLang === 'en' ? '🎣 You received the Old Rod! Go to the water edge (blue tile) and press [F] to fish. Fishing raises your Fishing Level!' : '🎣 Você recebeu a Old Rod! Vá até a beira da água (tile azul) e pressione [F] para pescar. Pescar sobe seu Nível de Pesca!',
           ],
           index: 0,
         });
       } else {
         setDialogue({
           speaker: npc.name,
-          lines: ['A vara está com você, hein? Ache águas tranquilas e pressione [F]. Boa pescaria!'],
+          lines: [uiLang === 'en' ? 'Got the rod, huh? Find calm waters and press [F]. Happy fishing!' : 'A vara está com você, hein? Ache águas tranquilas e pressione [F]. Boa pescaria!'],
           index: 0,
         });
       }
@@ -2707,7 +2718,7 @@ export default function App() {
       if (hasItem('pickaxe') || hasItem('steelpickaxe') || hasItem('platinumpickaxe') || hasItem('masterpickaxe')) {
         setDialogue({
           speaker: npc.name,
-          lines: ['Já tem picareta, hein? Vá minerar nas CAVERNAS — nas rotas abertas não tem cristal que aguente o sol!'],
+          lines: [uiLang === 'en' ? 'Got a pickaxe already, huh? Go mine in CAVES — crystals on open routes cannot stand the sun!' : 'Já tem picareta, hein? Vá minerar nas CAVERNAS — nas rotas abertas não tem cristal que aguente o sol!'],
           index: 0,
         });
       } else if (pokedollars >= PICKAXE_PRICE) {
@@ -2717,8 +2728,8 @@ export default function App() {
         setDialogue({
           speaker: npc.name,
           lines: [
-            `Negócio fechado! -$${PICKAXE_PRICE.toLocaleString()}`,
-            '⛏️ Você recebeu a Crystal Pickaxe! Nas cavernas, pressione [E] diante dos cristais (*) para minerar e subir seu Nível de Mineração!',
+            uiLang === 'en' ? `Deal closed! -$${PICKAXE_PRICE.toLocaleString()}` : `Negócio fechado! -$${PICKAXE_PRICE.toLocaleString()}`,
+            uiLang === 'en' ? '⛏️ You received the Crystal Pickaxe! In caves, press [E] in front of crystals (*) to mine and raise your Mining Level!' : '⛏️ Você recebeu a Crystal Pickaxe! Nas cavernas, pressione [E] diante dos cristais (*) para minerar e subir seu Nível de Mineração!',
           ],
           index: 0,
         });
@@ -2726,8 +2737,8 @@ export default function App() {
         setDialogue({
           speaker: npc.name,
           lines: [
-            `Minha Crystal Pickaxe custa $${PICKAXE_PRICE.toLocaleString()}... você tem $${pokedollars.toLocaleString()}.`,
-            'Venče batalhas nas galerias e volte com o bolso cheio!',
+            uiLang === 'en' ? `My Crystal Pickaxe costs $${PICKAXE_PRICE.toLocaleString()}... you have $${pokedollars.toLocaleString()}.` : `Minha Crystal Pickaxe custa $${PICKAXE_PRICE.toLocaleString()}... você tem $${pokedollars.toLocaleString()}.`,
+            uiLang === 'en' ? 'Win battles in the galleries and come back with full pockets!' : 'Venče batalhas nas galerias e volte com o bolso cheio!',
           ],
           index: 0,
         });
@@ -2757,8 +2768,8 @@ export default function App() {
         setDialogue({
           speaker: npc.name,
           lines: [
-            `Espere! Minha equipe é de alto nível (mínimo Nv.${npcMinLevel}).`,
-            `Fortaleça pelo menos um Pokémon até o Nível ${npcMinLevel} antes de me desafiar! (Seu maior nível atual: Nv.${highestPartyLevel}).`,
+            uiLang === 'en' ? `Wait! My team is high level (minimum Lv.${npcMinLevel}).` : `Espere! Minha equipe é de alto nível (mínimo Nv.${npcMinLevel}).`,
+            uiLang === 'en' ? `Level up at least one Pokémon to Level ${npcMinLevel} before challenging me! (Your current highest level: Lv.${highestPartyLevel}).` : `Fortaleça pelo menos um Pokémon até o Nível ${npcMinLevel} antes de me desafiar! (Seu maior nível atual: Nv.${highestPartyLevel}).`,
           ],
           index: 0,
         });
@@ -2792,14 +2803,14 @@ export default function App() {
             mode: npc.role === 'gym_leader' || isLeagueChallenge ? 'gym' : 'trainer',
             title:
               npc.role === 'champion'
-                ? `♛ Campeão · ${npc.name}`
+                ? uiLang === 'en' ? `♛ Champion · ${npc.name}` : `♛ Campeão · ${npc.name}`
                 : npc.role === 'elite_four'
                 ? `⚔️ Elite Four · ${npc.name}`
                 : npc.role === 'gym_leader'
-                ? `Ginásio · ${npc.name}`
+                ? uiLang === 'en' ? `Gym · ${npc.name}` : `Ginásio · ${npc.name}`
                 : npc.role === 'rival'
                 ? `Rival · ${npc.name}`
-                : `Desafiante ${npc.name}`,
+                : uiLang === 'en' ? `Challenger ${npc.name}` : `Desafiante ${npc.name}`,
             enemies: teamInstances,
             currentEnemyIndex: 0,
             npcId: npc.id,
@@ -2816,7 +2827,7 @@ export default function App() {
     if (alreadyDefeated && npc.role === 'gym_leader') {
       setDialogue({
         speaker: npc.name,
-        lines: ['Você já conquistou minha Insígnia! Siga para a Elite Four desta região ou avance para o próximo destino!'],
+        lines: [uiLang === 'en' ? 'You already earned my Badge! Head to this region Elite Four or move on to your next destination!' : 'Você já conquistou minha Insígnia! Siga para a Elite Four desta região ou avance para o próximo destino!'],
         index: 0,
       });
       return;
@@ -2825,7 +2836,7 @@ export default function App() {
     if (alreadyDefeated && npc.role === 'rival') {
       setDialogue({
         speaker: npc.name,
-        lines: ['Você me superou desta vez, mas vou continuar treinando para o nosso próximo encontro!'],
+        lines: [uiLang === 'en' ? 'You beat me this time, but I will keep training for our next encounter!' : 'Você me superou desta vez, mas vou continuar treinando para o nosso próximo encontro!'],
         index: 0,
       });
       return;
@@ -2850,7 +2861,7 @@ export default function App() {
     const summary = Array.from(counts.values())
       .map((entry) => `${entry.count}× ${entry.name}`)
       .join(', ');
-    addNotification(`🍒 Colheu Berries frescas: ${summary}!`);
+    addNotification(uiLang === 'en' ? `🍒 Harvested fresh Berries: ${summary}!` : `🍒 Colheu Berries frescas: ${summary}!`);
   };
 
   const handleClearTile = (x: number, y: number) => {
@@ -2923,7 +2934,7 @@ export default function App() {
       if (Math.random() < 0.6) grantItem('metalcoat', 1);
       if (Math.random() < 0.35) grantItem('abilitypatch', 1);
       addNotification(
-        `💎 PEDRA DE DIAMANTE! +${oreQty}× Diamante Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
+        uiLang === 'en' ? `💎 DIAMOND STONE! +${oreQty}× Pure Diamond, +$${cash.toLocaleString()}, +${gemGain} Gems, +1 Star Piece (+${tier.expReward} EXP)!` : `💎 PEDRA DE DIAMANTE! +${oreQty}× Diamante Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
       );
       return;
     }
@@ -2937,7 +2948,7 @@ export default function App() {
       if (Math.random() < 0.5) grantItem('metalcoat', 1);
       if (Math.random() < 0.18) grantItem('bottlecap', 1);
       addNotification(
-        `🌟 PEDRA DOURADA! +${oreQty}× Ouro Dourado Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
+        uiLang === 'en' ? `🌟 GOLDEN STONE! +${oreQty}× Pure Golden Ore, +$${cash.toLocaleString()}, +${gemGain} Gems, +1 Star Piece (+${tier.expReward} EXP)!` : `🌟 PEDRA DOURADA! +${oreQty}× Ouro Dourado Puro, +$${cash.toLocaleString()}, +${gemGain} Gemas, +1 Star Piece (+${tier.expReward} EXP)!`
       );
       return;
     }
@@ -2962,7 +2973,7 @@ export default function App() {
         ? 'firestone'
         : ['firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone'][Math.floor(Math.random() * 5)];
       grantItem(preferredStone, 1);
-      bonusLabel = ' + Pedra Evolutiva';
+      bonusLabel = uiLang === 'en' ? ' + Evolution Stone' : ' + Pedra Evolutiva';
     } else if (nextLv >= 8 && roll < 0.58) {
       grantItem('rarecandy', 1);
       bonusLabel = ' + 1× Rare Candy';
@@ -2972,7 +2983,7 @@ export default function App() {
     }
 
     addNotification(
-      `⛏️ [${tier.name}] +${oreQty}× ${tier.oreItemName}, +$${cashGain.toLocaleString()}, +${gemGain} Gemas (+${tier.expReward} EXP)${bonusLabel}!`
+      uiLang === 'en' ? `⛏️ [${tier.name}] +${oreQty}× ${tier.oreItemName}, +$${cashGain.toLocaleString()}, +${gemGain} Gems (+${tier.expReward} EXP)${bonusLabel}!` : `⛏️ [${tier.name}] +${oreQty}× ${tier.oreItemName}, +$${cashGain.toLocaleString()}, +${gemGain} Gemas (+${tier.expReward} EXP)${bonusLabel}!`
     );
   };
 
@@ -2981,7 +2992,7 @@ export default function App() {
       sound.playCatchSuccess();
       setVermilionModalMode('arena');
       setActiveModal('vermilion_tournaments');
-      addNotification('🏆 Entrou na Arena de Torneios de Vermilion!');
+      addNotification(uiLang === 'en' ? '🏆 Entered the Vermilion Tournament Arena!' : '🏆 Entrou na Arena de Torneios de Vermilion!');
       return;
     }
     const outdoorZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
@@ -2992,7 +3003,7 @@ export default function App() {
       setCurrentZoneId('johto_sprout_tower_1f');
       setPlayerPos({ x: 6, y: 9 });
       if (mountMode === 'bike') setMountMode('walk');
-      addNotification(`🌱 Entrou em Torre Sprout`);
+      addNotification(uiLang === 'en' ? `🌱 Entered Sprout Tower` : `🌱 Entrou em Torre Sprout`);
       return;
     }
     // Silph Co. (prédio multi-andar Saffron): entra na 1F.
@@ -3002,7 +3013,7 @@ export default function App() {
       setCurrentZoneId('kanto_silph_co_1f');
       setPlayerPos({ x: 6, y: 9 });
       if (mountMode === 'bike') setMountMode('walk');
-      addNotification(`🏢 Entrou em Silph Co.`);
+      addNotification(uiLang === 'en' ? `🏢 Entered Silph Co.` : `🏢 Entrou em Silph Co.`);
       return;
     }
     // Dept. Store de Celadon: 4 andares como zonas próprias.
@@ -3012,7 +3023,7 @@ export default function App() {
       setCurrentZoneId('kanto_dept_1f');
       setPlayerPos({ x: 8, y: 9 });
       if (mountMode === 'bike') setMountMode('walk');
-      addNotification(`🏬 Entrou na Dept. Store Celadon`);
+      addNotification(uiLang === 'en' ? `🏬 Entered Celadon Dept. Store` : `🏬 Entrou na Dept. Store Celadon`);
       return;
     }
     // Farol de Olivine: 4 andares até a Amphy e a Líder Jasmine no topo.
@@ -3022,7 +3033,7 @@ export default function App() {
       setCurrentZoneId('johto_lighthouse_1f');
       setPlayerPos({ x: 6, y: 9 });
       if (mountMode === 'bike') setMountMode('walk');
-      addNotification(`🗼 Subiu no Farol Brilhante de Olivine`);
+      addNotification(uiLang === 'en' ? `🗼 Climbed the Olivine Lighthouse` : `🗼 Subiu no Farol Brilhante de Olivine`);
       return;
     }
     // Mansão Pokémon (Cinnabar): 1F/2F/B1F exploráveis como zonas próprias.
@@ -3032,7 +3043,7 @@ export default function App() {
       setCurrentZoneId('kanto_cinnabar_mansion_1f');
       setPlayerPos({ x: 8, y: 9 });
       if (mountMode === 'bike') setMountMode('walk');
-      addNotification(`🏚️ Entrou na Mansão Pokémon`);
+      addNotification(uiLang === 'en' ? `🏚️ Entered the Pokémon Mansion` : `🏚️ Entrou na Mansão Pokémon`);
       return;
     }
     // Loja de Souvenirs de Mahogany: a fachada esconde o QG Rocket no porão.
@@ -3042,7 +3053,7 @@ export default function App() {
       setCurrentZoneId('johto_rocket_hq');
       setPlayerPos({ x: 8, y: 11 });
       if (mountMode === 'bike') setMountMode('walk');
-      addNotification(`🕵️ A "loja" esconde escadas atrás do balcão — QG Rocket!`);
+      addNotification(uiLang === 'en' ? `🕵️ The "shop" hides stairs behind the counter — Rocket HQ!` : `🕵️ A "loja" esconde escadas atrás do balcão — QG Rocket!`);
       return;
     }
     // Usina Elétrica (Rota 10): interior dedicado com o altar do Zapdos dentro.
@@ -3052,7 +3063,7 @@ export default function App() {
       setCurrentZoneId('kanto_power_plant');
       setPlayerPos({ x: 8, y: 9 });
       if (mountMode === 'bike') setMountMode('walk');
-      addNotification(`⚡ Entrou na Usina Elétrica`);
+      addNotification(uiLang === 'en' ? `⚡ Entered the Power Plant` : `⚡ Entrou na Usina Elétrica`);
       return;
     }
     // Torre Fantasma multi-andar: entra na 1F como zona própria (não interior genérico).
@@ -3062,7 +3073,7 @@ export default function App() {
       setCurrentZoneId('kanto_pokemon_tower_1f');
       setPlayerPos({ x: 6, y: 8 });
       if (mountMode === 'bike') setMountMode('walk');
-      addNotification(`🏰 Entrou em Torre Fantasma · Pokémon Tower`);
+      addNotification(uiLang === 'en' ? `🏰 Entered Ghost Tower · Pokémon Tower` : `🏰 Entrou em Torre Fantasma · Pokémon Tower`);
       return;
     }
     const interior = createBuildingInterior(outdoorZone, b);
@@ -3078,7 +3089,7 @@ export default function App() {
     setActiveInteriorZone(interior.zone);
     setPlayerPos({ x: interior.spawnX, y: interior.spawnY });
     if (mountMode === 'bike') setMountMode('walk');
-    addNotification(`🚪 Entrou em ${b.label}`);
+    addNotification(uiLang === 'en' ? `🚪 Entered ${b.label}` : `🚪 Entrou em ${b.label}`);
   };
 
   const handlePortalEnter = (
@@ -3112,7 +3123,7 @@ export default function App() {
     }
     if (badges.length < requiredBadges) {
       sound.playHit();
-      addNotification(`🔒 Área bloqueada! Conquiste ${requiredBadges} Insígnia(s) para avançar.`);
+      addNotification(uiLang === 'en' ? `🔒 Area blocked! Earn ${requiredBadges} Badge(s) to advance.` : `🔒 Área bloqueada! Conquiste ${requiredBadges} Insígnia(s) para avançar.`);
       return;
     }
     if (requiresItemId && !hasItem(requiresItemId)) {
@@ -3123,20 +3134,20 @@ export default function App() {
           : requiresItemId === 'rainbow_pass'
             ? 'Rainbow Pass'
             : requiresItemId.toUpperCase();
-      addNotification(`🎫 Passagem necessária! Você precisa do ${itemLabel} para atravessar.`);
+      addNotification(uiLang === 'en' ? `🎫 Pass required! You need the ${itemLabel} to cross.` : `🎫 Passagem necessária! Você precisa do ${itemLabel} para atravessar.`);
       return;
     }
     const nextZone = WORLD_ZONES[targetZoneId];
     if (!nextZone) {
       console.warn('Portal target zone not found:', targetZoneId);
-      addNotification('⚠️ Destino indisponível no momento.');
+      addNotification(uiLang === 'en' ? '⚠️ Destination unavailable right now.' : '⚠️ Destino indisponível no momento.');
       return;
     }
     if (nextZone.requiresSurf) {
       const hm = resolveHmFieldAccessWithLegacy(inventory, party, badges);
       if (!hm.surf) {
         sound.playHit();
-        addNotification('🌊 Este caminho é totalmente aquático! Você precisa de Surf (HM03) para atravessar.');
+        addNotification(uiLang === 'en' ? '🌊 This path is all water! You need Surf (HM03) to cross it.' : '🌊 Este caminho é totalmente aquático! Você precisa de Surf (HM03) para atravessar.');
         return;
       }
       setMountMode('surf');
@@ -3150,7 +3161,7 @@ export default function App() {
       x: Math.max(0, Math.min(nextZone.width - 1, tx)),
       y: Math.max(0, Math.min(nextZone.height - 1, ty)),
     });
-    addNotification(`🗺️ Entrou em ${nextZone.name}`);
+    addNotification(uiLang === 'en' ? `🗺️ Entered ${nextZone.name}` : `🗺️ Entrou em ${nextZone.name}`);
     triggerRegionStoryIfNew(nextZone.region);
   };
 
@@ -3236,8 +3247,8 @@ export default function App() {
 
     const skillExpTag =
       fishCatchExp > 0
-        ? ` (+${huntCatchExp} Caça · +${fishCatchExp} Pesca)`
-        : ` (+${huntCatchExp} EXP Caça)`;
+        ? uiLang === 'en' ? ` (+${huntCatchExp} Hunting · +${fishCatchExp} Fishing)` : ` (+${huntCatchExp} Caça · +${fishCatchExp} Pesca)`
+        : uiLang === 'en' ? ` (+${huntCatchExp} EXP Hunting)` : ` (+${huntCatchExp} EXP Caça)`;
 
     if (defeatedOthers.length > 0) {
       const hordeDrops = rollWildPveDrops(defeatedOthers, {
@@ -3255,13 +3266,13 @@ export default function App() {
       [enemy, ...defeatedOthers].reduce((s, e) => s + wildCashForLevel(e.level), 0) * (hasItem('greedcharm') ? 1.25 : 1)
     );
     setPokedollars((p) => p + catchCash);
-    addNotification(`💰 Captura recompensada: +$${catchCash.toLocaleString()}`);
+    addNotification(uiLang === 'en' ? `💰 Catch rewarded: +$${catchCash.toLocaleString()}` : `💰 Captura recompensada: +$${catchCash.toLocaleString()}`);
 
     if (result.nextParty.length >= 6) {
       setPcBox((b) => [...b, caught]);
-      addNotification(`💻 ${caught.name} foi enviado para o seu PC Box!${skillExpTag}`);
+      addNotification(uiLang === 'en' ? `💻 ${caught.name} was sent to your PC Box!${skillExpTag}` : `💻 ${caught.name} foi enviado para o seu PC Box!${skillExpTag}`);
     } else {
-      addNotification(`🎉 ${caught.name} entrou para a sua Equipe!${skillExpTag}`);
+      addNotification(uiLang === 'en' ? `🎉 ${caught.name} joined your Team!${skillExpTag}` : `🎉 ${caught.name} entrou para a sua Equipe!${skillExpTag}`);
     }
 
     if (result.evolvedIds.length > 0) {
@@ -3309,7 +3320,7 @@ export default function App() {
           mergeDrop(d.itemId, d.itemName, d.qty);
         });
         const dropText = wildDrops.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
-        victoryNotifications.push(`🎁 Drop selvagem: ${dropText}`);
+        victoryNotifications.push(uiLang === 'en' ? `🎁 Wild drop: ${dropText}` : `🎁 Drop selvagem: ${dropText}`);
       }
     }
 
@@ -3321,7 +3332,7 @@ export default function App() {
           mergeDrop(drop.itemId, drop.itemName, 1);
         });
         const first = pickupDrops[0];
-        victoryNotifications.push(`[Pickup] ${first.pokemonName} encontrou 1x ${first.itemName}`);
+        victoryNotifications.push(uiLang === 'en' ? `[Pickup] ${first.pokemonName} found 1x ${first.itemName}` : `[Pickup] ${first.pokemonName} encontrou 1x ${first.itemName}`);
       }
     }
 
@@ -3331,12 +3342,12 @@ export default function App() {
       const cfg = victoryBossCfg;
       const wins = getLegendaryBossWins(cfg) + 1;
       setLegendaryBossWins(cfg, wins);
-      victoryNotifications.push(`${cfg.icon} ${cfg.displayName} derrotado! Vitória nº ${wins} registrada no altar.`);
+      victoryNotifications.push(uiLang === 'en' ? `${cfg.icon} ${cfg.displayName} defeated! Victory No. ${wins} recorded at the altar.` : `${cfg.icon} ${cfg.displayName} derrotado! Vitória nº ${wins} registrada no altar.`);
       if (wins >= 30 && Math.random() < 0.10) {
         const eggSpeciesId = cfg.eggSpeciesIds[Math.floor(Math.random() * cfg.eggSpeciesIds.length)] ?? cfg.speciesId;
         addEggInstance(eggSpeciesId, LEGENDARY_EGG_STEPS, cfg.eggDisplayName);
         mergeDrop(cfg.eggItemId, cfg.eggDisplayName, 1);
-        victoryNotifications.push(`🥚 ${cfg.eggDisplayName.toUpperCase()}! O altar liberou um ovo lendário — ande com ele na equipe até chocar!`);
+        victoryNotifications.push(uiLang === 'en' ? `🥚 ${cfg.eggDisplayName.toUpperCase()}! The altar released a legendary egg — walk with it in your team until it hatches!` : `🥚 ${cfg.eggDisplayName.toUpperCase()}! O altar liberou um ovo lendário — ande com ele na equipe até chocar!`);
       }
     }
 
@@ -3366,7 +3377,7 @@ export default function App() {
       if (isFirstClear && battle.npcId.startsWith('champ_')) {
         grantItem('masterball', 1);
         sound.playBadge();
-        addNotification(`🏆 CAMPEÃO DERROTADO! Você ganhou 1x 🟣 Master Ball e +${battle.rewardGems || 0} 💎 Gemas!`);
+        addNotification(uiLang === 'en' ? `🏆 CHAMPION DEFEATED! You won 1x 🟣 Master Ball and +${battle.rewardGems || 0} 💎 Gems!` : `🏆 CAMPEÃO DERROTADO! Você ganhou 1x 🟣 Master Ball e +${battle.rewardGems || 0} 💎 Gemas!`);
         if (!deferClose) setActiveBattle(null);
         return victorySummaryPayload;
       }
@@ -3397,7 +3408,7 @@ export default function App() {
       const gymTm = gymTmRewards[battle.badgeReward];
       if (gymTm) {
         grantItem(gymTm.id, 1);
-        addNotification(`💿 TM recebida: ${gymTm.label}!`);
+        addNotification(uiLang === 'en' ? `💿 TM received: ${gymTm.label}!` : `💿 TM recebida: ${gymTm.label}!`);
       }
 
       const hmUnlocks: Array<{ cond: boolean; id: string; label: string }> = [
@@ -3419,14 +3430,14 @@ export default function App() {
         }
       });
       sound.playBadge();
-      addNotification(`🏅 Conquistou ${badgeObj?.icon || ''} ${badgeObj?.name || 'Nova Insígnia'}! ${badgeObj?.unlocks || ''}`);
+      addNotification(uiLang === 'en' ? `🏅 Earned ${badgeObj?.icon || ''} ${badgeObj?.name || 'New Badge'}! ${badgeObj?.unlocks || ''}` : `🏅 Conquistou ${badgeObj?.icon || ''} ${badgeObj?.name || 'Nova Insígnia'}! ${badgeObj?.unlocks || ''}`);
       if (unlockedLabels.length > 0) {
-        addNotification(`💽 HM Desbloqueada: ${unlockedLabels.join(', ')} (Mochila → TMs & HMs)!`);
+        addNotification(uiLang === 'en' ? `💽 HM Unlocked: ${unlockedLabels.join(', ')} (Bag → TMs & HMs)!` : `💽 HM Desbloqueada: ${unlockedLabels.join(', ')} (Mochila → TMs & HMs)!`);
       }
     } else if (battle.mode === 'pvp') {
       // ELO/vitórias são registrados somente pelo servidor (pvpSocket.room) — cliente não calcula ELO
       setCasinoCoins((c) => c + 120);
-      addNotification('Vitória PvP! +120 Fichas!');
+      addNotification(uiLang === 'en' ? 'PvP Victory! +120 Tokens!' : 'Vitória PvP! +120 Fichas!');
     } else if (battle.mode === 'boss' && battle.eventId) {
       const ev = events.find((e) => e.id === battle.eventId);
       if (ev) {
@@ -3438,17 +3449,17 @@ export default function App() {
               : item
           )
         );
-        addNotification(`🔥 Raid Sazonal Vencida! Recebeu ${ev.rewardItem}!`);
+        addNotification(uiLang === 'en' ? `🔥 Seasonal Raid Won! Received ${ev.rewardItem}!` : `🔥 Raid Sazonal Vencida! Recebeu ${ev.rewardItem}!`);
       }
     } else if (droppedItems.length > 0) {
       const dropSummary = droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ');
       const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP · ` : '';
-      const lvlBit = expResult.leveledCount > 0 ? ` · 🎉 +${expResult.leveledCount} Nível!` : '';
-      addNotification(`Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit} · 🎁 ${dropSummary}`);
+      const lvlBit = expResult.leveledCount > 0 ? uiLang === 'en' ? ` · 🎉 +${expResult.leveledCount} Level!` : ` · 🎉 +${expResult.leveledCount} Nível!` : '';
+      addNotification(uiLang === 'en' ? `Victory! ${expBit}+$${cash.toLocaleString()}${lvlBit} · 🎁 ${dropSummary}` : `Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit} · 🎁 ${dropSummary}`);
     } else {
       const expBit = expResult.totalExp > 0 ? `+${expResult.totalExp.toLocaleString()} EXP · ` : '';
-      const lvlBit = expResult.leveledCount > 0 ? ` · 🎉 +${expResult.leveledCount} Nível!` : '';
-      addNotification(`Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit}`);
+      const lvlBit = expResult.leveledCount > 0 ? uiLang === 'en' ? ` · 🎉 +${expResult.leveledCount} Level!` : ` · 🎉 +${expResult.leveledCount} Nível!` : '';
+      addNotification(uiLang === 'en' ? `Victory! ${expBit}+$${cash.toLocaleString()}${lvlBit}` : `Vitória! ${expBit}+$${cash.toLocaleString()}${lvlBit}`);
     }
 
     if (!deferClose) setActiveBattle(null);
@@ -3473,7 +3484,7 @@ export default function App() {
       setPvpLosses((l) => l + 1);
     }
     setActiveBattle(null);
-    addNotification(`🏥 Você retornou ao último Centro Pokémon (${WORLD_ZONES[zoneId]?.name || zoneId}) e sua equipe foi curada.`);
+    addNotification(uiLang === 'en' ? `🏥 You returned to the last Pokémon Center (${WORLD_ZONES[zoneId]?.name || zoneId}) and your team was healed.` : `🏥 Você retornou ao último Centro Pokémon (${WORLD_ZONES[zoneId]?.name || zoneId}) e sua equipe foi curada.`);
   };
 
   if (!gameStarted) {
@@ -3518,7 +3529,7 @@ export default function App() {
                 <button
                   type="button"
                   disabled={!canTrade}
-                  title={canTrade ? 'Trocar com este jogador' : 'Troca só no mesmo PokéCenter (os dois juntos)'}
+                  title={canTrade ? uiLang === 'en' ? 'Trade with this player' : 'Trocar com este jogador' : uiLang === 'en' ? 'Trade only at the same PokéCenter (both players together)' : 'Troca só no mesmo PokéCenter (os dois juntos)'}
                   onClick={() => void startTradeWith(op)}
                   className="px-2 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 disabled:cursor-not-allowed text-slate-950 text-[10px] font-black cursor-pointer"
                 >
@@ -3538,21 +3549,21 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 sticky top-0 bg-slate-900">
-              <h3 className="font-display font-bold text-sm">🌐 Social — Jogadores Online ({allPresences.length})</h3>
+              <h3 className="font-display font-bold text-sm">{uiLang === 'en' ? '🌐 Social — Online Players (' : '🌐 Social — Jogadores Online ('}{allPresences.length})</h3>
               <button
                 type="button"
                 onClick={() => setShowSocialPanel(false)}
                 className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold cursor-pointer"
               >
-                Fechar
+                {uiLang === 'en' ? 'Close' : 'Fechar'}
               </button>
             </div>
             <p className="px-4 pt-2 text-[11px] text-slate-400">
-              Trading: os dois no mesmo PokéCenter. Verde = aqui com você.
+              {uiLang === 'en' ? 'Trading: both players must be at the same PokéCenter. Green = here with you.' : 'Trading: os dois no mesmo PokéCenter. Verde = aqui com você.'}
             </p>
             <div className="p-3 flex flex-col gap-1.5">
               {allPresences.length === 0 && (
-                <p className="text-xs text-slate-500 px-1 py-3">Ninguém online agora além de você. Convide um amigo pra jogar junto!</p>
+                <p className="text-xs text-slate-500 px-1 py-3">{uiLang === 'en' ? 'No one else is online right now. Invite a friend to play together!' : 'Ninguém online agora além de você. Convide um amigo pra jogar junto!'}</p>
               )}
               {[...allPresences]
                 .sort((a, b) => {
@@ -3571,14 +3582,14 @@ export default function App() {
                       <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${here ? 'bg-emerald-400' : 'bg-sky-400'}`} />
                       <span className="min-w-0 flex-1">
                         <span className="block text-xs font-bold truncate">
-                          {op.username} {here && <span className="text-emerald-400 font-semibold">· aqui</span>}
+                          {op.username} {here && <span className="text-emerald-400 font-semibold">{uiLang === 'en' ? '· here' : '· aqui'}</span>}
                         </span>
                         <span className="block text-[10px] text-slate-500 truncate">{presenceLocLabel(op.zoneId)}</span>
                       </span>
                       <button
                         type="button"
                         disabled={!canTrade}
-                        title={canTrade ? 'Abrir troca com este jogador' : 'Troca só com os dois dentro de um PokéCenter'}
+                        title={canTrade ? uiLang === 'en' ? 'Open trade with this player' : 'Abrir troca com este jogador' : uiLang === 'en' ? 'Trade only with both players inside a PokéCenter' : 'Troca só com os dois dentro de um PokéCenter'}
                         onClick={() => {
                           setShowSocialPanel(false);
                           void startTradeWith(op);
@@ -3599,7 +3610,7 @@ export default function App() {
       {incomingTrade && !tradeSession && (
         <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] w-[min(92vw,360px)] rounded-2xl bg-slate-900 border border-emerald-500/40 shadow-2xl px-4 py-3">
           <p className="text-xs text-slate-200">
-            🤝 <strong>{incomingTrade.fromName}</strong> quer trocar com você
+            🤝 <strong>{incomingTrade.fromName}</strong>{uiLang === 'en' ? ' wants to trade with you' : ' quer trocar com você'}
           </p>
           <div className="mt-2 flex gap-2 justify-end">
             <button
@@ -3611,12 +3622,12 @@ export default function App() {
                   openTradeSession(incomingTrade.id);
                 } catch (err) {
                   console.error('Erro ao aceitar troca:', err);
-                  addNotification('🤝 Não foi possível aceitar o convite agora.');
+                  addNotification(uiLang === 'en' ? '🤝 Could not accept the invite right now.' : '🤝 Não foi possível aceitar o convite agora.');
                 }
               }}
               className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black cursor-pointer"
             >
-              Aceitar e ver oferta
+              {uiLang === 'en' ? 'Accept and view offer' : 'Aceitar e ver oferta'}
             </button>
             <button
               type="button"
@@ -3627,7 +3638,7 @@ export default function App() {
               }}
               className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer"
             >
-              Recusar
+              {uiLang === 'en' ? 'Decline' : 'Recusar'}
             </button>
           </div>
         </div>
@@ -3742,7 +3753,7 @@ export default function App() {
             } else {
               rememberPokeCenter({ zoneId: currentZoneId, x: playerPos.x, y: playerPos.y });
             }
-            addNotification('🏥 Equipe 100% restaurada no Centro Pokémon!');
+            addNotification(uiLang === 'en' ? '🏥 Team 100% restored at the Pokémon Center!' : '🏥 Equipe 100% restaurada no Centro Pokémon!');
           }}
           onMineOre={handleMineOre}
           onPickBerry={handlePickBerry}
@@ -3753,7 +3764,7 @@ export default function App() {
             }
             if (!partyRef.current.some((pk) => pk.stats.hp > 0)) {
               healAllParty();
-              addNotification('🏥 Sua equipe foi restaurada! Lance a vara novamente para pescar.');
+              addNotification(uiLang === 'en' ? '🏥 Your team was restored! Cast your rod again to fish.' : '🏥 Sua equipe foi restaurada! Lance a vara novamente para pescar.');
               return;
             }
             const rod = getBestRod(inventory);
@@ -3800,7 +3811,7 @@ export default function App() {
               const rarityLabel = POKEMON_RARITY_META[sp.rarity].label;
               sound.playShiny();
               addNotification(
-                `🎣 [${rod.name}] Fisgou raridade aquática: ${sp.name}! (+${fishHookExp} Pesca · +${huntEncExp} Caça)`
+                uiLang === 'en' ? `🎣 [${rod.name}] Hooked an aquatic rarity: ${sp.name}! (+${fishHookExp} Fishing · +${huntEncExp} Hunting)` : `🎣 [${rod.name}] Fisgou raridade aquática: ${sp.name}! (+${fishHookExp} Pesca · +${huntEncExp} Caça)`
               );
               setActiveBattle({
                 mode: 'wild',
@@ -3812,7 +3823,7 @@ export default function App() {
               });
               return;
             }
-            addNotification(`🎣 [${rod.name}] Fisgou! Um Pokémon aquático saltou da água!`);
+            addNotification(uiLang === 'en' ? `🎣 [${rod.name}] Hooked one! An aquatic Pokémon leapt out of the water!` : `🎣 [${rod.name}] Fisgou! Um Pokémon aquático saltou da água!`);
             spawnWildBattle('water', false, true);
           }}
           onPortalEnter={handlePortalEnter}
@@ -3888,7 +3899,7 @@ export default function App() {
           onUseKeyTool={(toolId) => {
             if (toolId === 'bicycle') {
               if (activeInteriorZone) {
-                addNotification('🚲 Você não pode andar de bicicleta dentro de prédios!');
+                addNotification(uiLang === 'en' ? '🚲 You cannot ride your bicycle indoors!' : '🚲 Você não pode andar de bicicleta dentro de prédios!');
                 return;
               }
               setMountMode((m) => (m === 'bike' ? 'walk' : 'bike'));
@@ -3901,7 +3912,7 @@ export default function App() {
               setPendingToolUse('pickaxe');
             } else if (toolId === 'repel' || toolId === 'superrepel' || toolId === 'maxrepel') {
               if (repelStepsRef.current > 0) {
-                addNotification(`🛡️ Já há um Repel ativo (${repelStepsRef.current} passos restantes). Espere acabar para usar outro.`);
+                addNotification(uiLang === 'en' ? `🛡️ A Repel is already active (${repelStepsRef.current} steps remaining). Wait for it to end before using another.` : `🛡️ Já há um Repel ativo (${repelStepsRef.current} passos restantes). Espere acabar para usar outro.`);
                 return;
               }
               const repelTotal = toolId === 'repel' ? 100 : toolId === 'superrepel' ? 200 : 250;
@@ -3911,11 +3922,11 @@ export default function App() {
               setRepelSteps(repelTotal);
               setActiveModal(null);
               sound.playClick();
-              addNotification(`🛡️ ${toolId === 'repel' ? 'Repel' : toolId === 'superrepel' ? 'Super Repel' : 'Max Repel'} aplicado! ${repelTotal} passos sem encontros abaixo do Nv.${repelLead?.level ?? '?'}${repelLead ? ` de ${repelLead.name}` : ''} (pesca continua funcionando).`);
+              addNotification(uiLang === 'en' ? `🛡️ ${toolId === 'repel' ? 'Repel' : toolId === 'superrepel' ? 'Super Repel' : 'Max Repel'} applied! ${repelTotal} steps with no encounters below Lv.${repelLead?.level ?? '?'}${repelLead ? ` of ${repelLead.name}` : ''} (fishing still works).` : `🛡️ ${toolId === 'repel' ? 'Repel' : toolId === 'superrepel' ? 'Super Repel' : 'Max Repel'} aplicado! ${repelTotal} passos sem encontros abaixo do Nv.${repelLead?.level ?? '?'}${repelLead ? ` de ${repelLead.name}` : ''} (pesca continua funcionando).`);
             } else if (toolId === 'escaperope') {
               // Escape Rope canônico: só funciona dentro de cavernas/torres/mansões (interiores)
               if (!activeInteriorZone && !WORLD_ZONES[currentZoneId]?.isInterior) {
-                addNotification('🪢 Você não pode usar Escape Rope aqui fora. Use-o dentro de uma caverna, torre ou mansão.');
+                addNotification(uiLang === 'en' ? '🪢 You cannot use an Escape Rope out here. Use it inside a cave, tower or mansion.' : '🪢 Você não pode usar Escape Rope aqui fora. Use-o dentro de uma caverna, torre ou mansão.');
                 return;
               }
               // Escape Rope canônico: volta instantaneamente ao ÚLTIMO Centro Pokémon usado.
@@ -3930,7 +3941,7 @@ export default function App() {
               setPlayerPos({ x: px, y: py });
               consumeItem('escaperope', 1);
               sound.playStep();
-              addNotification(`🪢 Escape Rope! Você voltou ao último Centro Pokémon (${WORLD_ZONES[zoneId]?.name || zoneId}).`);
+              addNotification(uiLang === 'en' ? `🪢 Escape Rope! You returned to the last Pokémon Center (${WORLD_ZONES[zoneId]?.name || zoneId}).` : `🪢 Escape Rope! Você voltou ao último Centro Pokémon (${WORLD_ZONES[zoneId]?.name || zoneId}).`);
             }
           }}
           addNotification={addNotification}
@@ -4007,7 +4018,7 @@ export default function App() {
           currentTeam={pvpTeam}
           onImportTeam={(imported) => {
             updatePvpTeam(imported);
-            addNotification(`📋 Equipe PvP importada com sucesso (${imported.length} Pokémon)!`);
+            addNotification(uiLang === 'en' ? `📋 PvP team imported successfully (${imported.length} Pokémon)!` : `📋 Equipe PvP importada com sucesso (${imported.length} Pokémon)!`);
           }}
           onClose={() => setActiveModal(teamModalReturnTo)}
         />
@@ -4018,7 +4029,7 @@ export default function App() {
           currentTeam={pvpTeam}
           onImportTeam={(imported) => {
             updatePvpTeam(imported);
-            addNotification(`🛠️ Equipe PvP salva com sucesso (${imported.length} Pokémon)!`);
+            addNotification(uiLang === 'en' ? `🛠️ PvP team saved successfully (${imported.length} Pokémon)!` : `🛠️ Equipe PvP salva com sucesso (${imported.length} Pokémon)!`);
           }}
           onOpenPokepaste={() => setActiveModal('pokepaste')}
           onClose={() => setActiveModal(teamModalReturnTo)}
@@ -4029,7 +4040,7 @@ export default function App() {
         <FactoryTeamsModal
           onSelectTeam={(factoryTeam) => {
             updatePvpTeam(factoryTeam);
-            addNotification('🛡️ Time de fábrica PvP carregado com sucesso!');
+            addNotification(uiLang === 'en' ? '🛡️ Factory PvP team loaded successfully!' : '🛡️ Time de fábrica PvP carregado com sucesso!');
           }}
           onClose={() => setActiveModal(teamModalReturnTo)}
         />
@@ -4083,7 +4094,7 @@ export default function App() {
               if (firebaseUser) {
                 try {
                   await createGlobalMarketListing({
-                    sellerName: publicTrainerName || 'Treinador',
+                    sellerName: publicTrainerName || uiLang === 'en' ? 'Trainer' : 'Treinador',
                     type: 'pokemon',
                     pokemon,
                     price,
@@ -4091,7 +4102,7 @@ export default function App() {
                   });
                 } catch (err) {
                   addNotification(
-                    err instanceof Error ? err.message : 'Erro ao anunciar Pokémon no mercado.'
+                    err instanceof Error ? err.message : uiLang === 'en' ? 'Error listing Pokémon on the market.' : 'Erro ao anunciar Pokémon no mercado.'
                   );
                   return false;
                 }
@@ -4099,7 +4110,7 @@ export default function App() {
                 setListings((prev) => [
                   {
                     id: `mkt-${Date.now()}`,
-                    sellerName: publicTrainerName || 'Você',
+                    sellerName: publicTrainerName || uiLang === 'en' ? 'You' : 'Você',
                     type: 'pokemon',
                     pokemon,
                     price,
@@ -4111,7 +4122,7 @@ export default function App() {
               }
               sound.playClick();
               setPcBox((prev) => prev.filter((p) => p.uid !== pokemon.uid));
-              addNotification(`${pokemon.name} anunciado no Marketplace Global!`);
+              addNotification(uiLang === 'en' ? `${pokemon.name} listed on the Global Marketplace!` : `${pokemon.name} anunciado no Marketplace Global!`);
               return true;
             }
             if (type === 'item' && item) {
@@ -4125,7 +4136,7 @@ export default function App() {
               if (firebaseUser) {
                 try {
                   await createGlobalMarketListing({
-                    sellerName: publicTrainerName || 'Treinador',
+                    sellerName: publicTrainerName || uiLang === 'en' ? 'Trainer' : 'Treinador',
                     type: 'item',
                     item: listingItem,
                     price,
@@ -4133,7 +4144,7 @@ export default function App() {
                   });
                 } catch (err) {
                   addNotification(
-                    err instanceof Error ? err.message : 'Erro ao anunciar item no mercado.'
+                    err instanceof Error ? err.message : uiLang === 'en' ? 'Error listing item on the market.' : 'Erro ao anunciar item no mercado.'
                   );
                   return false;
                 }
@@ -4141,7 +4152,7 @@ export default function App() {
                 setListings((prev) => [
                   {
                     id: `mkt-${Date.now()}`,
-                    sellerName: publicTrainerName || 'Você',
+                    sellerName: publicTrainerName || uiLang === 'en' ? 'You' : 'Você',
                     type: 'item',
                     item: listingItem,
                     price,
@@ -4153,31 +4164,31 @@ export default function App() {
               }
               sound.playClick();
               consumeItem(item.id, cleanQty);
-              addNotification(`${cleanQty}x ${item.name} anunciado no Marketplace Global!`);
+              addNotification(uiLang === 'en' ? `${cleanQty}x ${item.name} listed on the Global Marketplace!` : `${cleanQty}x ${item.name} anunciado no Marketplace Global!`);
               return true;
             }
             return false;
           }}
           onBuyListing={async (listing) => {
             if (listing.currency === 'pokedollars' && pokedollars < listing.price) {
-              addNotification('PokéDollars insuficientes!');
+              addNotification(uiLang === 'en' ? 'Not enough PokéDollars!' : 'PokéDollars insuficientes!');
               return false;
             }
             if (listing.currency === 'gems' && gems < listing.price) {
-              addNotification('Gemas insuficientes!');
+              addNotification(uiLang === 'en' ? 'Not enough Gems!' : 'Gemas insuficientes!');
               return false;
             }
 
             if (listing.sellerUid) {
               if (!firebaseUser) {
-                addNotification('Faça login online para comprar anúncios de outros jogadores.');
+                addNotification(uiLang === 'en' ? 'Log in online to buy listings from other players.' : 'Faça login online para comprar anúncios de outros jogadores.');
                 return false;
               }
               try {
-                await purchaseGlobalMarketListing(listing.id, publicTrainerName || 'Treinador');
+                await purchaseGlobalMarketListing(listing.id, publicTrainerName || uiLang === 'en' ? 'Trainer' : 'Treinador');
               } catch (err) {
                 addNotification(
-                  err instanceof Error ? err.message : 'Não foi possível concluir a compra.'
+                  err instanceof Error ? err.message : uiLang === 'en' ? 'Could not complete the purchase.' : 'Não foi possível concluir a compra.'
                 );
                 return false;
               }
@@ -4203,12 +4214,12 @@ export default function App() {
               else setPcBox((b) => [...b, mon]);
               addNotification(
                 evolved
-                  ? `Comprou ${base.name} e ${base.name} evoluiu para ${mon.name} (evolução por troca canônica)!`
-                  : `Comprou ${base.name} no Marketplace!`
+                  ? uiLang === 'en' ? `Bought ${base.name} and ${base.name} evolved into ${mon.name} (canonical trade evolution)!` : `Comprou ${base.name} e ${base.name} evoluiu para ${mon.name} (evolução por troca canônica)!`
+                  : uiLang === 'en' ? `Bought ${base.name} on the Marketplace!` : `Comprou ${base.name} no Marketplace!`
               );
             } else if (listing.item) {
               grantItem(listing.item.id, listing.item.count);
-              addNotification(`Comprou ${listing.item.count}x ${listing.item.name} no Marketplace!`);
+              addNotification(uiLang === 'en' ? `Bought ${listing.item.count}x ${listing.item.name} on the Marketplace!` : `Comprou ${listing.item.count}x ${listing.item.name} no Marketplace!`);
             }
             return true;
           }}
@@ -4218,7 +4229,7 @@ export default function App() {
                 await cancelGlobalMarketListing(listing.id);
               } catch (err) {
                 addNotification(
-                  err instanceof Error ? err.message : 'Erro ao cancelar anúncio.'
+                  err instanceof Error ? err.message : uiLang === 'en' ? 'Error cancelling listing.' : 'Erro ao cancelar anúncio.'
                 );
                 return false;
               }
@@ -4228,11 +4239,11 @@ export default function App() {
             sound.playClick();
             if (listing.pokemon) {
               setPcBox((b) => [...b, listing.pokemon!]);
-              addNotification(`Retirou ${listing.pokemon.name} do Marketplace (devolvido ao PC).`);
+              addNotification(uiLang === 'en' ? `Removed ${listing.pokemon.name} from the Marketplace (returned to PC).` : `Retirou ${listing.pokemon.name} do Marketplace (devolvido ao PC).`);
             } else if (listing.item) {
               grantItem(listing.item.id, listing.item.count);
               addNotification(
-                `Retirou ${listing.item.count}x ${listing.item.name} do Marketplace (devolvido à Mochila).`
+                uiLang === 'en' ? `Removed ${listing.item.count}x ${listing.item.name} from the Marketplace (returned to your Bag).` : `Retirou ${listing.item.count}x ${listing.item.name} do Marketplace (devolvido à Mochila).`
               );
             }
             return true;
@@ -4255,10 +4266,10 @@ export default function App() {
             setCaughtSpeciesIds((prev) => (prev.includes(pk.speciesId) ? prev : [...prev, pk.speciesId]));
             if (party.length < 6) {
               setParty((p) => [...p, pk]);
-              addNotification(`🎉 ${pk.name} entrou para a sua Equipe!`);
+              addNotification(uiLang === 'en' ? `🎉 ${pk.name} joined your Team!` : `🎉 ${pk.name} entrou para a sua Equipe!`);
             } else {
               setPcBox((b) => [...b, pk]);
-              addNotification(`💻 ${pk.name} foi enviado para o seu PC Box!`);
+              addNotification(uiLang === 'en' ? `💻 ${pk.name} was sent to your PC Box!` : `💻 ${pk.name} foi enviado para o seu PC Box!`);
             }
           }}
           trainerName={publicTrainerName}
@@ -4293,7 +4304,7 @@ export default function App() {
             addHuntingExp(getHuntingEncounterExp([bossInstance]));
             setActiveBattle({
               mode: 'boss',
-              title: `Raid Sazonal · ${ev.bossName}`,
+              title: uiLang === 'en' ? `Seasonal Raid · ${ev.bossName}` : `Raid Sazonal · ${ev.bossName}`,
               enemies: [bossInstance],
               currentEnemyIndex: 0,
               eventId: ev.id,
@@ -4340,7 +4351,7 @@ export default function App() {
             setCurrentZoneId(zoneId);
             setPlayerPos({ x: 15, y: 11 });
             setActiveModal(null);
-            addNotification(`🕊️ Voou para ${WORLD_ZONES[zoneId].name}!`);
+            addNotification(uiLang === 'en' ? `🕊️ Flew to ${WORLD_ZONES[zoneId].name}!` : `🕊️ Voou para ${WORLD_ZONES[zoneId].name}!`);
             triggerRegionStoryIfNew(WORLD_ZONES[zoneId].region);
           }}
           onClose={() => setActiveModal(null)}
@@ -4358,7 +4369,7 @@ export default function App() {
             setCurrentZoneId(zoneId);
             setPlayerPos({ x: 15, y: 11 });
             setActiveModal(null);
-            addNotification(`✨ Viajou até o Outbreak em ${WORLD_ZONES[zoneId].name}!`);
+            addNotification(uiLang === 'en' ? `✨ Traveled to the Outbreak at ${WORLD_ZONES[zoneId].name}!` : `✨ Viajou até o Outbreak em ${WORLD_ZONES[zoneId].name}!`);
             triggerRegionStoryIfNew(WORLD_ZONES[zoneId].region);
           }}
           onClose={() => setActiveModal(null)}
@@ -4368,21 +4379,21 @@ export default function App() {
       {activeModal === 'pause' && (
         <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full max-h-[92dvh] overflow-y-auto shadow-2xl flex flex-col gap-2.5 text-center">
-            <h2 className="font-display font-bold text-xl text-white">Menu de Pausa</h2>
+            <h2 className="font-display font-bold text-xl text-white">{uiLang === 'en' ? 'Pause Menu' : 'Menu de Pausa'}</h2>
             <p className="text-xs text-slate-400">
-              {customization.name} · {badges.length}/{BADGES.length} Insígnias · {caughtSpeciesIds.length} Pokédex
+              {customization.name} · {badges.length}/{BADGES.length}{uiLang === 'en' ? ' Badges · ' : ' Insígnias · '}{caughtSpeciesIds.length} Pokédex
             </p>
             <button
               onClick={() => { sound.playClick(); setActiveModal(null); }}
               className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer"
             >
-              Continuar Aventura
+              {uiLang === 'en' ? 'Continue Adventure' : 'Continuar Aventura'}
             </button>
             <button
               onClick={() => { sound.playClick(); setActiveModal('options'); }}
               className="w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 font-bold rounded-xl text-xs cursor-pointer"
             >
-              ⚙️ Opções & Controles
+              {uiLang === 'en' ? '⚙️ Options & Controls' : '⚙️ Opções & Controles'}
             </button>
             {firebaseUser && !offlineGuest ? (
               <button
@@ -4393,14 +4404,14 @@ export default function App() {
                 disabled={cloudSaving}
                 className="w-full py-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold rounded-xl text-xs cursor-pointer disabled:opacity-60"
               >
-                {cloudSaving ? 'Salvando Progresso...' : '☁️ Salvar Progresso Online'}
+                {cloudSaving ? uiLang === 'en' ? 'Saving Progress...' : 'Salvando Progresso...' : uiLang === 'en' ? '☁️ Save Progress Online' : '☁️ Salvar Progresso Online'}
               </button>
             ) : (
               <button
                 onClick={() => saveLocalCheckpoint(true)}
                 className="w-full py-2.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-bold rounded-xl text-xs cursor-pointer"
               >
-                💾 Salvar Checkpoint Local
+                {uiLang === 'en' ? '💾 Save Local Checkpoint' : '💾 Salvar Checkpoint Local'}
               </button>
             )}
             <button
@@ -4414,7 +4425,7 @@ export default function App() {
               }}
               className="w-full py-2.5 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 font-bold rounded-xl text-xs cursor-pointer"
             >
-              Voltar à Tela Inicial
+              {uiLang === 'en' ? 'Back to Title Screen' : 'Voltar à Tela Inicial'}
             </button>
             {firebaseUser && (
               <button
@@ -4425,7 +4436,7 @@ export default function App() {
                 }}
                 className="w-full py-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 font-semibold rounded-xl text-[11px] cursor-pointer"
               >
-                Desconectar Conta
+                {uiLang === 'en' ? 'Log Out' : 'Desconectar Conta'}
               </button>
             )}
           </div>
@@ -4514,7 +4525,7 @@ export default function App() {
           ownedItemIds={inventory.filter((i) => i.count > 0).map((i) => i.id)}
           onTravel={(stop: TransportStop) => {
             if (badges.length < stop.requiredBadges) {
-              addNotification(`Requer ${stop.requiredBadges} Insígnias para viajar até ${stop.title}!`);
+              addNotification(uiLang === 'en' ? `Requires ${stop.requiredBadges} Badges to travel to ${stop.titleEn ?? stop.title}!` : `Requer ${stop.requiredBadges} Insígnias para viajar até ${stop.title}!`);
               return;
             }
             if (stop.requiresItemId && !hasItem(stop.requiresItemId)) {
@@ -4524,11 +4535,11 @@ export default function App() {
                   : stop.requiresItemId === 'rainbow_pass'
                     ? 'Rainbow Pass'
                     : stop.requiresItemId;
-              addNotification(`🎫 Embarque bloqueado: você precisa do ${passName}!`);
+              addNotification(uiLang === 'en' ? `🎫 Boarding blocked: you need the ${passName}!` : `🎫 Embarque bloqueado: você precisa do ${passName}!`);
               return;
             }
             if (pokedollars < stop.ticketPrice) {
-              addNotification('PokéDollars insuficientes para a passagem!');
+              addNotification(uiLang === 'en' ? 'Not enough PokéDollars for the fare!' : 'PokéDollars insuficientes para a passagem!');
               return;
             }
             if (stop.ticketPrice > 0) {
@@ -4541,7 +4552,7 @@ export default function App() {
             setPlayerPos({ x: stop.arrivalX, y: stop.arrivalY });
             setActiveModal(null);
             addNotification(
-              `${activeModal === 'travel_boat' ? '⚓ Desembarcou' : '🚆 Chegou'} em ${stop.title}!`
+              uiLang === 'en' ? `${activeModal === 'travel_boat' ? '⚓ Disembarked' : '🚆 Arrived'} at ${stop.titleEn ?? stop.title}!` : `${activeModal === 'travel_boat' ? '⚓ Desembarcou' : '🚆 Chegou'} em ${stop.title}!`
             );
             triggerRegionStoryIfNew(stop.region);
           }}
@@ -4571,10 +4582,10 @@ export default function App() {
             );
             if (party.length < 6) {
               setParty((p) => [...p, pk]);
-              addNotification(`🎉 ${pk.name} entrou para sua Equipe!`);
+              addNotification(uiLang === 'en' ? `🎉 ${pk.name} joined your Team!` : `🎉 ${pk.name} entrou para sua Equipe!`);
             } else {
               setPcBox((b) => [...b, pk]);
-              addNotification(`💻 ${pk.name} foi enviado para o seu PC Box!`);
+              addNotification(uiLang === 'en' ? `💻 ${pk.name} was sent to your PC Box!` : `💻 ${pk.name} foi enviado para o seu PC Box!`);
             }
           }}
           addNotification={addNotification}
@@ -4589,9 +4600,9 @@ export default function App() {
         return (
           <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4">
             <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
-              <div className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">Evolução</div>
-              <div className="text-lg font-black text-white mb-1">O que? {mon.name} está evoluindo!</div>
-              <div className="text-sm text-slate-300 mb-4">{mon.name} pode evoluir para <span className="font-bold text-emerald-300">{evoSp.name}</span>. Deseja evoluir?</div>
+              <div className="text-xs font-bold uppercase tracking-widest text-amber-300 mb-2">{uiLang === 'en' ? 'Evolution' : 'Evolução'}</div>
+              <div className="text-lg font-black text-white mb-1">{uiLang === 'en' ? 'What? ' : 'O que? '}{mon.name}{uiLang === 'en' ? ' is evolving!' : ' está evoluindo!'}</div>
+              <div className="text-sm text-slate-300 mb-4">{mon.name}{uiLang === 'en' ? ' can evolve into ' : ' pode evoluir para '}<span className="font-bold text-emerald-300">{evoSp.name}</span>{uiLang === 'en' ? '. Do you want to evolve?' : '. Deseja evoluir?'}</div>
               <div className="flex items-center justify-center gap-4 mb-4">
                 <img src={mon.sprite} alt={mon.name} className="w-20 h-20 object-contain" style={{ imageRendering: 'pixelated' }} />
                 <div className="text-2xl text-slate-400">→</div>
@@ -4604,7 +4615,7 @@ export default function App() {
                   }}
                   className="flex-1 rounded-xl border border-white/10 bg-slate-800 px-4 py-2 text-sm font-bold text-slate-200 hover:bg-slate-700"
                 >
-                  Cancelar (B)
+                  {uiLang === 'en' ? 'Cancel (B)' : 'Cancelar (B)'}
                 </button>
                 <button
                   onClick={() => {
@@ -4613,13 +4624,13 @@ export default function App() {
                     partyRef.current = next;
                     setParty(next);
                     setCaughtSpeciesIds((prev) => Array.from(new Set([...prev, evolved.speciesId])));
-                    addNotification(`Parabéns! ${mon.name} evoluiu para ${evoSp.name}!`);
+                    addNotification(uiLang === 'en' ? `Congratulations! ${mon.name} evolved into ${evoSp.name}!` : `Parabéns! ${mon.name} evoluiu para ${evoSp.name}!`);
                     sound.playEvolutionStart?.();
                     setPendingEvolution(null);
                   }}
                   className="flex-1 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-black text-white hover:bg-emerald-400"
                 >
-                  Evoluir
+                  {uiLang === 'en' ? 'Evolve' : 'Evoluir'}
                 </button>
               </div>
             </div>
@@ -4635,11 +4646,11 @@ export default function App() {
         return (
           <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-4">
             <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
-              <div className="text-xs font-bold uppercase tracking-widest text-sky-300 mb-2">Aprender golpe</div>
-              <div className="text-lg font-black text-white mb-1">{mon.name} quer aprender {move.name}</div>
+              <div className="text-xs font-bold uppercase tracking-widest text-sky-300 mb-2">{uiLang === 'en' ? 'Learn move' : 'Aprender golpe'}</div>
+              <div className="text-lg font-black text-white mb-1">{mon.name}{uiLang === 'en' ? ' wants to learn ' : ' quer aprender '}{move.name}</div>
               <div className="text-sm text-slate-300 mb-3">
-                Tipo {move.type} · {move.category} · Poder {move.power || '—'} · Acc {move.accuracy}%
-                {full ? ' · Escolha um golpe para esquecer, ou cancele.' : ''}
+                {uiLang === 'en' ? 'Type ' : 'Tipo '}{move.type} · {move.category}{uiLang === 'en' ? ' · Power ' : ' · Poder '}{move.power || '—'} · Acc {move.accuracy}%
+                {full ? uiLang === 'en' ? ' · Choose a move to forget, or cancel.' : ' · Escolha um golpe para esquecer, ou cancele.' : ''}
               </div>
               {full && (
                 <div className="grid grid-cols-2 gap-2 mb-3">
@@ -4651,7 +4662,7 @@ export default function App() {
                         const next = partyRef.current.map((p) => (p.uid === mon.uid ? { ...p, moves: nextMoves } : p));
                         partyRef.current = next;
                         setParty(next);
-                        addNotification(`${mon.name} esqueceu ${m.name} e aprendeu ${move.name}!`);
+                        addNotification(uiLang === 'en' ? `${mon.name} forgot ${m.name} and learned ${move.name}!` : `${mon.name} esqueceu ${m.name} e aprendeu ${move.name}!`);
                         setPendingMoveLearnQueue((q) => { const [n, ...r] = q; setTimeout(() => setPendingMoveLearn(n ?? null), 0); return r; });
                       }}
                       className="rounded-lg border border-white/10 bg-slate-800 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-700"
@@ -4665,12 +4676,12 @@ export default function App() {
               <div className="flex gap-2">
                 <button
                   onClick={() => {
-                    addNotification(`${mon.name} não aprendeu ${move.name}.`);
+                    addNotification(uiLang === 'en' ? `${mon.name} did not learn ${move.name}.` : `${mon.name} não aprendeu ${move.name}.`);
                     setPendingMoveLearnQueue((q) => { const [n, ...r] = q; setTimeout(() => setPendingMoveLearn(n ?? null), 0); return r; });
                   }}
                   className="flex-1 rounded-xl border border-white/10 bg-slate-800 px-4 py-2 text-sm font-bold text-slate-200 hover:bg-slate-700"
                 >
-                  Não aprender
+                  {uiLang === 'en' ? 'Do not learn' : 'Não aprender'}
                 </button>
                 {!full && (
                   <button
@@ -4679,12 +4690,12 @@ export default function App() {
                       const next = partyRef.current.map((p) => (p.uid === mon.uid ? { ...p, moves: nextMoves } : p));
                       partyRef.current = next;
                       setParty(next);
-                      addNotification(`${mon.name} aprendeu ${move.name}!`);
+                      addNotification(uiLang === 'en' ? `${mon.name} learned ${move.name}!` : `${mon.name} aprendeu ${move.name}!`);
                       setPendingMoveLearnQueue((q) => { const [n, ...r] = q; setTimeout(() => setPendingMoveLearn(n ?? null), 0); return r; });
                     }}
                     className="flex-1 rounded-xl bg-sky-500 px-4 py-2 text-sm font-black text-white hover:bg-sky-400"
                   >
-                    Aprender
+                    {uiLang === 'en' ? 'Learn' : 'Aprender'}
                   </button>
                 )}
               </div>
@@ -4707,40 +4718,40 @@ export default function App() {
         type="button"
         onClick={() => setShowDevPanel((s) => !s)}
         className="fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+96px)] right-4 z-[80] min-h-11 min-w-11 rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
-        title="Modo DEV: insígnias, teleporte e recursos"
+        title={uiLang === 'en' ? 'DEV Mode: badges, teleport and resources' : "Modo DEV: insígnias, teleporte e recursos"}
       >
         🛠️ DEV
       </button>
       {showDevPanel && (
         <div className="fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+64px)] right-4 z-[80] w-[320px] max-w-[92vw] max-h-[calc(100dvh-180px)] overflow-y-auto rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
           <div className="flex items-center justify-between mb-1">
-            <div className="font-black text-sm">🛠️ MODO DEV</div>
+            <div className="font-black text-sm">{uiLang === 'en' ? '🛠️ DEV MODE' : '🛠️ MODO DEV'}</div>
             <button type="button" onClick={() => setShowDevPanel(false)} className="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">×</button>
           </div>
           <div className="text-[11px] text-slate-400 mb-3">
-            Zona atual: <strong className="text-fuchsia-200">{WORLD_ZONES[currentZoneId]?.name || currentZoneId}</strong>
-            {' · '}Insígnias: {badges.length}/{BADGES.length}
+            {uiLang === 'en' ? 'Current zone: ' : 'Zona atual: '}<strong className="text-fuchsia-200">{WORLD_ZONES[currentZoneId]?.name || currentZoneId}</strong>
+            {' · '}{uiLang === 'en' ? 'Badges: ' : 'Insígnias: '}{badges.length}/{BADGES.length}
           </div>
           <div className="grid grid-cols-2 gap-2 mb-3">
-            <button type="button" onClick={devGrantAllBadges} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">🏅 Todas Insígnias</button>
+            <button type="button" onClick={devGrantAllBadges} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">{uiLang === 'en' ? '🏅 All Badges' : '🏅 Todas Insígnias'}</button>
             <button type="button" onClick={devGrantRiches} className="rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">💰 +$100k / +5k💎</button>
-            <button type="button" onClick={devGrantKit} className="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">🎒 Kit Supremo</button>
-            <button type="button" onClick={() => { healAllParty(); addNotification('🛠️ DEV: equipe curada!'); }} className="rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-black px-2 py-2 cursor-pointer">🏥 Curar Equipe</button>
-            <button type="button" onClick={devPartyLevel100} className="rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">⭐ Equipe Nv.100</button>
-            <button type="button" onClick={devUberTeam} className="rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">☠️ Time UBER Lv.100 Shiny</button>
-            <button type="button" onClick={devEeveelutionTeam} className="rounded-lg bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400 hover:brightness-110 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer col-span-2">🌈 Time EEVEE LUTIONS Lv.100 (party + Box)</button>
-            <button type="button" onClick={() => setShowDevCustomizer(true)} className="rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🎨 Mudar Aparência do Treinador</button>
-            <button type="button" onClick={devEquipPrimalOrbs} className="rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🔴🔵 Equipar Orbs Primais</button>
-            <button type="button" onClick={devGrantHerbOrbs} className="rounded-lg bg-lime-600 hover:bg-lime-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🌿 Power Herb + Orbes Primais</button>
-            <button type="button" onClick={devGrantAllItems} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer col-span-2">🎁 TODOS os Itens do Jogo</button>
-            <button type="button" onClick={() => setShowMapEditor(true)} className="rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">🗺️ Editor de Mapa (pintar tiles)</button>
+            <button type="button" onClick={devGrantKit} className="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer">{uiLang === 'en' ? '🎒 Supreme Kit' : '🎒 Kit Supremo'}</button>
+            <button type="button" onClick={() => { healAllParty(); addNotification(uiLang === 'en' ? '🛠️ DEV: team healed!' : '🛠️ DEV: equipe curada!'); }} className="rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-black px-2 py-2 cursor-pointer">{uiLang === 'en' ? '🏥 Heal Team' : '🏥 Curar Equipe'}</button>
+            <button type="button" onClick={devPartyLevel100} className="rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">{uiLang === 'en' ? '⭐ Team Lv.100' : '⭐ Equipe Nv.100'}</button>
+            <button type="button" onClick={devUberTeam} className="rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">{uiLang === 'en' ? '☠️ UBER Team Lv.100 Shiny' : '☠️ Time UBER Lv.100 Shiny'}</button>
+            <button type="button" onClick={devEeveelutionTeam} className="rounded-lg bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400 hover:brightness-110 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer col-span-2">{uiLang === 'en' ? '🌈 EEVEE LUTIONS Team Lv.100 (party + Box)' : '🌈 Time EEVEE LUTIONS Lv.100 (party + Box)'}</button>
+            <button type="button" onClick={() => setShowDevCustomizer(true)} className="rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">{uiLang === 'en' ? '🎨 Change Trainer Appearance' : '🎨 Mudar Aparência do Treinador'}</button>
+            <button type="button" onClick={devEquipPrimalOrbs} className="rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">{uiLang === 'en' ? '🔴🔵 Equip Primal Orbs' : '🔴🔵 Equipar Orbs Primais'}</button>
+            <button type="button" onClick={devGrantHerbOrbs} className="rounded-lg bg-lime-600 hover:bg-lime-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">{uiLang === 'en' ? '🌿 Power Herb + Primal Orbs' : '🌿 Power Herb + Orbes Primais'}</button>
+            <button type="button" onClick={devGrantAllItems} className="rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black px-2 py-2 cursor-pointer col-span-2">{uiLang === 'en' ? '🎁 ALL Game Items' : '🎁 TODOS os Itens do Jogo'}</button>
+            <button type="button" onClick={() => setShowMapEditor(true)} className="rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-black px-2 py-2 cursor-pointer col-span-2">{uiLang === 'en' ? '🗺️ Map Editor (paint tiles)' : '🗺️ Editor de Mapa (pintar tiles)'}</button>
           </div>
           {showMapEditor && <MapEditor key={currentZone.id} zone={currentZone} onClose={() => setShowMapEditor(false)} />}
 
           {/* DEV: iluminação / clima (não mexe em dados salvos) */}
           <div className="mb-3 grid grid-cols-2 gap-2">
             <label className="block text-[11px] font-bold text-slate-300">
-              🌗 Hora do dia
+              {uiLang === 'en' ? '🌗 Time of day' : '🌗 Hora do dia'}
               <select
                 value={envPhase}
                 onChange={(e) => {
@@ -4750,15 +4761,15 @@ export default function App() {
                 }}
                 className="mt-1 w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 cursor-pointer"
               >
-                <option value="auto">Automático (relógio)</option>
-                <option value="day">☀️ Dia</option>
-                <option value="dusk">🌇 Entardecer</option>
-                <option value="night">🌙 Noite</option>
-                <option value="dawn">🌅 Amanhecer</option>
+                <option value="auto">{uiLang === 'en' ? 'Automatic (clock)' : 'Automático (relógio)'}</option>
+                <option value="day">{uiLang === 'en' ? '☀️ Day' : '☀️ Dia'}</option>
+                <option value="dusk">{uiLang === 'en' ? '🌇 Dusk' : '🌇 Entardecer'}</option>
+                <option value="night">{uiLang === 'en' ? '🌙 Night' : '🌙 Noite'}</option>
+                <option value="dawn">{uiLang === 'en' ? '🌅 Dawn' : '🌅 Amanhecer'}</option>
               </select>
             </label>
             <label className="block text-[11px] font-bold text-slate-300">
-              🌦️ Clima
+              {uiLang === 'en' ? '🌦️ Weather' : '🌦️ Clima'}
               <select
                 value={envWeather}
                 onChange={(e) => {
@@ -4768,23 +4779,23 @@ export default function App() {
                 }}
                 className="mt-1 w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 cursor-pointer"
               >
-                <option value="auto">Automático (por mapa)</option>
-                <option value="none">☀️ Limpo</option>
-                <option value="rain">🌧️ Chuva</option>
-                <option value="fog">🌫️ Névoa</option>
-                <option value="sandstorm">🏜️ Tempestade de areia</option>
-                <option value="snow">❄️ Neve</option>
-                <option value="sun">🔥 Sol quente</option>
+                <option value="auto">{uiLang === 'en' ? 'Automatic (by map)' : 'Automático (por mapa)'}</option>
+                <option value="none">{uiLang === 'en' ? '☀️ Clear' : '☀️ Limpo'}</option>
+                <option value="rain">{uiLang === 'en' ? '🌧️ Rain' : '🌧️ Chuva'}</option>
+                <option value="fog">{uiLang === 'en' ? '🌫️ Fog' : '🌫️ Névoa'}</option>
+                <option value="sandstorm">{uiLang === 'en' ? '🏜️ Sandstorm' : '🏜️ Tempestade de areia'}</option>
+                <option value="snow">{uiLang === 'en' ? '❄️ Snow' : '❄️ Neve'}</option>
+                <option value="sun">{uiLang === 'en' ? '🔥 Hot sun' : '🔥 Sol quente'}</option>
               </select>
             </label>
           </div>
-          <label className="block text-[11px] font-bold text-slate-300 mb-1">🌀 Teleporte para qualquer mapa:</label>
+          <label className="block text-[11px] font-bold text-slate-300 mb-1">{uiLang === 'en' ? '🌀 Teleport to any map:' : '🌀 Teleporte para qualquer mapa:'}</label>
           <select
             value={devTargetZone}
             onChange={(e) => setDevTargetZone(e.target.value)}
             className="w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 mb-2 cursor-pointer"
           >
-            <option value="">— escolha o mapa —</option>
+            <option value="">{uiLang === 'en' ? '— choose the map —' : '— escolha o mapa —'}</option>
             {Object.entries(WORLD_ZONES)
               .sort(([a], [b]) => a.localeCompare(b))
               .map(([id, z]) => (
@@ -4797,17 +4808,17 @@ export default function App() {
             onClick={() => devTeleport(devTargetZone)}
             className="w-full rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
           >
-            🌀 TELEPORTAR
+            {uiLang === 'en' ? '🌀 TELEPORT' : '🌀 TELEPORTAR'}
           </button>
-          <div className="text-[10px] text-slate-500 mt-2">Acesso local de teste (não mexe no Firebase).</div>
+          <div className="text-[10px] text-slate-500 mt-2">{uiLang === 'en' ? 'Local test access (does not touch Firebase).' : 'Acesso local de teste (não mexe no Firebase).'}</div>
 
           {/* DEV: adicionar QUALQUER Pokémon (igual ao teleporte, com busca) */}
           <div className="mt-3 pt-3 border-t border-slate-700">
-            <label className="block text-[11px] font-bold text-slate-300 mb-1">🧬 Adicionar qualquer Pokémon:</label>
+            <label className="block text-[11px] font-bold text-slate-300 mb-1">{uiLang === 'en' ? '🧬 Add any Pokémon:' : '🧬 Adicionar qualquer Pokémon:'}</label>
             <input
               value={devSpeciesQuery}
               onChange={(e) => setDevSpeciesQuery(e.target.value)}
-              placeholder="Buscar por nome ou nº..."
+              placeholder={uiLang === 'en' ? 'Search by name or No...' : "Buscar por nome ou nº..."}
               className="w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 mb-2 text-slate-100"
             />
             <select
@@ -4815,7 +4826,7 @@ export default function App() {
               onChange={(e) => setDevSpeciesPick(e.target.value ? Number(e.target.value) : '')}
               className="w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 mb-2 cursor-pointer"
             >
-              <option value="">— escolha o Pokémon —</option>
+              <option value="">{uiLang === 'en' ? '— choose the Pokémon —' : '— escolha o Pokémon —'}</option>
               {POKEMON_SPECIES
                 .filter((sp) => {
                   const q = devSpeciesQuery.trim().toLowerCase();
@@ -4829,7 +4840,7 @@ export default function App() {
             </select>
             <div className="grid grid-cols-2 gap-2 mb-2">
               <label className="flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer">
-                Nv.
+                {uiLang === 'en' ? 'Lv.' : 'Nv.'}
                 <input
                   type="number"
                   min={1}
@@ -4855,7 +4866,7 @@ export default function App() {
                   onChange={(e) => setDevMonToPc(e.target.checked)}
                   className="accent-sky-400"
                 />
-                Mandar pro PC Box (senão vai pra party se tiver espaço)
+                {uiLang === 'en' ? 'Send to PC Box (otherwise to party if there is space)' : 'Mandar pro PC Box (senão vai pra party se tiver espaço)'}
               </label>
             </div>
             <button
@@ -4864,30 +4875,30 @@ export default function App() {
               onClick={() => devAddPokemon(Number(devSpeciesPick))}
               className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
             >
-              ➕ ADICIONAR POKÉMON
+              {uiLang === 'en' ? '➕ ADD POKÉMON' : '➕ ADICIONAR POKÉMON'}
             </button>
           </div>
 
           {/* DEV: ENVIAR o Pokémon escolhido para OUTRO jogador, pelo nick */}
           <div className="mt-3 pt-3 border-t border-slate-700">
             <label className="block text-[11px] font-bold text-slate-300 mb-1">
-              🎁 Enviar Pokémon para um jogador (nick ou ID — copie no perfil dele):
+              {uiLang === 'en' ? '🎁 Send Pokémon to a player (nick or ID — copy from their profile):' : '🎁 Enviar Pokémon para um jogador (nick ou ID — copie no perfil dele):'}
             </label>
             <input
               value={devGiftNick}
               onChange={(e) => setDevGiftNick(e.target.value)}
-              placeholder="nick ou ID da pessoa..."
+              placeholder={uiLang === 'en' ? 'person nick or ID...' : "nick ou ID da pessoa..."}
               className="w-full rounded-lg bg-slate-800 border border-slate-600 text-xs px-2 py-2 mb-2 text-slate-100"
             />
             <div className="grid grid-cols-2 gap-2 mb-2">
               <label className="flex items-center gap-1.5 rounded-lg bg-slate-800 border border-slate-600 px-2 py-1.5 text-[11px] font-bold text-slate-200 col-span-2">
-                Natureza:
+                {uiLang === 'en' ? 'Nature:' : 'Natureza:'}
                 <select
                   value={devGiftNature}
                   onChange={(e) => setDevGiftNature(e.target.value)}
                   className="flex-1 min-w-0 bg-slate-800 text-slate-100 outline-none cursor-pointer"
                 >
-                  <option value="">Aleatória</option>
+                  <option value="">{uiLang === 'en' ? 'Random' : 'Aleatória'}</option>
                   {[...NATURE_LIST].sort().map((n) => (
                     <option key={n} value={n}>{n}</option>
                   ))}
@@ -4900,13 +4911,13 @@ export default function App() {
                   onChange={(e) => setDevGiftHa(e.target.checked)}
                   className="accent-violet-400"
                 />
-                Hab. oculta (hidden ability)
+                {uiLang === 'en' ? 'Hidden ability' : 'Hab. oculta (hidden ability)'}
               </label>
             </div>
             <div className="text-[10px] text-slate-500 mb-2">
-              Usa o Pokémon/nível/✨shiny escolhidos acima. Funciona com a pessoa
-              <b className="text-amber-300"> OFFLINE</b>: vai direto pro PC Box
-              dela (se a equipe dela estiver vazia, entra na party).
+              {uiLang === 'en' ? 'Uses the Pokémon/level/✨shiny chosen above. Works if the person is' : 'Usa o Pokémon/nível/✨shiny escolhidos acima. Funciona com a pessoa'}
+              <b className="text-amber-300"> OFFLINE</b>{uiLang === 'en' ? ': goes straight to their PC Box' : ': vai direto pro PC Box'}
+              {uiLang === 'en' ? ' (if their team is empty, it joins the party).' : ' dela (se a equipe dela estiver vazia, entra na party).'}
             </div>
             <button
               type="button"
@@ -4914,13 +4925,10 @@ export default function App() {
               onClick={() => void devGiftPokemon()}
               className="w-full rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
             >
-              {devGiftBusy ? '⏳ ENVIANDO…' : '🎁 ENVIAR PRESENTE (NICK OU ID)'}
+              {devGiftBusy ? uiLang === 'en' ? '⏳ SENDING…' : '⏳ ENVIANDO…' : uiLang === 'en' ? '🎁 SEND GIFT (NICK OR ID)' : '🎁 ENVIAR PRESENTE (NICK OU ID)'}
             </button>
             <div className="text-[10px] text-slate-500 mt-3 mb-1.5">
-              Ou anuncia o <b className="text-slate-300">Ralts ✨ shiny Timid Nv.50</b> no
-              Marketplace Global por <b className="text-amber-300">{DEV_RALTS_LISTING_PRICE}</b> —
-              a pessoa compra lá e ele entra direto na party/box dela. (Logar na conta DEV
-              já anuncia sozinho, 1 vez.)
+              {uiLang === 'en' ? 'Or list the ' : 'Ou anuncia o '}<b className="text-slate-300">{uiLang === 'en' ? 'Ralts ✨ shiny Timid Lv.50' : 'Ralts ✨ shiny Timid Nv.50'}</b>{uiLang === 'en' ? ' in the Marketplace Global for ' : ' no Marketplace Global por '}<b className="text-amber-300">{DEV_RALTS_LISTING_PRICE}</b>{uiLang === 'en' ? ' — the buyer purchases it there and it goes straight to their party/box. (Logging into the DEV account already lists it automatically, once.)' : ' — a pessoa compra lá e ele entra direto na party/box dela. (Logar na conta DEV já anuncia sozinho, 1 vez.)'}
             </div>
             <button
               type="button"
@@ -4928,7 +4936,7 @@ export default function App() {
               onClick={() => void devListRalts(false)}
               className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-black px-2 py-2.5 cursor-pointer disabled:cursor-not-allowed"
             >
-              {devRaltsBusy ? '⏳ ANUNCIANDO…' : `🛒 ANUNCIAR RALTS TIMID SHINY NV.50 — ${DEV_RALTS_LISTING_PRICE}`}
+              {devRaltsBusy ? uiLang === 'en' ? '⏳ LISTING…' : '⏳ ANUNCIANDO…' : uiLang === 'en' ? `🛒 LIST RALTS TIMID SHINY LV.50 — ${DEV_RALTS_LISTING_PRICE}` : `🛒 ANUNCIAR RALTS TIMID SHINY NV.50 — ${DEV_RALTS_LISTING_PRICE}`}
             </button>
           </div>
         </div>
@@ -4941,7 +4949,7 @@ export default function App() {
             setCustomization(c);
             setShowDevCustomizer(false);
             sound.playClick();
-            addNotification('🎨 DEV: aparência atualizada!');
+            addNotification(uiLang === 'en' ? '🎨 DEV: appearance updated!' : '🎨 DEV: aparência atualizada!');
           }}
           onClose={() => setShowDevCustomizer(false)}
         />

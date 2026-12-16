@@ -10,6 +10,9 @@ import { levelUpWithCandy, evolvePokemonInstance, resolvePendingEvolution, apply
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { POKEMON_RARITY_META } from '../utils/rarity';
 import { sound } from '../utils/audio';
+import { useUiLanguage } from '../utils/i18n';
+import { itemDescription } from '../data/itemDescEn';
+import { moveDescription } from '../data/moveDescEn';
 import {
   Users,
   ArrowUpCircle,
@@ -76,6 +79,7 @@ export const TeamPC: React.FC<Props> = ({
   addNotification,
   onClose,
 }) => {
+  const uiLang = useUiLanguage();
   const [selectedUid, setSelectedUid] = useState<string>(
     mode === 'pc' && pcBox[0] ? pcBox[0].uid : party[0]?.uid || ''
   );
@@ -159,7 +163,7 @@ export const TeamPC: React.FC<Props> = ({
     }
     updatePokemon({ ...selected, moves: nextMoves });
     setSwapMoveSlotIdx(null);
-    addNotification(`✅  ${selected.name} equipou o golpe ${freshMove.name} no Slot ${slotIndex + 1}!`);
+    addNotification(uiLang === 'en' ? `✅  ${selected.name} equipped the move ${freshMove.name} in Slot ${slotIndex + 1}!` : `✅  ${selected.name} equipou o golpe ${freshMove.name} no Slot ${slotIndex + 1}!`);
   };
 
   // === EV DISTRIBUTION & RESET ===
@@ -204,13 +208,13 @@ export const TeamPC: React.FC<Props> = ({
     if (!selected) return;
     const savedTotal = sumStats(selected.evs);
     if (savedTotal <= 0) {
-      addNotification(`${selected.name} já está com todos os EVs zerados.`);
+      addNotification(uiLang === 'en' ? `${selected.name}'s EVs are already all zero.` : `${selected.name} já está com todos os EVs zerados.`);
       return;
     }
     if (!onSpendPokedollars || pokedollars < EV_RESET_COST) {
       sound.playHit();
       addNotification(
-        `Moedas insuficientes! São necessárias $${EV_RESET_COST} para resetar os EVs.`
+        uiLang === 'en' ? `Not enough coins! $${EV_RESET_COST} is required to reset EVs.` : `Moedas insuficientes! São necessárias $${EV_RESET_COST} para resetar os EVs.`
       );
       return;
     }
@@ -221,7 +225,7 @@ export const TeamPC: React.FC<Props> = ({
     const updated = applyEvsToPokemon(selected, zeroEvs);
     updatePokemon(updated);
     addNotification(
-      `🔄 EVs de ${selected.name} resetados para 0! (-$${EV_RESET_COST} moedas)`
+      uiLang === 'en' ? `🔄 ${selected.name}'s EVs reset to 0! (-$${EV_RESET_COST} coins)` : `🔄 EVs de ${selected.name} resetados para 0! (-$${EV_RESET_COST} moedas)`
     );
   };
 
@@ -246,7 +250,7 @@ export const TeamPC: React.FC<Props> = ({
       if (pool <= 0) {
         sound.playHit();
         addNotification(
-          `Sem EVs livres para distribuir em ${selected.name}: ganhe em batalha ou tire de outro atributo com -10.`
+          uiLang === 'en' ? `No free EVs to distribute to ${selected.name}: earn some in battle or take from another stat with -10.` : `Sem EVs livres para distribuir em ${selected.name}: ganhe em batalha ou tire de outro atributo com -10.`
         );
         return;
       }
@@ -274,8 +278,8 @@ export const TeamPC: React.FC<Props> = ({
     setConfirmReleasePk(null);
     addNotification(
       pk.heldItem
-        ? `[x]  ${pk.name} foi descartado da Box (item equipado devolvido à mochila).`
-        : `[x]  ${pk.name} foi removido da Box do PC.`
+        ? uiLang === 'en' ? `[x]  ${pk.name} was discarded from the Box (equipped item returned to your bag).` : `[x]  ${pk.name} foi descartado da Box (item equipado devolvido à mochila).`
+        : uiLang === 'en' ? `[x]  ${pk.name} was removed from the PC Box.` : `[x]  ${pk.name} foi removido da Box do PC.`
     );
   };
 
@@ -302,7 +306,7 @@ export const TeamPC: React.FC<Props> = ({
 
   const moveToPc = (pk: PokemonInstance) => {
     if (party.length <= 1) {
-      addNotification('Você precisa manter pelo menos 1 Pokémon na equipe ativa!');
+      addNotification(uiLang === 'en' ? 'You must keep at least 1 Pokémon on your active team!' : 'Você precisa manter pelo menos 1 Pokémon na equipe ativa!');
       return;
     }
     sound.playClick();
@@ -314,7 +318,7 @@ export const TeamPC: React.FC<Props> = ({
 
   const moveToParty = (pk: PokemonInstance) => {
     if (party.length >= 6) {
-      addNotification('Sua equipe ativa já tem 6 Pokémon! Envie um para o PC antes.');
+      addNotification(uiLang === 'en' ? 'Your active team already has 6 Pokémon! Send one to the PC first.' : 'Sua equipe ativa já tem 6 Pokémon! Envie um para o PC antes.');
       return;
     }
     sound.playClick();
@@ -342,7 +346,7 @@ export const TeamPC: React.FC<Props> = ({
     else if (selected.speciesId === 773 && itemId in MEMORY_TYPES) equippedMon = { ...equippedMon, types: [MEMORY_TYPES[itemId]] };
     else if (selected.speciesId === 493 && itemId in PLATE_TYPES) equippedMon = { ...equippedMon, types: [PLATE_TYPES[itemId]] };
     updatePokemon(equippedMon);
-    addNotification(`${item.icon} ${item.name} equipado em ${selected.name}!`);
+    addNotification(uiLang === 'en' ? `${item.icon} ${item.name} equipped on ${selected.name}!` : `${item.icon} ${item.name} equipado em ${selected.name}!`);
   };
 
   const unequipHeldItem = () => {
@@ -360,7 +364,7 @@ export const TeamPC: React.FC<Props> = ({
       cleanedMon = { ...cleanedMon, types: ['Normal'] };
     }
     updatePokemon(cleanedMon);
-    addNotification(`Item ${old?.name || selected.heldItem} removido de ${selected.name}.`);
+    addNotification(uiLang === 'en' ? `Item ${old?.name || selected.heldItem} removed from ${selected.name}.` : `Item ${old?.name || selected.heldItem} removido de ${selected.name}.`);
   };
 
   const handleManualEvolve = () => {
@@ -371,18 +375,18 @@ export const TeamPC: React.FC<Props> = ({
     if (method === 'friendship') {
       const evolved = applyFriendshipEvolution(selected);
       if (!evolved) {
-        addNotification(`${selected.name} precisa de amizade maior (atual ${selected.friendship ?? 70}/220+) para evoluir.`);
+        addNotification(uiLang === 'en' ? `${selected.name} needs higher friendship (current ${selected.friendship ?? 70}/220+) to evolve.` : `${selected.name} precisa de amizade maior (atual ${selected.friendship ?? 70}/220+) para evoluir.`);
         return;
       }
       sound.playBadge();
       updatePokemon(evolved);
       onRegisterCaughtSpecies?.([evolved.speciesId]);
-      addNotification(`✨ Incrível! ${selected.name} evoluiu para ${evolved.name}!`);
+      addNotification(uiLang === 'en' ? `✨ Amazing! ${selected.name} evolved into ${evolved.name}!` : `✨ Incrível! ${selected.name} evoluiu para ${evolved.name}!`);
       return;
     }
     if (method !== 'level') {
       // trade/trade_item/item/stone/etc. não evoluem por botão no PC.
-      addNotification(`${sp.name} não evolui por nível aqui — método: ${method}${sp.evolvesTo.item ? ` (${sp.evolvesTo.item})` : ''}.`);
+      addNotification(uiLang === 'en' ? `${sp.name} doesn't evolve by level here — method: ${method}${sp.evolvesTo.item ? ` (${sp.evolvesTo.item})` : ''}.` : `${sp.name} não evolui por nível aqui — método: ${method}${sp.evolvesTo.item ? ` (${sp.evolvesTo.item})` : ''}.`);
       return;
     }
     if (selected.level < sp.evolvesTo.level) return;
@@ -393,7 +397,7 @@ export const TeamPC: React.FC<Props> = ({
     const evolved = evolvePokemonInstance(selected, evoTarget);
     updatePokemon(evolved);
     onRegisterCaughtSpecies?.([evoTarget.id]);
-    addNotification(`✨ Incrível! ${selected.name} evoluiu para ${evoTarget.name}!`);
+    addNotification(uiLang === 'en' ? `✨ Amazing! ${selected.name} evolved into ${evoTarget.name}!` : `✨ Incrível! ${selected.name} evoluiu para ${evoTarget.name}!`);
   };
 
   const applyItem = (itemId: string) => {
@@ -431,7 +435,7 @@ export const TeamPC: React.FC<Props> = ({
       if (party.length < 6) onSetParty([...party, egg]);
       else onSetPcBox([...pcBox, egg]);
       addNotification(
-        `🥚 Ovo colocado ${party.length < 6 ? 'na equipe' : 'no PC Box'}! Ande com ele na equipe até chocar${flameBodyActive ? ' (Flame Body ativo: 2x mais rápido!)' : ' — um Flame Body na equipe acelera 2x'}!`
+        uiLang === 'en' ? `🥚 Egg placed ${party.length < 6 ? 'in your party' : 'in the PC Box'}! Walk with it on your team until it hatches${flameBodyActive ? ' (Flame Body active: hatches 2x faster!)' : ' — a Flame Body on your team speeds it up 2x'}!` : `🥚 Ovo colocado ${party.length < 6 ? 'na equipe' : 'no PC Box'}! Ande com ele na equipe até chocar${flameBodyActive ? ' (Flame Body ativo: 2x mais rápido!)' : ' — um Flame Body na equipe acelera 2x'}!`
       );
       return;
     }
@@ -443,13 +447,13 @@ export const TeamPC: React.FC<Props> = ({
 
     if (itemId === 'abilitypatch') {
       if (selected.isHiddenAbility) {
-        addNotification(`${selected.name} já possui sua Hidden Ability (${selected.ability})!`);
+        addNotification(uiLang === 'en' ? `${selected.name} already has its Hidden Ability (${selected.ability})!` : `${selected.name} já possui sua Hidden Ability (${selected.ability})!`);
         return;
       }
       sound.playShiny();
       onConsumeItem(itemId);
       updatePokemon({ ...selected, ability: sp.hiddenAbility, isHiddenAbility: true });
-      addNotification(`🧬 ${selected.name} desbloqueou a Hidden Ability: ${sp.hiddenAbility}!`);
+      addNotification(uiLang === 'en' ? `🧬 ${selected.name} unlocked the Hidden Ability: ${sp.hiddenAbility}!` : `🧬 ${selected.name} desbloqueou a Hidden Ability: ${sp.hiddenAbility}!`);
     } else if (itemId === 'bottlecap') {
       sound.playShiny();
       onConsumeItem(itemId);
@@ -463,10 +467,10 @@ export const TeamPC: React.FC<Props> = ({
           hp: selected.stats.hp > 0 ? Math.min(nextStats.maxHp, selected.stats.hp + (nextStats.maxHp - selected.stats.maxHp)) : 0,
         },
       });
-      addNotification(`👑 Todos os IVs de ${selected.name} foram maximizados para 31/31!`);
+      addNotification(uiLang === 'en' ? `👑 All of ${selected.name}'s IVs were maximized to 31/31!` : `👑 Todos os IVs de ${selected.name} foram maximizados para 31/31!`);
     } else if (itemId === 'rarecandy') {
       if (selected.level >= 100) {
-        addNotification(`${selected.name} já está no nível máximo (Nv.100)!`);
+        addNotification(uiLang === 'en' ? `${selected.name} is already at the max level (Lv.100)!` : `${selected.name} já está no nível máximo (Nv.100)!`);
         return;
       }
       sound.playBadge();
@@ -476,7 +480,7 @@ export const TeamPC: React.FC<Props> = ({
       if (result.pendingEvolutions && result.pendingEvolutions.length > 0) {
         const evo = result.pendingEvolutions[0];
         mon = resolvePendingEvolution(mon, evo.toSpeciesId);
-        result.notifications.push(`Parabéns! ${selected.name} evoluiu para ${evo.toName}!`);
+        result.notifications.push(uiLang === 'en' ? `Congratulations! ${selected.name} evolved into ${evo.toName}!` : `Parabéns! ${selected.name} evoluiu para ${evo.toName}!`);
         result.evolvedIds = [...(result.evolvedIds || []), evo.toSpeciesId];
       }
       updatePokemon(mon);
@@ -489,12 +493,12 @@ export const TeamPC: React.FC<Props> = ({
       const totalEvs = Object.values(selected.evs).reduce((a, b) => a + b, 0);
       if (selected.evs[statKey] >= 100) {
         addNotification(
-          `⚠️ Vitaminas só funcionam até 100 EVs — ${selected.name} já tem ${selected.evs[statKey]} EVs em ${statKey.toUpperCase()}. Treine em batalha!`
+          uiLang === 'en' ? `⚠️ Vitamins only work up to 100 EVs — ${selected.name} already has ${selected.evs[statKey]} EVs in ${statKey.toUpperCase()}. Train in battle!` : `⚠️ Vitaminas só funcionam até 100 EVs — ${selected.name} já tem ${selected.evs[statKey]} EVs em ${statKey.toUpperCase()}. Treine em batalha!`
         );
         return;
       }
       if (totalEvs >= 510 || selected.evs[statKey] >= 252) {
-        addNotification('Limite de EVs atingido para este Pokémon ou atributo!');
+        addNotification(uiLang === 'en' ? 'EV limit reached for this Pokémon or stat!' : 'Limite de EVs atingido para este Pokémon ou atributo!');
         return;
       }
       sound.playClick();
@@ -507,7 +511,7 @@ export const TeamPC: React.FC<Props> = ({
         evs: nextEvs,
         stats: { ...nextStats, hp: Math.min(nextStats.maxHp, selected.stats.hp) },
       });
-      addNotification(`💪 +${inc} EV em ${statKey.toUpperCase()} aplicado em ${selected.name}!`);
+      addNotification(uiLang === 'en' ? `💪 +${inc} EV in ${statKey.toUpperCase()} applied to ${selected.name}!` : `💪 +${inc} EV em ${statKey.toUpperCase()} aplicado em ${selected.name}!`);
     } else if (item.category === 'berry') {
       const res = applyBerryOutOfBattle(selected, itemId);
       if (!res.changed) {
@@ -554,13 +558,13 @@ export const TeamPC: React.FC<Props> = ({
     const evo = selectedSpecies?.evolvesTo;
     if (!evo) return '';
     switch (evo.method ?? 'level') {
-      case 'trade': return 'Evolui só por troca';
-      case 'trade_item': return `Evolui por troca segurando ${evo.item || 'item'}`;
-      case 'item': return `Evolui com ${evo.item || 'item'}`;
-      case 'friendship': return `Evolui por amizade (${selected?.friendship ?? 70}/220+)`;
-      case 'stone': return 'Evolui por pedra evolutiva';
-      case 'level': return `Evolui no Nv.${evo.level}`;
-      default: return `Evolui por ${evo.method}`;
+      case 'trade': return uiLang === 'en' ? 'Evolves only by trade' : 'Evolui só por troca';
+      case 'trade_item': return uiLang === 'en' ? `Evolves by trade while holding ${evo.item || 'item'}` : `Evolui por troca segurando ${evo.item || 'item'}`;
+      case 'item': return uiLang === 'en' ? `Evolves with ${evo.item || 'item'}` : `Evolui com ${evo.item || 'item'}`;
+      case 'friendship': return uiLang === 'en' ? `Evolves by friendship (${selected?.friendship ?? 70}/220+)` : `Evolui por amizade (${selected?.friendship ?? 70}/220+)`;
+      case 'stone': return uiLang === 'en' ? 'Evolves with an evolution stone' : 'Evolui por pedra evolutiva';
+      case 'level': return uiLang === 'en' ? `Evolves at Lv.${evo.level}` : `Evolui no Nv.${evo.level}`;
+      default: return uiLang === 'en' ? `Evolves by ${evo.method}` : `Evolui por ${evo.method}`;
     }
   })();
   const selectedRarity = selectedSpecies ? POKEMON_RARITY_META[selectedSpecies.rarity] : undefined;
@@ -592,10 +596,10 @@ export const TeamPC: React.FC<Props> = ({
             )}
             <div className="min-w-0">
               <h2 className="font-display font-bold text-base sm:text-lg text-white truncate">
-                {mode === 'pc' ? 'PC do Centro Pokémon · Box & Equipe' : 'Equipe Ativa · Status & Golpes'}
+                {mode === 'pc' ? (uiLang === 'en' ? 'Pokémon Center PC · Box & Team' : 'PC do Centro Pokémon · Box & Equipe') : (uiLang === 'en' ? 'Active Team · Status & Moves' : 'Equipe Ativa · Status & Golpes')}
               </h2>
               <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                Clique em qualquer Pokémon para inspecionar informações, reordenar ou trocar golpes e distribuir EVs
+                {uiLang === 'en' ? 'Click any Pokémon to inspect info, reorder or swap moves and distribute EVs' : 'Clique em qualquer Pokémon para inspecionar informações, reordenar ou trocar golpes e distribuir EVs'}
               </p>
             </div>
           </div>
@@ -603,7 +607,7 @@ export const TeamPC: React.FC<Props> = ({
             <span className="text-xs font-mono font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg">
               ${pokedollars.toLocaleString()}
             </span>
-            <span className="text-xs font-mono font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg" title="Passos dados (a pé ou de bicicleta) — ovos chocam andando">
+            <span className="text-xs font-mono font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg" title={uiLang === 'en' ? 'Steps taken (on foot or by bike) — eggs hatch while walking' : 'Passos dados (a pé ou de bicicleta) — ovos chocam andando'}>
               👣 {totalSteps.toLocaleString()}
             </span>
             <button onClick={onClose} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
@@ -623,7 +627,7 @@ export const TeamPC: React.FC<Props> = ({
                 : 'bg-slate-800 text-slate-300'
             }`}
           >
-            Equipe & Box ({party.length}/6)
+            {uiLang === 'en' ? `Team & Box (${party.length}/6)` : `Equipe & Box (${party.length}/6)`}
           </button>
           <button
             type="button"
@@ -634,7 +638,7 @@ export const TeamPC: React.FC<Props> = ({
                 : 'bg-slate-800 text-slate-300'
             }`}
           >
-            {selected ? `Detalhes: ${selected.name}` : 'Detalhes & Golpes'}
+            {selected ? (uiLang === 'en' ? `Details: ${selected.name}` : `Detalhes: ${selected.name}`) : (uiLang === 'en' ? 'Details & Moves' : 'Detalhes & Golpes')}
           </button>
         </div>
 
@@ -648,7 +652,7 @@ export const TeamPC: React.FC<Props> = ({
           >
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                Equipe Ativa ({party.length}/6)
+                {uiLang === 'en' ? `Active Team (${party.length}/6)` : `Equipe Ativa ({party.length}/6)`}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {party.map((p, idx) => {
@@ -680,7 +684,7 @@ export const TeamPC: React.FC<Props> = ({
                           </span>
                           <span className="flex items-center gap-1 shrink-0">
                             <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-cyan-300" title={p.uid}>ID #{(p.uid.split('-').pop() || '').toUpperCase()}</span>
-                            <span className="text-xs font-mono text-slate-400">Nv.{p.level}</span>
+                            <span className="text-xs font-mono text-slate-400">{uiLang === 'en' ? 'Lv.' : 'Nv.'}{p.level}</span>
                           </span>
                         </div>
                         <div className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5 mt-0.5">
@@ -699,7 +703,7 @@ export const TeamPC: React.FC<Props> = ({
                               </span>
                             ))}
                           </div>
-                          <span className="text-[10px] font-mono text-slate-500">{p.moves.length} golpes</span>
+                          <span className="text-[10px] font-mono text-slate-500">{uiLang === 'en' ? `${p.moves.length} moves` : `${p.moves.length} golpes`}</span>
                         </div>
                       </div>
                     </div>
@@ -712,7 +716,7 @@ export const TeamPC: React.FC<Props> = ({
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                    Box do PC · Pokémon Capturados ({pcBox.length})
+                    {uiLang === 'en' ? `PC Box · Caught Pokémon (${pcBox.length})` : `Box do PC · Pokémon Capturados (${pcBox.length})`}
                   </h3>
                   {pcBox.length > 0 && (
                     <div className="relative">
@@ -721,7 +725,7 @@ export const TeamPC: React.FC<Props> = ({
                         type="text"
                         value={pcSearch}
                         onChange={(e) => setPcSearch(e.target.value)}
-                        placeholder="Buscar na Box..."
+                        placeholder={uiLang === 'en' ? 'Search Box...' : 'Buscar na Box...'}
                         className="bg-slate-950 border border-slate-700 rounded-lg pl-8 pr-3 py-1 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
                       />
                     </div>
@@ -740,8 +744,8 @@ export const TeamPC: React.FC<Props> = ({
                     >
                       <button
                         type="button"
-                        title={`Enviar ${p.name} para a lixeira`}
-                        aria-label={`Enviar ${p.name} para a lixeira`}
+                        title={uiLang === 'en' ? `Send ${p.name} to trash` : `Enviar ${p.name} para a lixeira`}
+                        aria-label={uiLang === 'en' ? `Send ${p.name} to trash` : `Enviar ${p.name} para a lixeira`}
                         onClick={(e) => {
                           e.stopPropagation();
                           sound.playClick();
@@ -762,17 +766,17 @@ export const TeamPC: React.FC<Props> = ({
                         )}
                         {p.name}
                       </span>
-                      <span className="text-[10px] font-mono text-slate-400">Nv.{p.level}</span>
+                      <span className="text-[10px] font-mono text-slate-400">{uiLang === 'en' ? 'Lv.' : 'Nv.'}{p.level}</span>
                       <span className="text-[8px] font-mono px-1 py-0.5 rounded bg-slate-800 border border-slate-700 text-cyan-300" title={p.uid}>ID #{(p.uid.split('-').pop() || '').toUpperCase()}</span>
                     </div>
                   ))}
                   {pcBox.length === 0 ? (
                     <div className="col-span-full py-6 text-center text-xs text-slate-500 bg-slate-950/50 rounded-xl border border-slate-800">
-                      Sua Box do PC está vazia. Capture Pokémon na grama alta ou guarde membros da equipe aqui!
+                      {uiLang === 'en' ? 'Your PC Box is empty. Catch Pokémon in tall grass or store team members here!' : 'Sua Box do PC está vazia. Capture Pokémon na grama alta ou guarde membros da equipe aqui!'}
                     </div>
                   ) : filteredPcBox.length === 0 ? (
                     <div className="col-span-full py-6 text-center text-xs text-slate-500 bg-slate-950/50 rounded-xl border border-slate-800">
-                      Nenhum Pokémon encontrado para &ldquo;{pcSearch}&rdquo;.
+                      {uiLang === 'en' ? 'No Pokémon found for' : 'Nenhum Pokémon encontrado para'} &ldquo;{pcSearch}&rdquo;.
                     </div>
                   ) : null}
                 </div>
@@ -781,8 +785,8 @@ export const TeamPC: React.FC<Props> = ({
               <div className="bg-slate-950/70 border border-cyan-500/30 rounded-xl p-3.5 flex items-center gap-3">
                 <Monitor className="w-5 h-5 text-cyan-400 shrink-0" />
                 <div className="text-xs text-slate-300">
-                  <span className="font-bold text-cyan-300">Box do PC ({pcBox.length} guardados):</span>{' '}
-                  Entre em qualquer Centro Pokémon e acesse o terminal <strong>PC</strong> à direita do balcão para gerenciar a Box ou descartar Pokémon.
+                  <span className="font-bold text-cyan-300">{uiLang === 'en' ? `PC Box (${pcBox.length} stored):` : `Box do PC (${pcBox.length} guardados):`}</span>{' '}
+                  {uiLang === 'en' ? 'Go to any Pokémon Center and access the ' : 'Entre em qualquer Centro Pokémon e acesse o terminal '}<strong>PC</strong> {uiLang === 'en' ? 'on the right side of the counter to manage the Box or discard Pokémon.' : 'à direita do balcão para gerenciar a Box ou descartar Pokémon.'}
                 </div>
               </div>
             )}
@@ -801,7 +805,7 @@ export const TeamPC: React.FC<Props> = ({
                 <div className="flex items-start gap-3.5 border-b border-slate-800 pb-4">
                   <div className="relative bg-slate-900/90 border border-slate-800 rounded-xl p-2 shrink-0">
                     {selected.isEgg ? (
-                      <div className="w-20 h-20 flex items-center justify-center text-5xl" role="img" aria-label="Ovo">
+                      <div className="w-20 h-20 flex items-center justify-center text-5xl" role="img" aria-label={uiLang === 'en' ? 'Egg' : 'Ovo'}>
                         🥚
                       </div>
                     ) : (
@@ -853,18 +857,18 @@ export const TeamPC: React.FC<Props> = ({
                         </span>
                       )}
                       <span className="text-[10px] font-mono text-slate-400">
-                        OT: <strong className="text-slate-200">{selected.ot || 'Treinador'}</strong>
+                        OT: <strong className="text-slate-200">{selected.ot || (uiLang === 'en' ? 'Trainer' : 'Treinador')}</strong>
                       </span>
                     </div>
 
                     <div className="text-xs text-amber-300 font-semibold mt-1.5">
-                      Nv.{selected.level} · HP {selected.stats.hp}/{selected.stats.maxHp} · {natureInfo?.label || selected.nature}
+                      {uiLang === 'en' ? 'Lv.' : 'Nv.'}{selected.level} · HP {selected.stats.hp}/{selected.stats.maxHp} · {natureInfo?.label || selected.nature}
                     </div>
 
                     {selected.isEgg && (
                       <div className="mt-2 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-2">
                         <div className="text-[11px] font-bold text-amber-200">
-                          🥚 Ovo — ande com ele na equipe para chocar!
+                          {uiLang === 'en' ? '🥚 Egg — walk with it on your team to hatch it!' : '🥚 Ovo — ande com ele na equipe para chocar!'}
                         </div>
                         <div className="mt-1.5 h-2 bg-slate-900 rounded-full overflow-hidden">
                           <div
@@ -875,17 +879,17 @@ export const TeamPC: React.FC<Props> = ({
                           />
                         </div>
                         <div className="text-[10px] font-mono text-amber-100/80 mt-1">
-                          {(selected.eggStepsRemaining ?? 0).toLocaleString()} passos restantes
-                          {flameBodyActive ? ' · 🔥 Flame Body ativo (choca 2x mais rápido)' : ' · leve um Flame Body/Magma Armor na equipe p/ acelerar 2x'}
+                          {(selected.eggStepsRemaining ?? 0).toLocaleString()} {uiLang === 'en' ? 'steps remaining' : 'passos restantes'}
+                          {flameBodyActive ? (uiLang === 'en' ? ' · 🔥 Flame Body active (hatches 2x faster)' : ' · 🔥 Flame Body ativo (choca 2x mais rápido)') : (uiLang === 'en' ? ' · bring a Flame Body/Magma Armor on your team to speed up 2x' : ' · leve um Flame Body/Magma Armor na equipe p/ acelerar 2x')}
                         </div>
                       </div>
                     )}
 
                     <div className="text-xs text-slate-300 mt-0.5">
-                      Habilidade:{' '}
+                      {uiLang === 'en' ? 'Ability:' : 'Habilidade:'}{' '}
                       <span className="font-semibold text-cyan-300">{selected.ability}</span>
                       {selected.isHiddenAbility && (
-                        <span className="ml-1 text-amber-400 font-bold">(Oculta)</span>
+                        <span className="ml-1 text-amber-400 font-bold">{uiLang === 'en' ? '(Hidden)' : '(Oculta)'}</span>
                       )}
                     </div>
 
@@ -894,7 +898,7 @@ export const TeamPC: React.FC<Props> = ({
                         <span>EXP</span>
                         <span>
                           {selected.level >= 100
-                            ? 'MÁX (Nv.100)'
+                            ? (uiLang === 'en' ? 'MAX (Lv.100)' : 'MÁX (Nv.100)')
                             : `${selected.exp} / ${expCap} (${expPct}%)`}
                         </span>
                       </div>
@@ -916,7 +920,7 @@ export const TeamPC: React.FC<Props> = ({
                             onClick={handleManualEvolve}
                             className="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-[11px] flex items-center gap-1 cursor-pointer"
                           >
-                            <ArrowUpCircle className="w-3.5 h-3.5" /> Evoluir agora
+                            <ArrowUpCircle className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Evolve now' : 'Evoluir agora'}
                           </button>
                         )}
                       </div>
@@ -939,7 +943,7 @@ export const TeamPC: React.FC<Props> = ({
                     }`}
                   >
                     <Swords className="w-3.5 h-3.5" />
-                    <span>Golpes & Info</span>
+                    <span>{uiLang === 'en' ? 'Moves & Info' : 'Golpes & Info'}</span>
                   </button>
                   <button
                     type="button"
@@ -969,7 +973,7 @@ export const TeamPC: React.FC<Props> = ({
                     }`}
                   >
                     <Backpack className="w-3.5 h-3.5" />
-                    <span>Itens & Berries</span>
+                    <span>{uiLang === 'en' ? 'Items & Berries' : 'Itens & Berries'}</span>
                   </button>
                 </div>
 
@@ -981,7 +985,7 @@ export const TeamPC: React.FC<Props> = ({
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-cyan-300 flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5" />
-                          Habilidade: {selected.ability}
+                          {uiLang === 'en' ? 'Ability:' : 'Habilidade:'} {selected.ability}
                         </span>
                         {selectedHeldObj && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md">
@@ -1009,10 +1013,10 @@ export const TeamPC: React.FC<Props> = ({
                     {/* Active 4 Moves List with Reorder & Swap */}
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-300 uppercase">
-                        Sequência de Golpes ({selected.moves.length}/4)
+                        {uiLang === 'en' ? `Move Sequence (${selected.moves.length}/4)` : `Sequência de Golpes (${selected.moves.length}/4)`}
                       </span>
                       <span className="text-[11px] text-slate-400">
-                        Use ↑ ↓ para ordenar ou Trocar Golpe
+                        {uiLang === 'en' ? 'Use ↑ ↓ to reorder or Swap Move' : 'Use ↑ ↓ para ordenar ou Trocar Golpe'}
                       </span>
                     </div>
 
@@ -1044,7 +1048,7 @@ export const TeamPC: React.FC<Props> = ({
                                 </span>
                                 {isSpecialMove && (
                                   <span
-                                    title="Golpe aprendido via Tutor/Egg/Especial"
+                                    title={uiLang === 'en' ? 'Move learned via Tutor/Egg/Special' : 'Golpe aprendido via Tutor/Egg/Especial'}
                                     className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 shrink-0"
                                   >
                                     Tutor/Egg
@@ -1055,7 +1059,7 @@ export const TeamPC: React.FC<Props> = ({
                               <div className="flex items-center gap-1 shrink-0">
                                 <button
                                   type="button"
-                                  title="Mover para cima"
+                                  title={uiLang === 'en' ? 'Move up' : 'Mover para cima'}
                                   disabled={idx === 0}
                                   onClick={() => handleMoveReorder(idx, -1)}
                                   className="p-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
@@ -1064,7 +1068,7 @@ export const TeamPC: React.FC<Props> = ({
                                 </button>
                                 <button
                                   type="button"
-                                  title="Mover para baixo"
+                                  title={uiLang === 'en' ? 'Move down' : 'Mover para baixo'}
                                   disabled={idx === selected.moves.length - 1}
                                   onClick={() => handleMoveReorder(idx, 1)}
                                   className="p-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
@@ -1084,32 +1088,32 @@ export const TeamPC: React.FC<Props> = ({
                                   }`}
                                 >
                                   <ArrowLeftRight className="w-3 h-3" />
-                                  <span>{isSwapping ? 'Fechar' : 'Trocar'}</span>
+                                  <span>{isSwapping ? (uiLang === 'en' ? 'Close' : 'Fechar') : (uiLang === 'en' ? 'Swap' : 'Trocar')}</span>
                                 </button>
                               </div>
                             </div>
 
                             <div className="flex items-center gap-2 flex-wrap mt-1.5 pl-6 text-[11px] font-mono">
                               <span className={`text-[10px] px-1.5 py-0.5 rounded border font-sans font-semibold ${catMeta.cls}`}>
-                                {catMeta.label}
+                                {uiLang === 'en' ? (mv.category === 'physical' ? 'Physical' : mv.category === 'special' ? 'Special' : 'Status') : catMeta.label}
                               </span>
                               <span className="text-slate-300">
-                                Poder: <strong className="text-white">{mv.power > 0 ? mv.power : '—'}</strong>
+                                {uiLang === 'en' ? 'Power:' : 'Poder:'} <strong className="text-white">{mv.power > 0 ? mv.power : '—'}</strong>
                               </span>
                               <span className="text-slate-300">
-                                Prec.: <strong className="text-white">{mv.accuracy}%</strong>
+                                {uiLang === 'en' ? 'Acc.:' : 'Prec.:'} <strong className="text-white">{mv.accuracy}%</strong>
                               </span>
                               <span className="text-emerald-300">
                                 PP: {mv.pp}/{mv.maxPp}
                               </span>
                               {mv.priority && mv.priority !== 0 && (
                                 <span className="text-amber-300 font-bold">
-                                  Prio {mv.priority > 0 ? `+${mv.priority}` : mv.priority}
+                                  {uiLang === 'en' ? 'Priority' : 'Prio'} {mv.priority > 0 ? `+${mv.priority}` : mv.priority}
                                 </span>
                               )}
                             </div>
                             <p className="text-[11px] text-slate-400 mt-1 pl-6">
-                              {mv.description}
+                              {moveDescription(mv, uiLang === 'en')}
                             </p>
                           </div>
                         );
@@ -1124,7 +1128,7 @@ export const TeamPC: React.FC<Props> = ({
                           }}
                           className="w-full py-2 rounded-xl border border-dashed border-cyan-500/40 bg-cyan-500/5 hover:bg-cyan-500/15 text-cyan-300 text-xs font-bold cursor-pointer transition"
                         >
-                          + Adicionar Golpe ao Slot #{selected.moves.length + 1}
+                          {uiLang === 'en' ? `+ Add Move to Slot #${selected.moves.length + 1}` : `+ Adicionar Golpe ao Slot #${selected.moves.length + 1}`}
                         </button>
                       )}
                     </div>
@@ -1134,14 +1138,14 @@ export const TeamPC: React.FC<Props> = ({
                       <div className="bg-slate-900 border border-amber-500/40 rounded-xl p-3 flex flex-col gap-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-amber-300">
-                            Escolher golpe da espécie para o Slot #{swapMoveSlotIdx + 1}
+                            {uiLang === 'en' ? `Choose a species move for Slot #${swapMoveSlotIdx + 1}` : `Escolher golpe da espécie para o Slot #${swapMoveSlotIdx + 1}`}
                           </span>
                           <button
                             type="button"
                             onClick={() => setSwapMoveSlotIdx(null)}
                             className="text-[11px] text-slate-400 hover:text-white cursor-pointer"
                           >
-                            Cancelar
+                            {uiLang === 'en' ? 'Cancel' : 'Cancelar'}
                           </button>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1">
@@ -1173,11 +1177,11 @@ export const TeamPC: React.FC<Props> = ({
                                 </div>
                                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mt-1">
                                   <span>
-                                    Nv.{learnLevel} · {move.power > 0 ? `${move.power} Pow` : 'Status'}
+                                    {uiLang === 'en' ? 'Lv.' : 'Nv.'}{learnLevel} · {move.power > 0 ? `${move.power} Pow` : 'Status'}
                                   </span>
                                   {equippedAt >= 0 && (
                                     <span className="text-cyan-300 font-bold">
-                                      {isCurrentSlot ? 'Atual' : `Slot #${equippedAt + 1}`}
+                                      {isCurrentSlot ? (uiLang === 'en' ? 'Current' : 'Atual') : `Slot #${equippedAt + 1}`}
                                     </span>
                                   )}
                                 </div>
@@ -1186,7 +1190,7 @@ export const TeamPC: React.FC<Props> = ({
                           })}
                         </div>
                         <p className="text-[10px] text-slate-400">
-                          💡 Quer golpes competitivos extras ou Egg Moves? Fale com os NPCs <strong>Tutor de Golpes</strong>, <strong>Tutor Egg Moves</strong> e <strong>Lembrador</strong> espalhados pelas cidades!
+                          {uiLang === 'en' ? '💡 Want extra competitive moves or Egg Moves? Talk to the ' : '💡 Quer golpes competitivos extras ou Egg Moves? Fale com os NPCs '}{uiLang === 'en' ? <strong>Move Tutor</strong> : <strong>Tutor de Golpes</strong>}, <strong>Tutor Egg Moves</strong> {uiLang === 'en' ? 'and' : 'e'} {uiLang === 'en' ? <strong>Move Reminder</strong> : <strong>Lembrador</strong>} {uiLang === 'en' ? 'scattered around the cities!' : 'espalhados pelas cidades!'}
                         </p>
                       </div>
                     )}
@@ -1199,21 +1203,21 @@ export const TeamPC: React.FC<Props> = ({
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div>
                         <div className="text-xs font-bold text-slate-300 uppercase">
-                          Atributos, IVs ({ivTotal}/186 · {ivPercent}%) e EVs
+                          {uiLang === 'en' ? `Stats, IVs (${ivTotal}/186 · ${ivPercent}%) and EVs` : `Atributos, IVs (${ivTotal}/186 · ${ivPercent}%) e EVs`}
                         </div>
                         <div className="text-[11px] font-mono text-emerald-300 tabular-nums">
-                          Total EVs: {savedEvTotal}/510 · Livres p/ distribuir: {freeEvPool} (só EVs já ganhos) · Vitamina até 100/atributo
+                          {uiLang === 'en' ? `Total EVs: ${savedEvTotal}/510 · Free to distribute: ${freeEvPool} (only EVs already earned) · Vitamins up to 100/stat` : `Total EVs: ${savedEvTotal}/510 · Livres p/ distribuir: ${freeEvPool} (só EVs já ganhos) · Vitamina até 100/atributo`}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={handleResetEvs}
                         disabled={savedEvTotal <= 0}
-                        title="Zera todos os EVs salvos deste Pokémon por $500 moedas"
+                        title={uiLang === 'en' ? 'Resets all saved EVs of this Pokémon for $500 coins' : 'Zera todos os EVs salvos deste Pokémon por $500 moedas'}
                         className="px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 disabled:opacity-40 disabled:cursor-not-allowed border border-rose-500/40 text-rose-200 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Resetar EVs (${EV_RESET_COST})</span>
+                        <span>{uiLang === 'en' ? `Reset EVs ($${EV_RESET_COST})` : `Resetar EVs ($${EV_RESET_COST})`}</span>
                       </button>
                     </div>
 
@@ -1223,7 +1227,7 @@ export const TeamPC: React.FC<Props> = ({
                         <span className="col-span-2 text-right">Total</span>
                         <span className="col-span-1 text-right">IV</span>
                         <span className="col-span-2 text-right">EV</span>
-                        <span className="col-span-5 text-right">Treino (252 máx.)</span>
+                        <span className="col-span-5 text-right">{uiLang === 'en' ? 'Training (252 max.)' : 'Treino (252 máx.)'}</span>
                       </div>
                       {EV_STAT_KEYS.map((k) => {
                         const statVal = k === 'hp' ? selected.stats.maxHp : selected.stats[k];
@@ -1251,7 +1255,7 @@ export const TeamPC: React.FC<Props> = ({
                                 type="button"
                                 onClick={() => handleAdjustEv(k, -10)}
                                 disabled={currentEv <= 0}
-                                title="Tirar 10 EVs deste atributo"
+                                title={uiLang === 'en' ? 'Take 10 EVs from this stat' : 'Tirar 10 EVs deste atributo'}
                                 className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-rose-900/40 disabled:opacity-30 text-rose-200 text-[10px] font-bold"
                               >-10</button>
                               <span className="w-8 text-right">{currentEv}</span>
@@ -1259,7 +1263,7 @@ export const TeamPC: React.FC<Props> = ({
                                 type="button"
                                 onClick={() => handleAdjustEv(k, 10)}
                                 disabled={currentEv >= 252 || freeEvPool <= 0}
-                                title={freeEvPool <= 0 ? 'Sem EVs livres: tire de outro atributo ou ganhe em batalha' : `Pôr até 10 EVs livres neste atributo (${freeEvPool} livres)`}
+                                title={freeEvPool <= 0 ? (uiLang === 'en' ? 'No free EVs: take from another stat or earn in battle' : 'Sem EVs livres: tire de outro atributo ou ganhe em batalha') : (uiLang === 'en' ? `Put up to 10 free EVs into this stat (${freeEvPool} free)` : `Pôr até 10 EVs livres neste atributo (${freeEvPool} livres)`)}
                                 className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-900/40 disabled:opacity-30 text-emerald-200 text-[10px] font-bold"
                               >+10</button>
                             </span>
@@ -1278,11 +1282,11 @@ export const TeamPC: React.FC<Props> = ({
                     </div>
 
                     <div className="bg-slate-950/60 border border-emerald-900/40 rounded-xl p-3 text-[11px] leading-relaxed text-slate-400">
-                      <span className="font-bold text-emerald-300">Como ganhar EVs:</span> vença Pokémon em batalha — cada
-                      espécie dá os EVs dela (para treinar Speed, derrote Pokémon que dão Speed EVs). Vitaminas (Protein,
-                      Carbos, Iron…) só funcionam até <span className="text-emerald-300">100 EVs</span> por atributo;
-                      acima disso só em batalha. Segure <span className="text-amber-300">Macho Brace</span> (dobra EVs) ou
-                      um <span className="text-amber-300">Power Item</span> (+8 EVs do atributo) para treinar mais rápido.
+                      <span className="font-bold text-emerald-300">{uiLang === 'en' ? 'How to earn EVs:' : 'Como ganhar EVs:'}</span> {uiLang === 'en' ? 'defeat Pokémon in battle — each' : 'vença Pokémon em batalha — cada'}
+                      {uiLang === 'en' ? 'species gives its own EVs (to train Speed, defeat Pokémon that give Speed EVs). Vitamins (Protein,' : 'espécie dá os EVs dela (para treinar Speed, derrote Pokémon que dão Speed EVs). Vitaminas (Protein,'}
+                      {uiLang === 'en' ? 'Carbos, Iron…) only work up to ' : 'Carbos, Iron…) só funcionam até '}<span className="text-emerald-300">100 EVs</span> {uiLang === 'en' ? 'per stat;' : 'por atributo;'}
+                      {uiLang === 'en' ? 'above that only in battle. Hold ' : 'acima disso só em batalha. Segure '}<span className="text-amber-300">Macho Brace</span> {uiLang === 'en' ? '(doubles EVs) or' : '(dobra EVs) ou'}
+                      um <span className="text-amber-300">Power Item</span> {uiLang === 'en' ? '(+8 EVs of that stat) to train faster.' : '(+8 EVs do atributo) para treinar mais rápido.'}
                     </div>
                   </div>
                 )}
@@ -1292,16 +1296,16 @@ export const TeamPC: React.FC<Props> = ({
                   <div className="flex flex-col gap-3">
                     <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-300 uppercase">Item Equipado (Held Item)</span>
+                        <span className="font-bold text-slate-300 uppercase">{uiLang === 'en' ? 'Equipped Item (Held Item)' : 'Item Equipado (Held Item)'}</span>
                         {selectedHeldObj ? (
                           <button
                             onClick={unequipHeldItem}
                             className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 cursor-pointer"
                           >
-                            Desequipar
+                            {uiLang === 'en' ? 'Unequip' : 'Desequipar'}
                           </button>
                         ) : (
-                          <span className="text-[11px] text-slate-500">Nenhum</span>
+                          <span className="text-[11px] text-slate-500">{uiLang === 'en' ? 'None' : 'Nenhum'}</span>
                         )}
                       </div>
                       {selectedHeldObj && (
@@ -1319,21 +1323,21 @@ export const TeamPC: React.FC<Props> = ({
                               className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-[11px] font-semibold text-cyan-200 cursor-pointer flex items-center gap-1.5"
                             >
                               <ItemIcon itemId={it.id} className="w-4 h-4 shrink-0" />
-                              <span>Equipar {it.name} ({it.count})</span>
+                              <span>{uiLang === 'en' ? `Equip ${it.name} (${it.count})` : `Equipar ${it.name} (${it.count})`}</span>
                             </button>
                           ))}
                         </div>
                       )}
                       {!hasBracelet && (
                         <div className="text-[10px] text-amber-400/90">
-                          ⌚ Requer o <strong>Bracelete Mega & Z-Ring</strong> (aba Relíquias do Mercado) para ativar Mega/Z-Move em batalha.
+                          {uiLang === 'en' ? '⌚ Requires the ' : '⌚ Requer o '}{uiLang === 'en' ? <strong>Mega Bracelet & Z-Ring</strong> : <strong>Bracelete Mega & Z-Ring</strong>} {uiLang === 'en' ? '(Relics tab in the Market) to activate Mega/Z-Move in battle.' : '(aba Relíquias do Mercado) para ativar Mega/Z-Move em batalha.'}
                         </div>
                       )}
                     </div>
 
                     {usefulItems.length > 0 && (
                       <div>
-                        <div className="text-xs font-bold text-slate-400 uppercase mb-2">Aplicar Item de Treinamento</div>
+                        <div className="text-xs font-bold text-slate-400 uppercase mb-2">{uiLang === 'en' ? 'Apply Training Item' : 'Aplicar Item de Treinamento'}</div>
                         <div className="flex flex-wrap gap-2">
                           {usefulItems.map((it) => (
                             <button
@@ -1351,13 +1355,13 @@ export const TeamPC: React.FC<Props> = ({
 
                     {ownedBerries.length > 0 && (
                       <div>
-                        <div className="text-xs font-bold text-emerald-400 uppercase mb-2">Alimentar com Berry (HP / Status / EV / EXP)</div>
+                        <div className="text-xs font-bold text-emerald-400 uppercase mb-2">{uiLang === 'en' ? 'Feed Berry (HP / Status / EV / EXP)' : 'Alimentar com Berry (HP / Status / EV / EXP)'}</div>
                         <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
                           {ownedBerries.map((it) => (
                             <button
                               key={it.id}
                               onClick={() => applyItem(it.id)}
-                              title={it.description}
+                              title={itemDescription(it, uiLang === 'en')}
                               className="px-2.5 py-1 bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-700/60 rounded-lg text-[11px] font-semibold text-emerald-100 cursor-pointer flex items-center gap-1.5"
                             >
                               <ItemIcon itemId={it.id} className="w-4 h-4 shrink-0" />
@@ -1370,7 +1374,7 @@ export const TeamPC: React.FC<Props> = ({
 
                     {heldOptions.length === 0 && usefulItems.length === 0 && ownedBerries.length === 0 && (
                       <div className="text-xs text-slate-500 text-center py-4 bg-slate-900/60 rounded-xl border border-slate-800">
-                        Nenhum item equipável, vitamina ou berry disponível na mochila no momento.
+                        {uiLang === 'en' ? 'No equippable item, vitamin or berry available in your bag right now.' : 'Nenhum item equipável, vitamina ou berry disponível na mochila no momento.'}
                       </div>
                     )}
                   </div>
@@ -1385,14 +1389,14 @@ export const TeamPC: React.FC<Props> = ({
                           onClick={() => makeLead(selected.uid)}
                           className="flex-1 min-w-[130px] py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <ArrowUpCircle className="w-4 h-4" /> Tornar Líder
+                          <ArrowUpCircle className="w-4 h-4" /> {uiLang === 'en' ? 'Make Leader' : 'Tornar Líder'}
                         </button>
                       )}
                       {party.length > 1 && (
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
-                            title="Subir posição na equipe"
+                            title={uiLang === 'en' ? 'Move up in team' : 'Subir posição na equipe'}
                             disabled={selectedPartyIndex === 0}
                             onClick={() => reorderPartyMember(selected.uid, -1)}
                             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
@@ -1401,7 +1405,7 @@ export const TeamPC: React.FC<Props> = ({
                           </button>
                           <button
                             type="button"
-                            title="Descer posição na equipe"
+                            title={uiLang === 'en' ? 'Move down in team' : 'Descer posição na equipe'}
                             disabled={selectedPartyIndex === party.length - 1}
                             onClick={() => reorderPartyMember(selected.uid, 1)}
                             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 cursor-pointer disabled:cursor-not-allowed"
@@ -1415,7 +1419,7 @@ export const TeamPC: React.FC<Props> = ({
                           onClick={() => moveToPc(selected)}
                           className="flex-1 min-w-[130px] py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl text-xs cursor-pointer"
                         >
-                          Guardar no PC
+                          {uiLang === 'en' ? 'Store in PC' : 'Guardar no PC'}
                         </button>
                       )}
                     </>
@@ -1425,7 +1429,7 @@ export const TeamPC: React.FC<Props> = ({
                         onClick={() => moveToParty(selected)}
                         className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer"
                       >
-                        Trazer para Equipe Ativa
+                        {uiLang === 'en' ? 'Bring to Active Team' : 'Trazer para Equipe Ativa'}
                       </button>
                       <button
                         type="button"
@@ -1435,7 +1439,7 @@ export const TeamPC: React.FC<Props> = ({
                         }}
                         className="px-4 py-2 bg-rose-600/20 hover:bg-rose-600/35 border border-rose-500/40 text-rose-200 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
                       >
-                        <Trash2 className="w-4 h-4" /> Lixeira
+                        <Trash2 className="w-4 h-4" /> {uiLang === 'en' ? 'Trash' : 'Lixeira'}
                       </button>
                     </>
                   ) : null}
@@ -1443,7 +1447,7 @@ export const TeamPC: React.FC<Props> = ({
               </>
             ) : (
               <div className="py-12 text-center text-xs text-slate-500">
-                Selecione um Pokémon na lista ao lado para ver detalhes, golpes e EVs.
+                {uiLang === 'en' ? 'Select a Pokémon from the list to see details, moves and EVs.' : 'Selecione um Pokémon na lista ao lado para ver detalhes, golpes e EVs.'}
               </div>
             )}
           </div>
@@ -1455,7 +1459,7 @@ export const TeamPC: React.FC<Props> = ({
             <div className="bg-slate-900 border border-rose-500/50 rounded-2xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 text-center">
               <div className="flex items-center justify-center gap-2 text-rose-400 font-display font-bold text-base">
                 <Trash2 className="w-5 h-5" />
-                <span>Descartar Pokémon da Box?</span>
+                <span>{uiLang === 'en' ? 'Discard Pokémon from Box?' : 'Descartar Pokémon da Box?'}</span>
               </div>
               <div className="flex flex-col items-center gap-1 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
                 <img
@@ -1466,21 +1470,21 @@ export const TeamPC: React.FC<Props> = ({
                 />
                 <div className="font-bold text-sm text-white">
                   {confirmReleasePk.shiny ? '✨ SHINY ' : ''}
-                  {confirmReleasePk.name} (Nv.{confirmReleasePk.level})
+                  {confirmReleasePk.name} ({uiLang === 'en' ? 'Lv.' : 'Nv.'}{confirmReleasePk.level})
                 </div>
                 {confirmReleasePk.shiny && (
                   <div className="text-[11px] font-bold text-amber-300">
-                    Atenção: este Pokémon é SHINY!
+                    {uiLang === 'en' ? 'Warning: this Pokémon is SHINY!' : 'Atenção: este Pokémon é SHINY!'}
                   </div>
                 )}
                 {confirmReleasePk.heldItem && (
                   <div className="text-[11px] text-cyan-300">
-                    O item equipado será devolvido automaticamente à mochila.
+                    {uiLang === 'en' ? 'The equipped item will be automatically returned to your bag.' : 'O item equipado será devolvido automaticamente à mochila.'}
                   </div>
                 )}
               </div>
               <p className="text-xs text-slate-400">
-                Esta ação remove o Pokémon permanentemente da sua Box do PC.
+                {uiLang === 'en' ? 'This action permanently removes the Pokémon from your PC Box.' : 'Esta ação remove o Pokémon permanentemente da sua Box do PC.'}
               </p>
               <div className="flex gap-2 pt-1">
                 <button
@@ -1491,14 +1495,14 @@ export const TeamPC: React.FC<Props> = ({
                   }}
                   className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer"
                 >
-                  Cancelar
+                  {uiLang === 'en' ? 'Cancel' : 'Cancelar'}
                 </button>
                 <button
                   type="button"
                   onClick={() => releaseFromPc(confirmReleasePk)}
                   className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Trash2 className="w-3.5 h-3.5" /> Confirmar Lixeira
+                  <Trash2 className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Confirm Trash' : 'Confirmar Lixeira'}
                 </button>
               </div>
             </div>

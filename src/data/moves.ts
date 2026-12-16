@@ -410,6 +410,7 @@ export interface TwoTurnMoveConfig {
   bypassProtect?: boolean;
   chargeBoost?: Partial<{ atk: number; def: number; spa: number; spd: number; spe: number }>;
   chargeMsg: string;
+  chargeMsgEn: string;
 }
 
 export const TWO_TURN_MOVE_CONFIGS: Record<string, TwoTurnMoveConfig> = {
@@ -417,62 +418,76 @@ export const TWO_TURN_MOVE_CONFIGS: Record<string, TwoTurnMoveConfig> = {
     semiInvulnerable: null,
     sunInstant: true,
     chargeMsg: 'absorveu luz solar!',
+    chargeMsgEn: 'absorbed sunlight!',
   },
   solarblade: {
     semiInvulnerable: null,
     sunInstant: true,
     chargeMsg: 'acumulou energia solar na lâmina!',
+    chargeMsgEn: 'gathered solar energy in its blade!',
   },
   geomancy: {
     semiInvulnerable: null,
     chargeMsg: 'está canalizando a energia de Geomancy!',
+    chargeMsgEn: 'is channeling Geomancy energy!',
   },
   fly: {
     semiInvulnerable: 'air',
     chargeMsg: 'voou alto nos céus!',
+    chargeMsgEn: 'flew up high into the sky!',
   },
   bounce: {
     semiInvulnerable: 'air',
     chargeMsg: 'saltou altíssimo no ar!',
+    chargeMsgEn: 'leaped high into the air!',
   },
   dig: {
     semiInvulnerable: 'ground',
     chargeMsg: 'cavou um túnel subterrâneo!',
+    chargeMsgEn: 'dug a tunnel underground!',
   },
   dive: {
     semiInvulnerable: 'water',
     chargeMsg: 'mergulhou nas profundezas!',
+    chargeMsgEn: 'dived into the depths!',
   },
   phantomforce: {
     semiInvulnerable: 'shadow',
     bypassProtect: true,
     chargeMsg: 'desapareceu nas sombras!',
+    chargeMsgEn: 'vanished into the shadows!',
   },
   shadowforce: {
     semiInvulnerable: 'shadow',
     bypassProtect: true,
     chargeMsg: 'sumiu em uma fenda sombria!',
+    chargeMsgEn: 'disappeared into a dark rift!',
   },
   skyattack: {
     semiInvulnerable: null,
     chargeMsg: 'foi envolvido por uma aura cortante nos céus!',
+    chargeMsgEn: 'was wrapped in a cutting aura in the skies!',
   },
   razorwind: {
     semiInvulnerable: null,
     chargeMsg: 'concentrou um redemoinho cortante!',
+    chargeMsgEn: 'whirled up a cutting gust!',
   },
   skullbash: {
     semiInvulnerable: null,
     chargeBoost: { def: 1 },
     chargeMsg: 'abaixou a cabeça e elevou a Defesa (+1 Def)!',
+    chargeMsgEn: 'lowered its head and raised its Defense (+1 Def)!',
   },
   freezeshock: {
     semiInvulnerable: null,
     chargeMsg: 'preparou uma descarga glacial elétrica!',
+    chargeMsgEn: 'prepared an icy electrical discharge!',
   },
   iceburn: {
     semiInvulnerable: null,
     chargeMsg: 'concentrou uma chama congelante!',
+    chargeMsgEn: 'concentrated a freezing flame!',
   },
 };
 

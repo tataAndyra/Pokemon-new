@@ -17,6 +17,7 @@ import {
   translateTextsBatch,
   useAutoTranslatedTexts,
 } from '../utils/chatTranslation';
+import { useUiLanguage } from '../utils/i18n';
 
 interface Props {
   uid: string;
@@ -62,6 +63,7 @@ export const GlobalChat: React.FC<Props> = ({
   const lastChatCountRef = useRef(0);
 
   const settings = useGameSettings();
+  const uiLang = useUiLanguage();
 
   useEffect(() => {
     isOpenRef.current = isOpen;
@@ -106,7 +108,7 @@ export const GlobalChat: React.FC<Props> = ({
       .filter(() => activeChannel === 'global' || activeChannel === 'pvp')
       .map((a) => ({
         id: a.id,
-        senderName: 'Arauto de Vermilion',
+        senderName: uiLang === 'en' ? 'Vermilion Herald' : 'Arauto de Vermilion',
         cleanText: a.text,
         channel: activeChannel,
         uid: '__system_vermilion__',
@@ -130,7 +132,7 @@ export const GlobalChat: React.FC<Props> = ({
       .filter((item) => item.channel === activeChannel);
 
     return [...chatItems, ...annItems].sort((a, b) => a.createdAt - b.createdAt).slice(-60);
-  }, [chatMessages, announcements, activeChannel]);
+  }, [chatMessages, announcements, activeChannel, uiLang]);
 
   const textsToTranslate = useMemo(
     () => combinedFeed.map((m) => m.cleanText),
@@ -150,7 +152,7 @@ export const GlobalChat: React.FC<Props> = ({
     }
   }, [isOpen, combinedFeed.length, activeChannel]);
 
-  const CHAT_OFFLINE_MSG = 'Conectando ao servidor… tenta de novo em instantes.';
+  const CHAT_OFFLINE_MSG = uiLang === 'en' ? 'Connecting to the server… please try again in a moment.' : 'Conectando ao servidor… tenta de novo em instantes.';
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated) return;
@@ -166,7 +168,7 @@ export const GlobalChat: React.FC<Props> = ({
       return;
     }
     if (result === 'rate_limited') {
-      setSendError('Mandou rápido demais — espera um instante.');
+      setSendError(uiLang === 'en' ? 'You sent that too fast — please wait a moment.' : 'Mandou rápido demais — espera um instante.');
       return;
     }
     setSendError(CHAT_OFFLINE_MSG);
@@ -210,8 +212,8 @@ export const GlobalChat: React.FC<Props> = ({
         (coarsePointer ? (
           <button
             onClick={() => setIsOpen(true)}
-            title="Abrir Chat Multilíngue"
-            aria-label="Abrir Chat Multilíngue"
+            title={uiLang === 'en' ? 'Open Multilingual Chat' : 'Abrir Chat Multilíngue'}
+            aria-label={uiLang === 'en' ? 'Open Multilingual Chat' : 'Abrir Chat Multilíngue'}
             className="relative w-11 h-11 sm:w-11 sm:h-11 rounded-full bg-sky-600/25 hover:bg-sky-500/75 border border-sky-300/40 hover:border-sky-300/80 opacity-70 sm:opacity-25 hover:opacity-95 transition-all duration-200 flex items-center justify-center cursor-pointer touch-none"
           >
             <MessageSquare className="w-4 h-4 text-sky-200" />
@@ -227,7 +229,7 @@ export const GlobalChat: React.FC<Props> = ({
             className="relative px-3 py-2 sm:px-4 sm:py-3 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-display font-bold text-[11px] sm:text-xs shadow-2xl flex items-center gap-1.5 sm:gap-2 cursor-pointer transition border border-sky-400/50"
           >
             <MessageSquare className="w-4 h-4 shrink-0" />
-            <span>Chat<span className="hidden min-[420px]:inline"> & Tradutor</span></span>
+            <span>Chat<span className="hidden min-[420px]:inline">{uiLang === 'en' ? ' & Translator' : ' & Tradutor'}</span></span>
             {settings.chatAutoTranslate && (
               <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-mono">
                 {currentLangMeta.short}
@@ -251,7 +253,7 @@ export const GlobalChat: React.FC<Props> = ({
             <div className="flex items-center gap-2 min-w-0">
               <Languages className="w-4 h-4 text-sky-400 shrink-0" />
               <span className="font-display font-bold text-xs text-white truncate">
-                Chat Multilíngue
+                {uiLang === 'en' ? 'Multilingual Chat' : 'Chat Multilíngue'}
               </span>
             </div>
 
@@ -265,8 +267,8 @@ export const GlobalChat: React.FC<Props> = ({
                     chatLanguage: e.target.value as ChatLanguageCode,
                   }));
                 }}
-                title="Seu idioma de leitura automática"
-                aria-label="Idioma do tradutor"
+                title={uiLang === 'en' ? 'Your automatic reading language' : 'Seu idioma de leitura automática'}
+                aria-label={uiLang === 'en' ? 'Translator language' : 'Idioma do tradutor'}
                 className="bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-sky-400"
               >
                 {CHAT_LANGUAGES.map((l) => (
@@ -282,7 +284,7 @@ export const GlobalChat: React.FC<Props> = ({
                   sound.playClick();
                   updateGameSettings((p) => ({ ...p, chatAutoTranslate: !p.chatAutoTranslate }));
                 }}
-                title="Ligar ou desligar tradução automática"
+                title={uiLang === 'en' ? 'Turn automatic translation on or off' : 'Ligar ou desligar tradução automática'}
                 className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition ${
                   settings.chatAutoTranslate
                     ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
@@ -295,7 +297,7 @@ export const GlobalChat: React.FC<Props> = ({
               <button
                 onClick={() => setIsOpen(false)}
                 className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
-                aria-label="Fechar Chat"
+                aria-label={uiLang === 'en' ? 'Close Chat' : 'Fechar Chat'}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -335,7 +337,7 @@ export const GlobalChat: React.FC<Props> = ({
                 onClick={retryPending}
                 className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-bold flex items-center gap-1 shrink-0 cursor-pointer"
               >
-                <RefreshCw className="w-2.5 h-2.5" /> Tentar
+                <RefreshCw className="w-2.5 h-2.5" /> {uiLang === 'en' ? 'Retry' : 'Tentar'}
               </button>
             </div>
           )}
@@ -345,16 +347,16 @@ export const GlobalChat: React.FC<Props> = ({
             {!isAuthenticated && combinedFeed.length === 0 && (
               <div className="m-auto text-center px-4 py-5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col items-center gap-2">
                 <Lock className="w-5 h-5 text-amber-400" />
-                <div className="text-xs font-bold text-white">Chat entre jogadores requer conta logada</div>
+                <div className="text-xs font-bold text-white">{uiLang === 'en' ? 'Player-to-player chat requires a signed-in account' : 'Chat entre jogadores requer conta logada'}</div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Avisos de Vermilion aparecem aqui automaticamente no seu idioma. Entre com sua conta na tela inicial para conversar nos canais Global, Trocas, Ajuda e PvP!
+                  {uiLang === 'en' ? 'Vermilion announcements appear here automatically in your language. Sign in on the home screen to chat in the Global, Trades, Help and PvP channels!' : 'Avisos de Vermilion aparecem aqui automaticamente no seu idioma. Entre com sua conta na tela inicial para conversar nos canais Global, Trocas, Ajuda e PvP!'}
                 </p>
               </div>
             )}
 
             {isAuthenticated && combinedFeed.length === 0 && (
               <div className="text-center text-xs text-slate-500 py-10">
-                Nenhuma mensagem em <strong className="text-slate-300">{activeChannelMeta.label}</strong> ainda. Comece a conversa no seu idioma!
+                {uiLang === 'en' ? 'No messages in ' : 'Nenhuma mensagem em '}<strong className="text-slate-300">{activeChannelMeta.label}</strong>{uiLang === 'en' ? ' yet. Start the conversation in your language!' : ' ainda. Comece a conversa no seu idioma!'}
               </div>
             )}
 
@@ -386,7 +388,7 @@ export const GlobalChat: React.FC<Props> = ({
                           }
                           className="text-[9px] font-mono underline text-amber-200/80 hover:text-white cursor-pointer"
                         >
-                          {showingOriginal ? 'Ver traduzido' : `Traduzido (${tr!.detectedLang})`}
+                          {showingOriginal ? (uiLang === 'en' ? 'Show translation' : 'Ver traduzido') : uiLang === 'en' ? `Translated (${tr!.detectedLang})` : `Traduzido (${tr!.detectedLang})`}
                         </button>
                       )}
                     </div>
@@ -425,8 +427,8 @@ export const GlobalChat: React.FC<Props> = ({
                         <Languages className="w-2.5 h-2.5" />
                         <span>
                           {showingOriginal
-                            ? 'Ver traduzido'
-                            : `Traduzido de ${tr!.detectedLang} · Ver original`}
+                            ? (uiLang === 'en' ? 'Show translation' : 'Ver traduzido')
+                            : uiLang === 'en' ? `Translated from ${tr!.detectedLang} · Show original` : `Traduzido de ${tr!.detectedLang} · Ver original`}
                         </span>
                       </button>
                     )}
@@ -440,7 +442,7 @@ export const GlobalChat: React.FC<Props> = ({
           {(sendError || translating) && (
             <div className="px-3 py-1 text-[10px] bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
               <span className={sendError ? 'text-red-400' : 'text-sky-300'}>
-                {sendError || `Traduzindo mensagens para ${currentLangMeta.label}...`}
+                {sendError || uiLang === 'en' ? `Translating messages into ${currentLangMeta.label}...` : `Traduzindo mensagens para ${currentLangMeta.label}...`}
               </span>
             </div>
           )}
@@ -456,7 +458,7 @@ export const GlobalChat: React.FC<Props> = ({
               placeholder={
                 isAuthenticated
                   ? activeChannelMeta.placeholder
-                  : 'Faça login para conversar'
+                  : (uiLang === 'en' ? 'Sign in to chat' : 'Faça login para conversar')
               }
               className="flex-1 min-w-0 min-h-11 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs text-white focus:outline-none focus:border-sky-500 disabled:opacity-50"
             />
@@ -465,9 +467,13 @@ export const GlobalChat: React.FC<Props> = ({
               disabled={!isAuthenticated || !inputText.trim() || translatingDraft}
               onClick={handleTranslateDraft}
               title={
-                settings.chatLanguage === 'pt'
-                  ? 'Converter rascunho para Inglês antes de enviar'
-                  : `Converter rascunho para ${currentLangMeta.label} antes de enviar`
+                uiLang === 'en'
+                  ? settings.chatLanguage === 'pt'
+                    ? 'Convert draft to English before sending'
+                    : `Convert draft to ${currentLangMeta.label} before sending`
+                  : settings.chatLanguage === 'pt'
+                    ? 'Converter rascunho para Inglês antes de enviar'
+                    : `Converter rascunho para ${currentLangMeta.label} antes de enviar`
               }
               className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-sky-300 border border-slate-700 cursor-pointer transition shrink-0"
             >

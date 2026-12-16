@@ -51,6 +51,7 @@ import { AudioControlButton } from './AudioControlButton';
 import { formatKeyLabel, matchesHotkey, useGameSettings } from '../utils/settings';
 import { sendRealtimePresence } from '../utils/realtime';
 import { useTranslate, useUiLanguage, seasonalEventName } from '../utils/i18n';
+import { translateDataLine } from '../data/dialogueEn';
 import { DIVE_SPOTS, type HmFieldAccess } from '../utils/hmField';
 import {
   getOreTierForNode,
@@ -988,6 +989,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     onEmptyPartyWarning,
     modalOpen,
     settings,
+    uiLang,
   });
   callbacksRef.current = {
     zone,
@@ -1035,6 +1037,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     onEmptyPartyWarning,
     modalOpen,
     settings,
+    uiLang,
   };
 
   useEffect(() => {
@@ -1108,6 +1111,7 @@ export const OverworldCanvas: React.FC<Props> = ({
 
   const handleActionPress = () => {
     const cb = callbacksRef.current;
+    const uiLang = cb.uiLang;
     if (simRef.current.fishing || simRef.current.mining || simRef.current.trainerAggro) return;
     if (cb.dialogue) {
       sound.playClick();
@@ -1207,7 +1211,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           cb.setContextHint(null);
         } else {
           const secsLeft = Math.max(1, Math.ceil(((cb.oreCooldowns[key] || 0) - Date.now()) / 1000));
-          cb.onToolFeedback?.(`⏳ Este veio mineral se regenera em ${secsLeft}s.`);
+          cb.onToolFeedback?.(uiLang === 'en' ? `⏳ This mineral vein regenerates in ${secsLeft}s.` : `⏳ Este veio mineral se regenera em ${secsLeft}s.`);
         }
         return;
       }
@@ -1231,7 +1235,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           cb.onClearTile?.(fx, fy);
           cb.setContextHint(null);
         } else {
-          cb.onToolFeedback?.('🌳 Um arbusto denso bloqueia o caminho… Você precisa de Cut (HM01)!');
+          cb.onToolFeedback?.(uiLang === 'en' ? '🌳 A dense bush blocks the way… You need Cut (HM01)!' : '🌳 Um arbusto denso bloqueia o caminho… Você precisa de Cut (HM01)!');
         }
         return;
       }
@@ -1255,13 +1259,13 @@ export const OverworldCanvas: React.FC<Props> = ({
           cb.onClearTile?.(fx, fy);
           cb.setContextHint(null);
         } else {
-          cb.onToolFeedback?.('🪨 Uma pedra frágil bloqueia o caminho… Você precisa de Rock Smash (HM06)!');
+          cb.onToolFeedback?.(uiLang === 'en' ? '🪨 A fragile rock blocks the way… You need Rock Smash (HM06)!' : '🪨 Uma pedra frágil bloqueia o caminho… Você precisa de Rock Smash (HM06)!');
         }
         return;
       }
       if (tile === 'boulder') {
         if (!cb.hmAccess?.strength) {
-          cb.onToolFeedback?.('⬜ Uma pedra pesada está no chão… Você precisa de Strength (HM04) para empurrá-la!');
+          cb.onToolFeedback?.(uiLang === 'en' ? '⬜ A heavy rock lies on the ground… You need Strength (HM04) to push it!' : '⬜ Uma pedra pesada está no chão… Você precisa de Strength (HM04) para empurrá-la!');
           return;
         }
         const bp = cb.boulderPositions || {};
@@ -1294,20 +1298,20 @@ export const OverworldCanvas: React.FC<Props> = ({
         if ((tx === curX && ty === curY) || tx < 0 || ty < 0 || tx >= cb.zone.width || ty >= cb.zone.height) return;
         const destTile = getSafeTile(cb.zone, tx, ty);
         if (destTile === 'water' || destTile === 'deep_water') {
-          cb.onToolFeedback?.('💧 A pedra cairia na água!');
+          cb.onToolFeedback?.(uiLang === 'en' ? '💧 The rock would fall into the water!' : '💧 A pedra cairia na água!');
           return;
         }
         if ((SOLID_TILES.has(destTile) || isDecorSolidTile(cb.zone, tx, ty)) && destTile !== 'boulder' && destTile !== 'cut_tree' && destTile !== 'smash_rock') {
-          cb.onToolFeedback?.('🧱 Não há espaço para empurrar a pedra!');
+          cb.onToolFeedback?.(uiLang === 'en' ? '🧱 Not enough room to push the rock!' : '🧱 Não há espaço para empurrar a pedra!');
           return;
         }
         if (occupied.has(`${tx},${ty}`)) {
-          cb.onToolFeedback?.('🧱 Outra pedra está no caminho!');
+          cb.onToolFeedback?.(uiLang === 'en' ? '🧱 Another rock is in the way!' : '🧱 Outra pedra está no caminho!');
           return;
         }
         const destCleared = (cb.clearedTiles || []).includes(`${cb.zone.id}:${tx},${ty}`);
         if ((destTile === 'cut_tree' || destTile === 'smash_rock') && !destCleared) {
-          cb.onToolFeedback?.('🧱 O obstáculo bloqueia a pedra!');
+          cb.onToolFeedback?.(uiLang === 'en' ? '🧱 The obstacle blocks the rock!' : '🧱 O obstáculo bloqueia a pedra!');
           return;
         }
         const destIsEntity =
@@ -1316,7 +1320,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           cb.zone.signs.some((sg) => sg.x === tx && sg.y === ty) ||
           cb.zone.npcs.some((n) => { const t = getNpcLogicalTile(cb.zone, n); return t.x === tx && t.y === ty; });
         if (destIsEntity) {
-          cb.onToolFeedback?.('🧱 Não há espaço para empurrar a pedra!');
+          cb.onToolFeedback?.(uiLang === 'en' ? '🧱 Not enough room to push the rock!' : '🧱 Não há espaço para empurrar a pedra!');
           return;
         }
         if (originKey !== `${prefix}${tx},${ty}`) {
@@ -1375,6 +1379,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   const tryFishFacingOrCurrent = (notifyIfUnavailable = false): boolean => {
     const s = simRef.current;
     const cb = callbacksRef.current;
+    const uiLang = cb.uiLang;
     if (!cb.hasRod || s.moving || s.fishing || s.mining || cb.dialogue) return false;
     const { fx, fy } = getFacingTile(s.gridX, s.gridY, s.dir);
     if (fx >= 0 && fy >= 0 && fx < cb.zone.width && fy < cb.zone.height) {
@@ -1390,7 +1395,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       return true;
     }
     if (notifyIfUnavailable && cb.onToolFeedback) {
-      cb.onToolFeedback('🎣 Fique de frente para a água para lançar a Vara de Pescar!');
+      cb.onToolFeedback(uiLang === 'en' ? '🎣 Face the water to cast your Fishing Rod!' : '🎣 Fique de frente para a água para lançar a Vara de Pescar!');
     }
     return false;
   };
@@ -1399,6 +1404,7 @@ export const OverworldCanvas: React.FC<Props> = ({
     if (!pendingToolUse) return;
     const s = simRef.current;
     const cb = callbacksRef.current;
+    const uiLang = cb.uiLang;
     const { fx, fy } = getFacingTile(s.gridX, s.gridY, s.dir);
     let used = false;
     if (pendingToolUse === 'rod') {
@@ -1412,7 +1418,7 @@ export const OverworldCanvas: React.FC<Props> = ({
       }
     }
     if (!used && pendingToolUse !== 'rod' && cb.onToolFeedback) {
-      cb.onToolFeedback('⛏️ Fique de frente para uma rocha mineral disponível para minerar!');
+      cb.onToolFeedback(uiLang === 'en' ? '⛏️ Face an available ore rock to mine it!' : '⛏️ Fique de frente para uma rocha mineral disponível para minerar!');
     }
     onClearPendingToolUse();
   }, [pendingToolUse, onClearPendingToolUse]);
@@ -1427,6 +1433,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         return;
       }
       const cb = callbacksRef.current;
+      const uiLang = cb.uiLang;
       if (cb.modalOpen || simRef.current.fishing || simRef.current.mining || simRef.current.trainerAggro) return;
       const key = e.key.toLowerCase();
       const ow = cb.settings.overworldHotkeys;
@@ -1460,7 +1467,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           cb.onOpenModal('fly_map');
         } else {
           sound.playClick();
-          cb.onToolFeedback?.('Voce precisa da HM02 Fly (4 insignias) para usar Fly.');
+          cb.onToolFeedback?.(uiLang === 'en' ? 'You need HM02 Fly (4 badges) to use Fly.' : 'Voce precisa da HM02 Fly (4 insignias) para usar Fly.');
         }
         return;
       }
@@ -1620,29 +1627,30 @@ export const OverworldCanvas: React.FC<Props> = ({
 
     const updateContextHint = () => {
       const cb = callbacksRef.current;
+      const uiLang = cb.uiLang;
       const s = simRef.current;
       const { fx, fy, dx, dy } = getFacingTile(s.gridX, s.gridY, s.dir);
 
       if (s.dir === 'up') {
         const doorB = findBuildingAtDoor(cb.zone, fx, fy);
         if (doorB) {
-          cb.setContextHint(`[↑ / E] Entrar · ${doorB.label || 'Prédio'}`);
+          cb.setContextHint(uiLang === 'en' ? `[↑ / E] Enter · ${doorB.label || 'Building'}` : `[↑ / E] Entrar · ${doorB.label || 'Prédio'}`);
           return;
         }
       }
 
       if (fx >= 0 && fy >= 0 && fx < cb.zone.width && fy < cb.zone.height && getSafeTile(cb.zone, fx, fy) === 'pc_desk') {
-        cb.setContextHint(`[E / Espaço] Acessar PC (Pokémon Capturados)`);
+        cb.setContextHint(uiLang === 'en' ? `[E / Space] Access PC (Captured Pokémon)` : `[E / Espaço] Acessar PC (Pokémon Capturados)`);
         return;
       }
       if (fx >= 0 && fy >= 0 && fx < cb.zone.width && fy < cb.zone.height && getSafeTile(cb.zone, fx, fy) === 'slot_machine') {
-        cb.setContextHint(`[E / Espaço] Jogar Caça-Níqueis`);
+        cb.setContextHint(uiLang === 'en' ? `[E / Space] Play Slots` : `[E / Espaço] Jogar Caça-Níqueis`);
         return;
       }
       if (fx >= 0 && fy >= 0 && fx < cb.zone.width && fy < cb.zone.height && getSafeTile(cb.zone, fx, fy) === 'portal') {
         const facingPortal = cb.zone.portals.find((p) => p.x === fx && p.y === fy);
         if (facingPortal) {
-          cb.setContextHint(`→ ${facingPortal.label || 'Avançar'}`);
+          cb.setContextHint(uiLang === 'en' ? `→ ${facingPortal.label || 'Proceed'}` : `→ ${facingPortal.label || 'Avançar'}`);
           return;
         }
       }
@@ -1660,14 +1668,14 @@ export const OverworldCanvas: React.FC<Props> = ({
       const interactKeyLabel = formatKeyLabel(cb.settings.overworldHotkeys.interact);
       const fishKeyLabel = formatKeyLabel(cb.settings.overworldHotkeys.fish);
       if (npc) {
-        cb.setContextHint(`[${interactKeyLabel} / Espaço] Falar · ${npc.name}`);
+        cb.setContextHint(uiLang === 'en' ? `[${interactKeyLabel} / Space] Talk · ${npc.name}` : `[${interactKeyLabel} / Espaço] Falar · ${npc.name}`);
         return;
       }
       const sign =
         cb.zone.signs.find((sg) => sg.x === fx && sg.y === fy) ||
         cb.zone.signs.find((sg) => Math.abs(sg.x - s.gridX) + Math.abs(sg.y - s.gridY) === 1);
       if (sign) {
-        cb.setContextHint(`[${interactKeyLabel} / Espaço] Ler Placa · ${sign.title}`);
+        cb.setContextHint(uiLang === 'en' ? `[${interactKeyLabel} / Space] Read Sign · ${sign.title}` : `[${interactKeyLabel} / Espaço] Ler Placa · ${sign.title}`);
         return;
       }
       if (fx >= 0 && fy >= 0 && fx < cb.zone.width && fy < cb.zone.height) {
@@ -1675,7 +1683,13 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (tile === 'berry_tree') {
           const picked = cb.pickedBerries.includes(`${cb.zone.id}:${fx},${fy}`);
           cb.setContextHint(
-            picked ? 'Árvore de Berries · Recrescendo' : `[${interactKeyLabel} / Espaço] Colher Berries Maduras`
+            picked
+              ? uiLang === 'en'
+                ? 'Berry Tree · Regrowing'
+                : 'Árvore de Berries · Recrescendo'
+              : uiLang === 'en'
+              ? `[${interactKeyLabel} / Space] Pick Ripe Berries`
+              : `[${interactKeyLabel} / Espaço] Colher Berries Maduras`
           );
           return;
         }
@@ -1685,15 +1699,21 @@ export const OverworldCanvas: React.FC<Props> = ({
           const nowMs = Date.now();
           if (expiresAt > nowMs) {
             const secs = Math.max(1, Math.ceil((expiresAt - nowMs) / 1000));
-            cb.setContextHint(`⏳ Minério Regenerando · ${secs}s`);
+            cb.setContextHint(uiLang === 'en' ? `⏳ Regenerating Ore · ${secs}s` : `⏳ Minério Regenerando · ${secs}s`);
           } else {
             const specialKind = cb.specialOreNodes[key] || null;
             const tier = getOreTierForNode(cb.zone.id, fx, fy, cb.miningLevel, specialKind);
             cb.setContextHint(
               specialKind === 'diamond'
-                ? `💎 [${interactKeyLabel} / Espaço] Minerar PEDRA DE DIAMANTE!`
+                ? uiLang === 'en'
+                  ? `💎 [${interactKeyLabel} / Space] Mine the DIAMOND ROCK!`
+                  : `💎 [${interactKeyLabel} / Espaço] Minerar PEDRA DE DIAMANTE!`
                 : specialKind === 'golden'
-                ? `✨ [${interactKeyLabel} / Espaço] Minerar PEDRA DOURADA!`
+                ? uiLang === 'en'
+                  ? `✨ [${interactKeyLabel} / Space] Mine the GOLDEN ROCK!`
+                  : `✨ [${interactKeyLabel} / Espaço] Minerar PEDRA DOURADA!`
+                : uiLang === 'en'
+                ? `[${interactKeyLabel} / Space] Mine · ${tier.name}`
                 : `[${interactKeyLabel} / Espaço] Minerar · ${tier.name}`
             );
           }
@@ -1702,21 +1722,37 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (tile === 'water' || tile === 'deep_water') {
           if (s.mountMode === 'surf') {
             cb.setContextHint(
-              cb.hasRod ? `[${fishKeyLabel} / Espaço] Pescar Surfando` : 'Surfando nas Águas'
+              cb.hasRod
+                ? uiLang === 'en'
+                  ? `[${fishKeyLabel} / Space] Fish While Surfing`
+                  : `[${fishKeyLabel} / Espaço] Pescar Surfando`
+                : uiLang === 'en'
+                ? 'Surfing on the Waters'
+                : 'Surfando nas Águas'
             );
           } else {
             const surfKeyLabel =
-              interactKeyLabel.toLowerCase() === 'espaço' ? 'Espaço' : `${interactKeyLabel} / Espaço`;
+              uiLang === 'en'
+                ? interactKeyLabel.toLowerCase() === 'espaço' || interactKeyLabel.toLowerCase() === 'space'
+                  ? 'Space'
+                  : `${interactKeyLabel} / Space`
+                : interactKeyLabel.toLowerCase() === 'espaço'
+                ? 'Espaço'
+                : `${interactKeyLabel} / Espaço`;
             cb.setContextHint(
               cb.hasSurf
-                ? `[${surfKeyLabel}] Surfar · [${fishKeyLabel}] Pescar`
+                ? uiLang === 'en'
+                  ? `[${surfKeyLabel}] Surf · [${fishKeyLabel}] Fish`
+                  : `[${surfKeyLabel}] Surfar · [${fishKeyLabel}] Pescar`
+                : uiLang === 'en'
+                ? `[${fishKeyLabel} / Space] Fish in the Water`
                 : `[${fishKeyLabel} / Espaço] Pescar na Água`
             );
           }
           return;
         }
         if (tile === 'badge_gate') {
-          cb.setContextHint(`Portão Bloqueado · Derrote o Líder de Ginásio`);
+          cb.setContextHint(uiLang === 'en' ? `Locked Gate · Defeat the Gym Leader` : `Portão Bloqueado · Derrote o Líder de Ginásio`);
           return;
         }
         if (tile === 'cut_tree') {
@@ -1724,7 +1760,11 @@ export const OverworldCanvas: React.FC<Props> = ({
           if (!cleared) {
             cb.setContextHint(
               cb.hmAccess?.cut
-                ? `[${interactKeyLabel} / Espaço] Cortar Arbusto · Cut`
+                ? uiLang === 'en'
+                  ? `[${interactKeyLabel} / Space] Cut Bush · Cut`
+                  : `[${interactKeyLabel} / Espaço] Cortar Arbusto · Cut`
+                : uiLang === 'en'
+                ? 'Dense Bush · Requires Cut (HM01)'
                 : 'Arbusto Denso · Requer Cut (HM01)'
             );
             return;
@@ -1735,7 +1775,11 @@ export const OverworldCanvas: React.FC<Props> = ({
           if (!cleared) {
             cb.setContextHint(
               cb.hmAccess?.rockSmash
-                ? `[${interactKeyLabel} / Espaço] Quebrar Pedra · Rock Smash`
+                ? uiLang === 'en'
+                  ? `[${interactKeyLabel} / Space] Smash Rock · Rock Smash`
+                  : `[${interactKeyLabel} / Espaço] Quebrar Pedra · Rock Smash`
+                : uiLang === 'en'
+                ? 'Fragile Rock · Requires Rock Smash (HM06)'
                 : 'Pedra Frágil · Requer Rock Smash (HM06)'
             );
             return;
@@ -1744,27 +1788,43 @@ export const OverworldCanvas: React.FC<Props> = ({
         if (tile === 'boulder') {
           cb.setContextHint(
             cb.hmAccess?.strength
-              ? `[${interactKeyLabel} / Espaço] Empurrar Pedra · Strength`
+              ? uiLang === 'en'
+                ? `[${interactKeyLabel} / Space] Push Rock · Strength`
+                : `[${interactKeyLabel} / Espaço] Empurrar Pedra · Strength`
+              : uiLang === 'en'
+              ? 'Heavy Rock · Requires Strength (HM04)'
               : 'Pedra Pesada · Requer Strength (HM04)'
           );
           return;
         }
         if (tile === 'waterfall') {
           cb.setContextHint(
-            cb.hmAccess?.waterfall ? 'Cachoeira · Suba com ↑ (Waterfall)' : 'Cachoeira · Requer Waterfall (HM07)'
+            cb.hmAccess?.waterfall
+              ? uiLang === 'en'
+                ? 'Waterfall · Climb with ↑ (Waterfall)'
+                : 'Cachoeira · Suba com ↑ (Waterfall)'
+              : uiLang === 'en'
+              ? 'Waterfall · Requires Waterfall (HM07)'
+              : 'Cachoeira · Requer Waterfall (HM07)'
           );
           return;
         }
         if (tile === 'dark_floor') {
           cb.setContextHint(
-            cb.hmAccess?.flash ? 'Caverna Escura · Flash Iluminando' : 'Escuro demais… Requer Flash (HM05)'
+            cb.hmAccess?.flash
+              ? uiLang === 'en'
+                ? 'Dark Cave · Flash Illuminating'
+                : 'Caverna Escura · Flash Iluminando'
+              : uiLang === 'en'
+              ? 'Too Dark… Requires Flash (HM05)'
+              : 'Escuro demais… Requer Flash (HM05)'
           );
           return;
         }
       }
       const curTile = getSafeTile(cb.zone, s.gridX, s.gridY);
       if ((curTile === 'water' || curTile === 'deep_water') && !cb.zone.isInterior && cb.hasRod) {
-        cb.setContextHint(`[${fishKeyLabel} / Espaço] Pescar Surfando`);
+        cb.setContextHint(uiLang === 'en' ? `[${fishKeyLabel} / Space] Fish While Surfing` : `[${fishKeyLabel} / Espaço] Pescar Surfando`);
         return;
       }
       cb.setContextHint(null);
@@ -6650,7 +6710,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         <div className="pointer-events-none absolute top-3 left-3 z-20">
           <button
             onClick={() => { sound.playClick(); onOpenModal('team'); }}
-            title="Abrir Equipe & PC"
+            title={uiLang === 'en' ? 'Open Team & PC' : 'Abrir Equipe & PC'}
             className="pointer-events-auto bg-slate-950/88 hover:bg-slate-900 border border-slate-700/80 rounded-xl min-w-11 min-h-11 px-3 shadow-lg flex items-center gap-2 cursor-pointer transition"
           >
             {party.map((pk) => {
@@ -6701,7 +6761,7 @@ export const OverworldCanvas: React.FC<Props> = ({
         {goldRushEndsAt > hudNowMs && (
           <button
             onClick={() => { sound.playClick(); onOpenModal('profile'); }}
-            title="Gold Rush ativo: 1/100 chance de Pedra Dourada ou Diamante!"
+            title={uiLang === 'en' ? 'Active Gold Rush: 1/100 chance of a Golden Rock or Diamond!' : 'Gold Rush ativo: 1/100 chance de Pedra Dourada ou Diamante!'}
             className="pointer-events-auto rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 border border-amber-300/70 bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 shadow-lg backdrop-blur-md cursor-pointer"
           >
             <span>🪙</span>
@@ -6823,7 +6883,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                       setMobileUiOpen(false);
                     }}
                     className="px-3 py-2 bg-slate-900/90 border border-slate-600 text-slate-300 font-bold rounded-xl text-xs"
-                    aria-label="Recolher controles"
+                    aria-label={uiLang === 'en' ? 'Collapse controls' : 'Recolher controles'}
                   >
                     ▶◀ {tr('dock.collapse')}
                   </button>
@@ -6848,8 +6908,8 @@ export const OverworldCanvas: React.FC<Props> = ({
                   }
                 }}
                 className="h-12 w-9 rounded-r-2xl bg-slate-950/85 border border-l-0 border-slate-600/80 text-amber-300 font-black shadow-xl backdrop-blur-md active:bg-slate-800 touch-none select-none"
-                aria-label="Mostrar controles touch"
-                title="Controles touch — toque ou deslize"
+                aria-label={uiLang === 'en' ? 'Show touch controls' : 'Mostrar controles touch'}
+                title={uiLang === 'en' ? 'Touch controls — tap or swipe' : 'Controles touch — toque ou deslize'}
               >
                 ▶
               </button>
@@ -6862,70 +6922,70 @@ export const OverworldCanvas: React.FC<Props> = ({
           >
             <button
               onClick={() => { sound.playClick(); onOpenModal('fly_map'); }}
-              title={`Mapa Regional [${formatKeyLabel(settings.overworldHotkeys.map)}]`}
+              title={uiLang === 'en' ? `Regional Map [${formatKeyLabel(settings.overworldHotkeys.map)}]` : `Mapa Regional [${formatKeyLabel(settings.overworldHotkeys.map)}]`}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition cursor-pointer"
             >
               <MapIcon className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.map')} [{formatKeyLabel(settings.overworldHotkeys.map)}]</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('team'); }}
-              title="Equipe Ativa (use o PC no Centro Pokémon para guardar/retirar Pokémon)"
+              title={uiLang === 'en' ? 'Active Team (use the PC at the Pokémon Center to store/retrieve Pokémon)' : 'Equipe Ativa (use o PC no Centro Pokémon para guardar/retirar Pokémon)'}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <Users className="w-3.5 h-3.5 text-amber-400" /> <span className="hidden xl:inline">{tr('dock.team')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenSocialPanel?.(); }}
-              title="Social: jogadores online e amigos (Trading)"
+              title={uiLang === 'en' ? 'Social: online players and friends (Trading)' : 'Social: jogadores online e amigos (Trading)'}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 text-emerald-400" /> <span className="hidden xl:inline">{tr('dock.social')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('bag'); }}
-              title={`Inventário [${formatKeyLabel(settings.overworldHotkeys.bag)}]`}
+              title={uiLang === 'en' ? `Inventory [${formatKeyLabel(settings.overworldHotkeys.bag)}]` : `Inventário [${formatKeyLabel(settings.overworldHotkeys.bag)}]`}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <Backpack className="w-3.5 h-3.5 text-cyan-400" /> <span className="hidden xl:inline">{tr('dock.bag')} [{formatKeyLabel(settings.overworldHotkeys.bag)}]</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('crafting'); }}
-              title="Forja & Upgrade de Varas, Picaretas e Materiais"
+              title={uiLang === 'en' ? 'Forge & Upgrade Rods, Pickaxes and Materials' : 'Forja & Upgrade de Varas, Picaretas e Materiais'}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer"
             >
               <Hammer className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.forge')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('pokedex'); }}
-              title="Pokédex"
+              title={uiLang === 'en' ? 'Pokédex' : 'Pokédex'}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-white flex items-center gap-1.5 transition cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 text-rose-400" /> <span className="hidden xl:inline">Dex</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('pvp'); }}
-              title="Arena PvP Ranqueada"
+              title={uiLang === 'en' ? 'Ranked PvP Arena' : 'Arena PvP Ranqueada'}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:brightness-110 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer shadow"
             >
               <Swords className="w-3.5 h-3.5" /> <span>PvP</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('events'); }}
-              title="Eventos & Raids Sazonais"
+              title={uiLang === 'en' ? 'Seasonal Events & Raids' : 'Eventos & Raids Sazonais'}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-orange-300 flex items-center gap-1.5 transition cursor-pointer"
             >
               <Flame className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.events')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('profile'); }}
-              title="Perfil & Insígnias"
+              title={uiLang === 'en' ? 'Profile & Badges' : 'Perfil & Insígnias'}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
             >
               <User className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.profile')}</span>
             </button>
             <button
               onClick={() => { sound.playClick(); onOpenModal('options'); }}
-              title="Opções & Hotkeys"
+              title={uiLang === 'en' ? 'Options & Hotkeys' : 'Opções & Hotkeys'}
               className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/60 text-xs font-semibold text-amber-300 flex items-center gap-1.5 transition cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5" /> <span className="hidden xl:inline">{tr('dock.options')}</span>
@@ -6942,12 +7002,12 @@ export const OverworldCanvas: React.FC<Props> = ({
             >
               {contextHint}
             </button>
-            {hasRod && hasSurf && contextHint.includes('Pescar') && (
+            {hasRod && hasSurf && (contextHint.includes('Pescar') || contextHint.includes('Fish')) && (
               <button
                 onClick={() => tryFishFacingOrCurrent(true)}
                 className="px-3 py-2 bg-sky-600 hover:bg-sky-500 border border-sky-300/60 rounded-xl text-xs font-bold text-white shadow-2xl cursor-pointer"
               >
-                🎣 Pescar [{formatKeyLabel(settings.overworldHotkeys.fish)}]
+                {uiLang === 'en' ? `🎣 Fish [${formatKeyLabel(settings.overworldHotkeys.fish)}]` : `🎣 Pescar [${formatKeyLabel(settings.overworldHotkeys.fish)}]`}
               </button>
             )}
           </div>
@@ -6963,12 +7023,12 @@ export const OverworldCanvas: React.FC<Props> = ({
           className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 max-w-2xl w-[92%] bg-slate-950/95 border-2 border-amber-400 rounded-2xl p-5 shadow-2xl cursor-pointer"
         >
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-sm font-display font-bold text-amber-400">{dialogue.speaker}</span>
+            <span className="text-sm font-display font-bold text-amber-400">{uiLang === 'en' ? translateDataLine(dialogue.speaker) : dialogue.speaker}</span>
             <span className="text-[11px] font-mono text-slate-400">
-              {dialogue.index + 1} / {dialogue.lines.length} · Toque ou [Espaço]
+              {dialogue.index + 1} / {dialogue.lines.length} · {uiLang === 'en' ? 'Tap or [Space]' : 'Toque ou [Espaço]'}
             </span>
           </div>
-          <p className="text-sm sm:text-base text-slate-100 leading-relaxed">{dialogue.lines[dialogue.index]}</p>
+          <p className="text-sm sm:text-base text-slate-100 leading-relaxed">{uiLang === 'en' ? translateDataLine(dialogue.lines[dialogue.index]) : dialogue.lines[dialogue.index]}</p>
         </div>
       )}
     </div>

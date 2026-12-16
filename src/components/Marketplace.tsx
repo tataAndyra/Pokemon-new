@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MarketplaceListing, PokemonInstance, Item } from '../types/game';
 import { BADGES } from '../data/pokemonData';
-import { RARITY_STYLE } from '../utils/rarity';
+import { RARITY_STYLE, itemRarityLabel } from '../utils/rarity';
 import { sound } from '../utils/audio';
 import { ItemIcon } from './ItemIcon';
 import { getPokemonFallbackUrl, getPokemonSpriteUrl } from '../utils/sprites';
@@ -16,6 +16,8 @@ import {
   Store,
   RotateCcw,
 } from 'lucide-react';
+import { useUiLanguage } from '../utils/i18n';
+import { itemDescription } from '../data/itemDescEn';
 
 interface Props {
   listings: MarketplaceListing[];
@@ -76,6 +78,7 @@ export const Marketplace: React.FC<Props> = ({
   addNotification,
   onClose,
 }) => {
+  const uiLang = useUiLanguage();
   const [tab, setTab] = useState<'mart' | 'relics' | 'p2p' | 'sell'>('mart');
   const pokeballBuyCountRef = useRef(0);
   const [p2pFilter, setP2pFilter] = useState<'all' | 'pokemon' | 'item'>('all');
@@ -162,18 +165,18 @@ export const Marketplace: React.FC<Props> = ({
 
   const buyMartItem = (item: Item, qty = 1) => {
     if (item.minBadges && badgesCount < item.minBadges) {
-      addNotification(`Requer ${item.minBadges} Insígnia(s) para liberar ${item.name}!`);
+      addNotification(uiLang === 'en' ? `Requires ${item.minBadges} Badge(s) to unlock ${item.name}!` : `Requer ${item.minBadges} Insígnia(s) para liberar ${item.name}!`);
       return;
     }
     const totalCost = item.price * qty;
     if (pokedollars < totalCost) {
-      addNotification('PokéDollars insuficientes!');
+      addNotification(uiLang === 'en' ? 'Not enough PokéDollars!' : 'PokéDollars insuficientes!');
       return;
     }
     sound.playClick();
     setPokedollars((p) => p - totalCost);
     onGrantItem(item.id, qty);
-    addNotification(`Comprou ${qty}x ${item.name}!`);
+    addNotification(uiLang === 'en' ? `Bought ${qty}x ${item.name}!` : `Comprou ${qty}x ${item.name}!`);
     // Promoção canônica: a cada 10 Poké Balls compradas, 1 Premier Ball grátis
     if (item.id === 'pokeball') {
       const beforeQty = pokeballBuyCountRef.current;
@@ -181,7 +184,7 @@ export const Marketplace: React.FC<Props> = ({
       const freeQty = Math.floor(pokeballBuyCountRef.current / 10) - Math.floor(beforeQty / 10);
       if (freeQty > 0) {
         onGrantItem('premierball', freeQty);
-        addNotification(`🎁 Promoção do PokéMart: ganhou ${freeQty}x Premier Ball grátis!`);
+        addNotification(uiLang === 'en' ? `🎁 PokéMart promotion: you got ${freeQty}x free Premier Ball!` : `🎁 Promoção do PokéMart: ganhou ${freeQty}x Premier Ball grátis!`);
       }
     }
   };
@@ -189,17 +192,17 @@ export const Marketplace: React.FC<Props> = ({
   const buyGemRelic = (item: Item) => {
     if (!item.gemPrice) return;
     if (gems < item.gemPrice) {
-      addNotification(`Gemas insuficientes! Precisa de ${item.gemPrice} Gemas.`);
+      addNotification(uiLang === 'en' ? `Not enough Gems! You need ${item.gemPrice} Gems.` : `Gemas insuficientes! Precisa de ${item.gemPrice} Gemas.`);
       return;
     }
     if (item.category === 'key' && item.count > 0) {
-      addNotification(`Você já possui ${item.name} desbloqueado!`);
+      addNotification(uiLang === 'en' ? `You already have ${item.name} unlocked!` : `Você já possui ${item.name} desbloqueado!`);
       return;
     }
     sound.playBadge();
     setGems((g) => g - item.gemPrice!);
     onGrantItem(item.id, 1);
-    addNotification(`Adquiriu relíquia ${item.name}!`);
+    addNotification(uiLang === 'en' ? `Acquired the ${item.name} relic!` : `Adquiriu relíquia ${item.name}!`);
   };
 
   const handleBuyP2P = async (listing: MarketplaceListing) => {
@@ -228,7 +231,7 @@ export const Marketplace: React.FC<Props> = ({
     try {
       if (sellMode === 'pokemon') {
         if (!selectedSellPokemon) {
-          addNotification('Selecione um Pokémon do seu PC Box para anunciar.');
+          addNotification(uiLang === 'en' ? 'Select a Pokémon from your PC Box to list.' : 'Selecione um Pokémon do seu PC Box para anunciar.');
           return;
         }
         // Shiny é vendável; o que não se vende são NPCs. Preço livre.
@@ -241,7 +244,7 @@ export const Marketplace: React.FC<Props> = ({
         if (ok) setTab('p2p');
       } else {
         if (!selectedSellItem) {
-          addNotification('Você não tem itens disponíveis na Mochila para vender.');
+          addNotification(uiLang === 'en' ? 'You have no items in your Bag available to sell.' : 'Você não tem itens disponíveis na Mochila para vender.');
           return;
         }
         const cleanQty = Math.max(1, Math.min(itemQty, selectedSellItem.count));
@@ -268,7 +271,7 @@ export const Marketplace: React.FC<Props> = ({
     onConsumeItem(selectedSellItem.id, cleanQty);
     setPokedollars((p) => p + total);
     setItemQty(1);
-    addNotification(`Vendeu ${cleanQty}x ${selectedSellItem.name} ao PokéMart por $${total.toLocaleString()}!`);
+    addNotification(uiLang === 'en' ? `Sold ${cleanQty}x ${selectedSellItem.name} to the PokéMart for $${total.toLocaleString()}!` : `Vendeu ${cleanQty}x ${selectedSellItem.name} ao PokéMart por $${total.toLocaleString()}!`);
   };
 
   return (
@@ -293,11 +296,11 @@ export const Marketplace: React.FC<Props> = ({
                   }`}
                 >
                   <Globe className="w-3 h-3" />
-                  {isOnline ? 'Global Online' : 'Modo Local'}
+                  {isOnline ? 'Global Online' : uiLang === 'en' ? 'Local Mode' : 'Modo Local'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Único local oficial para comprar e vender itens ou Pokémon no comércio global
+                {uiLang === 'en' ? 'The only official place to buy and sell items or Pokémon in global trade' : 'Único local oficial para comprar e vender itens ou Pokémon no comércio global'}
               </p>
             </div>
           </div>
@@ -306,7 +309,7 @@ export const Marketplace: React.FC<Props> = ({
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs font-mono tabular-nums">
               <span className="text-amber-300 font-bold">${pokedollars.toLocaleString()}</span>
               <span className="text-slate-600">|</span>
-              <span className="text-cyan-300 font-bold">{gems} Gemas</span>
+              <span className="text-cyan-300 font-bold">{gems} {uiLang === 'en' ? 'Gems' : 'Gemas'}</span>
             </div>
 
             <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold flex-wrap">
@@ -320,7 +323,7 @@ export const Marketplace: React.FC<Props> = ({
                   tab === 'mart' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Comprar
+                {uiLang === 'en' ? 'Buy' : 'Comprar'}
               </button>
               <button
                 type="button"
@@ -332,7 +335,7 @@ export const Marketplace: React.FC<Props> = ({
                   tab === 'relics' ? 'bg-cyan-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <Gem className="w-3.5 h-3.5" /> Relíquias
+                <Gem className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Relics' : 'Relíquias'}
               </button>
               <button
                 type="button"
@@ -344,7 +347,7 @@ export const Marketplace: React.FC<Props> = ({
                   tab === 'p2p' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Mercado Global ({listings.length})
+                {uiLang === 'en' ? 'Global Market (' : 'Mercado Global ('}{listings.length})
               </button>
               <button
                 type="button"
@@ -356,7 +359,7 @@ export const Marketplace: React.FC<Props> = ({
                   tab === 'sell' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Vender / Anunciar
+                {uiLang === 'en' ? 'Sell / List' : 'Vender / Anunciar'}
               </button>
             </div>
             <button
@@ -375,17 +378,17 @@ export const Marketplace: React.FC<Props> = ({
             <div className="flex flex-col gap-4">
               <div className="bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300 flex items-center justify-between flex-wrap gap-2">
                 <span>
-                  Suas Insígnias:{' '}
+                  {uiLang === 'en' ? 'Your Badges:' : 'Suas Insígnias:'}{' '}
                   <strong className="text-emerald-400">
                     {badgesCount}/{BADGES.length}
                   </strong>{' '}
-                  (Desbloqueiam Great Ball, Ultra Ball, Poções e TMs avançados)
+                  {uiLang === 'en' ? '(Unlock Great Ball, Ultra Ball, Potions and advanced TMs)' : '(Desbloqueiam Great Ball, Ultra Ball, Poções e TMs avançados)'}
                 </span>
                 <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-800">
                   {(
                     [
-                      { id: 'all', label: `Tudo (${allMartItems.length})` },
-                      { id: 'supplies', label: `Suprimentos (${allMartItems.length - martTmCount})` },
+                      { id: 'all', label: uiLang === 'en' ? `All (${allMartItems.length})` : `Tudo (${allMartItems.length})` },
+                      { id: 'supplies', label: uiLang === 'en' ? `Supplies (${allMartItems.length - martTmCount})` : `Suprimentos (${allMartItems.length - martTmCount})` },
                       { id: 'tms', label: `TMs (${martTmCount})` },
                     ] as const
                   ).map((f) => (
@@ -431,7 +434,7 @@ export const Marketplace: React.FC<Props> = ({
                               {rStyle.label}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-400 mt-1">{item.description}</p>
+                          <p className="text-[11px] text-slate-400 mt-1">{itemDescription(item, uiLang === 'en')}</p>
                         </div>
                       </div>
                       <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
@@ -441,7 +444,7 @@ export const Marketplace: React.FC<Props> = ({
                         <div className="flex items-center gap-1.5">
                           {locked ? (
                             <span className="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-500 text-xs font-bold flex items-center gap-1">
-                              <Lock className="w-3 h-3" /> {item.minBadges} Insíg.
+                              <Lock className="w-3 h-3" /> {item.minBadges}{uiLang === 'en' ? ' Badges' : ' Insíg.'}
                             </span>
                           ) : (
                             <>
@@ -457,7 +460,7 @@ export const Marketplace: React.FC<Props> = ({
                                 onClick={() => buyMartItem(item, 1)}
                                 className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg text-xs cursor-pointer tabular-nums"
                               >
-                                Comprar ({item.count})
+                                {uiLang === 'en' ? 'Buy (' : 'Comprar ('}{item.count})
                               </button>
                             </>
                           )}
@@ -474,10 +477,10 @@ export const Marketplace: React.FC<Props> = ({
             <div className="flex flex-col gap-4">
               <div className="bg-cyan-500/10 border border-cyan-500/30 rounded-xl px-4 py-3 text-xs text-cyan-200 flex items-center justify-between flex-wrap gap-2">
                 <span>
-                  Artefatos Épicos e Lendários forjados com <strong>Gemas</strong> (obtidas em Mineração, Ginásios, Elite Four e Raids).
+                  {uiLang === 'en' ? 'Epic and Legendary artifacts forged with ' : 'Artefatos Épicos e Lendários forjados com '}<strong>{uiLang === 'en' ? 'Gems' : 'Gemas'}</strong>{uiLang === 'en' ? ' (obtained from Mining, Gyms, Elite Four and Raids).' : ' (obtidas em Mineração, Ginásios, Elite Four e Raids).'}
                 </span>
                 <span className="font-mono font-bold text-cyan-300 tabular-nums">
-                  Saldo: {gems} Gemas
+                  {uiLang === 'en' ? 'Balance: ' : 'Saldo: '}{gems} {uiLang === 'en' ? 'Gems' : 'Gemas'}
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -505,12 +508,12 @@ export const Marketplace: React.FC<Props> = ({
                               {rStyle.label}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-400 mt-1">{item.description}</p>
+                          <p className="text-xs text-slate-400 mt-1">{itemDescription(item, uiLang === 'en')}</p>
                         </div>
                       </div>
                       <div className="flex items-center justify-between pt-3 border-t border-slate-800">
                         <span className="text-sm font-mono font-bold text-cyan-300 tabular-nums">
-                          {item.gemPrice} Gemas
+                          {item.gemPrice} {uiLang === 'en' ? 'Gems' : 'Gemas'}
                         </span>
                         <button
                           type="button"
@@ -522,7 +525,7 @@ export const Marketplace: React.FC<Props> = ({
                               : 'bg-cyan-600 hover:bg-cyan-500 text-white'
                           }`}
                         >
-                          {ownedUnique ? 'Já Desbloqueado' : `Forjar (Tem ${item.count})`}
+                          {ownedUnique ? (uiLang === 'en' ? 'Already Unlocked' : 'Já Desbloqueado') : uiLang === 'en' ? `Forge (You have ${item.count})` : `Forjar (Tem ${item.count})`}
                         </button>
                       </div>
                     </div>
@@ -538,9 +541,9 @@ export const Marketplace: React.FC<Props> = ({
                 <div className="flex items-center gap-1.5">
                   {(
                     [
-                      { id: 'all', label: 'Todos' },
+                      { id: 'all', label: uiLang === 'en' ? 'All' : 'Todos' },
                       { id: 'pokemon', label: 'Pokémon' },
-                      { id: 'item', label: 'Itens' },
+                      { id: 'item', label: uiLang === 'en' ? 'Items' : 'Itens' },
                     ] as const
                   ).map((f) => (
                     <button
@@ -564,7 +567,7 @@ export const Marketplace: React.FC<Props> = ({
                     type="text"
                     value={p2pSearch}
                     onChange={(e) => setP2pSearch(e.target.value)}
-                    placeholder="Buscar item, Pokémon ou vendedor..."
+                    placeholder={uiLang === 'en' ? 'Search items, Pokémon or sellers...' : 'Buscar item, Pokémon ou vendedor...'}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
                   />
                 </div>
@@ -572,7 +575,7 @@ export const Marketplace: React.FC<Props> = ({
 
               {filteredListings.length === 0 ? (
                 <div className="bg-slate-950 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
-                  Nenhum anúncio encontrado no Mercado Global neste filtro.
+                  {uiLang === 'en' ? 'No listings found in the Global Market with this filter.' : 'Nenhum anúncio encontrado no Mercado Global neste filtro.'}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -592,9 +595,9 @@ export const Marketplace: React.FC<Props> = ({
                       >
                         <div className="flex items-center justify-between text-xs text-slate-400 gap-2">
                           <span className="truncate">
-                            Vendedor:{' '}
+                            {uiLang === 'en' ? 'Seller:' : 'Vendedor:'}{' '}
                             <strong className={isMine ? 'text-amber-300' : 'text-slate-200'}>
-                              {isMine ? `${l.sellerName} (Você)` : l.sellerName}
+                              {isMine ? (uiLang === 'en' ? `${l.sellerName} (You)` : `${l.sellerName} (Você)`) : l.sellerName}
                             </strong>
                           </span>
                           <span className="uppercase font-bold text-emerald-400 shrink-0 text-[10px]">
@@ -631,7 +634,7 @@ export const Marketplace: React.FC<Props> = ({
                                 )}
                                 <span className="truncate">{l.pokemon.name}</span>
                                 <span className="text-slate-400 font-mono text-xs shrink-0">
-                                  Nv.{l.pokemon.level}
+                                  {uiLang === 'en' ? 'Lv.' : 'Nv.'}{l.pokemon.level}
                                 </span>
                               </div>
                               <div className="text-[11px] text-cyan-300 truncate">
@@ -653,7 +656,7 @@ export const Marketplace: React.FC<Props> = ({
                                 {l.item.count}x {l.item.name}
                               </div>
                               <div className="text-[11px] text-slate-400 line-clamp-2">
-                                {l.item.description}
+                                {itemDescription(l.item, uiLang === 'en')}
                               </div>
                             </div>
                           </div>
@@ -662,7 +665,7 @@ export const Marketplace: React.FC<Props> = ({
                         <div className="flex items-center justify-between pt-3 border-t border-slate-800">
                           <span className="text-sm font-mono font-bold text-amber-300 tabular-nums">
                             {l.currency === 'gems'
-                              ? `${l.price} Gemas`
+                              ? uiLang === 'en' ? `${l.price} Gems` : `${l.price} Gemas`
                               : `$${l.price.toLocaleString()}`}
                           </span>
                           {isMine ? (
@@ -673,7 +676,7 @@ export const Marketplace: React.FC<Props> = ({
                               className="px-3.5 py-1.5 bg-slate-800 hover:bg-rose-600/80 text-slate-200 hover:text-white font-bold rounded-lg text-xs cursor-pointer flex items-center gap-1 disabled:opacity-50"
                             >
                               <RotateCcw className="w-3 h-3" />
-                              {isBusy ? 'Cancelando...' : 'Cancelar'}
+                              {isBusy ? (uiLang === 'en' ? 'Canceling...' : 'Cancelando...') : (uiLang === 'en' ? 'Cancel' : 'Cancelar')}
                             </button>
                           ) : (
                             <button
@@ -682,7 +685,7 @@ export const Marketplace: React.FC<Props> = ({
                               onClick={() => handleBuyP2P(l)}
                               className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs cursor-pointer disabled:opacity-50"
                             >
-                              {isBusy ? 'Comprando...' : 'Comprar'}
+                              {isBusy ? (uiLang === 'en' ? 'Buying...' : 'Comprando...') : (uiLang === 'en' ? 'Buy' : 'Comprar')}
                             </button>
                           )}
                         </div>
@@ -701,10 +704,10 @@ export const Marketplace: React.FC<Props> = ({
                 <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-800 pb-3">
                   <div>
                     <h3 className="font-display font-bold text-base text-white">
-                      Balcão de Vendas do Marketplace
+                      {uiLang === 'en' ? 'Marketplace Sales Counter' : 'Balcão de Vendas do Marketplace'}
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      Anuncie itens/Pokémon no mercado global P2P ou venda itens direto ao PokéMart
+                      {uiLang === 'en' ? 'List items/Pokémon on the global P2P market or sell items directly to the PokéMart' : 'Anuncie itens/Pokémon no mercado global P2P ou venda itens direto ao PokéMart'}
                     </p>
                   </div>
                   <div className="flex bg-slate-900 rounded-lg p-1 text-xs font-bold border border-slate-800">
@@ -717,7 +720,7 @@ export const Marketplace: React.FC<Props> = ({
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      <Globe className="w-3.5 h-3.5" /> Anúncio Global
+                      <Globe className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Global Listing' : 'Anúncio Global'}
                     </button>
                     <button
                       type="button"
@@ -731,14 +734,14 @@ export const Marketplace: React.FC<Props> = ({
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      <Store className="w-3.5 h-3.5" /> Vender ao Mart
+                      <Store className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Sell to Mart' : 'Vender ao Mart'}
                     </button>
                   </div>
                 </div>
 
                 {sellAction === 'p2p' && (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-400">O que deseja anunciar?</span>
+                    <span className="text-xs font-semibold text-slate-400">{uiLang === 'en' ? 'What do you want to list?' : 'O que deseja anunciar?'}</span>
                     <div className="flex bg-slate-900 rounded-lg p-0.5 text-xs font-semibold">
                       <button
                         type="button"
@@ -747,7 +750,7 @@ export const Marketplace: React.FC<Props> = ({
                           sellMode === 'item' ? 'bg-sky-600 text-white' : 'text-slate-400'
                         }`}
                       >
-                        Item da Mochila
+                        {uiLang === 'en' ? 'Bag Item' : 'Item da Mochila'}
                       </button>
                       <button
                         type="button"
@@ -756,7 +759,7 @@ export const Marketplace: React.FC<Props> = ({
                           sellMode === 'pokemon' ? 'bg-sky-600 text-white' : 'text-slate-400'
                         }`}
                       >
-                        Pokémon do PC
+                        {uiLang === 'en' ? 'PC Pokémon' : 'Pokémon do PC'}
                       </button>
                     </div>
                   </div>
@@ -765,13 +768,13 @@ export const Marketplace: React.FC<Props> = ({
                 {sellAction === 'p2p' && sellMode === 'pokemon' ? (
                   sellablePcBox.length === 0 ? (
                     <p className="text-xs text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl p-4">
-                      Seu PC Box está vazio. Mova um Pokémon para o PC no Centro Pokémon antes de anunciar.
+                      {uiLang === 'en' ? 'Your PC Box is empty. Move a Pokémon to the PC at a Pokémon Center before listing.' : 'Seu PC Box está vazio. Mova um Pokémon para o PC no Centro Pokémon antes de anunciar.'}
                     </p>
                   ) : (
                     <div className="flex flex-col gap-3">
                       <div>
                         <label className="block text-xs text-slate-400 mb-1">
-                          Escolha o Pokémon do PC
+                          {uiLang === 'en' ? 'Choose the PC Pokémon' : 'Escolha o Pokémon do PC'}
                         </label>
                         <select
                           value={selectedUid}
@@ -781,7 +784,7 @@ export const Marketplace: React.FC<Props> = ({
                           {sellablePcBox.map((p) => (
                             <option key={p.uid} value={p.uid}>
                               {p.shiny ? '[S] ' : ''}
-                              {p.name} (Nv.{p.level}) · {p.ability}
+                              {p.name} ({uiLang === 'en' ? 'Lv.' : 'Nv.'}{p.level}) · {p.ability}
                             </option>
                           ))}
                         </select>
@@ -802,7 +805,7 @@ export const Marketplace: React.FC<Props> = ({
                           <div className="min-w-0 text-xs">
                             <div className="font-bold text-white">
                               {selectedSellPokemon.shiny ? '[S] ' : ''}
-                              {selectedSellPokemon.name} · Nv.{selectedSellPokemon.level}
+                              {selectedSellPokemon.name} · {uiLang === 'en' ? 'Lv.' : 'Nv.'}{selectedSellPokemon.level}
                             </div>
                             <div className="text-slate-400 font-mono text-[11px]">
                               IVs: {selectedSellPokemon.ivs.hp}/{selectedSellPokemon.ivs.atk}/
@@ -816,13 +819,13 @@ export const Marketplace: React.FC<Props> = ({
                   )
                 ) : sellableItems.length === 0 ? (
                   <p className="text-xs text-slate-400 bg-slate-900/70 border border-slate-800 rounded-xl p-4">
-                    Você não possui itens vendáveis disponíveis na mochila.
+                    {uiLang === 'en' ? 'You have no sellable items available in your Bag.' : 'Você não possui itens vendáveis disponíveis na mochila.'}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-3">
                     <div>
                       <label className="block text-xs text-slate-400 mb-1">
-                        Escolha o Item da Mochila
+                        {uiLang === 'en' ? 'Choose the Bag Item' : 'Escolha o Item da Mochila'}
                       </label>
                       <select
                         value={selectedItemId}
@@ -831,7 +834,7 @@ export const Marketplace: React.FC<Props> = ({
                       >
                         {sellableItems.map((it) => (
                           <option key={it.id} value={it.id}>
-                            {it.name} (x{it.count}) · {RARITY_STYLE[it.rarity].label}
+                            {it.name} (x{it.count}) · {itemRarityLabel(it.rarity, uiLang === 'en')}
                           </option>
                         ))}
                       </select>
@@ -848,7 +851,7 @@ export const Marketplace: React.FC<Props> = ({
                               {selectedSellItem.name} (x{selectedSellItem.count})
                             </div>
                             <div className="text-[11px] text-slate-400 truncate max-w-xs">
-                              Mart: ${getNpcSellPrice(selectedSellItem).toLocaleString()}/unid.
+                              Mart: ${getNpcSellPrice(selectedSellItem).toLocaleString()}{uiLang === 'en' ? '/ea.' : '/unid.'}
                             </div>
                           </div>
                         </div>
@@ -878,7 +881,7 @@ export const Marketplace: React.FC<Props> = ({
                             onClick={() => setItemQty(selectedSellItem.count)}
                             className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 cursor-pointer"
                           >
-                            Máx
+                            {uiLang === 'en' ? 'Max' : 'Máx'}
                           </button>
                         </div>
                       </div>
@@ -893,7 +896,7 @@ export const Marketplace: React.FC<Props> = ({
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="block text-xs text-slate-400 mb-1">
-                            Preço Total do Anúncio
+                            {uiLang === 'en' ? 'Total Listing Price' : 'Preço Total do Anúncio'}
                           </label>
                           <input
                             type="number"
@@ -904,7 +907,7 @@ export const Marketplace: React.FC<Props> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-xs text-slate-400 mb-1">Moeda</label>
+                          <label className="block text-xs text-slate-400 mb-1">{uiLang === 'en' ? 'Currency' : 'Moeda'}</label>
                           <select
                             value={sellCurrency}
                             onChange={(e) =>
@@ -913,7 +916,7 @@ export const Marketplace: React.FC<Props> = ({
                             className="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white"
                           >
                             <option value="pokedollars">PokéDollars ($)</option>
-                            <option value="gems">Gemas</option>
+                            <option value="gems">{uiLang === 'en' ? 'Gems' : 'Gemas'}</option>
                           </select>
                         </div>
                       </div>
@@ -924,10 +927,10 @@ export const Marketplace: React.FC<Props> = ({
                         className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50"
                       >
                         {busyId === 'publish'
-                          ? 'Publicando...'
+                          ? (uiLang === 'en' ? 'Publishing...' : 'Publicando...')
                           : isOnline
-                          ? 'Publicar no Mercado Global Online'
-                          : 'Publicar no Mercado Local'}
+                          ? (uiLang === 'en' ? 'Publish on the Global Online Market' : 'Publicar no Mercado Global Online')
+                          : (uiLang === 'en' ? 'Publish on the Local Market' : 'Publicar no Mercado Local')}
                       </button>
                     </>
                   )}
@@ -939,7 +942,7 @@ export const Marketplace: React.FC<Props> = ({
                     className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs cursor-pointer flex items-center justify-center gap-2 tabular-nums"
                   >
                     <Coins className="w-4 h-4" />
-                    Vender {itemQty}x {selectedSellItem.name} por +$
+                    {uiLang === 'en' ? 'Sell ' : 'Vender '}{itemQty}x {selectedSellItem.name}{uiLang === 'en' ? ' for +$' : ' por +$'}
                     {(getNpcSellPrice(selectedSellItem) * itemQty).toLocaleString()}
                   </button>
                 )}
@@ -949,16 +952,16 @@ export const Marketplace: React.FC<Props> = ({
               <div className="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                   <h3 className="font-display font-bold text-sm text-white">
-                    Seus Anúncios Ativos ({myListings.length})
+                    {uiLang === 'en' ? 'Your Active Listings (' : 'Seus Anúncios Ativos ('}{myListings.length})
                   </h3>
                   <span className="text-[11px] text-emerald-400 font-semibold">
-                    Pagamento automático ao vender
+                    {uiLang === 'en' ? 'Automatic payment on sale' : 'Pagamento automático ao vender'}
                   </span>
                 </div>
 
                 {myListings.length === 0 ? (
                   <p className="text-xs text-slate-500 py-6 text-center">
-                    Você não tem anúncios abertos no momento. Itens ou Pokémon vendidos creditam PokéDollars/Gemas automaticamente na sua conta.
+                    {uiLang === 'en' ? 'You have no open listings right now. Sold items or Pokémon credit PokéDollars/Gems to your account automatically.' : 'Você não tem anúncios abertos no momento. Itens ou Pokémon vendidos creditam PokéDollars/Gemas automaticamente na sua conta.'}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
@@ -987,12 +990,12 @@ export const Marketplace: React.FC<Props> = ({
                           <div className="min-w-0">
                             <div className="text-xs font-bold text-white truncate">
                               {l.pokemon
-                                ? `${l.pokemon.shiny ? '[S] ' : ''}${l.pokemon.name} Nv.${l.pokemon.level}`
+                                ? (uiLang === 'en' ? `${l.pokemon.shiny ? '[S] ' : ''}${l.pokemon.name} Lv.${l.pokemon.level}` : `${l.pokemon.shiny ? '[S] ' : ''}${l.pokemon.name} Nv.${l.pokemon.level}`)
                                 : `${l.item?.count || 1}x ${l.item?.name}`}
                             </div>
                             <div className="text-[11px] font-mono text-amber-300 tabular-nums">
                               {l.currency === 'gems'
-                                ? `${l.price} Gemas`
+                                ? uiLang === 'en' ? `${l.price} Gems` : `${l.price} Gemas`
                                 : `$${l.price.toLocaleString()}`}
                             </div>
                           </div>
@@ -1004,7 +1007,7 @@ export const Marketplace: React.FC<Props> = ({
                           onClick={() => handleCancelP2P(l)}
                           className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600/80 text-slate-200 hover:text-white text-[11px] font-bold cursor-pointer shrink-0"
                         >
-                          Retirar
+                          {uiLang === 'en' ? 'Withdraw' : 'Retirar'}
                         </button>
                       </div>
                     ))}

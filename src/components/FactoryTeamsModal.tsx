@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { PokemonInstance } from '../types/game';
 import { FACTORY_TEAM_PRESETS, createFactoryTeam } from '../data/factoryTeams';
 import { sound } from '../utils/audio';
+import { useUiLanguage } from '../utils/i18n';
 import { ShieldCheck, X, Check } from 'lucide-react';
 
 interface Props {
@@ -18,8 +19,21 @@ const FILTER_TABS: { id: CategoryFilter; label: string }[] = [
   { id: 'tiers', label: 'Tiers & Showcase' },
 ];
 
+const ARCHETYPE_EN: Record<string, string> = {
+  'Clima · Areia': 'Weather · Sand',
+  'Clima · Chuva': 'Weather · Rain',
+  'Clima · Sol Intenso': 'Weather · Harsh Sun',
+  'Terrain · Elétrico': 'Terrain · Electric',
+  'Terrain · Psíquico': 'Terrain · Psychic',
+  'Terrain · Gramado': 'Terrain · Grassy',
+  'Terrain · Nebuloso': 'Terrain · Misty',
+  'Terrain · Todos os 4 Tapus': 'Terrain · All 4 Tapus',
+  'Variado · Animações & Z-Moves': 'Varied · Animations & Z-Moves',
+};
+
 export const FactoryTeamsModal: React.FC<Props> = ({ onSelectTeam, onClose }) => {
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
+  const uiLang = useUiLanguage();
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>('all');
 
   const filteredPresets = useMemo(() => {
@@ -49,10 +63,10 @@ export const FactoryTeamsModal: React.FC<Props> = ({ onSelectTeam, onClose }) =>
             </div>
             <div className="min-w-0">
               <h3 className="font-display font-bold text-base text-white truncate">
-                Times de Fábrica Competitivos (Somente PvP)
+                {uiLang === 'en' ? 'Competitive Factory Teams (PvP Only)' : 'Times de Fábrica Competitivos (Somente PvP)'}
               </h3>
               <p className="text-[11px] text-slate-400 truncate">
-                Sandstorm, Rain, Sun, 4 Tapus & Terrains, Showcase de golpes e tiers oficiais
+                {uiLang === 'en' ? 'Sandstorm, Rain, Sun, 4 Tapus & Terrains, move showcase and official tiers' : 'Sandstorm, Rain, Sun, 4 Tapus & Terrains, Showcase de golpes e tiers oficiais'}
               </p>
             </div>
           </div>
@@ -83,7 +97,7 @@ export const FactoryTeamsModal: React.FC<Props> = ({ onSelectTeam, onClose }) =>
                     : 'bg-slate-800/70 hover:bg-slate-800 text-slate-300'
                 }`}
               >
-                {tab.label}
+                {uiLang === 'en' ? (tab.id === 'all' ? 'All' : tab.id === 'weather' ? 'Weather (Sand / Rain / Sun)' : tab.label) : tab.label}
               </button>
             );
           })}
@@ -108,18 +122,18 @@ export const FactoryTeamsModal: React.FC<Props> = ({ onSelectTeam, onClose }) =>
                     {preset.archetype && (
                       <>
                         <span aria-hidden="true" className="text-slate-600">·</span>
-                        <span className="text-slate-300">{preset.archetype}</span>
+                        <span className="text-slate-300">{uiLang === 'en' ? ARCHETYPE_EN[preset.archetype] ?? preset.archetype : preset.archetype}</span>
                       </>
                     )}
                   </div>
-                  <h4 className="font-display font-bold text-sm text-white">{preset.name}</h4>
-                  <p className="text-xs text-slate-400">{preset.description}</p>
+                  <h4 className="font-display font-bold text-sm text-white">{uiLang === 'en' && preset.nameEn ? preset.nameEn : preset.name}</h4>
+                  <p className="text-xs text-slate-400">{uiLang === 'en' && preset.descriptionEn ? preset.descriptionEn : preset.description}</p>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
                     {team.map((p) => (
                       <div
                         key={p.uid}
                         className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 flex items-center gap-1.5"
-                        title={`${p.name} (${p.ability}) @ ${p.heldItem || 'Sem item'} · ${p.moves.map((m) => m.name).join(', ')}`}
+                        title={`${p.name} (${p.ability}) @ ${p.heldItem || uiLang === 'en' ? 'No item' : 'Sem item'} · ${p.moves.map((m) => m.name).join(', ')}`}
                       >
                         <img
                           src={p.sprite}
@@ -145,10 +159,10 @@ export const FactoryTeamsModal: React.FC<Props> = ({ onSelectTeam, onClose }) =>
                 >
                   {isSelected ? (
                     <>
-                      <Check className="w-4 h-4" /> Selecionado
+                      <Check className="w-4 h-4" /> {uiLang === 'en' ? 'Selected' : 'Selecionado'}
                     </>
                   ) : (
-                    'Carregar Time'
+                    uiLang === 'en' ? 'Load Team' : 'Carregar Time'
                   )}
                 </button>
               </div>

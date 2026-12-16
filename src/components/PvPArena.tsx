@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { PokemonInstance } from '../types/game';
 import type { PvpFormat, PvpLobbySnapshot } from '../types/pvp';
 import { PVP_FORMAT_META } from '../utils/tournaments';
-import { useTranslate } from '../utils/i18n';
+import { useTranslate, useUiLanguage } from '../utils/i18n';
 import { sound } from '../utils/audio';
 import {
   Bot,
@@ -100,6 +100,7 @@ export const PvPArena: React.FC<Props> = ({
 
   const selfPlayer = lobby?.onlinePlayers.find((p) => p.clientId === lobby.selfId);
   const tr = useTranslate();
+  const uiLang = useUiLanguage();
   const inQueue = selfPlayer?.status === 'queue';
 
   useEffect(() => {
@@ -175,7 +176,7 @@ export const PvPArena: React.FC<Props> = ({
               {error}
             </span>
             <button onClick={onClearError} className="text-rose-300 hover:text-white font-bold text-xs cursor-pointer">
-              Fechar
+              {uiLang === 'en' ? 'Close' : 'Fechar'}
             </button>
           </div>
         )}
@@ -190,7 +191,7 @@ export const PvPArena: React.FC<Props> = ({
             className="px-3.5 py-2.5 rounded-xl bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-500/40 text-cyan-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
           >
             <ClipboardPaste className="w-4 h-4 shrink-0" />
-            Importar Pokepaste PvP
+            {uiLang === 'en' ? 'Import PvP Pokepaste' : 'Importar Pokepaste PvP'}
           </button>
           <button
             onClick={() => {
@@ -200,7 +201,7 @@ export const PvPArena: React.FC<Props> = ({
             className="px-3.5 py-2.5 rounded-xl bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
           >
             <ShieldCheck className="w-4 h-4 shrink-0" />
-            Times de Fábrica
+            {uiLang === 'en' ? 'Factory Teams' : 'Times de Fábrica'}
           </button>
           {onOpenTeamBuilder && (
             <button
@@ -211,7 +212,7 @@ export const PvPArena: React.FC<Props> = ({
               className="px-3.5 py-2.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/40 text-violet-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
             >
               <Hammer className="w-4 h-4 shrink-0" />
-              Editor de Time
+              {uiLang === 'en' ? 'Team Editor' : 'Editor de Time'}
             </button>
           )}
           <button
@@ -222,7 +223,7 @@ export const PvPArena: React.FC<Props> = ({
             className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition whitespace-nowrap"
           >
             <Info className="w-4 h-4 text-rose-400 shrink-0" />
-            Info Torneios Vermilion (3x/dia)
+            {uiLang === 'en' ? 'Vermilion Tournament Info (3x/day)' : 'Info Torneios Vermilion (3x/dia)'}
           </button>
         </div>
 
@@ -235,7 +236,7 @@ export const PvPArena: React.FC<Props> = ({
                 className="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 flex flex-wrap items-center justify-between gap-2"
               >
                 <div className="text-xs text-amber-100">
-                  <span className="font-bold text-white">{ch.fromName}</span> ({ch.fromElo} ELO) desafiou você em{' '}
+                  <span className="font-bold text-white">{ch.fromName}</span> ({ch.fromElo} ELO) {uiLang === 'en' ? 'challenged you in' : 'desafiou você em'}{' '}
                   <span className="font-mono font-bold text-amber-300">{ch.format.toUpperCase()}</span>{' '}
                   ({ch.ranked ? tr('pvp.rankedWord') : tr('pvp.casualWord')})!
                 </div>
@@ -247,7 +248,7 @@ export const PvPArena: React.FC<Props> = ({
                     }}
                     className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs whitespace-nowrap cursor-pointer"
                   >
-                    Aceitar
+                    {uiLang === 'en' ? 'Accept' : 'Aceitar'}
                   </button>
                   <button
                     onClick={() => {
@@ -256,7 +257,7 @@ export const PvPArena: React.FC<Props> = ({
                     }}
                     className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-lg text-xs whitespace-nowrap cursor-pointer"
                   >
-                    Recusar
+                    {uiLang === 'en' ? 'Decline' : 'Recusar'}
                   </button>
                 </div>
               </div>
@@ -273,16 +274,16 @@ export const PvPArena: React.FC<Props> = ({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <div className="text-[11px] font-mono uppercase text-slate-400">
-                    Treinador PvP · {trainerName}
+                    {uiLang === 'en' ? 'PvP Trainer · ' : 'Treinador PvP · '}{trainerName}
                   </div>
                   <div className="flex items-baseline gap-3">
                     <span className="text-2xl font-mono font-bold text-amber-400 tabular-nums">{selfPlayer?.ratings?.[format] ?? elo} ELO</span>
-                    <span className="text-xs font-mono font-bold text-cyan-300 tabular-nums">{pvpPoints} Pontos PvP</span>
+                    <span className="text-xs font-mono font-bold text-cyan-300 tabular-nums">{pvpPoints} {uiLang === 'en' ? 'PvP Points' : 'Pontos PvP'}</span>
                   </div>
                 </div>
                 <div className="text-right font-mono text-xs tabular-nums">
-                  <div className="text-emerald-400 font-bold">{wins} Vitórias</div>
-                  <div className="text-rose-400">{losses} Derrotas</div>
+                  <div className="text-emerald-400 font-bold">{wins} {uiLang === 'en' ? 'Victories' : 'Vitórias'}</div>
+                  <div className="text-rose-400">{losses} {uiLang === 'en' ? 'Defeats' : 'Derrotas'}</div>
                 </div>
               </div>
 
@@ -304,8 +305,8 @@ export const PvPArena: React.FC<Props> = ({
                           : 'bg-slate-900/90 border-slate-800 hover:border-slate-600 text-slate-300'
                       }`}
                     >
-                      <div className="font-display font-bold text-xs">{meta.label}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{meta.desc}</div>
+                      <div className="font-display font-bold text-xs">{uiLang === 'en' && meta.labelEn ? meta.labelEn : meta.label}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{uiLang === 'en' && meta.descEn ? meta.descEn : meta.desc}</div>
                     </button>
                   );
                 })}
@@ -322,7 +323,7 @@ export const PvPArena: React.FC<Props> = ({
                     className="py-2.5 px-4 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400 text-amber-200 font-bold rounded-xl text-xs flex items-center justify-center gap-2 tabular-nums cursor-pointer"
                   >
                     <Search className="w-4 h-4 animate-spin" />
-                    Buscando {selfPlayer?.queueFormat?.toUpperCase()} ({queueSeconds}s) · Cancelar
+                    {uiLang === 'en' ? 'Searching' : 'Buscando'} {selfPlayer?.queueFormat?.toUpperCase()} ({queueSeconds}s) · {uiLang === 'en' ? 'Cancel' : 'Cancelar'}
                   </button>
                 ) : (
                   <button
@@ -358,7 +359,7 @@ export const PvPArena: React.FC<Props> = ({
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> {tr('pvp.casualFriends')}
                 </span>
-                <span className="text-[10px] font-mono text-cyan-300">{tr('pvp.formatWord')} {PVP_FORMAT_META[format].label}</span>
+                <span className="text-[10px] font-mono text-cyan-300">{tr('pvp.formatWord')} {uiLang === 'en' && PVP_FORMAT_META[format].labelEn ? PVP_FORMAT_META[format].labelEn : PVP_FORMAT_META[format].label}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -371,7 +372,7 @@ export const PvPArena: React.FC<Props> = ({
                     }}
                     className="px-3.5 py-2 bg-cyan-600/25 hover:bg-cyan-600/40 disabled:opacity-45 border border-cyan-500/50 text-cyan-200 font-bold rounded-xl text-xs whitespace-nowrap cursor-pointer"
                   >
-                    Criar Sala Casual
+                    {uiLang === 'en' ? 'Create Casual Room' : 'Criar Sala Casual'}
                   </button>
                   {privateCode && (
                     <button
@@ -396,7 +397,7 @@ export const PvPArena: React.FC<Props> = ({
                   <input
                     value={roomCodeInput}
                     onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-                    placeholder="Código PKM-1234"
+                    placeholder={uiLang === 'en' ? 'Code PKM-1234' : 'Código PKM-1234'}
                     maxLength={10}
                     className="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-cyan-400"
                   />
@@ -405,7 +406,7 @@ export const PvPArena: React.FC<Props> = ({
                     disabled={!connected || !roomCodeInput.trim()}
                     className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-45 border border-slate-600 text-white font-bold rounded-xl text-xs whitespace-nowrap cursor-pointer"
                   >
-                    Entrar
+                    {uiLang === 'en' ? 'Join' : 'Entrar'}
                   </button>
                 </form>
               </div>
@@ -415,16 +416,16 @@ export const PvPArena: React.FC<Props> = ({
             <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                  <Crown className="w-3.5 h-3.5" /> Torneios Organizados por Jogadores
+                  <Crown className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Player-Organized Tournaments' : 'Torneios Organizados por Jogadores'}
                 </span>
-                <span className="text-[10px] font-mono text-slate-400">Somente jogadores</span>
+                <span className="text-[10px] font-mono text-slate-400">{uiLang === 'en' ? 'Players only' : 'Somente jogadores'}</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   value={tourTitle}
                   onChange={(e) => setTourTitle(e.target.value)}
-                  placeholder={`Nome (ex: Copa ${PVP_FORMAT_META[format].short})`}
+                  placeholder={uiLang === 'en' ? `Name (e.g. Cup ${PVP_FORMAT_META[format].short})` : `Nome (ex: Copa ${PVP_FORMAT_META[format].short})`}
                   maxLength={32}
                   className="flex-1 min-w-[160px] bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                 />
@@ -433,15 +434,15 @@ export const PvPArena: React.FC<Props> = ({
                   onChange={(e) => setTourSize(Number(e.target.value) === 8 ? 8 : 4)}
                   className="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white"
                 >
-                  <option value={4}>4 Jogadores</option>
-                  <option value={8}>8 Jogadores</option>
+                  <option value={4}>{uiLang === 'en' ? '4 Players' : '4 Jogadores'}</option>
+                  <option value={8}>{uiLang === 'en' ? '8 Players' : '8 Jogadores'}</option>
                 </select>
                 <button
                   disabled={!connected}
                   onClick={() => {
                     sound.playClick();
                     onCreateTournament(
-                      tourTitle.trim() || `Copa ${PVP_FORMAT_META[format].short}`,
+                      tourTitle.trim() || (uiLang === 'en' ? `Cup ${PVP_FORMAT_META[format].short}` : `Copa ${PVP_FORMAT_META[format].short}`),
                       format,
                       tourSize,
                       pvpTeam
@@ -456,7 +457,7 @@ export const PvPArena: React.FC<Props> = ({
 
               {playerTournaments.length === 0 ? (
                 <div className="text-xs text-slate-500 py-2 text-center">
-                  Nenhum torneio de jogadores aberto no momento. Crie um acima!
+                  {uiLang === 'en' ? 'No player tournament is open right now. Create one above!' : 'Nenhum torneio de jogadores aberto no momento. Crie um acima!'}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 max-h-44 overflow-y-auto">
@@ -475,10 +476,10 @@ export const PvPArena: React.FC<Props> = ({
                           <div className="text-[10px] font-mono text-slate-400">
                             Host: {t.hostName} · {t.participants.length}/{t.maxPlayers} ·{' '}
                             {t.status === 'open'
-                              ? 'Aberto'
+                              ? uiLang === 'en' ? 'Open' : 'Aberto'
                               : t.status === 'running'
-                              ? `Rodada ${t.round}`
-                              : `Campeão: ${t.winnerName || 'Finalizado'}`}
+                              ? uiLang === 'en' ? `Round ${t.round}` : `Rodada ${t.round}`
+                              : uiLang === 'en' ? `Champion: ${t.winnerName || 'Finished'}` : `Campeão: ${t.winnerName || 'Finalizado'}`}
                           </div>
                         </div>
                         {t.status === 'open' && (
@@ -488,14 +489,14 @@ export const PvPArena: React.FC<Props> = ({
                                 onClick={() => onLeaveTournament(t.id)}
                                 className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-bold cursor-pointer"
                               >
-                                Sair
+                                {uiLang === 'en' ? 'Leave' : 'Sair'}
                               </button>
                             ) : (
                               <button
                                 onClick={() => onJoinTournament(t.id, pvpTeam)}
                                 className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold cursor-pointer"
                               >
-                                Participar
+                                {uiLang === 'en' ? 'Join' : 'Participar'}
                               </button>
                             )}
                             {isHost && t.participants.length >= 2 && (
@@ -503,7 +504,7 @@ export const PvPArena: React.FC<Props> = ({
                                 onClick={() => onStartTournament(t.id)}
                                 className="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-[11px] font-bold cursor-pointer"
                               >
-                                Iniciar
+                                {uiLang === 'en' ? 'Start' : 'Iniciar'}
                               </button>
                             )}
                           </div>
@@ -519,7 +520,7 @@ export const PvPArena: React.FC<Props> = ({
             <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-emerald-400" /> Treinadores Online ({otherPlayers.length})
+                  <Users className="w-3.5 h-3.5 text-emerald-400" /> {uiLang === 'en' ? 'Online Trainers' : 'Treinadores Online'} ({otherPlayers.length})
                 </span>
                 <button
                   onClick={() => setChallengeRanked((v) => !v)}
@@ -529,7 +530,7 @@ export const PvPArena: React.FC<Props> = ({
                       : 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
                   }`}
                 >
-                  Desafio: {challengeRanked ? tr('pvp.challengeRanked') : tr('pvp.challengeCasual')}
+                  {uiLang === 'en' ? 'Challenge:' : 'Desafio:'} {challengeRanked ? tr('pvp.challengeRanked') : tr('pvp.challengeCasual')}
                 </button>
               </div>
 
@@ -549,12 +550,12 @@ export const PvPArena: React.FC<Props> = ({
                         <div className="text-[10px] font-mono text-slate-400 tabular-nums">
                           {p.elo} ELO · {p.wins}V/{p.losses}D ·{' '}
                           {p.status === 'battle'
-                            ? 'Em Batalha'
+                            ? uiLang === 'en' ? 'In Battle' : 'Em Batalha'
                             : p.status === 'queue'
                             ? `${tr('pvp.queueWord')} (${p.queueFormat?.toUpperCase()})`
                             : p.status === 'vermilion_lobby'
-                            ? 'Lobby Vermilion'
-                            : 'Disponível'}
+                            ? uiLang === 'en' ? 'Vermilion Lobby' : 'Lobby Vermilion'
+                            : uiLang === 'en' ? 'Available' : 'Disponível'}
                         </div>
                       </div>
                       {p.status === 'battle' && p.roomId ? (
@@ -565,7 +566,7 @@ export const PvPArena: React.FC<Props> = ({
                           }}
                           className="px-3 py-1.5 bg-sky-600/25 hover:bg-sky-600/40 border border-sky-500/40 text-sky-200 font-bold rounded-lg text-[11px] whitespace-nowrap cursor-pointer flex items-center gap-1"
                         >
-                          <Eye className="w-3 h-3" /> Assistir
+                          <Eye className="w-3 h-3" /> {uiLang === 'en' ? 'Spectate' : 'Assistir'}
                         </button>
                       ) : (
                         <button
@@ -576,7 +577,7 @@ export const PvPArena: React.FC<Props> = ({
                           }}
                           className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-45 text-white font-bold rounded-lg text-[11px] whitespace-nowrap cursor-pointer"
                         >
-                          Desafiar
+                          {uiLang === 'en' ? 'Challenge' : 'Desafiar'}
                         </button>
                       )}
                     </div>
@@ -592,17 +593,17 @@ export const PvPArena: React.FC<Props> = ({
             <div className="bg-slate-950/90 border border-cyan-500/30 rounded-2xl p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
-                  Equipe PvP Ativa ({pvpTeam.length}/6)
+                  {uiLang === 'en' ? 'Active PvP Team' : 'Equipe PvP Ativa'} ({pvpTeam.length}/6)
                 </span>
                 <span className="text-[10px] font-mono text-slate-400">
-                  Nível ajustado: {format === 'lc' ? 'Nv.5 (LC)' : 'Nv.100'}
+                  {uiLang === 'en' ? 'Adjusted level:' : 'Nível ajustado:'} {format === 'lc' ? (uiLang === 'en' ? 'Lv.5 (LC)' : 'Nv.5 (LC)') : (uiLang === 'en' ? 'Lv.100' : 'Nv.100')}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {pvpTeam.map((p) => (
                   <div
                     key={p.uid}
-                    title={`${p.name} @ ${p.heldItem || 'Sem item'} (${p.nature}) · ${p.moves.map((m) => m.name).join(', ')}`}
+                    title={`${p.name} @ ${p.heldItem || uiLang === 'en' ? 'No item' : 'Sem item'} (${p.nature}) · ${p.moves.map((m) => m.name).join(', ')}`}
                     className="bg-slate-900 border border-slate-800 rounded-lg p-2 flex flex-col items-center text-center"
                   >
                     <img
@@ -613,7 +614,7 @@ export const PvPArena: React.FC<Props> = ({
                     />
                     <span className="text-[10px] font-bold text-white truncate w-full">{p.name}</span>
                     <span className="text-[9px] font-mono text-amber-300 truncate w-full">
-                      {p.heldItem || 'Sem Item'}
+                      {p.heldItem || uiLang === 'en' ? 'No Item' : 'Sem Item'}
                     </span>
                     <span className="text-[9px] text-slate-400 truncate w-full">{p.ability}</span>
                   </div>
@@ -624,11 +625,11 @@ export const PvPArena: React.FC<Props> = ({
             {/* Active Multiplayer Matches (Spectate) */}
             <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4">
               <h3 className="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5 mb-2.5">
-                <Eye className="w-3.5 h-3.5" /> Batalhas Ao Vivo ({activeRooms.length})
+                <Eye className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Live Battles' : 'Batalhas Ao Vivo'} ({activeRooms.length})
               </h3>
               {activeRooms.length === 0 ? (
                 <div className="text-xs text-slate-500 py-3 text-center">
-                  Nenhuma partida pública em andamento no momento.
+                  {uiLang === 'en' ? 'No public match in progress right now.' : 'Nenhuma partida pública em andamento no momento.'}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
@@ -642,7 +643,7 @@ export const PvPArena: React.FC<Props> = ({
                           {r.p1Name} vs {r.p2Name}
                         </div>
                         <div className="text-[10px] font-mono text-slate-400 tabular-nums">
-                          {r.format.toUpperCase()} · Turno {r.turn} · {r.spectatorCount} espect.
+                          {r.format.toUpperCase()} · {uiLang === 'en' ? 'Turn' : 'Turno'} {r.turn} · {r.spectatorCount} {uiLang === 'en' ? 'spect.' : 'espect.'}
                         </div>
                       </div>
                       <button
@@ -652,7 +653,7 @@ export const PvPArena: React.FC<Props> = ({
                         }}
                         className="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg text-[11px] whitespace-nowrap cursor-pointer"
                       >
-                        Assistir
+                        {uiLang === 'en' ? 'Spectate' : 'Assistir'}
                       </button>
                     </div>
                   ))}
@@ -663,11 +664,11 @@ export const PvPArena: React.FC<Props> = ({
             {/* Real Server ELO Leaderboard */}
             <div className="bg-slate-950/90 border border-slate-800 rounded-2xl p-4">
               <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5 mb-2.5">
-                <Trophy className="w-3.5 h-3.5" /> Ranking Global PvP
+                <Trophy className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Global PvP Ranking' : 'Ranking Global PvP'}
               </h3>
               <div className="flex flex-col gap-1.5 text-xs font-mono tabular-nums max-h-48 overflow-y-auto">
                 {leaderboard.length === 0 ? (
-                  <div className="text-slate-500 text-center py-2">Conectando ao ranking...</div>
+                  <div className="text-slate-500 text-center py-2">{uiLang === 'en' ? 'Connecting to the ranking...' : 'Conectando ao ranking...'}</div>
                 ) : (
                   leaderboard.slice(0, 10).map((row, idx) => (
                     <div

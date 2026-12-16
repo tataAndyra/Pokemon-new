@@ -9,6 +9,7 @@ import {
   getHuntingRareBonus,
 } from '../utils/skills';
 import { User, Lock, CheckCircle2, Trophy, X, Pickaxe, Fish, Target, Coins, Sparkles, Zap } from 'lucide-react';
+import { useUiLanguage } from '../utils/i18n';
 
 interface Props {
   customization: TrainerCustomization;
@@ -68,6 +69,7 @@ export const TrainerProfile: React.FC<Props> = ({
   onClaimGoldRush,
   onClose,
 }) => {
+  const uiLang = useUiLanguage();
   const avatarCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [idCopied, setIdCopied] = useState(false);
@@ -111,7 +113,7 @@ export const TrainerProfile: React.FC<Props> = ({
   const skillCards: SkillCardData[] = [
     {
       id: 'mining',
-      label: 'Mineração',
+      label: uiLang === 'en' ? 'Mining' : 'Mineração',
       level: miningLevel,
       exp: miningExp,
       icon: <Pickaxe className="w-5 h-5" />,
@@ -120,21 +122,21 @@ export const TrainerProfile: React.FC<Props> = ({
       accentText: 'text-amber-300',
       barGradient: 'from-amber-500 to-yellow-300',
       badgeBg: 'bg-amber-500/20 border-amber-400/50 text-amber-200',
-      howToEarn: 'Cobre (+38) · Ferro (+54) · Safira (+74) · Platina (+98) · Mitril (+130) · Ouro (+260) · Diamante (+340)',
+      howToEarn: uiLang === 'en' ? 'Copper (+38) · Iron (+54) · Sapphire (+74) · Platinum (+98) · Mythril (+130) · Gold (+260) · Diamond (+340)' : 'Cobre (+38) · Ferro (+54) · Safira (+74) · Platina (+98) · Mitril (+130) · Ouro (+260) · Diamante (+340)',
       perkLabel:
         miningLevel >= 15
-          ? 'Todos os veios até Mitril + Ouro/Diamante desbloqueados'
+          ? (uiLang === 'en' ? 'All veins up to Mythril + Gold/Diamond unlocked' : 'Todos os veios até Mitril + Ouro/Diamante desbloqueados')
           : miningLevel >= 10
-          ? 'Veios até Platina desbloqueados (Mitril no Nv.15)'
+          ? (uiLang === 'en' ? 'Veins up to Platinum unlocked (Mythril at Lv.15)' : 'Veios até Platina desbloqueados (Mitril no Nv.15)')
           : miningLevel >= 6
-          ? 'Veios até Safira desbloqueados (Platina no Nv.10)'
+          ? (uiLang === 'en' ? 'Veins up to Sapphire unlocked (Platinum at Lv.10)' : 'Veios até Safira desbloqueados (Platina no Nv.10)')
           : miningLevel >= 3
-          ? 'Veios até Ferro desbloqueados (Safira no Nv.6)'
-          : 'Veio de Cobre ativo (Ferro desbloqueia no Nv.3)',
+          ? (uiLang === 'en' ? 'Veins up to Iron unlocked (Sapphire at Lv.6)' : 'Veios até Ferro desbloqueados (Safira no Nv.6)')
+          : (uiLang === 'en' ? 'Copper vein active (Iron unlocks at Lv.3)' : 'Veio de Cobre ativo (Ferro desbloqueia no Nv.3)'),
     },
     {
       id: 'fishing',
-      label: 'Pesca',
+      label: uiLang === 'en' ? 'Fishing' : 'Pesca',
       level: fishingLevel,
       exp: fishingExp,
       icon: <Fish className="w-5 h-5" />,
@@ -143,12 +145,12 @@ export const TrainerProfile: React.FC<Props> = ({
       accentText: 'text-sky-300',
       barGradient: 'from-sky-500 to-cyan-300',
       badgeBg: 'bg-sky-500/20 border-sky-400/50 text-sky-200',
-      howToEarn: 'Fisgar (+12~175) · Derrotar (+14~190) · Capturar na água (+26~430 EXP)',
-      perkLabel: `+${fishingRarePct}% sorte em peixes raros · +${Math.floor(fishingLevel / 5)} Nv. ao pescar`,
+      howToEarn: uiLang === 'en' ? 'Hooking (+12~175) · Defeating (+14~190) · Catching in water (+26~430 EXP)' : 'Fisgar (+12~175) · Derrotar (+14~190) · Capturar na água (+26~430 EXP)',
+      perkLabel: uiLang === 'en' ? `+${fishingRarePct}% luck for rare fish · +${Math.floor(fishingLevel / 5)} Lv. when fishing` : `+${fishingRarePct}% sorte em peixes raros · +${Math.floor(fishingLevel / 5)} Nv. ao pescar`,
     },
     {
       id: 'hunting',
-      label: 'Caça (Hunting)',
+      label: uiLang === 'en' ? 'Hunting' : 'Caça (Hunting)',
       level: huntingLevel,
       exp: huntingExp,
       icon: <Target className="w-5 h-5" />,
@@ -157,8 +159,8 @@ export const TrainerProfile: React.FC<Props> = ({
       accentText: 'text-emerald-300',
       barGradient: 'from-emerald-500 to-teal-300',
       badgeBg: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200',
-      howToEarn: 'Achar Pokémon (+8~155) · Derrotar (+10~200) · Capturar (+22~400 EXP · +Shiny/Dex)',
-      perkLabel: `+${huntingRarePct}% chance de Pokémon Raros & Hordas`,
+      howToEarn: uiLang === 'en' ? 'Finding Pokémon (+8~155) · Defeating (+10~200) · Catching (+22~400 EXP · +Shiny/Dex)' : 'Achar Pokémon (+8~155) · Derrotar (+10~200) · Capturar (+22~400 EXP · +Shiny/Dex)',
+      perkLabel: uiLang === 'en' ? `+${huntingRarePct}% chance of Rare Pokémon & Hordes` : `+${huntingRarePct}% chance de Pokémon Raros & Hordas`,
     },
   ];
 
@@ -169,8 +171,8 @@ export const TrainerProfile: React.FC<Props> = ({
           <div className="flex items-center gap-3">
             <User className="w-5 h-5 text-cyan-400" />
             <div>
-              <h2 className="font-display font-bold text-lg text-white">Cartão de Treinador & Habilidades</h2>
-              <p className="text-xs text-slate-400">Progresso, Ligas, Profissões com EXP & Gold Rush (6h)</p>
+              <h2 className="font-display font-bold text-lg text-white">{uiLang === 'en' ? 'Trainer Card & Skills' : 'Cartão de Treinador & Habilidades'}</h2>
+              <p className="text-xs text-slate-400">{uiLang === 'en' ? 'Progress, Leagues, Professions with EXP & Gold Rush (6h)' : 'Progresso, Ligas, Profissões com EXP & Gold Rush (6h)'}</p>
             </div>
           </div>
           <button onClick={onClose} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
@@ -187,7 +189,7 @@ export const TrainerProfile: React.FC<Props> = ({
               <div className="flex items-center gap-3 flex-wrap">
                 <h3 className="font-display font-black text-2xl text-white">{customization.name}</h3>
                 <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-xs">
-                  Lv. {trainerLevel} Conta
+                  Lv. {trainerLevel}{uiLang === 'en' ? ' Account' : ' Conta'}
                 </span>
               </div>
               {/* ID do jogador: serve pra achar a pessoa no presente e trocar
@@ -203,35 +205,35 @@ export const TrainerProfile: React.FC<Props> = ({
                       type="button"
                       onClick={() => void copyId()}
                       className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-slate-200 cursor-pointer transition"
-                      title="Copiar ID"
+                      title={uiLang === 'en' ? 'Copy ID' : 'Copiar ID'}
                     >
-                      {idCopied ? '✓ Copiado' : '📋 Copiar'}
+                      {idCopied ? (uiLang === 'en' ? '✓ Copied' : '✓ Copiado') : (uiLang === 'en' ? '📋 Copy' : '📋 Copiar')}
                     </button>
-                    <span className="text-[10px] text-slate-500">outros usam seu nick ou ID pra te achar</span>
+                    <span className="text-[10px] text-slate-500">{uiLang === 'en' ? 'others use your nickname or ID to find you' : 'outros usam seu nick ou ID pra te achar'}</span>
                   </>
                 ) : (
-                  <span className="text-[10px] text-slate-500">offline — sem conta conectada</span>
+                  <span className="text-[10px] text-slate-500">{uiLang === 'en' ? 'offline — no account connected' : 'offline — sem conta conectada'}</span>
                 )}
               </div>
               <div className="text-xs text-amber-400 font-semibold mt-0.5 flex items-center gap-2 flex-wrap">
                 <span>
                   {championsDefeated >= 7
-                    ? 'Grande Mestre das 7 Ligas'
+                    ? (uiLang === 'en' ? 'Grand Master of the 7 Leagues' : 'Grande Mestre das 7 Ligas')
                     : badges.length >= BADGES.length
-                    ? 'Campeão Mundial Gen 1–7'
-                    : `Desafiante Regional · ${badges.length}/${BADGES.length} Insígnias`}
+                    ? (uiLang === 'en' ? 'World Champion Gen 1–7' : 'Campeão Mundial Gen 1–7')
+                    : (uiLang === 'en' ? `Regional Challenger · ${badges.length}/${BADGES.length} Badges` : `Desafiante Regional · ${badges.length}/${BADGES.length} Insígnias`)}
                 </span>
                 {championsDefeated > 0 && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px]">
-                    <Trophy className="w-3 h-3" /> {championsDefeated}/7 Campeões Elite Four
+                    <Trophy className="w-3 h-3" /> {championsDefeated}{uiLang === 'en' ? '/7 Elite Four Champions' : '/7 Campeões Elite Four'}
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap gap-4 mt-2.5 text-xs font-mono text-slate-300 tabular-nums">
                 <span>🪙 ${pokedollars.toLocaleString()}</span>
-                <span>💎 {gems} Gemas</span>
+                <span>💎 {gems} {uiLang === 'en' ? 'Gems' : 'Gemas'}</span>
                 <span>⚔️ {elo} ELO</span>
-                <span>📖 {caughtCount} Espécies</span>
+                <span>📖 {caughtCount} {uiLang === 'en' ? 'Species' : 'Espécies'}</span>
               </div>
             </div>
           </div>
@@ -256,7 +258,7 @@ export const TrainerProfile: React.FC<Props> = ({
                       </div>
                       <div className="min-w-0">
                         <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                          Profissão
+                          {uiLang === 'en' ? 'Profession' : 'Profissão'}
                         </div>
                         <div className="font-display font-bold text-base text-white truncate">
                           {skill.label}
@@ -266,7 +268,7 @@ export const TrainerProfile: React.FC<Props> = ({
                     <span
                       className={`px-2.5 py-1 rounded-lg border font-mono font-bold text-xs shrink-0 tabular-nums ${skill.badgeBg}`}
                     >
-                      Nv. {skill.level}
+                      {uiLang === 'en' ? 'Lv. ' : 'Nv. '}{skill.level}
                     </span>
                   </div>
 
@@ -276,7 +278,7 @@ export const TrainerProfile: React.FC<Props> = ({
                       <span className="text-slate-400">EXP</span>
                       <span className={skill.accentText}>
                         {isMax
-                          ? 'MÁX (Nv. 100)'
+                          ? uiLang === 'en' ? 'MAX (Lv. 100)' : 'MÁX (Nv. 100)'
                           : `${safeExp.toLocaleString()} / ${reqExp.toLocaleString()} (${Math.floor(pct)}%)`}
                       </span>
                     </div>
@@ -319,36 +321,36 @@ export const TrainerProfile: React.FC<Props> = ({
               </div>
               <div>
                 <h4 className="font-display font-bold text-white text-base flex items-center gap-2 flex-wrap">
-                  <span>Gold Rush (A cada 6h)</span>
+                  <span>{uiLang === 'en' ? 'Gold Rush (Every 6h)' : 'Gold Rush (A cada 6h)'}</span>
                   <Sparkles className="w-4 h-4 text-amber-400" />
                   {goldRush.active && (
                     <span className="px-2 py-0.5 rounded-md bg-amber-400/25 border border-amber-300/60 text-amber-200 text-[11px] font-mono">
-                      ATIVO · 1/100 Ouro ou Diamante!
+                      {uiLang === 'en' ? 'ACTIVE · 1/100 Gold or Diamond!' : 'ATIVO · 1/100 Ouro ou Diamante!'}
                     </span>
                   )}
                 </h4>
                 <p className="text-xs text-slate-300 mt-0.5">
-                  Ativa por 20 min a chance aumentada de <strong className="text-amber-300">1 em 100 (1%)</strong> para
-                  encontrar <strong className="text-yellow-300">Pedra Dourada</strong> ou{' '}
-                  <strong className="text-cyan-300">Pedra de Diamante</strong> (normal: 1/500), +$3.500, +35 Gemas e 1× Star Piece!
+                  {uiLang === 'en' ? 'Activates an increased chance for 20 min of ' : 'Ativa por 20 min a chance aumentada de '}<strong className="text-amber-300">{uiLang === 'en' ? '1 in 100 (1%)' : '1 em 100 (1%)'}</strong>{uiLang === 'en' ? ' to' : ' para'}
+                  {uiLang === 'en' ? 'find ' : 'encontrar '}<strong className="text-yellow-300">{uiLang === 'en' ? 'Golden Stone' : 'Pedra Dourada'}</strong>{uiLang === 'en' ? ' or' : ' ou'}{' '}
+                  <strong className="text-cyan-300">{uiLang === 'en' ? 'Diamond Stone' : 'Pedra de Diamante'}</strong>{uiLang === 'en' ? ' (normal: 1/500), +$3,500, +35 Gems and 1× Star Piece!' : ' (normal: 1/500), +$3.500, +35 Gemas e 1× Star Piece!'}
                 </p>
               </div>
             </div>
             <div>
               {goldRush.active ? (
                 <div className="px-4 py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-mono font-bold tabular-nums">
-                  ⚡ Ativo: {String(activeMins).padStart(2, '0')}m {String(activeSecs).padStart(2, '0')}s
+                  {uiLang === 'en' ? '⚡ Active: ' : '⚡ Ativo: '}{String(activeMins).padStart(2, '0')}m {String(activeSecs).padStart(2, '0')}s
                 </div>
               ) : goldRush.canClaim ? (
                 <button
                   onClick={onClaimGoldRush}
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-display font-bold text-sm shadow-lg shadow-amber-500/25 cursor-pointer transition-all"
                 >
-                  Ativar Gold Rush! 🪙
+                  {uiLang === 'en' ? 'Activate Gold Rush! 🪙' : 'Ativar Gold Rush! 🪙'}
                 </button>
               ) : (
                 <div className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 text-xs font-mono tabular-nums">
-                  Próximo Gold Rush em {cdHours}h {String(cdMins).padStart(2, '0')}m
+                  {uiLang === 'en' ? 'Next Gold Rush in ' : 'Próximo Gold Rush em '}{cdHours}h {String(cdMins).padStart(2, '0')}m
                 </div>
               )}
             </div>
@@ -356,7 +358,7 @@ export const TrainerProfile: React.FC<Props> = ({
 
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-              Estojo de Insígnias ({badges.length}/{BADGES.length})
+              {uiLang === 'en' ? 'Badge Case (' : 'Estojo de Insígnias ('}{badges.length}/{BADGES.length})
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {BADGES.map((b) => {

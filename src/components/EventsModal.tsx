@@ -219,7 +219,7 @@ export const EventsModal: React.FC<Props> = ({
                         <img src={ev.bossSprite} alt={ev.bossName} referrerPolicy="no-referrer" className="w-16 h-16 object-contain" />
                         <div className="flex-1 min-w-0">
                           <div className="font-bold text-sm text-white truncate">{ev.bossName}</div>
-                          <div className="text-[11px] font-mono text-slate-400">Nv.{ev.bossLevel} · HP Raid Global</div>
+                          <div className="text-[11px] font-mono text-slate-400">Nv.{ev.bossLevel} · {uiLang === 'en' ? 'Global Raid HP' : 'HP Raid Global'}</div>
                           <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5">
                             <div
                               className="h-full bg-gradient-to-r from-red-500 to-amber-500"

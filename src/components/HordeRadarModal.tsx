@@ -3,8 +3,9 @@ import type { ActiveHordeOutbreak } from '../types/game';
 import { POKEMON_SPECIES } from '../data/pokemonData';
 import { WORLD_ZONES } from '../data/worldMaps';
 import { formatCountdownMs } from '../utils/hordeSchedule';
-import { POKEMON_RARITY_META } from '../utils/rarity';
+import { POKEMON_RARITY_META, pokemonRarityLabel } from '../utils/rarity';
 import { sound } from '../utils/audio';
+import { useUiLanguage } from '../utils/i18n';
 import { Clock, MapPin, Navigation, Sparkles, X } from 'lucide-react';
 
 interface Props {
@@ -23,6 +24,7 @@ export const HordeRadarModal: React.FC<Props> = ({
   onClose,
 }) => {
   const [now, setNow] = useState(() => Date.now());
+  const uiLang = useUiLanguage();
 
   useEffect(() => {
     const iv = window.setInterval(() => setNow(Date.now()), 1000);
@@ -42,17 +44,17 @@ export const HordeRadarModal: React.FC<Props> = ({
             </div>
             <div>
               <h2 className="font-display font-bold text-lg text-white">
-                Radar de Hordas & Outbreaks (Ciclo de 3 Horas)
+                {uiLang === 'en' ? 'Horde & Outbreak Radar (3-Hour Cycle)' : 'Radar de Hordas & Outbreaks (Ciclo de 3 Horas)'}
               </h2>
               <p className="text-xs text-slate-400">
-                Hordas de 3 Pokémon iguais para caça Shiny e EVs · Rotações automáticas a cada 3h
+                {uiLang === 'en' ? 'Hordes of 3 identical Pokémon for shiny hunting and EVs · Automatic rotations every 3h' : 'Hordas de 3 Pokémon iguais para caça Shiny e EVs · Rotações automáticas a cada 3h'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-amber-300 tabular-nums whitespace-nowrap">
-              <Clock className="w-3.5 h-3.5" /> Próxima rotação: {remaining}
+              <Clock className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Next rotation:' : 'Próxima rotação:'} {remaining}
             </span>
             <button
               onClick={() => {
@@ -68,8 +70,8 @@ export const HordeRadarModal: React.FC<Props> = ({
 
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
           <div className="px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 leading-relaxed">
-            Como funciona: A cada <strong>3 horas</strong>, novos bandos (3 Pokémon idênticos) aparecem na{' '}
-            <strong className="text-emerald-300">grama escura (;)</strong> das rotas abaixo. Foco brilhante no mapa marca onde o bando está concentrado (100% horda ao pisar no brilho, ou chance natural ao caminhar pela grama escura).
+            {uiLang === 'en' ? 'How it works: Every ' : 'Como funciona: A cada '}<strong>{uiLang === 'en' ? '3 hours' : '3 horas'}</strong>{uiLang === 'en' ? ', new packs (3 identical Pokémon) appear in the' : ', novos bandos (3 Pokémon idênticos) aparecem na'}{' '}
+            <strong className="text-emerald-300">{uiLang === 'en' ? 'dark grass (;)' : 'grama escura (;)'}</strong>{uiLang === 'en' ? ' on the routes below. A bright glow on the map marks where the pack is concentrated (100% horde when you step on the glow, or a natural chance when walking through dark grass).' : ' das rotas abaixo. Foco brilhante no mapa marca onde o bando está concentrado (100% horda ao pisar no brilho, ou chance natural ao caminhar pela grama escura).'}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -103,7 +105,7 @@ export const HordeRadarModal: React.FC<Props> = ({
                         3× {ob.speciesName}
                       </span>
                       <span className={`text-[11px] font-mono font-bold shrink-0 ${rarityMeta.textColor}`}>
-                        {rarityMeta.label}
+                        {pokemonRarityLabel(ob.rarity, uiLang === 'en')}
                       </span>
                     </div>
 
@@ -113,14 +115,14 @@ export const HordeRadarModal: React.FC<Props> = ({
                     </div>
 
                     <div className="text-[11px] font-mono text-slate-400 mt-1 tabular-nums">
-                      Nv.{ob.minLv}–{ob.maxLv} · Taxa Horda {Math.round(ob.encounterChance * 100)}% · +
+                      {uiLang === 'en' ? 'Lv.' : 'Nv.'}{ob.minLv}–{ob.maxLv} · {uiLang === 'en' ? 'Horde rate ' : 'Taxa Horda '}{Math.round(ob.encounterChance * 100)}% · +
                       {Math.round(ob.shinyBonus * 100)}% Shiny
                     </div>
 
                     <div className="mt-2.5 flex items-center justify-between gap-2">
                       {isHere ? (
                         <span className="text-[11px] font-bold text-emerald-300">
-                          Você está nesta rota! Procure a grama escura brilhando.
+                          {uiLang === 'en' ? 'You are on this route! Look for the glowing dark grass.' : 'Você está nesta rota! Procure a grama escura brilhando.'}
                         </span>
                       ) : unlocked ? (
                         <button
@@ -130,11 +132,11 @@ export const HordeRadarModal: React.FC<Props> = ({
                           }}
                           className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                         >
-                          <Navigation className="w-3.5 h-3.5" /> Viajar até a Rota
+                          <Navigation className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Travel to the Route' : 'Viajar até a Rota'}
                         </button>
                       ) : (
                         <span className="text-[11px] font-mono text-amber-300">
-                          Requer {zone?.requiredBadges || 0} Insígnia(s)
+                          {uiLang === 'en' ? 'Requires' : 'Requer'} {zone?.requiredBadges || 0} {uiLang === 'en' ? 'Badge(s)' : 'Insígnia(s)'}
                         </span>
                       )}
                     </div>

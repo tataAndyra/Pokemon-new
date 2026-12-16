@@ -13,6 +13,8 @@ import {
 import { sound } from '../utils/audio';
 import { ItemIcon } from './ItemIcon';
 import { Egg, Pickaxe, Gem, X, Sparkles, Search, Heart, CheckCircle2 } from 'lucide-react';
+import { useUiLanguage } from '../utils/i18n';
+import { itemDescription } from '../data/itemDescEn';
 
 export type DaycareFossilRelicMode = 'daycare' | 'fossil_reviver' | 'relic_buyer';
 
@@ -54,6 +56,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
   addNotification,
   onClose,
 }) => {
+  const uiLang = useUiLanguage();
   const allMons = useMemo(() => [...party, ...pcBox], [party, pcBox]);
   const [parentAUid, setParentAUid] = useState<string>(allMons[0]?.uid || '');
   const [parentBUid, setParentBUid] = useState<string>(allMons[1]?.uid || '');
@@ -78,10 +81,10 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
 
   const breedCheck = useMemo(() => {
     if (!parentA || !parentB || !spA || !spB) {
-      return { ok: false, reason: 'Selecione 2 Pokémon diferentes (da Equipe ou PC Box).' };
+      return { ok: false, reason: uiLang === 'en' ? 'Select 2 different Pokémon (from Party or PC Box).' : 'Selecione 2 Pokémon diferentes (da Equipe ou PC Box).' };
     }
     if (parentA.uid === parentB.uid) {
-      return { ok: false, reason: 'Escolha dois Pokémon diferentes para formar um casal.' };
+      return { ok: false, reason: uiLang === 'en' ? 'Choose two different Pokémon to form a pair.' : 'Escolha dois Pokémon diferentes para formar um casal.' };
     }
     return canPokemonBreedPair(spA, spB);
   }, [parentA, parentB, spA, spB]);
@@ -96,7 +99,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
     if (!breedCheck.ok || !parentA || !parentB || !spA || !spB || !previewBabySpecies) return;
     if (pokedollars < BREED_COST) {
       sound.playHit();
-      addNotification('PokéDollars insuficientes ($1.800) para a Creche!');
+      addNotification(uiLang === 'en' ? 'Not enough PokéDollars ($1,800) for the Day Care!' : 'PokéDollars insuficientes ($1.800) para a Creche!');
       return;
     }
 
@@ -155,10 +158,10 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
 
     onReceivePokemon(finalBaby);
     const note = learnedEggName
-      ? `Nasceu com ${ivCount} IVs herdados (${shuffledKeys.map((k) => k.toUpperCase()).join(', ')}) e o Egg Move ${learnedEggName}!`
-      : `Nasceu com ${ivCount} IVs herdados dos pais!`;
+      ? uiLang === 'en' ? `Born with ${ivCount} inherited IVs (${shuffledKeys.map((k) => k.toUpperCase()).join(', ')}) and the Egg Move ${learnedEggName}!` : `Nasceu com ${ivCount} IVs herdados (${shuffledKeys.map((k) => k.toUpperCase()).join(', ')}) e o Egg Move ${learnedEggName}!`
+      : uiLang === 'en' ? `Born with ${ivCount} IVs inherited from its parents!` : `Nasceu com ${ivCount} IVs herdados dos pais!`;
     setHatchedOrRevived({ pk: finalBaby, note });
-    addNotification(`🥚 Chocou ${finalBaby.name}${finalBaby.shiny ? ' ★SHINY' : ''} Nv.1 na Creche!`);
+    addNotification(uiLang === 'en' ? `🥚 Hatched ${finalBaby.name}${finalBaby.shiny ? ' ★SHINY' : ''} Lv.1 at the Day Care!` : `🥚 Chocou ${finalBaby.name}${finalBaby.shiny ? ' ★SHINY' : ''} Nv.1 na Creche!`);
   };
 
   const handleReviveFossil = (entry: FossilEntry, payMode: 'cash' | 'gems_ore') => {
@@ -166,14 +169,14 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
     if (payMode === 'cash') {
       if (pokedollars < entry.cashPrice) {
         sound.playHit();
-        addNotification('PokéDollars insuficientes para reviver este fóssil!');
+        addNotification(uiLang === 'en' ? 'Not enough PokéDollars to revive this fossil!' : 'PokéDollars insuficientes para reviver este fóssil!');
         return;
       }
       onSpendPokedollars(entry.cashPrice);
     } else {
       if (gems < entry.gemDiscountPrice || oreCount < 1) {
         sound.playHit();
-        addNotification('Gemas ou Minério insuficientes!');
+        addNotification(uiLang === 'en' ? 'Not enough Gems or Ore!' : 'Gemas ou Minério insuficientes!');
         return;
       }
       onSpendGems(entry.gemDiscountPrice);
@@ -202,9 +205,9 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
     onReceivePokemon(finalRevived);
     setHatchedOrRevived({
       pk: finalRevived,
-      note: `${entry.fossilName} restaurado com 2 IVs 31 garantidos (${boostedKeys.map((k) => k.toUpperCase()).join(' & ')})!`,
+      note: uiLang === 'en' ? `${entry.fossilName} restored with 2 guaranteed perfect 31 IVs (${boostedKeys.map((k) => k.toUpperCase()).join(' & ')})!` : `${entry.fossilName} restaurado com 2 IVs 31 garantidos (${boostedKeys.map((k) => k.toUpperCase()).join(' & ')})!`,
     });
-    addNotification(`🦴 ${entry.fossilName} revivido! ${finalRevived.name} Nv.${finalRevived.level} juntou-se a você!`);
+    addNotification(uiLang === 'en' ? `🦴 ${entry.fossilName} revived! ${finalRevived.name} Lv.${finalRevived.level} joined you!` : `🦴 ${entry.fossilName} revivido! ${finalRevived.name} Nv.${finalRevived.level} juntou-se a você!`);
   };
 
   const handleSellRelic = (item: Item, qty: number, reward: 'cash' | 'gems') => {
@@ -215,11 +218,11 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
     if (reward === 'cash') {
       const total = prices.cashPrice * qty;
       onGrantPokedollars(total);
-      addNotification(`💰 Vendeu ${qty}× ${item.name} por $${total.toLocaleString('pt-BR')}!`);
+      addNotification(uiLang === 'en' ? `💰 Sold ${qty}× ${item.name} for $${total.toLocaleString('pt-BR')}!` : `💰 Vendeu ${qty}× ${item.name} por $${total.toLocaleString('pt-BR')}!`);
     } else {
       const totalGems = prices.gemPrice * qty;
       onGrantGems(totalGems);
-      addNotification(`💎 Trocou ${qty}× ${item.name} por ${totalGems} Gemas!`);
+      addNotification(uiLang === 'en' ? `💎 Traded ${qty}× ${item.name} for ${totalGems} Gems!` : `💎 Trocou ${qty}× ${item.name} por ${totalGems} Gemas!`);
     }
   };
 
@@ -254,17 +257,17 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
             <div>
               <h2 className="font-display font-bold text-base sm:text-lg text-white">
                 {mode === 'daycare'
-                  ? 'Creche Pokémon & Breeding'
+                  ? (uiLang === 'en' ? 'Pokémon Day Care & Breeding' : 'Creche Pokémon & Breeding')
                   : mode === 'fossil_reviver'
-                  ? 'Laboratório de Restauração de Fósseis'
-                  : 'Avaliador & Comprador de Relíquias'}
+                  ? (uiLang === 'en' ? 'Fossil Restoration Lab' : 'Laboratório de Restauração de Fósseis')
+                  : (uiLang === 'en' ? 'Relic Appraiser & Buyer' : 'Avaliador & Comprador de Relíquias')}
               </h2>
               <p className="text-[11px] text-slate-400">
                 {mode === 'daycare'
-                  ? 'Cruze dois Pokémon compatíveis ($1.800) para herdar 3 IVs, Natureza, Egg Move e chance Shiny.'
+                  ? (uiLang === 'en' ? 'Breed two compatible Pokémon ($1,800) to inherit 3 IVs, Nature, an Egg Move and a Shiny chance.' : 'Cruze dois Pokémon compatíveis ($1.800) para herdar 3 IVs, Natureza, Egg Move e chance Shiny.')
                   : mode === 'fossil_reviver'
-                  ? 'Reviva Pokémon pré-históricos de Kanto a Kalos com Cash ou desconto em Gemas + Minérios.'
-                  : 'Venda seus minérios raros por alto valor em PokéDollars ou troque por Gemas.'}
+                  ? (uiLang === 'en' ? 'Revive prehistoric Pokémon from Kanto to Kalos with Cash or a discount with Gems + Ores.' : 'Reviva Pokémon pré-históricos de Kanto a Kalos com Cash ou desconto em Gemas + Minérios.')
+                  : (uiLang === 'en' ? 'Sell your rare ores for high PokéDollars value or trade them for Gems.' : 'Venda seus minérios raros por alto valor em PokéDollars ou troque por Gemas.')}
               </p>
             </div>
           </div>
@@ -301,7 +304,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   <span className="font-display font-bold text-sm text-white">
-                    {hatchedOrRevived.pk.name} Nv.{hatchedOrRevived.pk.level}
+                    {hatchedOrRevived.pk.name} {uiLang === 'en' ? 'Lv.' : 'Nv.'}{hatchedOrRevived.pk.level}
                   </span>
                   {hatchedOrRevived.pk.shiny && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 font-bold">
@@ -311,7 +314,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                 </div>
                 <p className="text-xs text-emerald-200 mt-0.5">{hatchedOrRevived.note}</p>
                 <p className="text-[10px] text-slate-300 font-mono mt-0.5">
-                  Natureza: {NATURES[hatchedOrRevived.pk.nature]?.label || hatchedOrRevived.pk.nature} · IVs:{' '}
+                  {uiLang === 'en' ? 'Nature: ' : 'Natureza: '}{NATURES[hatchedOrRevived.pk.nature]?.label || hatchedOrRevived.pk.nature} · IVs:{' '}
                   {hatchedOrRevived.pk.ivs.hp}/{hatchedOrRevived.pk.ivs.atk}/{hatchedOrRevived.pk.ivs.def}/
                   {hatchedOrRevived.pk.ivs.spa}/{hatchedOrRevived.pk.ivs.spd}/{hatchedOrRevived.pk.ivs.spe}
                 </p>
@@ -342,7 +345,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                         : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                     }`}
                   >
-                    Escolher Pai / Mãe A
+                    {uiLang === 'en' ? 'Choose Parent A' : 'Escolher Pai / Mãe A'}
                   </button>
                   <button
                     onClick={() => setActiveSlot('B')}
@@ -352,7 +355,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                         : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                     }`}
                   >
-                    Escolher Pai / Mãe B
+                    {uiLang === 'en' ? 'Choose Parent B' : 'Escolher Pai / Mãe B'}
                   </button>
                 </div>
                 <div className="relative mb-2">
@@ -360,7 +363,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                   <input
                     value={breedSearch}
                     onChange={(e) => setBreedSearch(e.target.value)}
-                    placeholder="Buscar na Equipe ou PC Box..."
+                    placeholder={uiLang === 'en' ? 'Search Party or PC Box...' : 'Buscar na Equipe ou PC Box...'}
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-pink-400"
                   />
                 </div>
@@ -394,7 +397,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                             {isB && <span className="text-[10px] font-bold text-sky-300">SLOT B</span>}
                           </div>
                           <div className="text-[10px] text-slate-400 font-mono">
-                            Nv.{pk.level} · {pk.nature} · IVs:{pk.ivs.hp}/{pk.ivs.atk}/{pk.ivs.def}/{pk.ivs.spa}/
+                            {uiLang === 'en' ? 'Lv.' : 'Nv.'}{pk.level} · {pk.nature} · IVs:{pk.ivs.hp}/{pk.ivs.atk}/{pk.ivs.def}/{pk.ivs.spa}/
                             {pk.ivs.spd}/{pk.ivs.spe}
                           </div>
                         </div>
@@ -408,8 +411,8 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
               <div className="lg:col-span-7 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
-                    { label: 'Pai / Mãe A (Define Natureza 50% & Espécie)', pk: parentA, border: 'border-pink-500/40' },
-                    { label: 'Pai / Mãe B (Parceiro / Ditto)', pk: parentB, border: 'border-sky-500/40' },
+                    { label: uiLang === 'en' ? 'Parent A (Sets Nature 50% & Species)' : 'Pai / Mãe A (Define Natureza 50% & Espécie)', pk: parentA, border: 'border-pink-500/40' },
+                    { label: uiLang === 'en' ? 'Parent B (Partner / Ditto)' : 'Pai / Mãe B (Parceiro / Ditto)', pk: parentB, border: 'border-sky-500/40' },
                   ].map((slot) => (
                     <div
                       key={slot.label}
@@ -440,7 +443,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                           </div>
                         </>
                       ) : (
-                        <div className="text-xs text-slate-500">{slot.label} — Selecione ao lado</div>
+                        <div className="text-xs text-slate-500">{slot.label}{uiLang === 'en' ? ' — Select on the side' : ' — Selecione ao lado'}</div>
                       )}
                     </div>
                   ))}
@@ -450,9 +453,9 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                 <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-display font-bold text-sm text-white flex items-center gap-2">
-                      <Heart className="w-4 h-4 text-pink-400" /> Previsão do Ovo
+                      <Heart className="w-4 h-4 text-pink-400" /> {uiLang === 'en' ? 'Egg Forecast' : 'Previsão do Ovo'}
                     </span>
-                    <span className="text-xs font-mono text-amber-300 font-bold">Taxa: ${BREED_COST.toLocaleString('pt-BR')}</span>
+                    <span className="text-xs font-mono text-amber-300 font-bold">{uiLang === 'en' ? 'Fee: $' : 'Taxa: $'}{BREED_COST.toLocaleString('pt-BR')}</span>
                   </div>
 
                   {breedCheck.ok && previewBabySpecies ? (
@@ -465,13 +468,13 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                         />
                         <div>
                           <div className="text-xs font-bold text-emerald-300">
-                            Compatíveis! O Ovo chocará:
+                            {uiLang === 'en' ? 'Compatible! The Egg will hatch into:' : 'Compatíveis! O Ovo chocará:'}
                           </div>
                           <div className="font-display font-bold text-base text-white">
-                            {previewBabySpecies.name} (Nv. 1)
+                            {previewBabySpecies.name} ({uiLang === 'en' ? 'Lv. 1' : 'Nv. 1'})
                           </div>
                           <div className="text-[11px] text-slate-300">
-                            Herda 3 IVs dos pais · +1 Egg Move compatível · Chance Shiny aumentada!
+                            {uiLang === 'en' ? 'Inherits 3 IVs from its parents · +1 compatible Egg Move · Increased Shiny chance!' : 'Herda 3 IVs dos pais · +1 Egg Move compatível · Chance Shiny aumentada!'}
                           </div>
                         </div>
                       </div>
@@ -481,7 +484,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                         disabled={pokedollars < BREED_COST}
                         className="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 disabled:opacity-40 text-white font-bold text-xs cursor-pointer disabled:cursor-not-allowed"
                       >
-                        🥚 Gerar & Chocar Ovo (${BREED_COST.toLocaleString('pt-BR')})
+                        {uiLang === 'en' ? '🥚 Generate & Hatch Egg (' : '🥚 Gerar & Chocar Ovo ('}${BREED_COST.toLocaleString('pt-BR')})
                       </button>
                     </div>
                   ) : (
@@ -520,7 +523,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                           <h3 className="font-display font-bold text-sm text-white">
                             {entry.fossilName} → {sp.name}
                           </h3>
-                          <span className="text-[11px] font-mono text-amber-300 font-bold">Nv.{entry.level}</span>
+                          <span className="text-[11px] font-mono text-amber-300 font-bold">{uiLang === 'en' ? 'Lv.' : 'Nv.'}{entry.level}</span>
                         </div>
                         <div className="text-[10px] text-slate-400">{entry.regionLabel}</div>
                         <div className="flex gap-1 mt-1">
@@ -544,7 +547,7 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                         disabled={!canCash}
                         className="py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-40 border border-amber-500/40 text-amber-200 text-xs font-bold cursor-pointer disabled:cursor-not-allowed"
                       >
-                        Reviver ${entry.cashPrice.toLocaleString('pt-BR')}
+                        {uiLang === 'en' ? 'Revive ' : 'Reviver '}${entry.cashPrice.toLocaleString('pt-BR')}
                       </button>
                       <button
                         onClick={() => handleReviveFossil(entry, 'gems_ore')}
@@ -578,12 +581,12 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="font-bold text-sm text-white truncate">{it.name}</h3>
                           <span className="text-xs font-mono font-bold text-emerald-300">
-                            Na Mochila: {it.count}
+                            {uiLang === 'en' ? 'In Bag: ' : 'Na Mochila: '}{it.count}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">{it.description}</p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">{itemDescription(it, uiLang === 'en')}</p>
                         <div className="text-[11px] text-slate-300 font-mono mt-1">
-                          Cotação: ${p.cashPrice.toLocaleString('pt-BR')}/un · 💎 {p.gemPrice}/un
+                          {uiLang === 'en' ? 'Price: $' : 'Cotação: $'}${p.cashPrice.toLocaleString('pt-BR')}{uiLang === 'en' ? '/ea' : '/un'} · 💎 {p.gemPrice}{uiLang === 'en' ? '/ea' : '/un'}
                         </div>
                       </div>
                     </div>
@@ -594,14 +597,14 @@ export const DaycareFossilRelicModal: React.FC<Props> = ({
                         disabled={it.count < 1}
                         className="py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-35 border border-amber-500/40 text-amber-200 text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed"
                       >
-                        Vender 1 (${p.cashPrice.toLocaleString('pt-BR')})
+                        {uiLang === 'en' ? 'Sell 1 (' : 'Vender 1 ('}${p.cashPrice.toLocaleString('pt-BR')})
                       </button>
                       <button
                         onClick={() => handleSellRelic(it, it.count, 'cash')}
                         disabled={it.count < 1}
                         className="py-1.5 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 disabled:opacity-35 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold cursor-pointer disabled:cursor-not-allowed"
                       >
-                        Vender Tudo ({it.count})
+                        {uiLang === 'en' ? 'Sell All (' : 'Vender Tudo ('}{it.count})
                       </button>
                       <button
                         onClick={() => handleSellRelic(it, 1, 'gems')}

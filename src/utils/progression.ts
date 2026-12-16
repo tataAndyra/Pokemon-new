@@ -3,6 +3,7 @@ import { POKEMON_SPECIES, getEvHeldItemEffect, normalizeHeldItemId } from '../da
 import { ALTERNATE_FORM_META, calculateStats, expForNextLevel, type AlternateFormMeta } from '../data/typeChart.ts';
 import { getSpeciesLearnset } from './learnsets.ts';
 import { POKEMON_RARITY_META } from './rarity.ts';
+import { getGameSettings } from './settings.ts';
 
 export type PendingEvolution = {
   uid: string;
@@ -45,6 +46,7 @@ function learnMovesUpToLevel(
   pendingMoveLearns: PendingMoveLearn[],
   uid: string
 ): Move[] {
+  const en = getGameSettings().uiLanguage === 'en';
   let moves = [...currentMoves.map((m) => ({ ...m }))];
   const learnset = getSpeciesLearnset(species);
   for (const entry of learnset) {
@@ -52,12 +54,12 @@ function learnMovesUpToLevel(
       const res = teachMoveList(moves, entry.move);
       moves = res.nextMoves;
       if (res.learned) {
-        notifications.push(`${pokemonName} aprendeu ${entry.move.name}!`);
+        notifications.push(en ? `${pokemonName} learned ${entry.move.name}!` : `${pokemonName} aprendeu ${entry.move.name}!`);
       } else if (res.needsPrompt) {
         // Evita enfileirar o mesmo golpe repetido
         if (!pendingMoveLearns.some((p) => p.uid === uid && p.move.id === entry.move.id)) {
           pendingMoveLearns.push({ uid, pokemonName, move: { ...entry.move }, level });
-          notifications.push(`${pokemonName} quer aprender ${entry.move.name}! (abra o resumo para escolher)`);
+          notifications.push(en ? `${pokemonName} wants to learn ${entry.move.name}! (open the summary to choose)` : `${pokemonName} quer aprender ${entry.move.name}! (abra o resumo para escolher)`);
         }
       }
     }
@@ -240,6 +242,7 @@ export function applyExpAndEvsToParty(
   pendingEvolutions: PendingEvolution[];
   pendingMoveLearns: PendingMoveLearn[];
 } {
+  const en = getGameSettings().uiLanguage === 'en';
   const totalExp = calculateBattleExp(defeatedEnemies, opts);
   const gainedEvs: Partial<StatBlock> = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
 
@@ -300,12 +303,12 @@ export function applyExpAndEvsToParty(
           toName: evo.name,
           level: nextLv,
         });
-        notifications.push(`O que? ${current.name} está evoluindo!`);
+        notifications.push(en ? `What? ${current.name} is evolving!` : `O que? ${current.name} está evoluindo!`);
       }
     }
 
     if (nextLv > pk.level) {
-      notifications.push(`${current.name} subiu para o Nv.${nextLv}!`);
+      notifications.push(en ? `${current.name} grew to Lv.${nextLv}!` : `${current.name} subiu para o Nv.${nextLv}!`);
     }
 
     const nextEvs = { ...current.evs };
@@ -342,7 +345,7 @@ export function applyExpAndEvsToParty(
       const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
       if (evo && !pendingEvolutions.some((p) => p.uid === current.uid)) {
         pendingEvolutions.push({ uid: current.uid, fromSpeciesId: sp.id, toSpeciesId: evo.id, toName: evo.name, level: nextLv });
-        notifications.push(`O que? ${current.name} está evoluindo!`);
+        notifications.push(en ? `What? ${current.name} is evolving!` : `O que? ${current.name} está evoluindo!`);
       }
     }
     return {
@@ -366,6 +369,7 @@ export function levelUpWithCandy(pk: PokemonInstance): {
   pendingEvolutions: PendingEvolution[];
   pendingMoveLearns: PendingMoveLearn[];
 } {
+  const en = getGameSettings().uiLanguage === 'en';
   const notifications: string[] = [];
   const evolvedIds: number[] = [];
   const pendingEvolutions: PendingEvolution[] = [];
@@ -384,10 +388,10 @@ export function levelUpWithCandy(pk: PokemonInstance): {
     const evo = POKEMON_SPECIES.find((s) => s.id === sp.evolvesTo!.speciesId);
     if (evo) {
       pendingEvolutions.push({ uid: current.uid, fromSpeciesId: sp.id, toSpeciesId: evo.id, toName: evo.name, level: nextLv });
-      notifications.push(`O que? ${current.name} está evoluindo!`);
+      notifications.push(en ? `What? ${current.name} is evolving!` : `O que? ${current.name} está evoluindo!`);
     }
   } else {
-    notifications.push(`${current.name} subiu para o Nv.${nextLv}!`);
+    notifications.push(en ? `${current.name} grew to Lv.${nextLv}!` : `${current.name} subiu para o Nv.${nextLv}!`);
   }
 
   const nextStats = calculateStats(sp, nextLv, current.ivs, current.evs, current.nature);

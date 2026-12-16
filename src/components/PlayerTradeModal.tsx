@@ -3,6 +3,7 @@ import { X, Check, Coins, Package, Repeat } from 'lucide-react';
 import type { PokemonInstance } from '../types/game';
 import type { TradeSession } from '../services/firebase';
 import { getPokemonSpriteUrl } from '../utils/sprites';
+import { useUiLanguage } from '../utils/i18n';
 
 interface TradeItemOption {
   id: string;
@@ -37,6 +38,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
   onAccept,
   onCancel,
 }) => {
+  const uiLang = useUiLanguage();
   const isFrom = trade.fromUid === myUid;
   const otherName = isFrom ? trade.toName : trade.fromName;
   const myOffer = isFrom ? trade.fromOffer : trade.toOffer;
@@ -55,10 +57,10 @@ export const PlayerTradeModal: React.FC<Props> = ({
 
   const myMons = useMemo(
     () => [
-      ...myParty.map((p) => ({ mon: p, where: 'Time' })),
+      ...myParty.map((p) => ({ mon: p, where: uiLang === 'en' ? 'Party' : 'Time' })),
       ...myBox.map((p) => ({ mon: p, where: 'Box' })),
     ],
-    [myParty, myBox]
+    [myParty, myBox, uiLang]
   );
 
   const applyMoney = (raw: string) => {
@@ -73,13 +75,13 @@ export const PlayerTradeModal: React.FC<Props> = ({
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 sticky top-0 bg-slate-900 z-10">
           <div className="flex items-center gap-2 min-w-0">
             <Repeat className="w-4 h-4 text-emerald-400 shrink-0" />
-            <h3 className="font-display font-bold text-sm truncate">Troca com {otherName}</h3>
+            <h3 className="font-display font-bold text-sm truncate">{uiLang === 'en' ? 'Trade with' : 'Troca com'} {otherName}</h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
             className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 cursor-pointer shrink-0"
-            aria-label="Cancelar troca"
+            aria-label={uiLang === 'en' ? 'Cancel trade' : 'Cancelar troca'}
           >
 
             <X className="w-4 h-4" />
@@ -88,14 +90,14 @@ export const PlayerTradeModal: React.FC<Props> = ({
 
         {!canTradeHere && (
           <p className="mx-4 mt-3 rounded-xl bg-amber-950/60 border border-amber-500/40 text-amber-200 text-[11px] px-3 py-2">
-            ⚠️ Os dois precisam estar no mesmo PokéCenter para confirmar a troca.
+            {uiLang === 'en' ? '⚠️ Both trainers must be in the same Pokémon Center to confirm the trade.' : '⚠️ Os dois precisam estar no mesmo PokéCenter para confirmar a troca.'}
           </p>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
           {/* Minha oferta */}
           <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-            <p className="text-[11px] font-black tracking-wide text-sky-300 uppercase mb-2">Sua oferta</p>
+            <p className="text-[11px] font-black tracking-wide text-sky-300 uppercase mb-2">{uiLang === 'en' ? 'Your offer' : 'Sua oferta'}</p>
             <div className="flex flex-col gap-2 max-h-52 overflow-y-auto pr-1">
               {myMons.map(({ mon, where }) => {
                 const selected = myOffer?.uid === mon.uid;
@@ -119,7 +121,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs font-bold truncate">
                         {mon.shiny ? '✨ ' : ''}
-                        {mon.name} <span className="text-slate-400 font-normal">Nv.{mon.level}</span>
+                        {mon.name} <span className="text-slate-400 font-normal">{uiLang === 'en' ? 'Lv.' : 'Nv.'}{mon.level}</span>
                       </span>
                       <span className="block text-[10px] text-slate-500">{where}</span>
                     </span>
@@ -127,11 +129,11 @@ export const PlayerTradeModal: React.FC<Props> = ({
                   </button>
                 );
               })}
-              {myMons.length === 0 && <p className="text-[11px] text-slate-500">Nenhum Pokémon para trocar.</p>}
+              {myMons.length === 0 && <p className="text-[11px] text-slate-500">{uiLang === 'en' ? 'No Pokémon to trade.' : 'Nenhum Pokémon para trocar.'}</p>}
             </div>
 
             <label className="mt-3 flex items-center gap-2 text-[11px] text-slate-400">
-              <Package className="w-3.5 h-3.5 shrink-0" /> Item da mochila
+              <Package className="w-3.5 h-3.5 shrink-0" /> {uiLang === 'en' ? 'Bag item' : 'Item da mochila'}
             </label>
             <select
               value={myItem?.id || ''}
@@ -141,7 +143,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
               }}
               className="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white cursor-pointer"
             >
-              <option value="">— nenhum item —</option>
+              <option value="">{uiLang === 'en' ? '— no item —' : '— nenhum item —'}</option>
               {myInventory.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.icon || ''} {i.name} (x{i.count})
@@ -150,7 +152,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
             </select>
 
             <label className="mt-3 flex items-center gap-2 text-[11px] text-slate-400">
-              <Coins className="w-3.5 h-3.5 shrink-0" /> Dinheiro (P$)
+              <Coins className="w-3.5 h-3.5 shrink-0" /> {uiLang === 'en' ? 'Money (P$)' : 'Dinheiro (P$)'}
             </label>
             <input
               type="number"
@@ -162,19 +164,19 @@ export const PlayerTradeModal: React.FC<Props> = ({
                 applyMoney(e.target.value);
               }}
               onBlur={() => applyMoney(moneyInput)}
-              placeholder={`0 (você tem P$ ${myMoney.toLocaleString()})`}
+              placeholder={uiLang === 'en' ? `0 (you have P$ ${myMoney.toLocaleString()})` : `0 (você tem P$ ${myMoney.toLocaleString()})`}
               className="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
             />
             {myItem && <p className="mt-1 text-[11px] text-slate-400">Item: {myItem.name} x{myItem.count}</p>}
             <p className="mt-2 text-[10px] text-slate-500">
-              Vale presente: pode confirmar sem Pokémon (só item/dinheiro, ou nada) — ele recebe o que você ofertou.
+              {uiLang === 'en' ? 'Gift value: you can confirm without a Pokémon (item/money only, or nothing) — they receive what you offered.' : 'Vale presente: pode confirmar sem Pokémon (só item/dinheiro, ou nada) — ele recebe o que você ofertou.'}
             </p>
           </div>
 
           {/* Oferta do outro */}
           <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
             <p className="text-[11px] font-black tracking-wide text-emerald-300 uppercase mb-2">
-              Oferta de {otherName} {theirAccept ? '✓ confirmou' : ''}
+              {uiLang === 'en' ? 'Offer from' : 'Oferta de'} {otherName} {theirAccept ? (uiLang === 'en' ? '✓ confirmed' : '✓ confirmou') : ''}
             </p>
             {theirOffer ? (
               <div className="flex items-center gap-3 rounded-lg bg-slate-900 border border-slate-800 px-3 py-2">
@@ -189,26 +191,26 @@ export const PlayerTradeModal: React.FC<Props> = ({
                     {theirOffer.shiny ? '✨ ' : ''}
                     {theirOffer.name}
                   </p>
-                  <p className="text-[11px] text-slate-400">Nv.{theirOffer.level} · OT {theirOffer.ot || otherName}</p>
+                  <p className="text-[11px] text-slate-400">{uiLang === 'en' ? 'Lv.' : 'Nv.'}{theirOffer.level} · OT {theirOffer.ot || otherName}</p>
                 </div>
               </div>
             ) : (
               <p className="text-[11px] text-slate-500 rounded-lg bg-slate-900 border border-slate-800 px-3 py-3">
                 {theirItem || theirMoneyOffer > 0
-                  ? 'Nenhum Pokémon nesta oferta.'
-                  : `Aguardando ${otherName} definir a oferta…`}
+                  ? uiLang === 'en' ? 'No Pokémon in this offer.' : 'Nenhum Pokémon nesta oferta.'
+                  : uiLang === 'en' ? `Waiting for ${otherName} to set the offer…` : `Aguardando ${otherName} definir a oferta…`}
               </p>
             )}
             {theirItem && <p className="mt-2 text-[11px] text-slate-300">🎁 {theirItem.name} x{theirItem.count}</p>}
             {theirMoneyOffer > 0 && <p className="mt-1 text-[11px] text-amber-300">💰 P$ {theirMoneyOffer.toLocaleString()}</p>}
             <div className="mt-3 text-[11px] text-slate-400 flex flex-col gap-1">
               <p>
-                Você: <strong className={myOffer ? 'text-emerald-300' : 'text-slate-500'}>{myOffer ? `${myOffer.name} ${myAccept ? '(confirmado ✓)' : ''}` : 'nenhum Pokémon ainda'}</strong>
+                {uiLang === 'en' ? 'You:' : 'Você:'} <strong className={myOffer ? 'text-emerald-300' : 'text-slate-500'}>{myOffer ? `${myOffer.name} ${myAccept ? uiLang === 'en' ? '(confirmed ✓)' : '(confirmado ✓)' : ''}` : uiLang === 'en' ? 'no Pokémon yet' : 'nenhum Pokémon ainda'}</strong>
               </p>
               <p>
                 {otherName}:{' '}
                 <strong className={theirOffer ? 'text-emerald-300' : 'text-slate-500'}>
-                  {theirOffer ? `${theirOffer.name} ${theirAccept ? '(confirmado ✓)' : ''}` : 'escolhendo…'}
+                  {theirOffer ? `${theirOffer.name} ${theirAccept ? uiLang === 'en' ? '(confirmed ✓)' : '(confirmado ✓)' : ''}` : uiLang === 'en' ? 'choosing…' : 'escolhendo…'}
                 </strong>
               </p>
             </div>
@@ -216,7 +218,7 @@ export const PlayerTradeModal: React.FC<Props> = ({
         </div>
 
         <p className="px-4 pb-1 text-[10px] text-slate-600">
-          sync {new Date(trade.updatedAt || trade.createdAt).toLocaleTimeString('pt-BR')} • {trade.status} • eu {myAccept ? '✓' : '—'} ele {theirAccept ? '✓' : '—'} • oferta dele: {(theirOffer?.name || '—')}
+          sync {new Date(trade.updatedAt || trade.createdAt).toLocaleTimeString(uiLang === 'en' ? 'en-US' : 'pt-BR')} • {trade.status} • {uiLang === 'en' ? 'me' : 'eu'} {myAccept ? '✓' : '—'} {uiLang === 'en' ? 'them' : 'ele'} {theirAccept ? '✓' : '—'} • {uiLang === 'en' ? 'their offer:' : 'oferta dele:'} {(theirOffer?.name || '—')}
         </p>
 
         {/* Footer */}
@@ -226,16 +228,16 @@ export const PlayerTradeModal: React.FC<Props> = ({
             onClick={onCancel}
             className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer"
           >
-            Cancelar
+            {uiLang === 'en' ? 'Cancel' : 'Cancelar'}
           </button>
           <button
             type="button"
             disabled={myAccept || !canTradeHere}
             onClick={onAccept}
             className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-xs font-black cursor-pointer"
-            title={!canTradeHere ? 'Precisa estar dentro de um PokéCenter (os dois)' : undefined}
+            title={!canTradeHere ? uiLang === 'en' ? 'You both need to be inside a Pokémon Center' : 'Precisa estar dentro de um PokéCenter (os dois)' : undefined}
           >
-            {myAccept ? 'Confirmado ✓ aguardando outro…' : 'Confirmar troca'}
+            {myAccept ? uiLang === 'en' ? 'Confirmed ✓ waiting for the other…' : 'Confirmado ✓ aguardando outro…' : uiLang === 'en' ? 'Confirm trade' : 'Confirmar troca'}
           </button>
         </div>
       </div>

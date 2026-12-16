@@ -22,6 +22,8 @@ import {
   Check,
   AlertCircle,
 } from 'lucide-react';
+import { useUiLanguage } from '../utils/i18n';
+import { moveDescription } from '../data/moveDescEn';
 
 export type MoveServiceMode =
   | 'move_tutor'
@@ -42,42 +44,6 @@ interface Props {
   addNotification: (msg: string) => void;
   onClose: () => void;
 }
-
-const MODE_HEADER: Record<
-  MoveServiceMode,
-  { title: string; subtitle: string; icon: React.ReactNode; accent: string }
-> = {
-  move_tutor: {
-    title: 'Tutor de Golpes Competitivos',
-    subtitle: 'Ensine Hazards, Pivots, Coberturas e TMs raras pagando em Cash, Pontos PvP ou Gemas.',
-    icon: <GraduationCap className="w-5 h-5 text-amber-400" />,
-    accent: 'border-amber-500/40 bg-amber-500/10',
-  },
-  egg_tutor: {
-    title: 'Tutora de Egg Moves & Prioridade',
-    subtitle: 'Golpes hereditários raros, prioridades e setups exclusivos para PvE & Competitivo.',
-    icon: <Egg className="w-5 h-5 text-pink-400" />,
-    accent: 'border-pink-500/40 bg-pink-500/10',
-  },
-  move_relearner: {
-    title: 'Lembrador de Golpes (Move Relearner)',
-    subtitle: 'Relembre qualquer golpe antigo do learnset da espécie até o nível atual por $600.',
-    icon: <BookOpen className="w-5 h-5 text-sky-400" />,
-    accent: 'border-sky-500/40 bg-sky-500/10',
-  },
-  move_deleter: {
-    title: 'Apagador de Golpes (Move Deleter)',
-    subtitle: 'Remova gratuitamente golpes indesejados para abrir espaço no moveset (mínimo 1 golpe).',
-    icon: <Eraser className="w-5 h-5 text-rose-400" />,
-    accent: 'border-rose-500/40 bg-rose-500/10',
-  },
-  nature_expert: {
-    title: 'Especialista em Mints & Natureza',
-    subtitle: 'Ajuste a Natureza ideal do seu Pokémon para +10% no atributo principal ($4.500 ou 25 Gemas).',
-    icon: <Leaf className="w-5 h-5 text-emerald-400" />,
-    accent: 'border-emerald-500/40 bg-emerald-500/10',
-  },
-};
 
 const RELEARN_PRICE = 600;
 const NATURE_CASH_PRICE = 4500;
@@ -108,6 +74,43 @@ export const MoveServicesModal: React.FC<Props> = ({
   addNotification,
   onClose,
 }) => {
+  const uiLang = useUiLanguage();
+  const MODE_HEADER: Record<
+    MoveServiceMode,
+    { title: string; subtitle: string; icon: React.ReactNode; accent: string }
+  > = {
+    move_tutor: {
+      title: uiLang === 'en' ? 'Competitive Move Tutor' : 'Tutor de Golpes Competitivos',
+      subtitle: uiLang === 'en' ? 'Teach Hazards, Pivots, Coverage and rare TMs paying with Cash, PvP Points or Gems.' : 'Ensine Hazards, Pivots, Coberturas e TMs raras pagando em Cash, Pontos PvP ou Gemas.',
+      icon: <GraduationCap className="w-5 h-5 text-amber-400" />,
+      accent: 'border-amber-500/40 bg-amber-500/10',
+    },
+    egg_tutor: {
+      title: uiLang === 'en' ? 'Egg Moves & Priority Tutor' : 'Tutora de Egg Moves & Prioridade',
+      subtitle: uiLang === 'en' ? 'Rare bred moves, priority moves and exclusive setups for PvE & Competitive.' : 'Golpes hereditários raros, prioridades e setups exclusivos para PvE & Competitivo.',
+      icon: <Egg className="w-5 h-5 text-pink-400" />,
+      accent: 'border-pink-500/40 bg-pink-500/10',
+    },
+    move_relearner: {
+      title: uiLang === 'en' ? 'Move Reminder (Move Relearner)' : 'Lembrador de Golpes (Move Relearner)',
+      subtitle: uiLang === 'en' ? 'Recall any old move from the species learnset up to the current level for $600.' : 'Relembre qualquer golpe antigo do learnset da espécie até o nível atual por $600.',
+      icon: <BookOpen className="w-5 h-5 text-sky-400" />,
+      accent: 'border-sky-500/40 bg-sky-500/10',
+    },
+    move_deleter: {
+      title: uiLang === 'en' ? 'Move Deleter' : 'Apagador de Golpes (Move Deleter)',
+      subtitle: uiLang === 'en' ? 'Remove unwanted moves for free to open up moveset space (minimum 1 move).' : 'Remova gratuitamente golpes indesejados para abrir espaço no moveset (mínimo 1 golpe).',
+      icon: <Eraser className="w-5 h-5 text-rose-400" />,
+      accent: 'border-rose-500/40 bg-rose-500/10',
+    },
+    nature_expert: {
+      title: uiLang === 'en' ? 'Mint & Nature Expert' : 'Especialista em Mints & Natureza',
+      subtitle: uiLang === 'en' ? "Set your Pokémon's ideal Nature for +10% to its main stat ($4,500 or 25 Gems)." : 'Ajuste a Natureza ideal do seu Pokémon para +10% no atributo principal ($4.500 ou 25 Gemas).',
+      icon: <Leaf className="w-5 h-5 text-emerald-400" />,
+      accent: 'border-emerald-500/40 bg-emerald-500/10',
+    },
+  };
+
   const [boxTab, setBoxTab] = useState<'party' | 'pc'>(party.length > 0 ? 'party' : 'pc');
   const [searchPk, setSearchPk] = useState('');
   const [selectedUid, setSelectedUid] = useState<string>(party[0]?.uid || pcBox[0]?.uid || '');
@@ -182,7 +185,7 @@ export const MoveServicesModal: React.FC<Props> = ({
   const commitTeachMove = (action: PendingTeachAction, replaceIdx?: number) => {
     if (!selected) return;
     if (hasMove(action.move.id)) {
-      setStatusFeedback({ ok: false, text: `${selected.name} já conhece ${action.move.name}!` });
+      setStatusFeedback({ ok: false, text: uiLang === 'en' ? `${selected.name} already knows ${action.move.name}!` : `${selected.name} já conhece ${action.move.name}!` });
       return;
     }
     const freshMove: Move = { ...action.move, pp: action.move.maxPp };
@@ -198,9 +201,9 @@ export const MoveServicesModal: React.FC<Props> = ({
         action.currency === 'pokedollars'
           ? 'PokéDollars'
           : action.currency === 'pvpPoints'
-          ? 'Pontos PvP'
-          : 'Gemas';
-      setStatusFeedback({ ok: false, text: `${currLabel} insuficientes para ensinar ${action.move.name}!` });
+          ? (uiLang === 'en' ? 'PvP Points' : 'Pontos PvP')
+          : (uiLang === 'en' ? 'Gems' : 'Gemas');
+      setStatusFeedback({ ok: false, text: uiLang === 'en' ? `Not enough ${currLabel} to teach ${action.move.name}!` : `${currLabel} insuficientes para ensinar ${action.move.name}!` });
       sound.playHit();
       return;
     }
@@ -217,8 +220,8 @@ export const MoveServicesModal: React.FC<Props> = ({
     onUpdatePokemon({ ...selected, moves: currentMoves });
     setPendingTeach(null);
     const msg = replacedName
-      ? `${selected.name} esqueceu ${replacedName} e aprendeu ${freshMove.name}!`
-      : `${selected.name} aprendeu ${freshMove.name}!`;
+      ? uiLang === 'en' ? `${selected.name} forgot ${replacedName} and learned ${freshMove.name}!` : `${selected.name} esqueceu ${replacedName} e aprendeu ${freshMove.name}!`
+      : uiLang === 'en' ? `${selected.name} learned ${freshMove.name}!` : `${selected.name} aprendeu ${freshMove.name}!`;
     setStatusFeedback({ ok: true, text: msg });
     addNotification(`📘 ${msg}`);
   };
@@ -227,14 +230,14 @@ export const MoveServicesModal: React.FC<Props> = ({
     if (!selected) return;
     if (selected.moves.length <= 1) {
       sound.playHit();
-      setStatusFeedback({ ok: false, text: 'Todo Pokémon precisa manter pelo menos 1 golpe!' });
+      setStatusFeedback({ ok: false, text: uiLang === 'en' ? 'Every Pokémon must keep at least 1 move!' : 'Todo Pokémon precisa manter pelo menos 1 golpe!' });
       return;
     }
     const removed = selected.moves[slotIdx];
     const nextMoves = selected.moves.filter((_, idx) => idx !== slotIdx);
     sound.playClick();
     onUpdatePokemon({ ...selected, moves: nextMoves });
-    const msg = `${selected.name} esqueceu ${removed.name} gratuitamente.`;
+    const msg = uiLang === 'en' ? `${selected.name} forgot ${removed.name} for free.` : `${selected.name} esqueceu ${removed.name} gratuitamente.`;
     setStatusFeedback({ ok: true, text: msg });
     addNotification(`🧹 ${msg}`);
   };
@@ -242,7 +245,7 @@ export const MoveServicesModal: React.FC<Props> = ({
   const handleApplyNature = (newNature: string, currency: 'pokedollars' | 'gems') => {
     if (!selected || !selectedSpecies) return;
     if (selected.nature === newNature) {
-      setStatusFeedback({ ok: false, text: `${selected.name} já possui a natureza ${newNature}!` });
+      setStatusFeedback({ ok: false, text: uiLang === 'en' ? `${selected.name} already has the ${newNature} nature!` : `${selected.name} já possui a natureza ${newNature}!` });
       return;
     }
     const cost = currency === 'pokedollars' ? NATURE_CASH_PRICE : NATURE_GEM_PRICE;
@@ -250,7 +253,7 @@ export const MoveServicesModal: React.FC<Props> = ({
       sound.playHit();
       setStatusFeedback({
         ok: false,
-        text: currency === 'pokedollars' ? 'PokéDollars insuficientes!' : 'Gemas insuficientes!',
+        text: currency === 'pokedollars' ? (uiLang === 'en' ? 'Not enough PokéDollars!' : 'PokéDollars insuficientes!') : (uiLang === 'en' ? 'Not enough Gems!' : 'Gemas insuficientes!'),
       });
       return;
     }
@@ -276,7 +279,7 @@ export const MoveServicesModal: React.FC<Props> = ({
       stats: { ...newStats, hp: adjustedHp },
     });
     const natLabel = NATURES[newNature]?.label || newNature;
-    const msg = `${selected.name} mudou para a natureza ${natLabel}!`;
+    const msg = uiLang === 'en' ? `${selected.name} changed to the ${natLabel} nature!` : `${selected.name} mudou para a natureza ${natLabel}!`;
     setStatusFeedback({ ok: true, text: msg });
     addNotification(`🌿 ${msg}`);
   };
@@ -314,7 +317,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                 onClose();
               }}
               className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
-              aria-label="Fechar"
+              aria-label={uiLang === 'en' ? 'Close' : 'Fechar'}
             >
               <X className="w-5 h-5" />
             </button>
@@ -335,7 +338,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                       : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  Equipe ({party.length}/6)
+                  {uiLang === 'en' ? 'Party (' : 'Equipe ('}{party.length}/6)
                 </button>
                 <button
                   onClick={() => setBoxTab('pc')}
@@ -353,7 +356,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                 <input
                   value={searchPk}
                   onChange={(e) => setSearchPk(e.target.value)}
-                  placeholder="Filtrar Pokémon..."
+                  placeholder={uiLang === 'en' ? 'Filter Pokémon...' : 'Filtrar Pokémon...'}
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
@@ -362,7 +365,7 @@ export const MoveServicesModal: React.FC<Props> = ({
             <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
               {filteredPokemon.length === 0 ? (
                 <div className="text-center text-xs text-slate-500 py-8">
-                  Nenhum Pokémon encontrado nesta aba.
+                  {uiLang === 'en' ? 'No Pokémon found in this tab.' : 'Nenhum Pokémon encontrado nesta aba.'}
                 </div>
               ) : (
                 filteredPokemon.map((pk) => {
@@ -389,7 +392,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                           {pk.shiny && <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />}
                         </div>
                         <div className="text-[10px] text-slate-400">
-                          Nv.{pk.level} · {pk.nature}
+                          {uiLang === 'en' ? 'Lv.' : 'Nv.'}{pk.level} · {pk.nature}
                         </div>
                         <div className="flex gap-1 mt-0.5">
                           {pk.types.filter(Boolean).map((t) => (
@@ -415,9 +418,9 @@ export const MoveServicesModal: React.FC<Props> = ({
             {!selected || !selectedSpecies ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
                 <AlertCircle className="w-10 h-10 text-slate-500 mb-3" />
-                <p className="text-sm font-bold text-white">Você ainda não possui Pokémon!</p>
+                <p className="text-sm font-bold text-white">{uiLang === 'en' ? "You don't have any Pokémon yet!" : 'Você ainda não possui Pokémon!'}</p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Escolha seu inicial no Laboratório ou capture Pokémon na grama para usar este serviço.
+                  {uiLang === 'en' ? 'Choose your starter at the Lab or catch Pokémon in the grass to use this service.' : 'Escolha seu inicial no Laboratório ou capture Pokémon na grama para usar este serviço.'}
                 </p>
               </div>
             ) : (
@@ -433,7 +436,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-display font-bold text-base text-white">{selected.name}</h3>
-                        <span className="text-xs font-mono text-amber-300 font-bold">Nv.{selected.level}</span>
+                        <span className="text-xs font-mono text-amber-300 font-bold">{uiLang === 'en' ? 'Lv.' : 'Nv.'}{selected.level}</span>
                         {selected.shiny && (
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
                             ★ Shiny
@@ -441,7 +444,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                         )}
                       </div>
                       <p className="text-[11px] text-slate-400 mt-0.5">
-                        Natureza: <span className="text-emerald-300 font-semibold">{NATURES[selected.nature]?.label || selected.nature}</span> · Habilidade:{' '}
+                        {uiLang === 'en' ? 'Nature: ' : 'Natureza: '}<span className="text-emerald-300 font-semibold">{NATURES[selected.nature]?.label || selected.nature}</span> {uiLang === 'en' ? '· Ability:' : '· Habilidade:'}{' '}
                         <span className="text-sky-300 font-semibold">{selected.ability}</span>
                       </p>
                     </div>
@@ -489,17 +492,17 @@ export const MoveServicesModal: React.FC<Props> = ({
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-xs font-bold text-amber-300 uppercase tracking-wide">
-                          Substituir qual golpe por {pendingTeach.move.name}?
+                          {uiLang === 'en' ? 'Which move should be replaced by ' : 'Substituir qual golpe por '}{pendingTeach.move.name}?
                         </p>
                         <p className="text-[11px] text-slate-300 mt-0.5">
-                          {selected.name} já possui 4 golpes. Escolha abaixo qual slot será substituído ({pendingTeach.label}):
+                          {selected.name}{uiLang === 'en' ? ' already has 4 moves. Choose below which slot will be replaced (' : ' já possui 4 golpes. Escolha abaixo qual slot será substituído ('}{pendingTeach.label}):
                         </p>
                       </div>
                       <button
                         onClick={() => setPendingTeach(null)}
                         className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 cursor-pointer"
                       >
-                        Cancelar
+                        {uiLang === 'en' ? 'Cancel' : 'Cancelar'}
                       </button>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -514,10 +517,10 @@ export const MoveServicesModal: React.FC<Props> = ({
                               Slot #{idx + 1}: {mv.name}
                             </div>
                             <div className="text-[10px] text-slate-400">
-                              {mv.type} · Pod {mv.power || '—'} · PP {mv.maxPp}
+                              {mv.type} {uiLang === 'en' ? '· Pwr ' : '· Pod '}{mv.power || '—'} · PP {mv.maxPp}
                             </div>
                           </div>
-                          <span className="text-[11px] font-bold text-amber-300">Substituir →</span>
+                          <span className="text-[11px] font-bold text-amber-300">{uiLang === 'en' ? 'Replace →' : 'Substituir →'}</span>
                         </button>
                       ))}
                     </div>
@@ -533,7 +536,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                         <input
                           value={moveSearch}
                           onChange={(e) => setMoveSearch(e.target.value)}
-                          placeholder="Buscar golpe por nome, tipo ou efeito..."
+                          placeholder={uiLang === 'en' ? 'Search moves by name, type or effect...' : 'Buscar golpe por nome, tipo ou efeito...'}
                           className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         />
                       </div>
@@ -544,7 +547,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                           onChange={(e) => setOnlyCompatible(e.target.checked)}
                           className="accent-emerald-500"
                         />
-                        Apenas compatíveis com {selected.name}
+                        {uiLang === 'en' ? 'Only compatible with ' : 'Apenas compatíveis com '}{selected.name}
                       </label>
                     </div>
 
@@ -559,7 +562,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                               : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                           }`}
                         >
-                          {tag}
+                          {tag === 'Todos' ? (uiLang === 'en' ? 'All' : 'Todos') : tag}
                         </button>
                       ))}
                     </div>
@@ -567,7 +570,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       {filteredTutorOffers.length === 0 ? (
                         <div className="col-span-full text-center py-10 text-xs text-slate-400 bg-slate-950/50 rounded-2xl border border-slate-800">
-                          Nenhum golpe encontrado com este filtro. Desmarque “Apenas compatíveis” ou ajuste a busca.
+                          {uiLang === 'en' ? 'No moves found with this filter. Uncheck “Only compatible” or adjust your search.' : 'Nenhum golpe encontrado com este filtro. Desmarque “Apenas compatíveis” ou ajuste a busca.'}
                         </div>
                       ) : (
                         filteredTutorOffers.map((offer: TutorMoveOffer) => {
@@ -598,9 +601,9 @@ export const MoveServicesModal: React.FC<Props> = ({
                                       }`}
                                     >
                                       {offer.move.category === 'physical'
-                                        ? 'Físico'
+                                        ? (uiLang === 'en' ? 'Physical' : 'Físico')
                                         : offer.move.category === 'special'
-                                        ? 'Especial'
+                                        ? (uiLang === 'en' ? 'Special' : 'Especial')
                                         : 'Status'}
                                     </span>
                                   </div>
@@ -609,25 +612,25 @@ export const MoveServicesModal: React.FC<Props> = ({
                                   </span>
                                 </div>
                                 <div className="text-[11px] text-slate-400 font-mono mt-1 flex flex-wrap gap-2">
-                                  <span>Poder: {offer.move.power || '—'}</span>
-                                  <span>Prec: {offer.move.accuracy}%</span>
+                                  <span>{uiLang === 'en' ? 'Power: ' : 'Poder: '}{offer.move.power || '—'}</span>
+                                  <span>{uiLang === 'en' ? 'Acc: ' : 'Prec: '}{offer.move.accuracy}%</span>
                                   <span>PP: {offer.move.maxPp}</span>
                                   {offer.move.priority ? (
                                     <span className="text-amber-300 font-bold">
-                                      Prio {offer.move.priority > 0 ? `+${offer.move.priority}` : offer.move.priority}
+                                      {uiLang === 'en' ? 'Priority ' : 'Prio '}{offer.move.priority > 0 ? `+${offer.move.priority}` : offer.move.priority}
                                     </span>
                                   ) : null}
                                 </div>
-                                <p className="text-[11px] text-slate-300 mt-1">{offer.move.description}</p>
+                                <p className="text-[11px] text-slate-300 mt-1">{moveDescription(offer.move, uiLang === 'en')}</p>
                               </div>
 
                               {known ? (
                                 <div className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                                  <Check className="w-3.5 h-3.5" /> Já aprendido por {selected.name}
+                                  <Check className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Already learned by ' : 'Já aprendido por '}{selected.name}
                                 </div>
                               ) : !compatible ? (
                                 <div className="text-[11px] text-slate-500 font-semibold">
-                                  Incompatível com os tipos de {selected.name}
+                                  {uiLang === 'en' ? 'Incompatible with ' : 'Incompatível com os tipos de '}{selected.name}{uiLang === 'en' ? "'s types" : ''}
                                 </div>
                               ) : (
                                 <div className="grid grid-cols-3 gap-1.5">
@@ -651,7 +654,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                                         move: offer.move,
                                         currency: 'pvpPoints',
                                         cost: offer.pvpPointsPrice,
-                                        label: `${offer.pvpPointsPrice} Pts PvP`,
+                                        label: uiLang === 'en' ? `${offer.pvpPointsPrice} PvP Pts` : `${offer.pvpPointsPrice} Pts PvP`,
                                       })
                                     }
                                     disabled={pvpPoints < offer.pvpPointsPrice}
@@ -665,7 +668,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                                         move: offer.move,
                                         currency: 'gems',
                                         cost: offer.gemPrice,
-                                        label: `${offer.gemPrice} Gemas`,
+                                        label: uiLang === 'en' ? `${offer.gemPrice} Gems` : `${offer.gemPrice} Gemas`,
                                       })
                                     }
                                     disabled={gems < offer.gemPrice}
@@ -691,7 +694,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                       <input
                         value={moveSearch}
                         onChange={(e) => setMoveSearch(e.target.value)}
-                        placeholder="Filtrar golpes do learnset..."
+                        placeholder={uiLang === 'en' ? 'Filter learnset moves...' : 'Filtrar golpes do learnset...'}
                         className="w-full bg-slate-950 border border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400"
                       />
                     </div>
@@ -712,15 +715,15 @@ export const MoveServicesModal: React.FC<Props> = ({
                                 >
                                   {move.type}
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-mono">Nv.{learnLevel}</span>
+                                <span className="text-[10px] text-slate-400 font-mono">{uiLang === 'en' ? 'Lv.' : 'Nv.'}{learnLevel}</span>
                               </div>
                               <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                                Poder {move.power || '—'} · Prec {move.accuracy}% · PP {move.maxPp}
+                                {uiLang === 'en' ? 'Power ' : 'Poder '}{move.power || '—'} {uiLang === 'en' ? '· Acc ' : '· Prec '}{move.accuracy}% · PP {move.maxPp}
                               </div>
-                              <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">{move.description}</p>
+                              <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">{moveDescription(move, uiLang === 'en')}</p>
                             </div>
                             {known ? (
-                              <span className="text-[11px] font-bold text-emerald-400 shrink-0">Aprendido</span>
+                              <span className="text-[11px] font-bold text-emerald-400 shrink-0">{uiLang === 'en' ? 'Learned' : 'Aprendido'}</span>
                             ) : (
                               <button
                                 onClick={() =>
@@ -734,7 +737,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                                 disabled={pokedollars < RELEARN_PRICE}
                                 className="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white text-xs font-bold shrink-0 cursor-pointer disabled:cursor-not-allowed"
                               >
-                                Relembrar ${RELEARN_PRICE}
+                                {uiLang === 'en' ? 'Relearn' : 'Relembrar'} ${RELEARN_PRICE}
                               </button>
                             )}
                           </div>
@@ -748,8 +751,8 @@ export const MoveServicesModal: React.FC<Props> = ({
                 {mode === 'move_deleter' && (
                   <div className="space-y-3">
                     <p className="text-xs text-slate-300">
-                      Clique em qualquer golpe abaixo para removê-lo gratuitamente do moveset de{' '}
-                      <span className="text-white font-bold">{selected.name}</span>:
+                      {uiLang === 'en' ? 'Click any move below to remove it for free from' : 'Clique em qualquer golpe abaixo para removê-lo gratuitamente do moveset de'}{' '}
+                      <span className="text-white font-bold">{selected.name}{uiLang === 'en' ? "'s moveset" : ''}</span>:
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {selected.moves.map((mv, idx) => (
@@ -769,7 +772,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                               </span>
                             </div>
                             <div className="text-[11px] text-slate-400 mt-1">
-                              Poder {mv.power || '—'} · Precisão {mv.accuracy}% · PP {mv.pp}/{mv.maxPp}
+                              {uiLang === 'en' ? 'Power ' : 'Poder '}{mv.power || '—'} {uiLang === 'en' ? '· Accuracy ' : '· Precisão '}{mv.accuracy}% · PP {mv.pp}/{mv.maxPp}
                             </div>
                           </div>
                           <button
@@ -777,7 +780,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                             disabled={selected.moves.length <= 1}
                             className="px-3 py-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/40 disabled:opacity-35 border border-rose-500/50 text-rose-200 text-xs font-bold cursor-pointer disabled:cursor-not-allowed"
                           >
-                            Esquecer ($0)
+                            {uiLang === 'en' ? 'Forget ($0)' : 'Esquecer ($0)'}
                           </button>
                         </div>
                       ))}
@@ -789,9 +792,9 @@ export const MoveServicesModal: React.FC<Props> = ({
                 {mode === 'nature_expert' && (
                   <div className="space-y-3">
                     <div className="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-                      Naturezas neutras não alteram atributos; naturezas especializadas aplicam{' '}
-                      <span className="text-emerald-300 font-bold">+10%</span> em um atributo e{' '}
-                      <span className="text-rose-300 font-bold">-10%</span> em outro instantaneamente.
+                      {uiLang === 'en' ? "Neutral natures don't change stats; specialized natures apply" : 'Naturezas neutras não alteram atributos; naturezas especializadas aplicam'}{' '}
+                      <span className="text-emerald-300 font-bold">+10%</span>{uiLang === 'en' ? ' to one stat and' : ' em um atributo e'}{' '}
+                      <span className="text-rose-300 font-bold">-10%</span>{uiLang === 'en' ? ' to another instantly.' : ' em outro instantaneamente.'}
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {NATURE_LIST.map((natKey) => {
@@ -810,7 +813,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                               <div className="flex items-center justify-between">
                                 <span className="font-bold text-sm text-white">{natKey}</span>
                                 {isCurrent && (
-                                  <span className="text-[10px] font-bold text-emerald-300">ATUAL</span>
+                                  <span className="text-[10px] font-bold text-emerald-300">{uiLang === 'en' ? 'CURRENT' : 'ATUAL'}</span>
                                 )}
                               </div>
                               <div className="text-[11px] mt-1">
@@ -821,7 +824,7 @@ export const MoveServicesModal: React.FC<Props> = ({
                                     <span className="text-rose-400 font-bold">▼ -10% {info.down.toUpperCase()}</span>
                                   </span>
                                 ) : (
-                                  <span className="text-slate-400">Neutra (Equilibrada)</span>
+                                  <span className="text-slate-400">{uiLang === 'en' ? 'Neutral (Balanced)' : 'Neutra (Equilibrada)'}</span>
                                 )}
                               </div>
                             </div>

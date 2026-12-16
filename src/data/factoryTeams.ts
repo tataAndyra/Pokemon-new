@@ -20,11 +20,13 @@ interface FactoryMonSpec {
 export interface FactoryTeamPreset {
   id: string;
   name: string;
+  nameEn?: string;
   tier: 'OU' | 'Ubers' | 'UU' | 'RU' | 'NU' | 'LC' | 'Doubles';
   format: PvpFormat;
   category?: 'tiers' | 'weather' | 'terrain' | 'showcase';
   archetype?: string;
   description: string;
+  descriptionEn?: string;
   roster: FactoryMonSpec[];
 }
 
@@ -32,9 +34,11 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_standard',
     name: 'OU Equilíbrio Ofensivo',
+    nameEn: 'OU Offensive Balance',
     tier: 'OU',
     format: 'ou',
     description: 'Time competitivo Nv. 100 com Garchomp, Charizard (Mega Y), Greninja, Tyranitar, Tapu Koko e Scizor.',
+    descriptionEn: 'Competitive team Lv. 100 with Garchomp, Charizard (Mega Y), Greninja, Tyranitar, Tapu Koko and Scizor.',
     roster: [
       {
         speciesId: 445,
@@ -86,9 +90,11 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ubers_gods',
     name: 'Ubers Soberania Lendária',
+    nameEn: 'Ubers Legendary Sovereignty',
     tier: 'Ubers',
     format: 'ubers',
     description: 'Esquadrão de elite Nv. 100 com Mewtwo (Mega Y), Rayquaza, Xerneas, Yveltal, Solgaleo e Lunala.',
+    descriptionEn: 'Elite squad Lv. 100 with Mewtwo (Mega Y), Rayquaza, Xerneas, Yveltal, Solgaleo and Lunala.',
     roster: [
       {
         speciesId: 150,
@@ -138,9 +144,11 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'uu_assault',
     name: 'UU Pressão Tática',
+    nameEn: 'UU Tactical Pressure',
     tier: 'UU',
     format: 'uu',
     description: 'Formação agressiva Nv. 100 com Lucario, Hydreigon, Infernape, Milotic, Aerodactyl e Haxorus.',
+    descriptionEn: 'Aggressive formation Lv. 100 with Lucario, Hydreigon, Infernape, Milotic, Aerodactyl and Haxorus.',
     roster: [
       {
         speciesId: 448,
@@ -191,9 +199,11 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ru_tactics',
     name: 'RU Controle & Quebra',
+    nameEn: 'RU Control & Breaking',
     tier: 'RU',
     format: 'ru',
     description: 'Equipe versátil Nv. 100 com Zoroark, Empoleon, Chandelure, Heracross, Sceptile e Goodra.',
+    descriptionEn: 'Versatile team Lv. 100 with Zoroark, Empoleon, Chandelure, Heracross, Sceptile and Goodra.',
     roster: [
       {
         speciesId: 571,
@@ -243,9 +253,11 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'nu_sweepers',
     name: 'NU All-Stars Clássicos',
+    nameEn: 'Classic NU All-Stars',
     tier: 'NU',
     format: 'nu',
     description: 'Clássicos letais Nv. 100 com Lapras, Jolteon, Alakazam, Machamp, Feraligatr e Arcanine.',
+    descriptionEn: 'Lethal classics Lv. 100 with Lapras, Jolteon, Alakazam, Machamp, Feraligatr and Arcanine.',
     roster: [
       {
         speciesId: 131,
@@ -295,9 +307,11 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'lc_cup',
     name: 'Little Cup (LC) Nv. 5',
+    nameEn: 'Little Cup (LC) Lv. 5',
     tier: 'LC',
     format: 'lc',
     description: 'Equipe oficial Little Cup Nv. 5 com Gible, Froakie, Gastly, Honedge, Growlithe e Larvesta.',
+    descriptionEn: 'Official Little Cup team Lv. 5 with Gible, Froakie, Gastly, Honedge, Growlithe and Larvesta.',
     roster: [
       {
         speciesId: 443,
@@ -353,9 +367,11 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'doubles_vgc',
     name: 'Doubles Competitivo 6v6',
+    nameEn: 'Competitive Doubles 6v6',
     tier: 'Doubles',
     format: 'doubles',
     description: 'Time para Doubles Nv. 100 com golpes em área e proteção: Tapu Koko, Garchomp, Charizard Y, Togekiss, Milotic e Aegislash.',
+    descriptionEn: 'Doubles team Lv. 100 with spread moves and protection: Tapu Koko, Garchomp, Charizard Y, Togekiss, Milotic and Aegislash.',
     roster: [
       {
         speciesId: 785,
@@ -406,11 +422,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_sand',
     name: 'Sandstorm (Areia & Sand Rush)',
+    nameEn: 'Sandstorm (Sand & Sand Rush)',
     tier: 'OU',
     format: 'ou',
     category: 'weather',
     archetype: 'Clima · Areia',
     description: 'Tempestade de Areia contínua com Tyranitar, Hippowdon, Excadrill (Sand Rush), Mega Alakazam, Ferrothorn e Garchomp.',
+    descriptionEn: 'Nonstop Sandstorm with Tyranitar, Hippowdon, Excadrill (Sand Rush), Mega Alakazam, Ferrothorn and Garchomp.',
     roster: [
       {
         speciesId: 248,
@@ -464,11 +482,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_rain',
     name: 'Rain Team (Chuva & Swift Swim)',
+    nameEn: 'Rain Team (Rain & Swift Swim)',
     tier: 'OU',
     format: 'ou',
     category: 'weather',
     archetype: 'Clima · Chuva',
     description: 'Chuva ofensiva com Pelipper (Damp Rock), Mega Swampert, Kingdra (Swift Swim), Tornadus-Therian, Ferrothorn e Tapu Koko.',
+    descriptionEn: 'Offensive Rain with Pelipper (Damp Rock), Mega Swampert, Kingdra (Swift Swim), Tornadus-Therian, Ferrothorn and Tapu Koko.',
     roster: [
       {
         speciesId: 279,
@@ -523,11 +543,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_sun',
     name: 'Sun Team (Sol & Clorofila)',
+    nameEn: 'Sun Team (Sun & Chlorophyll)',
     tier: 'OU',
     format: 'ou',
     category: 'weather',
     archetype: 'Clima · Sol Intenso',
     description: 'Pressão solar com Mega Charizard Y, Torkoal (Heat Rock), Venusaur (Chlorophyll), Heatran, Volcarona e Ninetales.',
+    descriptionEn: 'Solar pressure with Mega Charizard Y, Torkoal (Heat Rock), Venusaur (Chlorophyll), Heatran, Volcarona and Ninetales.',
     roster: [
       {
         speciesId: 6,
@@ -580,11 +602,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_tapu_koko',
     name: 'Electric Terrain (Tapu Koko & Hawlucha)',
+    nameEn: 'Electric Terrain (Tapu Koko & Hawlucha)',
     tier: 'OU',
     format: 'ou',
     category: 'terrain',
     archetype: 'Terrain · Elétrico',
     description: 'Terreno Elétrico agressivo com Tapu Koko, Hawlucha (Electric Seed + Unburden), Magnezone, Kartana, Landorus-Therian e Ash-Greninja.',
+    descriptionEn: 'Aggressive Electric Terrain with Tapu Koko, Hawlucha (Electric Seed + Unburden), Magnezone, Kartana, Landorus-Therian and Ash-Greninja.',
     roster: [
       {
         speciesId: 785,
@@ -641,11 +665,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_tapu_lele',
     name: 'Psychic Terrain (Tapu Lele & M-Medicham)',
+    nameEn: 'Psychic Terrain (Tapu Lele & M-Medicham)',
     tier: 'OU',
     format: 'ou',
     category: 'terrain',
     archetype: 'Terrain · Psíquico',
     description: 'Bloqueio de prioridade e golpes Psíquicos amplificados com Tapu Lele, Mega Medicham, Alakazam, Magearna, Landorus-Therian e Heatran.',
+    descriptionEn: 'Priority blocking and boosted Psychic moves with Tapu Lele, Mega Medicham, Alakazam, Magearna, Landorus-Therian and Heatran.',
     roster: [
       {
         speciesId: 786,
@@ -701,11 +727,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_tapu_bulu',
     name: 'Grassy Terrain (Tapu Bulu & Heatran)',
+    nameEn: 'Grassy Terrain (Tapu Bulu & Heatran)',
     tier: 'OU',
     format: 'ou',
     category: 'terrain',
     archetype: 'Terrain · Gramado',
     description: 'Cura contínua e redução de Earthquake com Tapu Bulu, Heatran, Toxapex, Mega Scizor, Excadrill e Zapdos.',
+    descriptionEn: 'Continuous healing and reduced Earthquake damage with Tapu Bulu, Heatran, Toxapex, Mega Scizor, Excadrill and Zapdos.',
     roster: [
       {
         speciesId: 787,
@@ -760,11 +788,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_tapu_fini',
     name: 'Misty Terrain (Tapu Fini & Setup Bulky)',
+    nameEn: 'Misty Terrain (Tapu Fini & Bulky Setup)',
     tier: 'OU',
     format: 'ou',
     category: 'terrain',
     archetype: 'Terrain · Nebuloso',
     description: 'Proteção contra status e dano Dragão reduzido com Tapu Fini, Mega Charizard X, Magearna AV, Kartana, Landorus-Therian e Azumarill.',
+    descriptionEn: 'Status protection and reduced Dragon damage with Tapu Fini, Mega Charizard X, Magearna AV, Kartana, Landorus-Therian and Azumarill.',
     roster: [
       {
         speciesId: 788,
@@ -819,11 +849,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_all_tapus',
     name: 'Guardiões de Alola (4 Tapus + M-Scizor)',
+    nameEn: 'Guardians of Alola (4 Tapus + M-Scizor)',
     tier: 'OU',
     format: 'ou',
     category: 'terrain',
     archetype: 'Terrain · Todos os 4 Tapus',
     description: 'Esquadrão OU 100% legal para testar os 4 Terrains em sequência: Tapu Koko, Tapu Lele, Tapu Bulu, Tapu Fini, Mega Scizor e Landorus-Therian.',
+    descriptionEn: '100% legal OU squad to test all 4 Terrains in sequence: Tapu Koko, Tapu Lele, Tapu Bulu, Tapu Fini, Mega Scizor and Landorus-Therian.',
     roster: [
       {
         speciesId: 785,
@@ -879,11 +911,13 @@ export const FACTORY_TEAM_PRESETS: FactoryTeamPreset[] = [
   {
     id: 'ou_moves_showcase',
     name: 'Showcase de Golpes & Z-Crystals',
+    nameEn: 'Move & Z-Crystal Showcase',
     tier: 'OU',
     format: 'ou',
     category: 'showcase',
     archetype: 'Variado · Animações & Z-Moves',
     description: 'Seleção OU variada de tipos, prioridades, status e Z-Moves para testar animações: Mega Medicham, Dragonite, Gengar, Weavile, Victini e Clefable.',
+    descriptionEn: 'Varied OU selection of types, priority, status and Z-Moves to test animations: Mega Medicham, Dragonite, Gengar, Weavile, Victini and Clefable.',
     roster: [
       {
         speciesId: 308,

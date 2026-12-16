@@ -9,6 +9,7 @@ interface GuideSection {
   title: string;
   titleEn: string;
   points: string[];
+  pointsEn: string[];
 }
 
 const SECTIONS: GuideSection[] = [
@@ -25,6 +26,14 @@ const SECTIONS: GuideSection[] = [
       'Controles PC: WASD/setas andam, Espaço/E interage, Shift corre, B é a bicicleta, F pesca. No celular: joystick/D-pad na tela e botões grandes de toque.',
       'Save: automático na nuvem pra quem logou. Perdeu a conexão? O checkpoint local continua o jogo depois.',
     ],
+    pointsEn: [
+      'Account: sign in with Google or email/password to save to the cloud automatically; guest/offline test mode does not save to the cloud.',
+      'Create your trainer on the home screen (name and appearance are the same on other online players\' maps).',
+      'You start in Pallet Town. Do NOT enter tall grass without a Pokémon: go to Professor Oak\'s Lab (the golden building on the right) and choose your Kanto starter — Bulbasaur, Charmander, Squirtle or Pikachu (Lv. 5).',
+      'First steps: grab the starting Poké Balls, explore Route 1, reach Viridian and head to Pewter — that\'s where the 1st gym is (Brock, Rock).',
+      'PC controls: WASD/arrows to walk, Space/E to interact, Shift to run, B for the bike, F to fish. On mobile: on-screen joystick/D-pad and large touch buttons.',
+      'Save: automatic to the cloud for signed-in players. Lost your connection? Your local checkpoint keeps the game going later.',
+    ],
   },
   {
     id: 'regions',
@@ -38,6 +47,14 @@ const SECTIONS: GuideSection[] = [
       'Em cada região há um professor com iniciais pra escolher (1 por região, Nv. 5): Elm (152-154), Birch (252/255/258), Rowan (387/390/393), Juniper (495/498/501), Sycamore (650/653/656) e Kukui (722/725/728).',
       'Viagem rápida: trens (Magnet Train de Saffron, estações de Mauville/Chimney/Snowpoint/Nimbasa), navios (Vermilion, Olivine, Slateport, Castelia) e o teletransporte de evento nos Centros. Fale com o NPC de viagem junto ao prédio certo.',
       'Mapa (Fly): toque no ícone de mapa pra voar para cidades visitadas e ver, separado por método, os Pokémon de grama, surf e pesca de cada área.',
+    ],
+    pointsEn: [
+      'Story order: Kanto → Johto → Hoenn → Sinnoh → Unova → Kalos → Alola (+ Sevii Islands from Kanto).',
+      'Each new region portal requires the previous region\'s badges: complete Kanto (Earth) opens Johto; Mist (Johto) opens Hoenn; Rain (Hoenn) opens Sinnoh; Lighthouse (Sinnoh) opens Unova; Legend (Unova) opens Kalos; Psychic (Kalos) opens Alola.',
+      'The gate only blocks FORWARD progress: once unlocked, you can return to the previous region whenever you want (no soft-lock).',
+      'Each region has a professor with starters to choose from (1 per region, Lv. 5): Elm (152-154), Birch (252/255/258), Rowan (387/390/393), Juniper (495/498/501), Sycamore (650/653/656) and Kukui (722/725/728).',
+      'Fast travel: trains (Magnet Train from Saffron; stations in Mauville/Chimney/Snowpoint/Nimbasa), ships (Vermilion, Olivine, Slateport, Castelia) and event teleportation at Centers. Talk to the travel NPC next to the right building.',
+      'Map (Fly): tap the map icon to fly to visited cities and see, separated by method, the grass, surfing and fishing Pokémon of each area.',
     ],
   },
   {
@@ -55,6 +72,16 @@ const SECTIONS: GuideSection[] = [
       'Alola não tem ginásios: são os Trials (Ilima, Lana, Mallow, Kiawe, Sophocles, Acerola, Mina), os Grandes Trials dos Kahunas (Hala, Olivia, Nanu, Hapu) e a Liga no Monte Lanakila contra o Professor Kukui.',
       'Com as 8 insígnias (ou trials completos) de uma região, desafie a Elite Four e o Campeão no prédio da Liga da região. Treinadores de rota (“!”) travam no olhar: passe lateral ou vença pra ganhar EXP e dinheiro.',
     ],
+    pointsEn: [
+      'Kanto: Brock (Pewter), Misty (Cerulean), Lt. Surge (Vermilion), Erika (Celadon), Koga (Fuchsia), Sabrina (Saffron), Blaine (Cinnabar), Giovanni (Viridian).',
+      'Johto: Falkner (Violet), Bugsy (Azalea), Whitney (Goldenrod), Morty (Ecruteak), Jasmine (Olivine), Chuck (Cianwood), Pryce (Mahogany), Clair (Blackthorn).',
+      'Hoenn: Roxanne (Rustboro), Brawly (Dewford), Wattson (Mauville), Flannery (Lavaridge), Norman (Petalburg), Winona (Fortree), Tate & Liza (Mossdeep), Wallace (Sootopolis).',
+      'Sinnoh: Roark (Oreburgh), Gardenia (Eterna), Maylene (Veilstone), Crasher Wake (Pastoria), Fantina (Hearthome), Byron (Canalave), Candice (Snowpoint), Volkner (Sunyshore).',
+      'Unova: Cilan (Striaton), Lenora (Nacrene), Burgh (Castelia), Elesa (Nimbasa), Clay (Driftveil), Skyla (Mistralton), Brycen (Icirrus), Iris (Opelucid).',
+      'Kalos: Viola (Santalune), Grant (Cyllage), Korrina (Shalour — unlocks Mega Evolution), Ramos (Coumarine), Clemont (Lumiose), Valerie (Laverre), Olympia (Anistar), Wulfric (Snowbelle).',
+      'Alola has no gyms: there are the Trials (Ilima, Lana, Mallow, Kiawe, Sophocles, Acerola, Mina), the Kahunas\' Grand Trials (Hala, Olivia, Nanu, Hapu) and the League on Mount Lanakila against Professor Kukui.',
+      'With a region\'s 8 badges (or completed trials), challenge the Elite Four and the Champion at that region\'s League building. Route trainers (\'!\') lock onto you: slip past them or defeat them to earn EXP and money.',
+    ],
   },
   {
     id: 'hm',
@@ -67,6 +94,13 @@ const SECTIONS: GuideSection[] = [
       'Discos: insígnias/quests liberam a compra/posse do disco — confira a descrição de cada insígnia no menu de medalhas e fale com o NPC da cidade do ginásio.',
       'Bicicleta: item Bicycle (liberada cedo, com a Pedra) — ande bem mais rápido fora de interiores. Prancha de Surf: alternativa legado ao HM03 Surf.',
       'Ensinar golpe de HM: no resumo do Pokémon (Team PC), use a opção de ensinar golpe/move tutor ou suba o golpe pela tela de level-up/move relearner com NPCs específicos nas cidades.',
+    ],
+    pointsEn: [
+      'Canonical rule: to use an HM on the map you need the DISC (hm01-hm08 in your bag) AND a living team Pokémon that knows the move.',
+      'HM01 Cut unlocks at 2 badges (cuts bushes); HM05 Flash at 1 (lights dark caves); HM03 Surf at Cascade/2 badges; HM02 Fly at 3 (fly to visited cities); HM04 Strength at 5 (pushes boulder blocks); HM06 Rock Smash at 6 (breaks cracked rocks); HM07 Waterfall at 7 (climbs waterfalls); HM08 Dive at 8 (dives at the deep-water spots on Hoenn Routes 124/125).',
+      'Discs: badges/quests unlock buying/owning the disc — check each badge\'s description in the medals menu and talk to the gym city\'s NPC.',
+      'Bike: Bicycle item (unlocked early, with Boulder) — move much faster outdoors. Surfboard: a legacy alternative to HM03 Surf.',
+      'Teaching an HM move: in the Pokémon summary (Team PC), use the teach-move/move-tutor option or learn the move on the level-up/move-relearner screen with specific NPCs in cities.',
     ],
   },
   {
@@ -83,6 +117,15 @@ const SECTIONS: GuideSection[] = [
       'Shinies aparecem raros em qualquer método. Habilidade e item do selvagem NÃO são mostrados de cara: revelam ao ativar em batalha — capture antes/depois conforme a estratégia.',
       'Stock antes de caçar lendário: 20+ Ultra Balls, Full Restore/Max Revive, um Pokémon com False Swipe/Thunder Wave pra deixar o alvo com 1 de HP e paralisado.',
     ],
+    pointsEn: [
+      'Each area has separate pools: tall grass (on-foot encounters), water (surfing) and fishing (same water pool, level changes with the rod). See all 3 lists on the zone\'s Map/Fly.',
+      'Interiors/dark caves have floor encounters (walking triggers them, a Pokémon may appear). Repel keeps weak wild Pokémon away for a number of steps — buy it at the Mart.',
+      'The right Balls pay off BIG: Quick Ball (1st turn), Dusk Ball (night), Dive Ball (water), Net Ball (Water/Bug), Timer Ball (grows per turn), Repeat Ball (already registered species), Nest Ball (low level), Ultra Ball (strong standard). Premier Ball: buy 10, get 1 free.',
+      'Rods: Old Rod (starting) → Good Rod → Super Rod → Supreme Rod, best ones crafted from the previous rod + materials. Higher Fishing level = rarer/higher-level fish.',
+      'Hordes and outbreaks (dark grass) have higher rates and their own pools — great for completing the dex and IVs.',
+      'Shinies rarely appear with any method. A wild Pokémon\'s ability and item are NOT shown right away: they reveal when activated in battle — catch before/after according to your strategy.',
+      'Stock up before hunting a legendary: 20+ Ultra Balls, Full Restore/Max Revive, and a Pokémon with False Swipe/Thunder Wave to leave the target at 1 HP and paralyzed.',
+    ],
   },
   {
     id: 'strong',
@@ -98,6 +141,15 @@ const SECTIONS: GuideSection[] = [
       'Habilidade: cápsula troca slot 1 ↔ HA; patch força a HA. Habilidades canônicas por espécie (slot1 + HA) valem no save todo — habilidade ilegal gravada antiga é corrigida automaticamente ao carregar.',
       'Held items e berries são ligados no PvE: Leftovers, Choice/LO/Life Orb no Mart; berries de cura/status colhidas nas rotas (plantações) ajudam muito em lendário e Liga.',
     ],
+    pointsEn: [
+      'EXP comes from battles: train on routes at your next city\'s level (the game\'s curve follows the leaders).',
+      'EVs: +10 per vitamin at the Mart (Protein/Calcium/etc., up to 100 per stat) or by battling specific species; IVs of 31 = perfect (parents at the Daycare pass on IVs).',
+      'Natures change one stat by ±10%: check the summary and adjust with a Mint (Nature) if the city tutor offers one.',
+      'Evolutions: level, stone (Fire/Water/Thunder/Leaf/Moon/Sun/Shiny Stone at the Mart/shops), trade (with a player at the same Pokémon Center or an NPC), friendship (walk/battle and happiness omelette) and held item.',
+      'Daycare/eggs: leave the pair (or a Ditto) at the Daycare and walk to hatch — babies inherit moves from their parents and can be born with good IVs. Eggs hatch after steps taken while walking.',
+      'Ability: a capsule swaps slot 1 ↔ HA; a patch forces the HA. Canonical species abilities (slot 1 + HA) apply to the whole save — old illegally-recorded abilities are automatically fixed on load.',
+      'Held items and berries are linked in PvE: Leftovers, Choice/LO/Life Orb at the Mart; healing/status berries picked on routes (plant patches) help a lot against legendaries and the League.',
+    ],
   },
   {
     id: 'mega-z',
@@ -110,6 +162,13 @@ const SECTIONS: GuideSection[] = [
       'Z-Moves de tipo: cristais ganhos nos Trials e Grandes Trials de Alola (Normal, Água, Planta, Fogo, Elétrico, Fantasma, Fada, Lutador, Pedra, Sombrio, Terrestre...). Um uso por batalha.',
       'Z exclusivos de espécie (ex.: Pikachu, Eevee, Mewtwo, Necrozma...) exigem o cristal certo E o golpe-base na moveset. Protect bloqueia Z-Move no canônico.',
       'Formas de Alola (Raichu, Ninetales, Marowak, etc.) são espécies próprias na dex (IDs 10091+) com tipos próprios — capture/evolua pelo método da forma.',
+    ],
+    pointsEn: [
+      'Mega: you need the Mega Bracelet (key item) + that species\' stone (e.g. Charizardite X/Y). One Mega per battle, as in Gen 7 — no Dynamax/Gigantamax (it doesn\'t exist here).',
+      'Kalos Mega Evolution unlocks with the Rumble Badge (Korrina, Shalour). Mega Stones appear in shops/events and at the mart as you progress.',
+      'Type Z-Moves: crystals earned in Alola\'s Trials and Grand Trials (Normal, Water, Grass, Fire, Electric, Ghost, Fairy, Fighting, Rock, Dark, Ground...). One use per battle.',
+      'Species-exclusive Z (e.g. Pikachu, Eevee, Mewtwo, Necrozma...) require the right crystal AND the base move in the moveset. Protect blocks Z-Moves, as in canon.',
+      'Alolan forms (Raichu, Ninetales, Marowak, etc.) are their own species in the dex (IDs 10091+) with their own types — catch/evolve them using each form\'s method.',
     ],
   },
   {
@@ -125,6 +184,14 @@ const SECTIONS: GuideSection[] = [
       'Cassino (Game Corner de Celadon): troque dinheiro por coins, jogue e compre itens/premios raros com coins.',
       'Fósseis e relíquias: reviva fósseis com o cientista (Daycare/Fossil modal nas cidades certas) e venda relíquias ao comprador de relíquias por bom dinheiro.',
     ],
+    pointsEn: [
+      'Field skills: Fishing, Mining and Hunting level up with use (and your overall Trainer level rises along) — the higher, the better the rewards.',
+      'Pickaxes in tiers: Crystal → Steel → Platinum → Master, crafted at the workbench with materials from crystal nodes (press mine at nodes on routes/caves). Higher tier = better ores and gems.',
+      'Rods in tiers: Old → Good → Super → Supreme, crafted from the previous rod + materials. Deep-water/surf fishing yields different species.',
+      'Gold Rush: every 12 hours a bonus appears to claim (Poké Dollars/items) — check the reward notification/modal.',
+      'Casino (Celadon Game Corner): trade money for coins, play and buy rare items/prizes with coins.',
+      'Fossils and relics: revive fossils with the scientist (Daycare/Fossil modal in the right cities) and sell relics to the relic buyer for good money.',
+    ],
   },
   {
     id: 'economy',
@@ -136,6 +203,12 @@ const SECTIONS: GuideSection[] = [
       'Mercado de jogadores: liste Pokémon/itens, receba em Poké Dollars ou Gems. Confira IVs, habilidade (HA marcada) e shiny antes de comprar.',
       'Troca direta: os dois jogadores precisam estar DENTRO do mesmo interior de PokéCenter. Veja quem está na zona nos chips no topo da tela ou no painel Social (🌐), clique e envie o convite.',
       'Chat global e presença no mapa são do servidor próprio do jogo (tempo real): outros treinadores aparecem andando no mapa com o visual deles.',
+    ],
+    pointsEn: [
+      'Currencies: Poké Dollars (battles/quests/sales), Gems (rewards/shop) and PvP Points (ranked). The Mart unlocks better items as your badges grow (Ultra Ball at 3, Full Restore at 4...).',
+      'Player market: list Pokémon/items and receive Poké Dollars or Gems. Check IVs, ability (HA marked) and shiny before buying.',
+      'Direct trade: both players must be INSIDE the same Pokémon Center interior. See who is in the zone in the chips at the top of the screen or in the Social panel (🌐), click and send the invitation.',
+      'Global chat and map presence come from the game\'s own server (real time): other trainers appear walking on the map with their own look.',
     ],
   },
   {
@@ -152,6 +225,15 @@ const SECTIONS: GuideSection[] = [
       'Queda não é derrota: reconexão com graça de 90s em batalha humana — volte rápido e continue de onde parou.',
       'Sprites oficiais dos jogos com fallback automático. Bônus de estreia: Greninja pode virar Ash-Greninja com Battle Bond no PvP.',
     ],
+    pointsEn: [
+      'Build your team in the Editor: species, legal ability, 4 moves from the canonical learnset, nature, IVs/EVs (cap 510), whitelist item and happiness (Return/Frustration). Paste in Showdown/Pokepaste format — Happiness: is read.',
+      'Formats: OU, UU, RU, NU, Ubers, LC (Lv. 5), Random (random teams) and Doubles 2v2 VGC-style. Ranked OU/UU/Ubers/Random has separate ELO per format.',
+      'Canonical clauses: Species, Sleep, Evasion, Swagger, Baton Pass BANNED in OU, Shadow Tag, Moody and tier locks (Ubers only in the Ubers format; OU Megas banned only with the right stone for the species).',
+      'Your opponent does NOT see your item, unrevealed ability, Choice lock or exact speed — information only appears once revealed on the field.',
+      'Doubles 2v2: spread moves also hit your partner (except Wide Guard/Telepathy), targets by slot, and a double KO is decided by remaining HP. Rematches and spectating lobby matches are in PvP.',
+      'Dropping out isn\'t defeat: 90s grace reconnection in human battles — come back quickly and continue where you left off.',
+      'Official game sprites with automatic fallback. Debut bonus: Greninja can become Ash-Greninja with Battle Bond in PvP.',
+    ],
   },
   {
     id: 'events',
@@ -167,6 +249,15 @@ const SECTIONS: GuideSection[] = [
       '☀️ Verão (21 jun–15 jul): Praia de Verão, 5 espécies → Kyogre (Nv. 70).',
       'Cada mapa de evento tem pool própria (grama/surf/pesca separadas no mapa) e o lendário é capturável num altar após a quest de dex do mapa. A página inicial muda com o evento ativo (partículas e selo).',
     ],
+    pointsEn: [
+      'Events turn on automatically by date. At any Pokémon Center there is the Event Announcer (near the door): talk to them to get the ONE-TIME GIFT (1 per year) and travel to the hunting map.',
+      '🎄 Christmas (Dec 1–26): Snow Village → Christmas Forest, 5 species awaken Regice (Lv. 70). Then: 8 species from the Woods + Regice → Xerneas (Lv. 75); 8 from the Aurora + Xerneas → Articuno (Lv. 75).',
+      '🎃 Halloween (Oct 20–31): Gloomy Clearing, 5 species → Darkrai (Lv. 70). Gift: Dusk Balls + Rare Candy.',
+      '🐰 Easter (Good Friday–Easter Monday): Egg Island, 5 species → Shaymin (Lv. 65).',
+      '💝 Valentine\'s (Feb 10–14): Garden of Hearts, 5 species → Cresselia (Lv. 65).',
+      '☀️ Summer (Jun 21–Jul 15): Summer Beach, 5 species → Kyogre (Lv. 70).',
+      'Each event map has its own pool (grass/surf/fishing separated on the map) and the legendary is catchable at an altar after the map\'s dex quest. The home page changes with the active event (particles and seal).',
+    ],
   },
   {
     id: 'legendaries',
@@ -179,6 +270,13 @@ const SECTIONS: GuideSection[] = [
       'Dex total: 830 espécies (1–809 + formas de Alola + fusões de Necrozma 10155–10157). Meltan/Melmetal vêm da Mystery Box.',
       'Dens lendários e guias locais nas cidades apontam caçadas especiais da zona — fale com os guias (role guide) pra dicas de pool.',
       'Formas cosméticas (Vivillon, Furfrou, Rotom, Castform por clima, Darmanitan Zen, Wishiwashi Schooling...) contam como forma da mesma espécie na dex.',
+    ],
+    pointsEn: [
+      'Boss altars (altar NPCs) scattered around the world: birds, beasts, Regis, lake trio, creation trio, weather (Kyogre/Groudon/Rayquaza), Unova dragons, Tapus, Necrozma and more — Lv. 65–75 battles, catchable with Balls.',
+      'Prepare at the altars: team 10+ levels above, revives, status (Paralyze/Thunder Wave) and 20+ Ultra Balls swapped for situational ones. Failed? The altar usually lets you try again later.',
+      'Total dex: 830 species (1–809 + Alolan forms + Necrozma fusions 10155–10157). Meltan/Melmetal come from the Mystery Box.',
+      'Legendary dens and local guides in cities point to special hunts in the zone — talk to the guides (guide role) for pool tips.',
+      'Cosmetic forms (Vivillon, Furfrou, Rotom, weather Castform, Zen Darmanitan, Schooling Wishiwashi...) count as a form of the same species in the dex.',
     ],
   },
   {
@@ -193,6 +291,14 @@ const SECTIONS: GuideSection[] = [
       'PvP não mexe no seu save de campanha: times do editor são cópias legalizadas pro formato (nível ajustado no servidor).',
       'Errou a habilidade/item do time PvP? O selo de legalidade no editor aponta o problema por slot.',
       'Progresso travou num ginásio? Confira tipo×tipo no resumo do líder (ícone do ginásio) e leve 2 coberturas — líder não é só do tipo dele.',
+    ],
+    pointsEn: [
+      'No Pokémon or a weak team? Heal at any Center (healing pad at the entrance) — healing is free and becomes a return checkpoint.',
+      'Lost? Map/Fly shows portals and pools; Escape Rope gets you out of caves/long routes. Repel saves steps while traveling.',
+      'English interface: Options → UI Language (PT/EN). Sprite mode 2D/3D and sound are also in Options.',
+      'PvP doesn\'t touch your campaign save: editor teams are legalized copies for the format (level adjusted on the server).',
+      'Got your PvP team\'s ability/item wrong? The legality seal in the editor points out the problem per slot.',
+      'Progress stuck at a gym? Check type vs. type on the leader\'s summary (gym icon) and bring 2 coverage moves — a leader isn\'t only their own type.',
     ],
   },
 ];
@@ -213,7 +319,7 @@ export const GameGuideModal: React.FC<{ open: boolean; onClose: () => void }> = 
     const q = normalizeText(query.trim());
     if (!q) return SECTIONS;
     return SECTIONS.filter((s) =>
-      normalizeText(`${s.title} ${s.titleEn} ${s.points.join(' ')}`).includes(q),
+      normalizeText(`${s.title} ${s.titleEn} ${s.points.join(' ')} ${s.pointsEn.join(' ')}`).includes(q),
     );
   }, [query]);
 
@@ -302,7 +408,7 @@ export const GameGuideModal: React.FC<{ open: boolean; onClose: () => void }> = 
                 </button>
                 {isOpen && (
                   <ul className="px-4 pb-3.5 pt-1 flex flex-col gap-1.5 list-none">
-                    {section.points.map((point, idx) => (
+                    {(uiLang === 'en' ? section.pointsEn : section.points).map((point, idx) => (
                       <li key={idx} className="text-[13px] leading-relaxed text-slate-200 flex gap-2">
                         <span className="text-amber-400 shrink-0" aria-hidden="true">
                           •

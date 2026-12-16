@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { PokemonInstance } from '../types/game';
 import { exportTeamToPokepaste, parsePokepasteDetailed } from '../utils/pokepaste';
 import { sound } from '../utils/audio';
+import { useUiLanguage } from '../utils/i18n';
 import { ClipboardPaste, Check, Copy, X, ShieldAlert } from 'lucide-react';
 
 interface Props {
@@ -39,6 +40,7 @@ Timid Nature
 - U-turn`;
 
 export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onClose }) => {
+  const uiLang = useUiLanguage();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -52,13 +54,13 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
 
   const handleImport = () => {
     if (!text.trim()) {
-      setError('Cole o texto do seu time no campo abaixo.');
+      setError(uiLang === 'en' ? 'Paste your team text in the box below.' : 'Cole o texto do seu time no campo abaixo.');
       return;
     }
     try {
       const result = parsePokepasteDetailed(text);
       if (result.team.length === 0) {
-        setError('Nenhum Pokémon válido encontrado. Verifique os nomes e o formato.');
+        setError(uiLang === 'en' ? 'No valid Pokémon found. Check the names and format.' : 'Nenhum Pokémon válido encontrado. Verifique os nomes e o formato.');
         return;
       }
       sound.playCatchSuccess();
@@ -69,7 +71,7 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
         onClose();
       }, 1100);
     } catch {
-      setError('Erro ao processar o Pokepaste. Verifique a sintaxe.');
+      setError(uiLang === 'en' ? 'Error processing the Pokepaste. Check the syntax.' : 'Erro ao processar o Pokepaste. Verifique a sintaxe.');
     }
   };
 
@@ -95,9 +97,9 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
               <ClipboardPaste className="w-5 h-5 text-cyan-400" />
             </div>
             <div>
-              <h3 className="font-display font-bold text-base text-white">Importador de Pokepaste PvP</h3>
+              <h3 className="font-display font-bold text-base text-white">{uiLang === 'en' ? 'PvP Pokepaste Importer' : 'Importador de Pokepaste PvP'}</h3>
               <p className="text-[11px] text-slate-400">
-                Registra espécie, itens, habilidades, IVs, EVs, nature e até 4 golpes exclusivamente para o modo PvP
+                {uiLang === 'en' ? 'Records species, items, abilities, IVs, EVs, nature and up to 4 moves exclusively for PvP mode' : 'Registra espécie, itens, habilidades, IVs, EVs, nature e até 4 golpes exclusivamente para o modo PvP'}
               </p>
             </div>
           </div>
@@ -123,9 +125,9 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
           {importedCount !== null ? (
             <div className="px-4 py-8 rounded-xl bg-emerald-950/70 border border-emerald-500/50 text-emerald-200 text-center flex flex-col items-center gap-2">
               <Check className="w-8 h-8 text-emerald-400" />
-              <div className="font-bold text-sm">Equipe PvP registrada com sucesso! ({importedCount} Pokémon)</div>
+              <div className="font-bold text-sm">{uiLang === 'en' ? 'PvP team registered successfully!' : 'Equipe PvP registrada com sucesso!'} ({importedCount} Pokémon)</div>
               <div className="text-xs text-slate-300">
-                Time pronto para batalhas ranqueadas, casuais, Master AI e torneios. Seu time da história não foi alterado.
+                {uiLang === 'en' ? 'Team ready for ranked, casual, Master AI and tournament battles. Your story team was not changed.' : 'Time pronto para batalhas ranqueadas, casuais, Master AI e torneios. Seu time da história não foi alterado.'}
               </div>
               {warnings.length > 0 && (
                 <div className="text-[11px] text-amber-300 mt-1">{warnings.join(' · ')}</div>
@@ -135,21 +137,21 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Cole qualquer Pokepaste (até 6 Pokémon)
+                  {uiLang === 'en' ? 'Paste any Pokepaste (up to 6 Pokémon)' : 'Cole qualquer Pokepaste (até 6 Pokémon)'}
                 </span>
                 <div className="flex items-center gap-3 text-[11px]">
                   <button
                     onClick={handleLoadCurrent}
                     className="text-slate-300 hover:text-white cursor-pointer"
                   >
-                    Editar Time Atual
+                    {uiLang === 'en' ? 'Edit Current Team' : 'Editar Time Atual'}
                   </button>
                   <button
                     onClick={handleCopyCurrent}
                     className="text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     {copiedCurrent ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                    {copiedCurrent ? 'Copiado' : 'Copiar Atual'}
+                    {copiedCurrent ? uiLang === 'en' ? 'Copied' : 'Copiado' : uiLang === 'en' ? 'Copy Current' : 'Copiar Atual'}
                   </button>
                   <button
                     onClick={() => {
@@ -159,7 +161,7 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
                     }}
                     className="text-cyan-400 hover:underline cursor-pointer"
                   >
-                    Inserir Exemplo OU
+                    {uiLang === 'en' ? 'Insert Sample OR' : 'Inserir Exemplo OU'}
                   </button>
                 </div>
               </div>
@@ -178,7 +180,7 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
               {preview && preview.team.length > 0 && (
                 <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
                   <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                    <span>Leitura detectada: {preview.team.length} Pokémon</span>
+                    <span>{uiLang === 'en' ? 'Detected reading:' : 'Leitura detectada:'} {preview.team.length} Pokémon</span>
                     {preview.warnings.length > 0 && (
                       <span className="text-amber-400 truncate">{preview.warnings[0]}</span>
                     )}
@@ -200,7 +202,7 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
                             {mon.name} {mon.heldItem ? `@ ${mon.heldItem}` : ''}
                           </div>
                           <div className="text-[10px] font-mono text-slate-400 truncate">
-                            Nv.{mon.level} · {mon.nature} · {mon.ability}
+                            {uiLang === 'en' ? 'Lv.' : 'Nv.'}{mon.level} · {mon.nature} · {mon.ability}
                           </div>
                           <div className="text-[10px] text-cyan-300 truncate">
                             {mon.moves.map((m) => m.name).join(' / ')}
@@ -216,7 +218,7 @@ export const PokepasteModal: React.FC<Props> = ({ currentTeam, onImportTeam, onC
                 onClick={handleImport}
                 className="w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
               >
-                <ClipboardPaste className="w-4 h-4" /> Registrar Equipe no PvP
+                <ClipboardPaste className="w-4 h-4" /> {uiLang === 'en' ? 'Register Team for PvP' : 'Registrar Equipe no PvP'}
               </button>
             </>
           )}

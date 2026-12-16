@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MUSIC_SCENE_LABELS, sound } from '../utils/audio';
+import { MUSIC_SCENE_LABELS, MUSIC_SCENE_LABELS_EN, sound } from '../utils/audio';
+import { useUiLanguage } from '../utils/i18n';
 import { Music, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 
 interface Props {
@@ -21,6 +22,7 @@ export const AudioControlButton: React.FC<Props> = ({
   const [musicVol, setMusicVol] = useState(() => sound.musicVolume);
   const [sfxVol, setSfxVol] = useState(() => sound.sfxVolume);
   const [scene, setScene] = useState(() => sound.getScene());
+  const uiLang = useUiLanguage();
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export const AudioControlButton: React.FC<Props> = ({
           sound.playClick();
           setOpen((v) => !v);
         }}
-        title="Controle de Volume (Música e Efeitos)"
+        title={uiLang === 'en' ? 'Volume Control (Music & Effects)' : 'Controle de Volume (Música e Efeitos)'}
         className={`min-w-11 min-h-11 px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition ${
           open
             ? 'bg-slate-800 border-sky-400/70 text-sky-200'
@@ -89,8 +91,8 @@ export const AudioControlButton: React.FC<Props> = ({
           } ${align === 'left' ? 'left-0' : 'right-0'}`}
         >
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
-            <span className="text-xs font-display font-bold text-white">Controle de Áudio</span>
-            <span className="text-[10px] text-sky-300 truncate">{MUSIC_SCENE_LABELS[scene]}</span>
+            <span className="text-xs font-display font-bold text-white">{uiLang === 'en' ? 'Audio Control' : 'Controle de Áudio'}</span>
+            <span className="text-[10px] text-sky-300 truncate">{uiLang === 'en' ? MUSIC_SCENE_LABELS_EN[scene] : MUSIC_SCENE_LABELS[scene]}</span>
           </div>
 
           {/* Music Volume */}
@@ -105,7 +107,7 @@ export const AudioControlButton: React.FC<Props> = ({
                 className="flex items-center gap-1.5 text-slate-200 hover:text-white cursor-pointer font-semibold"
               >
                 <Music className={`w-3.5 h-3.5 ${musicOn && musicVol > 0 ? 'text-sky-400' : 'text-slate-500'}`} />
-                <span>Música</span>
+                <span>{uiLang === 'en' ? 'Music' : 'Música'}</span>
               </button>
               <span className="font-mono text-slate-300 tabular-nums">{musicPct}%</span>
             </div>
@@ -125,7 +127,7 @@ export const AudioControlButton: React.FC<Props> = ({
                   sound.setMusicVolume(pct / 100);
                 }
               }}
-              aria-label="Volume da música"
+              aria-label={uiLang === 'en' ? 'Music volume' : 'Volume da música'}
               className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-400"
             />
           </div>
@@ -146,7 +148,7 @@ export const AudioControlButton: React.FC<Props> = ({
                 ) : (
                   <VolumeX className="w-3.5 h-3.5 text-slate-500" />
                 )}
-                <span>Efeitos</span>
+                <span>{uiLang === 'en' ? 'Effects' : 'Efeitos'}</span>
               </button>
               <span className="font-mono text-slate-300 tabular-nums">{sfxPct}%</span>
             </div>
@@ -166,7 +168,7 @@ export const AudioControlButton: React.FC<Props> = ({
                   sound.setSfxVolume(pct / 100);
                 }
               }}
-              aria-label="Volume dos efeitos sonoros"
+              aria-label={uiLang === 'en' ? 'Sound effects volume' : 'Volume dos efeitos sonoros'}
               className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-400"
             />
           </div>

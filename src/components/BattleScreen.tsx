@@ -20,7 +20,7 @@ import { ALTERNATE_FORM_META, calculateStats, canPokemonMegaEvolve, getTypeEffec
 import { applyAlternateForm } from '../utils/progression';
 import { BattleTerrainKind, BattleWeatherKind, calculateShowdownDamage, CONFUSION_SELF_HIT_CHANCE, confusionSelfHitDamage, getAtkBuffChance, getConfusionChance, getFlinchChance, getSecondaryDropChance, getSecondaryStatusChance, getStatusDropDelta, hasHeldItem, heldItemKey, rollConfusionTurns } from '../utils/battleCalc';
 import { scoreAiMoves, type AiCombatantView } from '../utils/battleAI';
-import { POKEMON_RARITY_META } from '../utils/rarity';
+import { POKEMON_RARITY_META, pokemonRarityLabel } from '../utils/rarity';
 import { BERRY_MAP } from '../utils/berries';
 import { sound } from '../utils/audio';
 import { getHpBarGradient, getMoveButtonStyle, getStatusUi } from '../utils/battleUi';
@@ -751,7 +751,7 @@ export const BattleScreen: React.FC<Props> = ({
       enemiesRef.current = cleaned;
       setEnemies(cleaned);
     }
-    pushLog(`🍒 ${mon.name} curou a confusão com ${key === 'persimberry' ? 'Persim Berry' : 'Lum Berry'}!`);
+    pushLog(uiLang === 'en' ? `🍒 ${mon.name} cured its confusion with ${key === 'persimberry' ? 'Persim Berry' : 'Lum Berry'}!` : `🍒 ${mon.name} curou a confusão com ${key === 'persimberry' ? 'Persim Berry' : 'Lum Berry'}!`);
   };
 
   const [pveWeather, setPveWeather] = useState<BattleWeatherKind>(() => restoreState?.weather.kind || 'none');
@@ -817,7 +817,7 @@ export const BattleScreen: React.FC<Props> = ({
   const [logs, setLogs] = useState<string[]>(() =>
     restoreState?.logs && restoreState.logs.length > 0
       ? restoreState.logs
-      : [`${battle.title}: ${enemy.shiny ? '✨ SHINY ' : ''}${enemy.name} (Nv.${enemy.level}) entrou em combate!`]
+      : [uiLang === 'en' ? `${battle.title}: ${enemy.shiny ? '✨ SHINY ' : ''}${enemy.name} (Lv.${enemy.level}) entered battle!` : `${battle.title}: ${enemy.shiny ? '✨ SHINY ' : ''}${enemy.name} (Nv.${enemy.level}) entrou em combate!`]
   );
 
   const pushLog = (msg: string) => {
@@ -1067,7 +1067,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (!seedFor) return;
     const boost: Partial<{ atk: number; def: number; spa: number; spd: number; spe: number }> =
       terr === 'electric' || terr === 'grassy' ? { def: 1 } : { spd: 1 };
-    const boostLabel = terr === 'electric' || terr === 'grassy' ? 'Defesa' : 'Sp. Defesa';
+    const boostLabel = uiLang === 'en' ? (terr === 'electric' || terr === 'grassy' ? 'Defense' : 'Sp. Defense') : terr === 'electric' || terr === 'grassy' ? 'Defesa' : 'Sp. Defesa';
     const pCur = partyRef.current[activeIdxRef.current];
     if (pCur && pCur.stats.hp > 0 && hasHeldItem(pCur.heldItem, seedFor) && isMonGrounded(pCur, isMegaRef.current)) {
       const ns = applyStageChange(playerStagesRef.current, boost);
@@ -1076,7 +1076,7 @@ export const BattleScreen: React.FC<Props> = ({
       const np = partyRef.current.map((pk, i) => (i === activeIdxRef.current ? { ...pk, heldItem: undefined } : pk));
       partyRef.current = np;
       onUpdateParty(np);
-      pushLog(`🌱 ${seedFor} de ${pCur.name} elevou a ${boostLabel}!`);
+      pushLog(uiLang === 'en' ? `🌱 ${seedFor} of ${pCur.name} raised ${boostLabel}!` : `🌱 ${seedFor} de ${pCur.name} elevou a ${boostLabel}!`);
     }
     const eCur = enemiesRef.current[enemyIdxRef.current];
     if (eCur && eCur.stats.hp > 0 && hasHeldItem(eCur.heldItem, seedFor) && isMonGrounded(eCur, false)) {
@@ -1086,7 +1086,7 @@ export const BattleScreen: React.FC<Props> = ({
       const ne = enemiesRef.current.map((en, i) => (i === enemyIdxRef.current ? { ...en, heldItem: undefined } : en));
       enemiesRef.current = ne;
       setEnemies(ne);
-      pushLog(`🌱 ${seedFor} de ${eCur.name} elevou a ${boostLabel}!`);
+      pushLog(uiLang === 'en' ? `🌱 ${seedFor} of ${eCur.name} raised ${boostLabel}!` : `🌱 ${seedFor} de ${eCur.name} elevou a ${boostLabel}!`);
     }
   };
 
@@ -1121,7 +1121,7 @@ export const BattleScreen: React.FC<Props> = ({
         }
         if (!want) return pk;
         changed = true;
-        pushLog(meta ? `🔄 ${pk.name} mudou para ${meta.name}!` : `🔄 ${pk.name} voltou à forma base!`);
+        pushLog(meta ? uiLang === 'en' ? `🔄 ${pk.name} changed to ${meta.name}!` : `🔄 ${pk.name} mudou para ${meta.name}!` : uiLang === 'en' ? `🔄 ${pk.name} returned to its base form!` : `🔄 ${pk.name} voltou à forma base!`);
         return applyAlternateForm(pk, meta);
       });
       if (!changed) return;
@@ -1150,7 +1150,7 @@ export const BattleScreen: React.FC<Props> = ({
         setEnemies(updatedE);
       }
       sound.playShiny();
-      pushLog(`🌀 ${mon.name} realizou a Reversão Primitiva!`);
+      pushLog(uiLang === 'en' ? `🌀 ${mon.name} performed Primal Reversion!` : `🌀 ${mon.name} realizou a Reversão Primitiva!`);
       mon = transformed;
     }
     // Griseous Orb: Giratina vira Origin ao entrar (PvE)
@@ -1168,43 +1168,43 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = updatedEG;
           setEnemies(updatedEG);
         }
-        pushLog(`🔮 Griseous Orb de ${mon.name} revelou Giratina-Origin!`);
+        pushLog(uiLang === 'en' ? `🔮 Griseous Orb of ${mon.name} revealed Giratina-Origin!` : `🔮 Griseous Orb de ${mon.name} revelou Giratina-Origin!`);
         mon = transformedG;
       }
     }
     const ab = getEffectiveAbility(mon, megaActive);
     if (/desolate land/i.test(ab)) {
       setWeatherState('sun', 5);
-      pushLog(`🌋 Desolate Land de ${mon.name} invocou Sol Extremo!`);
+      pushLog(uiLang === 'en' ? `🌋 Desolate Land of ${mon.name} summoned Extreme Sun!` : `🌋 Desolate Land de ${mon.name} invocou Sol Extremo!`);
     } else if (/primordial sea/i.test(ab)) {
       setWeatherState('rain', 5);
-      pushLog(`🌊 Primordial Sea de ${mon.name} invocou Chuva Primeva!`);
+      pushLog(uiLang === 'en' ? `🌊 Primordial Sea of ${mon.name} summoned Primeval Rain!` : `🌊 Primordial Sea de ${mon.name} invocou Chuva Primeva!`);
     } else if (/drought/i.test(ab)) {
       setWeatherState('sun', hasHeldItem(mon.heldItem, 'heatrock') ? 8 : 5);
-      pushLog(`☀️ Drought de ${mon.name} invocou Sol Intenso!`);
+      pushLog(uiLang === 'en' ? `☀️ Drought of ${mon.name} summoned Intense Sun!` : `☀️ Drought de ${mon.name} invocou Sol Intenso!`);
     } else if (/drizzle/i.test(ab)) {
       setWeatherState('rain', hasHeldItem(mon.heldItem, 'damprock') ? 8 : 5);
-      pushLog(`🌧️ Drizzle de ${mon.name} invocou Chuva Intensa!`);
+      pushLog(uiLang === 'en' ? `🌧️ Drizzle of ${mon.name} summoned Intense Rain!` : `🌧️ Drizzle de ${mon.name} invocou Chuva Intensa!`);
     } else if (/sand stream/i.test(ab)) {
       setWeatherState('sand', hasHeldItem(mon.heldItem, 'smoothrock') ? 8 : 5);
-      pushLog(`🏜️ Sand Stream de ${mon.name} invocou Tempestade de Areia!`);
+      pushLog(uiLang === 'en' ? `🏜️ Sand Stream of ${mon.name} summoned a Sandstorm!` : `🏜️ Sand Stream de ${mon.name} invocou Tempestade de Areia!`);
     } else if (/snow warning/i.test(ab)) {
       setWeatherState('hail', hasHeldItem(mon.heldItem, 'icyrock') ? 8 : 5);
-      pushLog(`❄️ Snow Warning de ${mon.name} invocou Granizo!`);
+      pushLog(uiLang === 'en' ? `❄️ Snow Warning of ${mon.name} summoned Hail!` : `❄️ Snow Warning de ${mon.name} invocou Granizo!`);
     } else if (/electric surge/i.test(ab)) {
       setTerrainState('electric', hasHeldItem(mon.heldItem, 'terrainextender') ? 8 : 5);
-      pushLog(`⚡ Electric Surge de ${mon.name} eletrificou o campo!`);
+      pushLog(uiLang === 'en' ? `⚡ Electric Surge of ${mon.name} electrified the field!` : `⚡ Electric Surge de ${mon.name} eletrificou o campo!`);
     } else if (/psychic surge/i.test(ab)) {
       setTerrainState('psychic', hasHeldItem(mon.heldItem, 'terrainextender') ? 8 : 5);
-      pushLog(`🔮 Psychic Surge de ${mon.name} criou um Campo Psíquico!`);
+      pushLog(uiLang === 'en' ? `🔮 Psychic Surge of ${mon.name} created a Psychic Terrain!` : `🔮 Psychic Surge de ${mon.name} criou um Campo Psíquico!`);
     } else if (/grassy surge/i.test(ab)) {
       setTerrainState('grassy', hasHeldItem(mon.heldItem, 'terrainextender') ? 8 : 5);
-      pushLog(`🌿 Grassy Surge de ${mon.name} cobriu o campo de grama!`);
+      pushLog(uiLang === 'en' ? `🌿 Grassy Surge of ${mon.name} covered the field in grass!` : `🌿 Grassy Surge de ${mon.name} cobriu o campo de grama!`);
     } else if (/misty surge/i.test(ab)) {
       setTerrainState('misty', hasHeldItem(mon.heldItem, 'terrainextender') ? 8 : 5);
-      pushLog(`✨ Misty Surge de ${mon.name} criou Névoa Feérica!`);
+      pushLog(uiLang === 'en' ? `✨ Misty Surge of ${mon.name} created Misty Terrain!` : `✨ Misty Surge de ${mon.name} criou Névoa Feérica!`);
     } else if (/(air lock|cloud nine|delta stream)/i.test(ab)) {
-      pushLog(`🌬️ ${ab} de ${mon.name} neutralizou os efeitos climáticos!`);
+      pushLog(uiLang === 'en' ? `🌬️ ${ab} of ${mon.name} neutralized the weather effects!` : `🌬️ ${ab} de ${mon.name} neutralizou os efeitos climáticos!`);
     }
     // Intimidate ao entrar (espelho PvP): -1 Ataque do oponente ativo; Adrenaline Orb reage com +1 Velocidade
     if (/intimidate/i.test(ab)) {
@@ -1213,7 +1213,7 @@ export const BattleScreen: React.FC<Props> = ({
       const foeAb = foeMon ? getEffectiveAbility(foeMon, isPlayerSide ? false : isMegaRef.current) : '';
       const intimidateImmune = foeMon ? (/inner focus|own tempo|oblivious|ability shield|scary face/i.test(foeAb) || foeMon.types.includes('Dark') && /oblivious/i.test(foeAb)) : true;
       if (foeMon && foeMon.stats.hp > 0 && !intimidateImmune) {
-        pushLog(`😤 Intimidate de ${mon.name} reduziu o Ataque de ${foeMon.name}! (-1 Ataque)`);
+        pushLog(uiLang === 'en' ? `😤 Intimidate of ${mon.name} lowered the Attack of ${foeMon.name}! (-1 Attack)` : `😤 Intimidate de ${mon.name} reduziu o Ataque de ${foeMon.name}! (-1 Ataque)`);
         if (isPlayerSide) {
           const ns = applyStageChange(enemyStagesRef.current, { atk: -1 });
           enemyStagesRef.current = ns;
@@ -1240,7 +1240,7 @@ export const BattleScreen: React.FC<Props> = ({
             partyRef.current = np2;
             onUpdateParty(np2);
           }
-          pushLog(`🔴 Adrenaline Orb de ${foeMon.name} elevou sua Velocidade! (+1 Velocidade)`);
+          pushLog(uiLang === 'en' ? `🔴 Adrenaline Orb of ${foeMon.name} raised its Speed! (+1 Speed)` : `🔴 Adrenaline Orb de ${foeMon.name} elevou sua Velocidade! (+1 Velocidade)`);
         }
       }
     }
@@ -1547,30 +1547,30 @@ export const BattleScreen: React.FC<Props> = ({
       const eff = getTypeEffectiveness('Rock', mon.types);
       const dmg = Math.max(1, Math.floor((mon.stats.maxHp * eff) / 8));
       hp = Math.max(0, hp - dmg);
-      logs.push(`🪨 Stealth Rock feriu ${mon.name}! (-${dmg} HP)`);
+      logs.push(uiLang === 'en' ? `🪨 Stealth Rock hurt ${mon.name}! (-${dmg} HP)` : `🪨 Stealth Rock feriu ${mon.name}! (-${dmg} HP)`);
     }
     if (hp > 0 && grounded && hazards.spikes > 0) {
       const dmg = Math.max(1, Math.floor(mon.stats.maxHp / (hazards.spikes === 1 ? 8 : hazards.spikes === 2 ? 6 : 4)));
       hp = Math.max(0, hp - dmg);
-      logs.push(`⛰️ Spikes feriram ${mon.name}! (-${dmg} HP)`);
+      logs.push(uiLang === 'en' ? `⛰️ Spikes hurt ${mon.name}! (-${dmg} HP)` : `⛰️ Spikes feriram ${mon.name}! (-${dmg} HP)`);
     }
     if (hp > 0 && grounded && hazards.toxicSpikes > 0) {
       if (mon.types.includes('Steel')) {
         absorbedToxicSpikes = true;
-        logs.push(`✨ ${mon.name} absorveu as Toxic Spikes!`);
+        logs.push(uiLang === 'en' ? `✨ ${mon.name} absorbed the Toxic Spikes!` : `✨ ${mon.name} absorveu as Toxic Spikes!`);
       } else if (status === 'none') {
         if (hazards.toxicSpikes >= 2) {
           status = 'toxic';
-          logs.push(`☠️ ${mon.name} foi gravemente envenenado pelas Toxic Spikes!`);
+          logs.push(uiLang === 'en' ? `☠️ ${mon.name} was badly poisoned by the Toxic Spikes!` : `☠️ ${mon.name} foi gravemente envenenado pelas Toxic Spikes!`);
         } else {
           status = 'poison';
-          logs.push(`☠️ ${mon.name} foi envenenado pelas Toxic Spikes!`);
+          logs.push(uiLang === 'en' ? `☠️ ${mon.name} was poisoned by the Toxic Spikes!` : `☠️ ${mon.name} foi envenenado pelas Toxic Spikes!`);
         }
       }
     }
     if (hp > 0 && grounded && hazards.web) {
       speDrop = true;
-      logs.push(`🕸️ Sticky Web reduziu a Velocidade de ${mon.name}!`);
+      logs.push(uiLang === 'en' ? `🕸️ Sticky Web lowered the Speed of ${mon.name}!` : `🕸️ Sticky Web reduziu a Velocidade de ${mon.name}!`);
     }
     if (status === 'toxic') toxicCountersRef.current[mon.uid] = 1;
     // Sitrus/Oran também disparam ao entrar em campo ferido pelos hazards (espelho PvP)
@@ -1581,7 +1581,7 @@ export const BattleScreen: React.FC<Props> = ({
         const healAmt = bk === 'sitrusberry' ? Math.max(20, Math.floor(mon.stats.maxHp * 0.25)) : 20;
         hp = Math.min(mon.stats.maxHp, hp + healAmt);
         entryHeldItem = undefined;
-        logs.push(`🍒 ${mon.name} comeu ${bk === 'sitrusberry' ? 'Sitrus Berry' : 'Oran Berry'} e recuperou +${healAmt} HP!`);
+        logs.push(uiLang === 'en' ? `🍒 ${mon.name} ate ${bk === 'sitrusberry' ? 'Sitrus Berry' : 'Oran Berry'} and recovered +${healAmt} HP!` : `🍒 ${mon.name} comeu ${bk === 'sitrusberry' ? 'Sitrus Berry' : 'Oran Berry'} e recuperou +${healAmt} HP!`);
         if (partyRef.current.some((pk) => pk.uid === mon.uid)) playerLastBerryRef.current = bk;
         else enemyLastBerryRef.current = bk;
       }
@@ -1619,7 +1619,7 @@ export const BattleScreen: React.FC<Props> = ({
     const entering = enemiesRef.current[benchIdx];
     const entryHaz = resolveEntryHazards(entering, playerHazardsRef.current);
     if (entryHaz.absorbedToxicSpikes) playerHazardsRef.current = { ...playerHazardsRef.current, toxicSpikes: 0 };
-    if (leaver) pushLog(`${leaver.name} recuou para trocar de Pokémon!`);
+    if (leaver) pushLog(uiLang === 'en' ? `${leaver.name} withdrew to switch Pokémon!` : `${leaver.name} recuou para trocar de Pokémon!`);
     entryHaz.logs.forEach((line) => pushLog(line));
     const withHazards = enemiesRef.current.map((en, i) => (i === benchIdx ? entryHaz.mon : en));
     enemiesRef.current = withHazards;
@@ -1670,7 +1670,7 @@ export const BattleScreen: React.FC<Props> = ({
     setPlayerFainting(true);
     const nextAlive = updatedParty.findIndex((pk) => pk.stats.hp > 0 && !pk.isEgg);
     if (nextAlive === -1) {
-      pushLog('Toda a sua equipe desmaiou! Retornando ao Centro Pokémon...');
+      pushLog(uiLang === 'en' ? 'Your whole team fainted! Returning to the Pokémon Center...' : 'Toda a sua equipe desmaiou! Retornando ao Centro Pokémon...');
       schedule(() => {
         setPveVfx(null);
         setPlayerFainting(false);
@@ -1703,7 +1703,7 @@ export const BattleScreen: React.FC<Props> = ({
     setFaintingEnemyIdx(faintedIdx);
     if (allDefeated) {
       sound.playBadge();
-      pushLog(`Vitória! Todos os oponentes foram derrotados!`);
+      pushLog(uiLang === 'en' ? `Victory! All opponents were defeated!` : `Vitória! Todos os oponentes foram derrotados!`);
       schedule(() => {
         setPveVfx(null);
         setFaintingEnemyIdx(null);
@@ -1718,7 +1718,7 @@ export const BattleScreen: React.FC<Props> = ({
               `🎁 ${summary.droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ')}`
             );
           }
-          pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
+          pushLog(uiLang === 'en' ? `🏆 Victory! ${rewardParts.join(' · ')}` : `🏆 Vitória! ${rewardParts.join(' · ')}`);
           summary.notifications.forEach((n) => pushLog(n));
           setVictorySummary(summary);
           scheduleVictoryAutoClose(isQuickWildVictory ? 1200 : 1800);
@@ -1741,7 +1741,7 @@ export const BattleScreen: React.FC<Props> = ({
           if (pendingWishEnemyRef.current && !entryHaz.fainted) {
             pendingWishEnemyRef.current = false;
             entryMonE = { ...entryHaz.mon, stats: { ...entryHaz.mon.stats, hp: entryHaz.mon.stats.maxHp }, status: 'none' as const };
-            pushLog(`✨ Healing Wish curou ${entering.name} completamente!`);
+            pushLog(uiLang === 'en' ? `✨ Healing Wish healed ${entering.name} completely!` : `✨ Healing Wish curou ${entering.name} completamente!`);
           }
           const withHazards = updatedEnemies.map((en, i) => (i === nextLivingIdx ? entryMonE : en));
           enemiesRef.current = withHazards;
@@ -1816,7 +1816,7 @@ export const BattleScreen: React.FC<Props> = ({
         roomTurnsRef.current[rk] -= 1;
         if (roomTurnsRef.current[rk] === 0) {
           const lbl = rk === 'trick' ? 'Trick Room' : rk === 'wonder' ? 'Wonder Room' : rk === 'magic' ? 'Magic Room' : 'Gravity';
-          schedule(() => pushLog(`🌌 ${lbl} se dissipou.`), 30);
+          schedule(() => pushLog(uiLang === 'en' ? `🌌 ${lbl} dissipated.` : `🌌 ${lbl} se dissipou.`), 30);
         }
       }
     }
@@ -1929,7 +1929,7 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => setPlayerHitFlash(false), 340);
         schedule(() => setPveVfx(null), 680);
         sound.playHit();
-        pushLog(`🌱 Leech Seed drenou ${seedDmg} HP de ${curP.name}!`);
+        pushLog(uiLang === 'en' ? `🌱 Leech Seed drained ${seedDmg} HP from ${curP.name}!` : `🌱 Leech Seed drenou ${seedDmg} HP de ${curP.name}!`);
         if (seeder === 'opp') {
           const latestEnemies = enemiesRef.current;
           const seedE = latestEnemies[eIdx];
@@ -1938,7 +1938,7 @@ export const BattleScreen: React.FC<Props> = ({
             const healedEnemies = latestEnemies.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: en.stats.hp + healed } } : en));
             enemiesRef.current = healedEnemies;
             setEnemies(healedEnemies);
-            pushLog(`🌱 ${seedE.name} absorveu ${healed} HP com Leech Seed!`);
+            pushLog(uiLang === 'en' ? `🌱 ${seedE.name} absorbed ${healed} HP with Leech Seed!` : `🌱 ${seedE.name} absorveu ${healed} HP com Leech Seed!`);
           }
         }
         if (nextHp <= 0) {
@@ -1970,7 +1970,7 @@ export const BattleScreen: React.FC<Props> = ({
         schedule(() => setEnemyHitFlash(false), 340);
         schedule(() => setPveVfx(null), 680);
         sound.playHit();
-        pushLog(`🌱 Leech Seed drenou ${seedDmgE} HP de ${curE.name}!`);
+        pushLog(uiLang === 'en' ? `🌱 Leech Seed drained ${seedDmgE} HP from ${curE.name}!` : `🌱 Leech Seed drenou ${seedDmgE} HP de ${curE.name}!`);
         if (seederE === 'me') {
           const latestParty = partyRef.current;
           const seedP = latestParty[pIdx];
@@ -1979,7 +1979,7 @@ export const BattleScreen: React.FC<Props> = ({
             const healedParty = latestParty.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: pk.stats.hp + healed } } : pk));
             partyRef.current = healedParty;
             onUpdateParty(healedParty);
-            pushLog(`🌱 ${seedP.name} absorveu ${healed} HP com Leech Seed!`);
+            pushLog(uiLang === 'en' ? `🌱 ${seedP.name} absorbed ${healed} HP with Leech Seed!` : `🌱 ${seedP.name} absorveu ${healed} HP com Leech Seed!`);
           }
         }
         if (nextHp <= 0) {
@@ -1999,13 +1999,13 @@ export const BattleScreen: React.FC<Props> = ({
         const curP = partyRef.current[pIdx];
         if (!curP || curP.stats.hp <= 0) return;
         if (perLeft > 0) {
-          pushLog(`🎵 ${curP.name}: desmaio em ${perLeft} ${perLeft === 1 ? 'turno' : 'turnos'} (Perish Song)!`);
+          pushLog(uiLang === 'en' ? `🎵 ${curP.name}: fainting in ${perLeft} ${perLeft === 1 ? uiLang === 'en' ? 'turn' : 'turno' : uiLang === 'en' ? 'turns' : 'turnos'} (Perish Song)!` : `🎵 ${curP.name}: desmaio em ${perLeft} ${perLeft === 1 ? 'turno' : 'turnos'} (Perish Song)!`);
           return;
         }
         const nextParty = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: 0 } } : pk));
         partyRef.current = nextParty;
         onUpdateParty(nextParty);
-        pushLog(`🎵 A contagem do Perish Song terminou e ${curP.name} desmaiou!`);
+        pushLog(uiLang === 'en' ? `🎵 The Perish Song count ended and ${curP.name} fainted!` : `🎵 A contagem do Perish Song terminou e ${curP.name} desmaiou!`);
         playerDied = true;
         handlePlayerFaintTransition(nextParty, curP.name);
       }, delay + 100);
@@ -2019,13 +2019,13 @@ export const BattleScreen: React.FC<Props> = ({
         const curE = enemiesRef.current[eIdx];
         if (!curE || curE.stats.hp <= 0) return;
         if (perLeftE > 0) {
-          pushLog(`🎵 ${curE.name}: desmaio em ${perLeftE} ${perLeftE === 1 ? 'turno' : 'turnos'} (Perish Song)!`);
+          pushLog(uiLang === 'en' ? `🎵 ${curE.name}: fainting in ${perLeftE} ${perLeftE === 1 ? uiLang === 'en' ? 'turn' : 'turno' : uiLang === 'en' ? 'turns' : 'turnos'} (Perish Song)!` : `🎵 ${curE.name}: desmaio em ${perLeftE} ${perLeftE === 1 ? 'turno' : 'turnos'} (Perish Song)!`);
           return;
         }
         const nextEnemies = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, stats: { ...en.stats, hp: 0 } } : en));
         enemiesRef.current = nextEnemies;
         setEnemies(nextEnemies);
-        pushLog(`🎵 A contagem do Perish Song terminou e ${curE.name} desmaiou!`);
+        pushLog(uiLang === 'en' ? `🎵 The Perish Song count ended and ${curE.name} fainted!` : `🎵 A contagem do Perish Song terminou e ${curE.name} desmaiou!`);
         enemyDied = true;
         handleEnemyFaintTransition(nextEnemies, eIdx, curE.name);
       }, delay + 100);
@@ -2048,7 +2048,7 @@ export const BattleScreen: React.FC<Props> = ({
         onUpdateParty(nextParty);
         setPlayerHitFlash(true);
         schedule(() => setPlayerHitFlash(false), 340);
-        pushLog(`🌀 ${curP.name} está preso e perdeu ${trapDmgP} HP por turno!`);
+        pushLog(uiLang === 'en' ? `🌀 ${curP.name} is trapped and lost ${trapDmgP} HP per turn!` : `🌀 ${curP.name} está preso e perdeu ${trapDmgP} HP por turno!`);
         if (nextHp <= 0) {
           playerDied = true;
           handlePlayerFaintTransition(nextParty, curP.name);
@@ -2071,7 +2071,7 @@ export const BattleScreen: React.FC<Props> = ({
         setEnemies(nextEnemies);
         setEnemyHitFlash(true);
         schedule(() => setEnemyHitFlash(false), 340);
-        pushLog(`🌀 ${curE.name} está preso e perdeu ${trapDmgE} HP por turno!`);
+        pushLog(uiLang === 'en' ? `🌀 ${curE.name} is trapped and lost ${trapDmgE} HP per turn!` : `🌀 ${curE.name} está preso e perdeu ${trapDmgE} HP por turno!`);
         if (nextHp <= 0) {
           enemyDied = true;
           handleEnemyFaintTransition(nextEnemies, eIdx, curE.name);
@@ -2096,7 +2096,7 @@ export const BattleScreen: React.FC<Props> = ({
         const ns = applyStageChange(playerStagesRef.current, deltasP);
         playerStagesRef.current = ns;
         setPlayerStages(ns);
-        pushLog(`🌙 Moody de ${curP.name}: ${upP.toUpperCase()} sobe, ${downP.toUpperCase()} cai!`);
+        pushLog(uiLang === 'en' ? `🌙 Moody of ${curP.name}: ${upP.toUpperCase()} rises, ${downP.toUpperCase()} falls!` : `🌙 Moody de ${curP.name}: ${upP.toUpperCase()} sobe, ${downP.toUpperCase()} cai!`);
       }, delay + 80);
       delay += 420;
     }
@@ -2115,7 +2115,7 @@ export const BattleScreen: React.FC<Props> = ({
         const ns = applyStageChange(enemyStagesRef.current, deltasE);
         enemyStagesRef.current = ns;
         setEnemyStages(ns);
-        pushLog(`🌙 Moody de ${curE.name}: ${upE.toUpperCase()} sobe, ${downE.toUpperCase()} cai!`);
+        pushLog(uiLang === 'en' ? `🌙 Moody of ${curE.name}: ${upE.toUpperCase()} rises, ${downE.toUpperCase()} falls!` : `🌙 Moody de ${curE.name}: ${upE.toUpperCase()} sobe, ${downE.toUpperCase()} cai!`);
       }, delay + 80);
       delay += 420;
     }
@@ -2133,7 +2133,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextParty = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
         partyRef.current = nextParty;
         onUpdateParty(nextParty);
-        pushLog(`☠️ Poison Heal de ${curP.name} recuperou ${gained} HP!`);
+        pushLog(uiLang === 'en' ? `☠️ Poison Heal of ${curP.name} recovered ${gained} HP!` : `☠️ Poison Heal de ${curP.name} recuperou ${gained} HP!`);
       }, delay + 100);
       delay += 500;
     }
@@ -2150,7 +2150,7 @@ export const BattleScreen: React.FC<Props> = ({
         enemiesRef.current = nextEnemies;
         setEnemies(nextEnemies);
         revealEnemyAbility(curE.uid);
-        pushLog(`☠️ Poison Heal de ${curE.name} recuperou ${gained} HP!`);
+        pushLog(uiLang === 'en' ? `☠️ Poison Heal of ${curE.name} recovered ${gained} HP!` : `☠️ Poison Heal de ${curE.name} recuperou ${gained} HP!`);
       }, delay + 100);
       delay += 500;
     }
@@ -2165,7 +2165,7 @@ export const BattleScreen: React.FC<Props> = ({
         partyRef.current = nextParty;
         onUpdateParty(nextParty);
         delete toxicCountersRef.current[curP.uid];
-        pushLog(`🍃 Leaf Guard curou o status de ${curP.name} sob o sol!`);
+        pushLog(uiLang === 'en' ? `🍃 Leaf Guard cured the status of ${curP.name} in the sun!` : `🍃 Leaf Guard curou o status de ${curP.name} sob o sol!`);
       }, delay + 80);
       delay += 420;
     }
@@ -2178,7 +2178,7 @@ export const BattleScreen: React.FC<Props> = ({
         enemiesRef.current = nextEnemies;
         setEnemies(nextEnemies);
         delete toxicCountersRef.current[curE.uid];
-        pushLog(`🍃 Leaf Guard curou o status de ${curE.name} sob o sol!`);
+        pushLog(uiLang === 'en' ? `🍃 Leaf Guard cured the status of ${curE.name} in the sun!` : `🍃 Leaf Guard curou o status de ${curE.name} sob o sol!`);
       }, delay + 80);
       delay += 420;
     }
@@ -2198,7 +2198,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`😵 ${cur.name} ficou confuso após a fúria!`);
+        pushLog(uiLang === 'en' ? `😵 ${cur.name} became confused after the rampage!` : `😵 ${cur.name} ficou confuso após a fúria!`);
         tryCureConfusionBerry('me', cur.uid);
       }, delay + 100);
       delay += 560;
@@ -2217,7 +2217,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`😵 ${cur.name} ficou confuso após a fúria!`);
+        pushLog(uiLang === 'en' ? `😵 ${cur.name} became confused after the rampage!` : `😵 ${cur.name} ficou confuso após a fúria!`);
         tryCureConfusionBerry('opp', cur.uid);
       }, delay + 100);
       delay += 560;
@@ -2247,7 +2247,7 @@ export const BattleScreen: React.FC<Props> = ({
           setPlayerHitFlash(true);
           schedule(() => setPlayerHitFlash(false), 340);
           schedule(() => setPveVfx(null), 680);
-          pushLog(orbIsToxic ? `🧪 ${cur.name} foi gravemente envenenado pela Toxic Orb!` : `🔥 ${cur.name} foi queimado pela Flame Orb!`);
+          pushLog(orbIsToxic ? uiLang === 'en' ? `🧪 ${cur.name} was badly poisoned by the Toxic Orb!` : `🧪 ${cur.name} foi gravemente envenenado pela Toxic Orb!` : uiLang === 'en' ? `🔥 ${cur.name} was burned by the Flame Orb!` : `🔥 ${cur.name} foi queimado pela Flame Orb!`);
         }, delay + 80);
         delay += 420;
       }
@@ -2275,7 +2275,7 @@ export const BattleScreen: React.FC<Props> = ({
           setEnemyHitFlash(true);
           schedule(() => setEnemyHitFlash(false), 340);
           schedule(() => setPveVfx(null), 680);
-          pushLog(orbIsToxicE ? `🧪 ${cur.name} foi gravemente envenenado pela Toxic Orb!` : `🔥 ${cur.name} foi queimado pela Flame Orb!`);
+          pushLog(orbIsToxicE ? uiLang === 'en' ? `🧪 ${cur.name} was badly poisoned by the Toxic Orb!` : `🧪 ${cur.name} foi gravemente envenenado pela Toxic Orb!` : uiLang === 'en' ? `🔥 ${cur.name} was burned by the Flame Orb!` : `🔥 ${cur.name} foi queimado pela Flame Orb!`);
         }, delay + 80);
         delay += 420;
       }
@@ -2304,7 +2304,7 @@ export const BattleScreen: React.FC<Props> = ({
           partyRef.current = nextP;
           onUpdateParty(nextP);
           sound.playHit();
-          pushLog(`🏜️ ${latestP.name} sofreu ${chip} de dano da Tempestade de Areia!`);
+          pushLog(uiLang === 'en' ? `🏜️ ${latestP.name} took ${chip} damage from the sandstorm!` : `🏜️ ${latestP.name} sofreu ${chip} de dano da Tempestade de Areia!`);
           if (nextHp <= 0) {
             playerDied = true;
             handlePlayerFaintTransition(nextP, latestP.name);
@@ -2334,7 +2334,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = nextE;
           setEnemies(nextE);
           sound.playHit();
-          pushLog(`🏜️ ${latestE.name} sofreu ${chip} de dano da Tempestade de Areia!`);
+          pushLog(uiLang === 'en' ? `🏜️ ${latestE.name} took ${chip} damage from the sandstorm!` : `🏜️ ${latestE.name} sofreu ${chip} de dano da Tempestade de Areia!`);
           if (nextHp <= 0) {
             enemyDied = true;
             handleEnemyFaintTransition(nextE, eIdx, latestE.name);
@@ -2361,7 +2361,7 @@ export const BattleScreen: React.FC<Props> = ({
           partyRef.current = nextP;
           onUpdateParty(nextP);
           sound.playHit();
-          pushLog(`🌨️ ${latestP.name} sofreu ${chipH} de dano do granizo!`);
+          pushLog(uiLang === 'en' ? `🌨️ ${latestP.name} took ${chipH} damage from hail!` : `🌨️ ${latestP.name} sofreu ${chipH} de dano do granizo!`);
           if (nextHp <= 0) {
             playerDied = true;
             handlePlayerFaintTransition(nextP, latestP.name);
@@ -2385,7 +2385,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = nextE;
           setEnemies(nextE);
           sound.playHit();
-          pushLog(`🌨️ ${latestE.name} sofreu ${chipHE} de dano do granizo!`);
+          pushLog(uiLang === 'en' ? `🌨️ ${latestE.name} took ${chipHE} damage from hail!` : `🌨️ ${latestE.name} sofreu ${chipHE} de dano do granizo!`);
           if (nextHp <= 0) {
             enemyDied = true;
             handleEnemyFaintTransition(nextE, eIdx, latestE.name);
@@ -2408,7 +2408,7 @@ export const BattleScreen: React.FC<Props> = ({
           );
           partyRef.current = nextP;
           onUpdateParty(nextP);
-          pushLog(`🌿 ${latestP.name} recuperou ${heal} HP pelo Grassy Terrain!`);
+          pushLog(uiLang === 'en' ? `🌿 ${latestP.name} recovered ${heal} HP from Grassy Terrain!` : `🌿 ${latestP.name} recuperou ${heal} HP pelo Grassy Terrain!`);
         }
         const latestE = enemiesRef.current[eIdx];
         if (latestE && latestE.stats.hp > 0 && latestE.stats.hp < latestE.stats.maxHp && isMonGrounded(latestE, false) && !(enemyChargingRef.current?.uid === latestE.uid && enemyChargingRef.current?.semiInvulnerable)) {
@@ -2418,7 +2418,7 @@ export const BattleScreen: React.FC<Props> = ({
           );
           enemiesRef.current = nextE;
           setEnemies(nextE);
-          pushLog(`🌿 ${latestE.name} recuperou ${heal} HP pelo Grassy Terrain!`);
+          pushLog(uiLang === 'en' ? `🌿 ${latestE.name} recovered ${heal} HP from Grassy Terrain!` : `🌿 ${latestE.name} recuperou ${heal} HP pelo Grassy Terrain!`);
         }
       }, delay + 80);
       delay += 260;
@@ -2438,7 +2438,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, status: 'none' as const, heldItem: undefined } : pk));
           partyRef.current = nextP;
           onUpdateParty(nextP);
-          pushLog(`🍒 ${cur.name} comeu Lum Berry e curou ${stName}!`);
+          pushLog(uiLang === 'en' ? `🍒 ${cur.name} ate Lum Berry e healed ${stName}!` : `🍒 ${cur.name} comeu Lum Berry e curou ${stName}!`);
         }, delay + 80);
         delay += 420;
       } else if (pKey === 'leftovers' && p.stats.hp < p.stats.maxHp) {
@@ -2451,7 +2451,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
           partyRef.current = nextP;
           onUpdateParty(nextP);
-          pushLog(`🍖 ${cur.name} recuperou ${heal} HP com Leftovers!`);
+          pushLog(uiLang === 'en' ? `🍖 ${cur.name} recovered ${heal} HP with Leftovers!` : `🍖 ${cur.name} recuperou ${heal} HP com Leftovers!`);
         }, delay + 80);
         delay += 420;
       } else if (pKey === 'blacksludge' && p.stats.hp < p.stats.maxHp && p.types.includes('Poison')) {
@@ -2464,7 +2464,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
           partyRef.current = nextP;
           onUpdateParty(nextP);
-          pushLog(`🖤 ${cur.name} recuperou ${heal} HP com Black Sludge!`);
+          pushLog(uiLang === 'en' ? `🖤 ${cur.name} recovered ${heal} HP with Black Sludge!` : `🖤 ${cur.name} recuperou ${heal} HP com Black Sludge!`);
         }, delay + 80);
         delay += 420;
       } else if (pKey === 'blacksludge' && !p.types.includes('Poison')) {
@@ -2478,7 +2478,7 @@ export const BattleScreen: React.FC<Props> = ({
           partyRef.current = nextP;
           onUpdateParty(nextP);
           sound.playHit();
-          pushLog(`🖤 ${cur.name} sofreu ${chipAmt} de dano do Black Sludge!`);
+          pushLog(uiLang === 'en' ? `🖤 ${cur.name} took ${chipAmt} damage from Black Sludge!` : `🖤 ${cur.name} sofreu ${chipAmt} de dano do Black Sludge!`);
           if (nextHp <= 0) {
             playerDied = true;
             handlePlayerFaintTransition(nextP, cur.name);
@@ -2500,7 +2500,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = nextE;
           setEnemies(nextE);
           revealEnemyItem(cur.uid);
-          pushLog(`🍒 ${cur.name} comeu Lum Berry e curou ${stName}!`);
+          pushLog(uiLang === 'en' ? `🍒 ${cur.name} ate Lum Berry e healed ${stName}!` : `🍒 ${cur.name} comeu Lum Berry e curou ${stName}!`);
         }, delay + 80);
         delay += 420;
       } else if (eKey === 'leftovers' && e.stats.hp < e.stats.maxHp) {
@@ -2514,7 +2514,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = nextE;
           setEnemies(nextE);
           revealEnemyItem(cur.uid);
-          pushLog(`🍖 ${cur.name} recuperou ${heal} HP com Leftovers!`);
+          pushLog(uiLang === 'en' ? `🍖 ${cur.name} recovered ${heal} HP with Leftovers!` : `🍖 ${cur.name} recuperou ${heal} HP com Leftovers!`);
         }, delay + 80);
         delay += 420;
       } else if (eKey === 'blacksludge' && e.stats.hp < e.stats.maxHp && e.types.includes('Poison')) {
@@ -2528,7 +2528,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = nextE;
           setEnemies(nextE);
           revealEnemyItem(cur.uid);
-          pushLog(`🖤 ${cur.name} recuperou ${heal} HP com Black Sludge!`);
+          pushLog(uiLang === 'en' ? `🖤 ${cur.name} recovered ${heal} HP with Black Sludge!` : `🖤 ${cur.name} recuperou ${heal} HP com Black Sludge!`);
         }, delay + 80);
         delay += 420;
       } else if (eKey === 'blacksludge' && !e.types.includes('Poison')) {
@@ -2543,7 +2543,7 @@ export const BattleScreen: React.FC<Props> = ({
           setEnemies(nextE);
           sound.playHit();
           revealEnemyItem(cur.uid);
-          pushLog(`🖤 ${cur.name} sofreu ${chipAmt} de dano do Black Sludge!`);
+          pushLog(uiLang === 'en' ? `🖤 ${cur.name} took ${chipAmt} damage from Black Sludge!` : `🖤 ${cur.name} sofreu ${chipAmt} de dano do Black Sludge!`);
           if (nextHp <= 0) {
             enemyDied = true;
             handleEnemyFaintTransition(nextE, eIdx, cur.name);
@@ -2566,7 +2566,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: berryId } : pk));
         partyRef.current = nextP;
         onUpdateParty(nextP);
-        pushLog(`🌾 Harvest de ${cur.name} regenerou ${BERRY_MAP[berryId]?.name || berryId}!`);
+        pushLog(uiLang === 'en' ? `🌾 Harvest of ${cur.name} regenerated ${BERRY_MAP[berryId]?.name || berryId}!` : `🌾 Harvest de ${cur.name} regenerou ${BERRY_MAP[berryId]?.name || berryId}!`);
       }, delay + 80);
       delay += 420;
     }
@@ -2582,7 +2582,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: berryId } : en));
         enemiesRef.current = nextE;
         setEnemies(nextE);
-        pushLog(`🌾 Harvest de ${cur.name} regenerou ${BERRY_MAP[berryId]?.name || berryId}!`);
+        pushLog(uiLang === 'en' ? `🌾 Harvest of ${cur.name} regenerated ${BERRY_MAP[berryId]?.name || berryId}!` : `🌾 Harvest de ${cur.name} regenerou ${BERRY_MAP[berryId]?.name || berryId}!`);
       }, delay + 80);
       delay += 420;
     }
@@ -2598,7 +2598,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
         partyRef.current = nextP;
         onUpdateParty(nextP);
-        pushLog(`🌿 ${p.name} usou White Herb e restaurou os atributos!`);
+        pushLog(uiLang === 'en' ? `🌿 ${p.name} used White Herb and restored its stats!` : `🌿 ${p.name} usou White Herb e restaurou os atributos!`);
       }, delay + 60);
       delay += 360;
     }
@@ -2612,7 +2612,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
         enemiesRef.current = nextE;
         setEnemies(nextE);
-        pushLog(`🌿 ${e.name} usou White Herb e restaurou os atributos!`);
+        pushLog(uiLang === 'en' ? `🌿 ${e.name} used White Herb and restored its stats!` : `🌿 ${e.name} usou White Herb e restaurou os atributos!`);
       }, delay + 60);
       delay += 360;
     }
@@ -2627,10 +2627,10 @@ export const BattleScreen: React.FC<Props> = ({
           setWeatherState('none', 0);
           pushLog(
             ended === 'sun'
-              ? '☀️ O Sol voltou ao normal.'
+              ? uiLang === 'en' ? '☀️ The sun returned to normal.' : '☀️ O Sol voltou ao normal.'
               : ended === 'rain'
-              ? '🌧️ A chuva parou.'
-              : '🏜️ A tempestade de areia cessou.'
+              ? uiLang === 'en' ? '🌧️ The rain stopped.' : '🌧️ A chuva parou.'
+              : uiLang === 'en' ? '🏜️ The sandstorm subsided.' : '🏜️ A tempestade de areia cessou.'
           );
         } else {
           setWeatherState(pveWeatherRef.current, nextWT);
@@ -2640,7 +2640,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextTT = pveTerrainTurnsRef.current - 1;
         if (nextTT <= 0) {
           setTerrainState('none', 0);
-          pushLog('✨ O terreno da arena voltou ao normal.');
+          pushLog(uiLang === 'en' ? '✨ The arena terrain returned to normal.' : '✨ O terreno da arena voltou ao normal.');
         } else {
           setTerrainState(pveTerrainRef.current, nextTT);
         }
@@ -2692,7 +2692,7 @@ export const BattleScreen: React.FC<Props> = ({
 
     if (enemyRechargeRef.current === attackingEnemy.uid) {
       enemyRechargeRef.current = null;
-      pushLog(`😵 ${attackingEnemy.name} está recarregando!`);
+      pushLog(uiLang === 'en' ? `😵 ${attackingEnemy.name} is recharging!` : `😵 ${attackingEnemy.name} está recarregando!`);
       onDone(true, 700);
       return;
     }
@@ -2700,7 +2700,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (enemyFlinchRef.current && (isResolvingChargeTurn || atkIndex === enemyIdxRef.current)) {
       enemyFlinchRef.current = false;
       if (isResolvingChargeTurn) setEnemyCharging(null);
-      pushLog(`${attackingEnemy.name} recuou e não conseguiu atacar!`);
+      pushLog(uiLang === 'en' ? `${attackingEnemy.name} withdrew and could not attack!` : `${attackingEnemy.name} recuou e não conseguiu atacar!`);
       onDone(true, 620);
       return;
     }
@@ -2708,7 +2708,7 @@ export const BattleScreen: React.FC<Props> = ({
     // Truant (espelho PvP): vadio a cada dois turnos em campo
     if (/truant/i.test(getEffectiveAbility(attackingEnemy, false)) && enemyTurnsOnFieldRef.current % 2 === 1) {
       if (isResolvingChargeTurn) setEnemyCharging(null);
-      pushLog(`🥱 ${attackingEnemy.name} está vadiando (Truant) e não atacou!`);
+      pushLog(uiLang === 'en' ? `🥱 ${attackingEnemy.name} is loafing (Truant) and did not attack!` : `🥱 ${attackingEnemy.name} está vadiando (Truant) e não atacou!`);
       onDone(true, 650);
       return;
     }
@@ -2723,7 +2723,7 @@ export const BattleScreen: React.FC<Props> = ({
         );
         setEnemies(woke);
         enemiesRef.current = woke;
-        pushLog(`${attackingEnemy.name} acordou!`);
+        pushLog(uiLang === 'en' ? `${attackingEnemy.name} woke up!` : `${attackingEnemy.name} acordou!`);
       } else {
         sleepTurnsRef.current[attackingEnemy.uid] = turnsLeft;
         if (isResolvingChargeTurn) setEnemyCharging(null);
@@ -2734,7 +2734,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p2', targetSide: 'p2', statusAfter: 'sleep' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`${attackingEnemy.name} está dormindo!`);
+        pushLog(uiLang === 'en' ? `${attackingEnemy.name} is asleep!` : `${attackingEnemy.name} está dormindo!`);
         onDone(true, 720);
         return;
       }
@@ -2753,7 +2753,7 @@ export const BattleScreen: React.FC<Props> = ({
 
     // Infatuation (Attract): 50% de não conseguir atacar
     if (infatuatedRef.current[attackingEnemy.uid] && Math.random() < 0.5) {
-      pushLog(`💘 ${attackingEnemy.name} está apaixonado e não conseguiu atacar!`);
+      pushLog(uiLang === 'en' ? `💘 ${attackingEnemy.name} is infatuated and could not attack!` : `💘 ${attackingEnemy.name} está apaixonado e não conseguiu atacar!`);
       onDone(true, 620);
       return;
     }
@@ -2765,7 +2765,7 @@ export const BattleScreen: React.FC<Props> = ({
         enemiesRef.current = noCustapE;
         setEnemies(noCustapE);
         enemyLastBerryRef.current = 'custapberry';
-        pushLog(`🍇 Custap Berry de ${attackingEnemy.name} ativou a prioridade!`);
+        pushLog(uiLang === 'en' ? `🍇 Custap Berry of ${attackingEnemy.name} activated priority!` : `🍇 Custap Berry de ${attackingEnemy.name} ativou a prioridade!`);
       }
     }
     const rageE = rampageRef.current[attackingEnemy.uid];
@@ -2777,7 +2777,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
     if (!isDancerCopy && forcedIdE && forcedIdE !== bestMove.id && ALL_MOVES[forcedIdE] && attackingEnemy.moves.some((m) => m.id === forcedIdE && m.pp > 0)) {
       bestMove = ALL_MOVES[forcedIdE];
-      pushLog(`${rageE && rageE.turnsLeft > 0 ? `😵 ${attackingEnemy.name} está em fúria` : `🔒 ${attackingEnemy.name} está travado pelo item Choice`} e repete ${bestMove.name}!`);
+      pushLog(uiLang === 'en' ? `${rageE && rageE.turnsLeft > 0 ? uiLang === 'en' ? `😵 ${attackingEnemy.name} is enraged` : `😵 ${attackingEnemy.name} está em fúria` : uiLang === 'en' ? `🔒 ${attackingEnemy.name} is locked by the Choice item` : `🔒 ${attackingEnemy.name} está travado pelo item Choice`} and repeats ${bestMove.name}!` : `${rageE && rageE.turnsLeft > 0 ? `😵 ${attackingEnemy.name} está em fúria` : `🔒 ${attackingEnemy.name} está travado pelo item Choice`} e repete ${bestMove.name}!`);
     }
     if (!isDancerCopy && hasHeldItem(attackingEnemy.heldItem, 'assaultvest') && bestMove.category === 'status') {
       const altE = attackingEnemy.moves.find((m) => m.pp > 0 && ALL_MOVES[m.id] && ALL_MOVES[m.id].category !== 'status');
@@ -2819,7 +2819,7 @@ export const BattleScreen: React.FC<Props> = ({
         );
         setEnemies(thawed);
         enemiesRef.current = thawed;
-        pushLog(`${attackingEnemy.name} descongelou!`);
+        pushLog(uiLang === 'en' ? `${attackingEnemy.name} has thawed out!` : `${attackingEnemy.name} descongelou!`);
       } else {
         setPveVfx({
           id: ++pveVfxIdRef.current,
@@ -2828,7 +2828,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p2', targetSide: 'p2', moveType: 'Ice', statusAfter: 'freeze' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`${attackingEnemy.name} está congelado e não pode se mover!`);
+        pushLog(uiLang === 'en' ? `${attackingEnemy.name} is frozen and cannot move!` : `${attackingEnemy.name} está congelado e não pode se mover!`);
         onDone(true, 720);
         return;
       }
@@ -2838,7 +2838,7 @@ export const BattleScreen: React.FC<Props> = ({
       const confLeft = confusionTurnsRef.current[attackingEnemy.uid] - 1;
       if (confLeft <= 0) {
         delete confusionTurnsRef.current[attackingEnemy.uid];
-        pushLog(`${attackingEnemy.name} recuperou a sanidade!`);
+        pushLog(uiLang === 'en' ? `${attackingEnemy.name} regained its senses!` : `${attackingEnemy.name} recuperou a sanidade!`);
       } else {
         confusionTurnsRef.current[attackingEnemy.uid] = confLeft;
         if (isResolvingChargeTurn) setEnemyCharging(null);
@@ -2860,7 +2860,7 @@ export const BattleScreen: React.FC<Props> = ({
           schedule(() => setEnemyHitFlash(false), 320);
           schedule(() => setPveVfx(null), 650);
           sound.playHit();
-          pushLog(`😵 ${attackingEnemy.name} está confuso e se machucou! (-${confDmg} HP)`);
+          pushLog(uiLang === 'en' ? `😵 ${attackingEnemy.name} is confused and hurt itself! (-${confDmg} HP)` : `😵 ${attackingEnemy.name} está confuso e se machucou! (-${confDmg} HP)`);
           if (confHpAfter <= 0) {
             handleEnemyFaintTransition(confEnemies, atkIndex, attackingEnemy.name);
             onDone(false, 1200);
@@ -2869,7 +2869,7 @@ export const BattleScreen: React.FC<Props> = ({
           onDone(true, 720);
           return;
         }
-        pushLog(`${attackingEnemy.name} está confuso, mas conseguiu agir!`);
+        pushLog(uiLang === 'en' ? `${attackingEnemy.name} is confused, but managed to act!` : `${attackingEnemy.name} está confuso, mas conseguiu agir!`);
       }
     }
 
@@ -2881,7 +2881,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'status', side: 'p2', targetSide: 'p2', moveType: 'Electric', statusAfter: 'paralyze' },
       });
       schedule(() => setPveVfx(null), 650);
-      pushLog(`${attackingEnemy.name} está paralisado e não conseguiu atacar!`);
+      pushLog(uiLang === 'en' ? `${attackingEnemy.name} is paralyzed and could not attack!` : `${attackingEnemy.name} está paralisado e não conseguiu atacar!`);
       onDone(true, 720);
       return;
     }
@@ -2916,13 +2916,13 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: twoTurnCfg.chargeBoost ? 'buff' : 'status', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${workingEnemy.name} ${twoTurnCfg.chargeMsg}`);
+        pushLog(`${workingEnemy.name} ${(uiLang === 'en' ? twoTurnCfg.chargeMsgEn : twoTurnCfg.chargeMsg)}`);
         onDone(true, 780);
         return;
       } else if (hasPowerHerb && !weatherInstant) {
-        pushLog(`🌿 ${workingEnemy.name} ativou ${bestMove.name} em 1 turno com Power Herb!`);
+        pushLog(uiLang === 'en' ? `🌿 ${workingEnemy.name} activated ${bestMove.name} in 1 turn with Power Herb!` : `🌿 ${workingEnemy.name} ativou ${bestMove.name} em 1 turno com Power Herb!`);
       } else {
-        pushLog(`${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} permitiu ${bestMove.name} instantâneo!`);
+        pushLog(uiLang === 'en' ? `${effWeather === 'sun' ? uiLang === 'en' ? '☀️ Intense Sun' : '☀️ O Sol Intenso' : uiLang === 'en' ? '🌧️ Intense Rain' : '🌧️ A Chuva Intensa'} allowed ${bestMove.name} instantly!` : `${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} permitiu ${bestMove.name} instantâneo!`);
       }
     }
 
@@ -2947,7 +2947,7 @@ export const BattleScreen: React.FC<Props> = ({
         );
         enemiesRef.current = updated;
         setEnemies(updated);
-        pushLog(`${workingEnemy.name} usou ${bestMove.name} e recuperou ${healAmt} HP!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name} e recovered ${healAmt} HP!` : `${workingEnemy.name} usou ${bestMove.name} e recuperou ${healAmt} HP!`);
       }, 280);
       schedule(() => setPveVfx(null), 700);
       onDone(true, 800);
@@ -2958,7 +2958,7 @@ export const BattleScreen: React.FC<Props> = ({
       const protectOdds = Math.pow(1 / 3, enemyProtectCountRef.current);
       if (Math.random() >= protectOdds) {
         enemyProtectCountRef.current = 0;
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas falhou!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but failed!` : `${workingEnemy.name} usou ${bestMove.name}, mas falhou!`);
         onDone(true, 700);
         return;
       }
@@ -2972,7 +2972,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${workingEnemy.name} ativou ${bestMove.name}!`);
+      pushLog(uiLang === 'en' ? `${workingEnemy.name} activated ${bestMove.name}!` : `${workingEnemy.name} ativou ${bestMove.name}!`);
       onDone(true, 760);
       return;
     }
@@ -2989,7 +2989,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'status', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${workingEnemy.name} usou ${bestMove.name}!`);
+      pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}!` : `${workingEnemy.name} usou ${bestMove.name}!`);
       onDone(true, 760);
       return;
     }
@@ -3018,7 +3018,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'status', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${workingEnemy.name} usou ${bestMove.name}!`);
+      pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}!` : `${workingEnemy.name} usou ${bestMove.name}!`);
       onDone(true, 760);
       return;
     }
@@ -3035,13 +3035,13 @@ export const BattleScreen: React.FC<Props> = ({
     };
     if (bestMove.effect === 'aurora_veil') {
       if (getEffectiveWeather() !== 'hail') {
-        pushLog(`${bestMove.name} falhou (sem granizo)!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} failed (no hail)!` : `${bestMove.name} falhou (sem granizo)!`);
       } else if (enemyScreensRef.current.reflect > 0 && enemyScreensRef.current.light > 0) {
-        pushLog(`${bestMove.name} já está ativo!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} is already active!` : `${bestMove.name} já está ativo!`);
       } else {
         const veilTurnsE = hasHeldItem(workingEnemy.heldItem, 'lightclay') ? 8 : 5;
         enemyScreensRef.current = { ...enemyScreensRef.current, reflect: veilTurnsE, light: veilTurnsE };
-        pushLog(`🌌 ${workingEnemy.name} ergueu Aurora Veil!`);
+        pushLog(uiLang === 'en' ? `🌌 ${workingEnemy.name} raised Aurora Veil!` : `🌌 ${workingEnemy.name} ergueu Aurora Veil!`);
       }
       statusVfxE('p2');
       onDone(true, 760);
@@ -3050,18 +3050,18 @@ export const BattleScreen: React.FC<Props> = ({
     if (bestMove.effect === 'reflect' || bestMove.effect === 'light_screen' || bestMove.effect === 'safeguard' || bestMove.effect === 'mist') {
       const field = bestMove.effect === 'reflect' ? 'reflect' : bestMove.effect === 'light_screen' ? 'light' : bestMove.effect === 'safeguard' ? 'safeguard' : 'mist';
       if (enemyScreensRef.current[field] > 0) {
-        pushLog(`${bestMove.name} já está ativo!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} is already active!` : `${bestMove.name} já está ativo!`);
       } else {
         const turns = (field === 'reflect' || field === 'light') && hasHeldItem(workingEnemy.heldItem, 'lightclay') ? 8 : 5;
         enemyScreensRef.current = { ...enemyScreensRef.current, [field]: turns };
         pushLog(
           field === 'reflect'
-            ? `🛡️ ${workingEnemy.name} ergueu Reflect!`
+            ? uiLang === 'en' ? `🛡️ ${workingEnemy.name} raised Reflect!` : `🛡️ ${workingEnemy.name} ergueu Reflect!`
             : field === 'light'
-              ? `🔮 ${workingEnemy.name} ergueu Light Screen!`
+              ? uiLang === 'en' ? `🔮 ${workingEnemy.name} raised Light Screen!` : `🔮 ${workingEnemy.name} ergueu Light Screen!`
               : field === 'safeguard'
-                ? `🛡️ ${workingEnemy.name} ergueu Safeguard!`
-                : `🌫️ ${workingEnemy.name} envolveu a equipe em Mist!`
+                ? uiLang === 'en' ? `🛡️ ${workingEnemy.name} raised Safeguard!` : `🛡️ ${workingEnemy.name} ergueu Safeguard!`
+                : uiLang === 'en' ? `🌫️ ${workingEnemy.name} wrapped the team in Mist!` : `🌫️ ${workingEnemy.name} envolveu a equipe em Mist!`
         );
       }
       statusVfxE('p2');
@@ -3069,10 +3069,10 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
     if (bestMove.effect === 'tailwind') {
-      if (enemyTailwindRef.current > 0) pushLog(`${bestMove.name} já está ativo!`);
+      if (enemyTailwindRef.current > 0) pushLog(uiLang === 'en' ? `${bestMove.name} is already active!` : `${bestMove.name} já está ativo!`);
       else {
         enemyTailwindRef.current = 4;
-        pushLog(`🌪️ ${workingEnemy.name} levantou Tailwind!`);
+        pushLog(uiLang === 'en' ? `🌪️ ${workingEnemy.name} raised Tailwind!` : `🌪️ ${workingEnemy.name} levantou Tailwind!`);
       }
       statusVfxE('p2');
       onDone(true, 760);
@@ -3081,15 +3081,15 @@ export const BattleScreen: React.FC<Props> = ({
     if (bestMove.effect === 'substitute') {
       const costE = Math.floor(workingEnemy.stats.maxHp / 4);
       if (enemySubHpRef.current > 0) {
-        pushLog(`${bestMove.name} já está ativo!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} is already active!` : `${bestMove.name} já está ativo!`);
       } else if (workingEnemy.stats.hp <= costE) {
-        pushLog(`${workingEnemy.name} não tem HP suficiente para ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} does not have enough HP for ${bestMove.name}!` : `${workingEnemy.name} não tem HP suficiente para ${bestMove.name}!`);
       } else {
         const nextEnemiesSub = enemiesRef.current.map((en, i) => (i === atkIndex ? { ...en, stats: { ...en.stats, hp: en.stats.hp - costE } } : en));
         enemiesRef.current = nextEnemiesSub;
         setEnemies(nextEnemiesSub);
         enemySubHpRef.current = costE;
-        pushLog(`🎭 ${workingEnemy.name} criou um Substitute!`);
+        pushLog(uiLang === 'en' ? `🎭 ${workingEnemy.name} created a Substitute!` : `🎭 ${workingEnemy.name} criou um Substitute!`);
       }
       statusVfxE('p2');
       onDone(true, 760);
@@ -3098,14 +3098,14 @@ export const BattleScreen: React.FC<Props> = ({
     if (bestMove.effect === 'perish_song') {
       perishEnemyRef.current = 3;
       if (p.stats.hp > 0) perishPlayerRef.current = 3;
-      pushLog(`🎵 ${workingEnemy.name} cantou Perish Song! Todos desmaiam em 3 turnos!`);
+      pushLog(uiLang === 'en' ? `🎵 ${workingEnemy.name} sang Perish Song! Everyone faints in 3 turns!` : `🎵 ${workingEnemy.name} cantou Perish Song! Todos desmaiam em 3 turnos!`);
       statusVfxE('p1');
       onDone(true, 760);
       return;
     }
     if (bestMove.effect === 'pain_split') {
       if (playerSubHpRef.current > 0) {
-        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${p.name} blocked ${bestMove.name}!` : `🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
       } else {
         const avgE = Math.floor((workingEnemy.stats.hp + p.stats.hp) / 2);
         const nextEnemiesPs = enemiesRef.current.map((en, i) => (i === atkIndex ? { ...en, stats: { ...en.stats, hp: Math.min(en.stats.maxHp, avgE) } } : en));
@@ -3114,7 +3114,7 @@ export const BattleScreen: React.FC<Props> = ({
         setEnemies(nextEnemiesPs);
         partyRef.current = nextPartyPs;
         onUpdateParty(nextPartyPs);
-        pushLog(`💔 ${workingEnemy.name} dividiu a dor com ${p.name}!`);
+        pushLog(uiLang === 'en' ? `💔 ${workingEnemy.name} shared its pain with ${p.name}!` : `💔 ${workingEnemy.name} dividiu a dor com ${p.name}!`);
       }
       statusVfxE('p1');
       onDone(true, 760);
@@ -3122,7 +3122,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
     if (bestMove.effect === 'memento') {
       if (playerSubHpRef.current > 0) {
-        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${p.name} blocked ${bestMove.name}!` : `🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
         statusVfxE('p1');
         onDone(true, 760);
         return;
@@ -3133,14 +3133,14 @@ export const BattleScreen: React.FC<Props> = ({
       const nextEnemiesMem = enemiesRef.current.map((en, i) => (i === atkIndex ? { ...en, stats: { ...en.stats, hp: 0 } } : en));
       enemiesRef.current = nextEnemiesMem;
       setEnemies(nextEnemiesMem);
-      pushLog(`🖤 ${workingEnemy.name} se sacrificou com ${bestMove.name} e desmaiou!`);
+      pushLog(uiLang === 'en' ? `🖤 ${workingEnemy.name} sacrificed itself with ${bestMove.name} and fainted!` : `🖤 ${workingEnemy.name} se sacrificou com ${bestMove.name} e desmaiou!`);
       handleEnemyFaintTransition(nextEnemiesMem, atkIndex, workingEnemy.name);
       return;
     }
     if (bestMove.effect === 'healing_wish') {
       const hasBenchWishE = enemiesRef.current.some((en, i) => i !== atkIndex && en.stats.hp > 0);
       if (!hasBenchWishE) {
-        pushLog(`${bestMove.name} falhou (não há Pokémon no banco)!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} failed (no Pokémon in reserve)!` : `${bestMove.name} falhou (não há Pokémon no banco)!`);
         statusVfxE('p2');
         onDone(true, 760);
         return;
@@ -3149,20 +3149,20 @@ export const BattleScreen: React.FC<Props> = ({
       const nextEnemiesWish = enemiesRef.current.map((en, i) => (i === atkIndex ? { ...en, stats: { ...en.stats, hp: 0 } } : en));
       enemiesRef.current = nextEnemiesWish;
       setEnemies(nextEnemiesWish);
-      pushLog(`✨ ${workingEnemy.name} usou ${bestMove.name} e desmaiou para curar o substituto!`);
+      pushLog(uiLang === 'en' ? `✨ ${workingEnemy.name} used ${bestMove.name} and fainted to heal the substitute!` : `✨ ${workingEnemy.name} usou ${bestMove.name} e desmaiou para curar o substituto!`);
       handleEnemyFaintTransition(nextEnemiesWish, atkIndex, workingEnemy.name);
       return;
     }
     if (bestMove.effect === 'baton_pass') {
       const hasBenchBpE = enemiesRef.current.some((en, i) => i !== atkIndex && en.stats.hp > 0);
       if (!hasBenchBpE) {
-        pushLog(`${bestMove.name} falhou (não há Pokémon no banco)!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} failed (no Pokémon in reserve)!` : `${bestMove.name} falhou (não há Pokémon no banco)!`);
         statusVfxE('p2');
         onDone(true, 760);
         return;
       }
       pendingBatonPassEnemyRef.current = { stages: { ...enemyStagesRef.current }, sub: enemySubHpRef.current, perish: perishEnemyRef.current };
-      pushLog(`🏃 ${workingEnemy.name} passou o bastão!`);
+      pushLog(uiLang === 'en' ? `🏃 ${workingEnemy.name} used Baton Pass!` : `🏃 ${workingEnemy.name} passou o bastão!`);
       statusVfxE('p2');
       const bpResult = enemyPivotRetarget();
       if (bpResult === 'switched' && pendingBatonPassEnemyRef.current) {
@@ -3182,20 +3182,20 @@ export const BattleScreen: React.FC<Props> = ({
     if (bestMove.effect === 'encore') {
       const lastP = playerLastMoveRef.current;
       if (!lastP || lastP === 'encore') {
-        pushLog(`${bestMove.name} falhou!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} failed!` : `${bestMove.name} falhou!`);
       } else {
         encoredRef.current[p.uid] = { moveId: lastP, turns: 3 };
-        pushLog(`🎶 ${p.name} foi forçado a repetir ${ALL_MOVES[lastP]?.name || lastP}!`);
+        pushLog(uiLang === 'en' ? `🎶 ${p.name} was forced to repeat ${ALL_MOVES[lastP]?.name || lastP}!` : `🎶 ${p.name} foi forçado a repetir ${ALL_MOVES[lastP]?.name || lastP}!`);
       }
       statusVfxE('p1');
       onDone(true, 760);
       return;
     }
     if (bestMove.effect === 'taunt') {
-      if (playerSubHpRef.current > 0) pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+      if (playerSubHpRef.current > 0) pushLog(uiLang === 'en' ? `🎭 The Substitute of ${p.name} blocked ${bestMove.name}!` : `🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
       else {
         tauntPlayerRef.current = 3;
-        pushLog(`😤 ${workingEnemy.name} provocou ${p.name} com Taunt!`);
+        pushLog(uiLang === 'en' ? `😤 ${workingEnemy.name} taunted ${p.name} with Taunt!` : `😤 ${workingEnemy.name} provocou ${p.name} com Taunt!`);
       }
       statusVfxE('p1');
       onDone(true, 760);
@@ -3204,10 +3204,10 @@ export const BattleScreen: React.FC<Props> = ({
     if (bestMove.effect === 'disable') {
       const lastP = playerLastMoveRef.current;
       if (!lastP || lastP === 'disable') {
-        pushLog(`${bestMove.name} falhou!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} failed!` : `${bestMove.name} falhou!`);
       } else {
         playerDisabledRef.current = { moveId: lastP, turns: 4 };
-        pushLog(`🚫 ${bestMove.name} desabilitou ${ALL_MOVES[lastP]?.name || lastP} de ${p.name} por 4 turnos!`);
+        pushLog(uiLang === 'en' ? `🚫 ${bestMove.name} disabled ${ALL_MOVES[lastP]?.name || lastP} of ${p.name} for 4 turns!` : `🚫 ${bestMove.name} desabilitou ${ALL_MOVES[lastP]?.name || lastP} de ${p.name} por 4 turnos!`);
       }
       statusVfxE('p1');
       onDone(true, 760);
@@ -3215,15 +3215,15 @@ export const BattleScreen: React.FC<Props> = ({
     }
     if (bestMove.effect === 'attract') {
       if (playerSubHpRef.current > 0) {
-        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${p.name} blocked ${bestMove.name}!` : `🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
       } else if (infatuatedRef.current[p.uid] || !gendersDiffer(workingEnemy, p)) {
-        pushLog(`${bestMove.name} falhou!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} failed!` : `${bestMove.name} falhou!`);
       } else {
         infatuatedRef.current[p.uid] = true;
-        pushLog(`💘 ${p.name} ficou apaixonado por ${workingEnemy.name}!`);
+        pushLog(uiLang === 'en' ? `💘 ${p.name} became infatuated with ${workingEnemy.name}!` : `💘 ${p.name} ficou apaixonado por ${workingEnemy.name}!`);
         if (hasHeldItem(p.heldItem, 'destinyknot')) {
           infatuatedRef.current[workingEnemy.uid] = true;
-          pushLog(`💘 Destiny Knot de ${p.name} fez ${workingEnemy.name} se apaixonar também!`);
+          pushLog(uiLang === 'en' ? `💘 Destiny Knot of ${p.name} maof ${workingEnemy.name} fall in love too!` : `💘 Destiny Knot de ${p.name} fez ${workingEnemy.name} se apaixonar também!`);
         }
       }
       statusVfxE('p1');
@@ -3235,10 +3235,10 @@ export const BattleScreen: React.FC<Props> = ({
       const roomLabelE = bestMove.effect === 'trick_room' ? 'Trick Room' : bestMove.effect === 'wonder_room' ? 'Wonder Room' : bestMove.effect === 'magic_room' ? 'Magic Room' : 'Gravity';
       if (roomTurnsRef.current[roomFieldE] > 0) {
         roomTurnsRef.current[roomFieldE] = 0;
-        pushLog(`🌌 ${workingEnemy.name} desligou ${roomLabelE}!`);
+        pushLog(uiLang === 'en' ? `🌌 ${workingEnemy.name} turned off ${roomLabelE}!` : `🌌 ${workingEnemy.name} desligou ${roomLabelE}!`);
       } else {
         roomTurnsRef.current[roomFieldE] = 5;
-        pushLog(`🌌 ${workingEnemy.name} ativou ${roomLabelE} por 5 turnos!`);
+        pushLog(uiLang === 'en' ? `🌌 ${workingEnemy.name} activated ${roomLabelE} for 5 turns!` : `🌌 ${workingEnemy.name} ativou ${roomLabelE} por 5 turnos!`);
         if (bestMove.effect === 'trick_room') {
           if (heldItemKey(workingEnemy.heldItem) === 'roomservice') {
             const nsE2 = applyStageChange(enemyStagesRef.current, { spe: 2 });
@@ -3247,7 +3247,7 @@ export const BattleScreen: React.FC<Props> = ({
             const neRoomSvc2 = enemiesRef.current.map((en) => (en.uid === workingEnemy.uid ? { ...en, heldItem: undefined } : en));
             enemiesRef.current = neRoomSvc2;
             setEnemies(neRoomSvc2);
-            pushLog(`🛎️ Room Service de ${workingEnemy.name} elevou sua Velocidade!`);
+            pushLog(uiLang === 'en' ? `🛎️ Room Service of ${workingEnemy.name} raised its Speed!` : `🛎️ Room Service de ${workingEnemy.name} elevou sua Velocidade!`);
           }
           if (heldItemKey(p.heldItem) === 'roomservice') {
             const nsP2 = applyStageChange(playerStagesRef.current, { spe: 2 });
@@ -3256,7 +3256,7 @@ export const BattleScreen: React.FC<Props> = ({
             const npRoomSvc2 = partyRef.current.map((pk) => (pk.uid === p.uid ? { ...pk, heldItem: undefined } : pk));
             partyRef.current = npRoomSvc2;
             onUpdateParty(npRoomSvc2);
-            pushLog(`🛎️ Room Service de ${p.name} elevou sua Velocidade!`);
+            pushLog(uiLang === 'en' ? `🛎️ Room Service of ${p.name} raised its Speed!` : `🛎️ Room Service de ${p.name} elevou sua Velocidade!`);
           }
         }
       }
@@ -3267,7 +3267,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (bestMove.effect === 'trick') {
       const unswappableE = (it?: string) => Boolean(it && (isMegaStoneItem(it) || isZCrystalItem(it)));
       if (unswappableE(workingEnemy.heldItem) || unswappableE(p.heldItem)) {
-        pushLog(`${bestMove.name} falhou (item não pode ser trocado)!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} failed (item cannot be switched)!` : `${bestMove.name} falhou (item não pode ser trocado)!`);
       } else {
         const tmpItemE = workingEnemy.heldItem;
         const nextEnemiesTrickE = enemiesRef.current.map((en, i) => (i === atkIndex ? { ...en, heldItem: p.heldItem } : en));
@@ -3278,7 +3278,7 @@ export const BattleScreen: React.FC<Props> = ({
         onUpdateParty(nextPartyTrickE);
         delete choiceLockRef.current[p.uid];
         delete choiceLockRef.current[workingEnemy.uid];
-        pushLog(`🎩 ${workingEnemy.name} trocou de item com ${p.name}!`);
+        pushLog(uiLang === 'en' ? `🎩 ${workingEnemy.name} swapped items with ${p.name}!` : `🎩 ${workingEnemy.name} trocou de item com ${p.name}!`);
       }
       statusVfxE('p1');
       onDone(true, 760);
@@ -3287,12 +3287,12 @@ export const BattleScreen: React.FC<Props> = ({
     if (bestMove.effect === 'roar' || bestMove.id === 'whirlwind') {
       const benchAliveP = partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg);
       if (!benchAliveP) {
-        pushLog(`${bestMove.name} falhou (${p.name} não tem para onde trocar)!`);
+        pushLog(uiLang === 'en' ? `${bestMove.name} failed (${p.name} has nowhere to switch)!` : `${bestMove.name} falhou (${p.name} não tem para onde trocar)!`);
         statusVfxE('p1');
         onDone(true, 760);
         return;
       }
-      pushLog(`🌪️ ${workingEnemy.name} usou ${bestMove.name} e expulsou ${p.name}!`);
+      pushLog(uiLang === 'en' ? `🌪️ ${workingEnemy.name} used ${bestMove.name} and forced out ${p.name}!` : `🌪️ ${workingEnemy.name} usou ${bestMove.name} e expulsou ${p.name}!`);
       setForcedSwitch(true);
       setShowSwitch(true);
       setBusy(false);
@@ -3304,14 +3304,14 @@ export const BattleScreen: React.FC<Props> = ({
       setEnemyStages(zeroStH);
       playerStagesRef.current = zeroStH;
       setPlayerStages(zeroStH);
-      pushLog(`🌫️ ${workingEnemy.name} usou ${bestMove.name}! Os atributos voltaram ao normal!`);
+      pushLog(uiLang === 'en' ? `🌫️ ${workingEnemy.name} used ${bestMove.name}! Stats returned to normal!` : `🌫️ ${workingEnemy.name} usou ${bestMove.name}! Os atributos voltaram ao normal!`);
       statusVfxE('p1');
       onDone(true, 760);
       return;
     }
     if (bestMove.effect === 'endure') {
       enemyEndureRef.current = true;
-      pushLog(`🛡️ ${workingEnemy.name} se prepara para aguentar tudo neste turno!`);
+      pushLog(uiLang === 'en' ? `🛡️ ${workingEnemy.name} prepares to endure everything this turn!` : `🛡️ ${workingEnemy.name} se prepara para aguentar tudo neste turno!`);
       statusVfxE('p2');
       onDone(true, 760);
       return;
@@ -3334,50 +3334,50 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${p.name} blocked ${bestMove.name} with protection!` : `${p.name} bloqueou ${bestMove.name} com proteção!`);
         onDone(true, 760);
         return;
       }
       const hz = playerHazardsRef.current;
       if (bestMove.effect === 'stealth_rock') {
-        if (hz.rocks) pushLog('Já há Stealth Rock espalhadas pelo campo!');
+        if (hz.rocks) pushLog(uiLang === 'en' ? 'There are already Stealth Rocks scattered on the field!' : 'Já há Stealth Rock espalhadas pelo campo!');
         else {
           playerHazardsRef.current = { ...hz, rocks: true };
-          pushLog(`🪨 ${workingEnemy.name} espalhou pedras afiadas pelo seu lado do campo!`);
+          pushLog(uiLang === 'en' ? `🪨 ${workingEnemy.name} scattered sharp rocks on its siof of the field!` : `🪨 ${workingEnemy.name} espalhou pedras afiadas pelo seu lado do campo!`);
         }
       } else if (bestMove.effect === 'spikes') {
-        if (hz.spikes >= 3) pushLog('Já há o máximo de camadas de Spikes!');
+        if (hz.spikes >= 3) pushLog(uiLang === 'en' ? 'Spikes are already at max layers!' : 'Já há o máximo de camadas de Spikes!');
         else {
           playerHazardsRef.current = { ...hz, spikes: hz.spikes + 1 };
-          pushLog(`⛰️ ${workingEnemy.name} espalhou Spikes no seu lado! (camada ${hz.spikes + 1}/3)`);
+          pushLog(uiLang === 'en' ? `⛰️ ${workingEnemy.name} scattered Spikes on its side! (layer ${hz.spikes + 1}/3)` : `⛰️ ${workingEnemy.name} espalhou Spikes no seu lado! (camada ${hz.spikes + 1}/3)`);
         }
       } else if (bestMove.effect === 'toxic_spikes') {
-        if (hz.toxicSpikes >= 2) pushLog('Já há o máximo de Toxic Spikes!');
+        if (hz.toxicSpikes >= 2) pushLog(uiLang === 'en' ? 'Toxic Spikes are already at max!' : 'Já há o máximo de Toxic Spikes!');
         else {
           playerHazardsRef.current = { ...hz, toxicSpikes: hz.toxicSpikes + 1 };
-          pushLog(`☠️ ${workingEnemy.name} espalhou Toxic Spikes no seu lado! (camada ${hz.toxicSpikes + 1}/2)`);
+          pushLog(uiLang === 'en' ? `☠️ ${workingEnemy.name} scattered Toxic Spikes on its side! (layer ${hz.toxicSpikes + 1}/2)` : `☠️ ${workingEnemy.name} espalhou Toxic Spikes no seu lado! (camada ${hz.toxicSpikes + 1}/2)`);
         }
       } else if (bestMove.effect === 'sticky_web') {
-        if (hz.web) pushLog('Já há uma Sticky Web no campo!');
+        if (hz.web) pushLog(uiLang === 'en' ? 'A Sticky Web is already on the field!' : 'Já há uma Sticky Web no campo!');
         else {
           playerHazardsRef.current = { ...hz, web: true };
-          pushLog(`🕸️ ${workingEnemy.name} esticou uma Sticky Web no seu lado do campo!`);
+          pushLog(uiLang === 'en' ? `🕸️ ${workingEnemy.name} laid a Sticky Web on its siof of the field!` : `🕸️ ${workingEnemy.name} esticou uma Sticky Web no seu lado do campo!`);
         }
       } else if (bestMove.effect === 'defog') {
         playerHazardsRef.current = emptyHazards();
         enemyHazardsRef.current = emptyHazards();
         setTerrainState('none', 0);
-        pushLog(`💨 ${workingEnemy.name} usou ${bestMove.name}! Um vento forte levou todas as armadilhas!`);
+        pushLog(uiLang === 'en' ? `💨 ${workingEnemy.name} used ${bestMove.name}! A strong wind blew away all hazards!` : `💨 ${workingEnemy.name} usou ${bestMove.name}! Um vento forte levou todas as armadilhas!`);
       } else if (bestMove.effect === 'leech_seed') {
         if (Math.random() * 100 > bestMove.accuracy) {
           pushLog(tr('battle.log.usedMiss', { name: workingEnemy.name, move: bestMove.name }));
         } else if ((p.types || []).includes('Grass')) {
-          pushLog(`Não afetou ${p.name} (tipo Planta é imune a Leech Seed)!`);
+          pushLog(uiLang === 'en' ? `Did not affect ${p.name} (Grass type is immune to Leech Seed)!` : `Não afetou ${p.name} (tipo Planta é imune a Leech Seed)!`);
         } else if (leechSeedRef.current[p.uid]) {
-          pushLog(`${p.name} já está semeado por Leech Seed!`);
+          pushLog(uiLang === 'en' ? `${p.name} is already seeded by Leech Seed!` : `${p.name} já está semeado por Leech Seed!`);
         } else {
           leechSeedRef.current[p.uid] = 'opp';
-          pushLog(`🌱 ${p.name} foi semeado por Leech Seed!`);
+          pushLog(uiLang === 'en' ? `🌱 ${p.name} was seeded by Leech Seed!` : `🌱 ${p.name} foi semeado por Leech Seed!`);
         }
       } else {
         const enemyHadHazards =
@@ -3388,8 +3388,8 @@ export const BattleScreen: React.FC<Props> = ({
         enemyHazardsRef.current = emptyHazards();
         pushLog(
           enemyHadHazards
-            ? `🌀 ${workingEnemy.name} girou e removeu as armadilhas do seu lado!`
-            : `🌀 ${workingEnemy.name} usou ${bestMove.name}, mas não havia armadilhas!`
+            ? uiLang === 'en' ? `🌀 ${workingEnemy.name} spun and removed hazards from its side!` : `🌀 ${workingEnemy.name} girou e removeu as armadilhas do seu lado!`
+            : uiLang === 'en' ? `🌀 ${workingEnemy.name} used ${bestMove.name}, but there were no hazards!` : `🌀 ${workingEnemy.name} usou ${bestMove.name}, mas não havia armadilhas!`
         );
       }
       sound.playShiny();
@@ -3413,7 +3413,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${p.name} blocked ${bestMove.name} with protection!` : `${p.name} bloqueou ${bestMove.name} com proteção!`);
         onDone(true, 760);
         return;
       }
@@ -3421,9 +3421,9 @@ export const BattleScreen: React.FC<Props> = ({
         const nextSt = applyStageChange(playerStagesRef.current, { atk: -1, spa: -1 });
         playerStagesRef.current = nextSt;
         setPlayerStages(nextSt);
-        pushLog(`🎤 ${workingEnemy.name} usou ${bestMove.name}! Ataque e Sp. Atk de ${p.name} caíram!`);
+        pushLog(uiLang === 'en' ? `🎤 ${workingEnemy.name} used ${bestMove.name}! Attack and Sp. Atk of ${p.name} fell!` : `🎤 ${workingEnemy.name} usou ${bestMove.name}! Ataque e Sp. Atk de ${p.name} caíram!`);
       } else {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}!` : `${workingEnemy.name} usou ${bestMove.name}!`);
       }
       const pivotResult = enemyPivotRetarget();
       if (pivotResult === 'fainted') {
@@ -3459,7 +3459,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'buff', side: 'p2', targetSide: 'p2', moveId: bestMove.id, moveName: bestMove.name, moveType: bestMove.type },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${workingEnemy.name} usou ${bestMove.name}! Atributos elevados!`);
+      pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}! Stats raised!` : `${workingEnemy.name} usou ${bestMove.name}! Atributos elevados!`);
       onDone(true, 760);
       return;
     }
@@ -3474,7 +3474,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${p.name} blocked ${bestMove.name} with protection!` : `${p.name} bloqueou ${bestMove.name} com proteção!`);
         onDone(true, 780);
         return;
       }
@@ -3483,35 +3483,35 @@ export const BattleScreen: React.FC<Props> = ({
           ? playerChargingRef.current.semiInvulnerable
           : null;
       if (!canHitSemiInvulnerable(bestMove, pStatusInvuln, workingEnemy.ability || '', getEffectiveAbility(p, isMegaRef.current))) {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but ${p.name} avoided the move (out of reach)!` : `${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
         onDone(true, 760);
         return;
       }
       if (typeof bestMove.accuracy === 'number' && Math.random() * 100 > bestMove.accuracy) {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but the move failed!` : `${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
         onDone(true, 700);
         return;
       }
       const appliedStatus = bestMove.effect as StatusCondition;
       if (p.status !== 'none') {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} já está com status alterado!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but ${p.name} already has a status condition!` : `${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} já está com status alterado!`);
         onDone(true, 700);
         return;
       }
       const pStatusSp = POKEMON_SPECIES.find((s) => s.id === p.speciesId);
       const pStatusTypes = isMegaRef.current ? (megaTypesFor(p, pStatusSp?.megaTypes) ?? p.types) : p.types;
       if (isStatusImmune(appliedStatus, pStatusTypes)) {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} é imune!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but ${p.name} is immune!` : `${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} é imune!`);
         onDone(true, 700);
         return;
       }
       if (playerSubHpRef.current > 0 && !SOUND_SUB_BYPASS_PVE.has(bestMove.id)) {
-        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${p.name} blocked ${bestMove.name}!` : `🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
         onDone(true, 700);
         return;
       }
       if (playerScreensRef.current.safeguard > 0) {
-        pushLog(`${p.name} está protegido por Safeguard!`);
+        pushLog(uiLang === 'en' ? `${p.name} is protected by Safeguard!` : `${p.name} está protegido por Safeguard!`);
         onDone(true, 700);
         return;
       }
@@ -3538,7 +3538,7 @@ export const BattleScreen: React.FC<Props> = ({
           burn: tr('battle.log.statusBurn', { name: p.name }),
           freeze: tr('battle.log.statusFreeze', { name: p.name }),
         };
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}! ${statusMsg[appliedStatus] || ''}`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}! ${statusMsg[appliedStatus] || ''}` : `${workingEnemy.name} usou ${bestMove.name}! ${statusMsg[appliedStatus] || ''}`);
       }, 280);
       schedule(() => setPveVfx(null), 740);
       onDone(true, 820);
@@ -3555,7 +3555,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${p.name} blocked ${bestMove.name} with protection!` : `${p.name} bloqueou ${bestMove.name} com proteção!`);
         onDone(true, 780);
         return;
       }
@@ -3564,28 +3564,28 @@ export const BattleScreen: React.FC<Props> = ({
           ? playerChargingRef.current.semiInvulnerable
           : null;
       if (!canHitSemiInvulnerable(bestMove, pConfInvuln, workingEnemy.ability || '', getEffectiveAbility(p, isMegaRef.current))) {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but ${p.name} avoided the move (out of reach)!` : `${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
         onDone(true, 760);
         return;
       }
       if (typeof bestMove.accuracy === 'number' && Math.random() * 100 > bestMove.accuracy) {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but the move failed!` : `${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
         onDone(true, 700);
         return;
       }
       const confImmune = /own tempo/i.test(getEffectiveAbility(p, isMegaRef.current));
       if (confusionTurnsRef.current[p.uid] || confImmune) {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} ${confImmune ? 'não pode ficar confuso!' : 'já está confuso!'}`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but ${p.name} ${confImmune ? uiLang === 'en' ? 'cannot become confused!' : 'não pode ficar confuso!' : uiLang === 'en' ? 'is already confused!' : 'já está confuso!'}` : `${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} ${confImmune ? 'não pode ficar confuso!' : 'já está confuso!'}`);
         onDone(true, 700);
         return;
       }
       if (playerScreensRef.current.safeguard > 0) {
-        pushLog(`${p.name} está protegido por Safeguard!`);
+        pushLog(uiLang === 'en' ? `${p.name} is protected by Safeguard!` : `${p.name} está protegido por Safeguard!`);
         onDone(true, 700);
         return;
       }
       if (playerSubHpRef.current > 0 && !SOUND_SUB_BYPASS_PVE.has(bestMove.id)) {
-        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${p.name} blocked ${bestMove.name}!` : `🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
         onDone(true, 700);
         return;
       }
@@ -3594,7 +3594,7 @@ export const BattleScreen: React.FC<Props> = ({
         const ns = applyStageChange(playerStagesRef.current, { [boostStat]: 2 });
         playerStagesRef.current = ns;
         setPlayerStages(ns);
-        pushLog(`${boostStat === 'atk' ? 'Ataque' : 'Sp. Ataque'} de ${p.name} subiu muito!`);
+        pushLog(uiLang === 'en' ? `${boostStat === 'atk' ? 'Attack' : 'Sp. Attack'} of ${p.name} rose sharply!` : `${boostStat === 'atk' ? 'Ataque' : 'Sp. Ataque'} de ${p.name} subiu muito!`);
       }
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -3605,7 +3605,7 @@ export const BattleScreen: React.FC<Props> = ({
       schedule(() => {
         sound.playHit();
         confusionTurnsRef.current[p.uid] = rollConfusionTurns(); tryCureConfusionBerry('me', p.uid);
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}! ${p.name} ficou confuso!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}! ${p.name} became confused!` : `${workingEnemy.name} usou ${bestMove.name}! ${p.name} ficou confuso!`);
       }, 280);
       schedule(() => setPveVfx(null), 740);
       onDone(true, 820);
@@ -3627,17 +3627,17 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${p.name} blocked ${bestMove.name} with protection!` : `${p.name} bloqueou ${bestMove.name} com proteção!`);
         onDone(true, 780);
         return;
       }
       if (playerScreensRef.current.mist > 0) {
-        pushLog(`🌫️ Mist de ${p.name} bloqueou ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `🌫️ Mist of ${p.name} blocked ${bestMove.name}!` : `🌫️ Mist de ${p.name} bloqueou ${bestMove.name}!`);
         onDone(true, 700);
         return;
       }
       if (playerSubHpRef.current > 0) {
-        pushLog(`🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${p.name} blocked ${bestMove.name}!` : `🎭 O Substitute de ${p.name} bloqueou ${bestMove.name}!`);
         onDone(true, 700);
         return;
       }
@@ -3646,22 +3646,22 @@ export const BattleScreen: React.FC<Props> = ({
           ? playerChargingRef.current.semiInvulnerable
           : null;
       if (!canHitSemiInvulnerable(bestMove, pInvuln, workingEnemy.ability || '', getEffectiveAbility(p, isMegaRef.current))) {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but ${p.name} avoided the move (out of reach)!` : `${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
         onDone(true, 760);
         return;
       }
       if (typeof bestMove.accuracy === 'number' && Math.random() * 100 > bestMove.accuracy) {
-        pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
+        pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but the move failed!` : `${workingEnemy.name} usou ${bestMove.name}, mas o golpe falhou!`);
         onDone(true, 700);
         return;
       }
       const delta = getStatusDropDelta(bestMove.id);
       const statLabel: Record<string, string> = {
-        atk: 'Ataque',
-        def: 'Defesa',
-        spa: 'Sp. Ataque',
-        spd: 'Sp. Defesa',
-        spe: 'Velocidade',
+        atk: uiLang === 'en' ? 'Attack' : 'Ataque',
+        def: uiLang === 'en' ? 'Defense' : 'Defesa',
+        spa: uiLang === 'en' ? 'Sp. Attack' : 'Sp. Ataque',
+        spd: uiLang === 'en' ? 'Sp. Defense' : 'Sp. Defesa',
+        spe: uiLang === 'en' ? 'Speed' : 'Velocidade',
       };
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -3675,7 +3675,7 @@ export const BattleScreen: React.FC<Props> = ({
         playerStagesRef.current = ns;
         setPlayerStages(ns);
         pushLog(
-          `${workingEnemy.name} usou ${bestMove.name}! ${statLabel[statKey]} de ${p.name} ${delta <= -2 ? 'caiu muito!' : 'caiu!'}`
+          uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}! ${statLabel[statKey]} of ${p.name} ${delta <= -2 ? uiLang === 'en' ? 'fell sharply!' : 'caiu muito!' : uiLang === 'en' ? 'fell!' : 'caiu!'}` : `${workingEnemy.name} usou ${bestMove.name}! ${statLabel[statKey]} de ${p.name} ${delta <= -2 ? 'caiu muito!' : 'caiu!'}`
         );
       }, 240);
       schedule(() => setPveVfx(null), 700);
@@ -3694,7 +3694,7 @@ export const BattleScreen: React.FC<Props> = ({
         ? playerChargingRef.current.semiInvulnerable
         : null;
     if (!canHitSemiInvulnerable(bestMove, playerInvuln, atkAbility, defAbility)) {
-      pushLog(`${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
+      pushLog(uiLang === 'en' ? `${workingEnemy.name} used ${bestMove.name}, but ${p.name} avoided the move (out of reach)!` : `${workingEnemy.name} usou ${bestMove.name}, mas ${p.name} evitou o golpe fora de alcance!`);
       if (atkIndex !== -1) {
         setEnemyLungeIdx(atkIndex);
         schedule(() => setEnemyLungeIdx(null), 320);
@@ -3708,7 +3708,7 @@ export const BattleScreen: React.FC<Props> = ({
           );
           enemiesRef.current = updatedE;
           setEnemies(updatedE);
-          pushLog(`${workingEnemy.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
+          pushLog(uiLang === 'en' ? `${workingEnemy.name} crashed and took ${crashDmg} damage!` : `${workingEnemy.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
           if (nextHp <= 0 && atkIndex !== -1) {
             handleEnemyFaintTransition(updatedE, atkIndex, workingEnemy.name);
             onDone(false, 1200);
@@ -3723,7 +3723,7 @@ export const BattleScreen: React.FC<Props> = ({
     if ((playerProtectRef.current && twoTurnCfg?.bypassProtect) || (playerProtectRef.current && bestMove.id === 'hyperspacefury')) {
       playerProtectRef.current = false;
       playerKingsShieldRef.current = false;
-      pushLog(`👻 ${bestMove.name} atravessou a proteção de ${p.name}!`);
+      pushLog(uiLang === 'en' ? `👻 ${bestMove.name} broke through the protection of ${p.name}!` : `👻 ${bestMove.name} atravessou a proteção de ${p.name}!`);
     } else if (playerProtectRef.current) {
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -3732,7 +3732,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveType: 'Normal' },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${p.name} bloqueou ${bestMove.name} com proteção!`);
+      pushLog(uiLang === 'en' ? `${p.name} blocked ${bestMove.name} with protection!` : `${p.name} bloqueou ${bestMove.name} com proteção!`);
       if (
         playerKingsShieldRef.current &&
         doesMoveMakeContact(bestMove, atkAbility) &&
@@ -3741,7 +3741,7 @@ export const BattleScreen: React.FC<Props> = ({
         const dropped = applyStageChange(enemyStagesRef.current, { atk: -2 });
         enemyStagesRef.current = dropped;
         setEnemyStages(dropped);
-        pushLog(`O Ataque de ${workingEnemy.name} caiu drasticamente por causa do King's Shield!`);
+        pushLog(uiLang === 'en' ? `The Attack of ${workingEnemy.name} fell sharply because of King's Shield!` : `O Ataque de ${workingEnemy.name} caiu drasticamente por causa do King's Shield!`);
       }
       if (bestMove.effect === 'crash') {
         const crashDmg = Math.max(1, Math.floor(workingEnemy.stats.maxHp * 0.5));
@@ -3751,7 +3751,7 @@ export const BattleScreen: React.FC<Props> = ({
           );
           enemiesRef.current = updatedE;
           setEnemies(updatedE);
-          pushLog(`${workingEnemy.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
+          pushLog(uiLang === 'en' ? `${workingEnemy.name} crashed and took ${crashDmg} damage!` : `${workingEnemy.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
         }, 360);
       }
       onDone(true, 820);
@@ -3826,7 +3826,7 @@ export const BattleScreen: React.FC<Props> = ({
           schedule(() => setEnemyHitFlash(false), 320);
           schedule(() => setPveVfx((prev) => (prev?.id === crashVfxId ? null : prev)), 650);
           sound.playHit();
-          pushLog(`${attackingEnemy.name} errou a joelhada e sofreu ${crashDmg} de dano!`);
+          pushLog(uiLang === 'en' ? `${attackingEnemy.name} missed with a knee strike and took ${crashDmg} damage!` : `${attackingEnemy.name} errou a joelhada e sofreu ${crashDmg} de dano!`);
           if (nextHp <= 0 && atkIndex !== -1) {
             handleEnemyFaintTransition(updatedE, atkIndex, attackingEnemy.name);
             onDone(false, 1200);
@@ -3863,18 +3863,18 @@ export const BattleScreen: React.FC<Props> = ({
           partyRef.current = nextParty;
           onUpdateParty(nextParty);
           sound.playHeal();
-          pushLog(`${attackingEnemy.name} usou ${bestMove.name}, mas ${defAbility} de ${p.name} absorveu e recuperou ${healAmt} HP!`);
+          pushLog(uiLang === 'en' ? `${attackingEnemy.name} used ${bestMove.name}, but ${defAbility} of ${p.name} absorbed and recovered ${healAmt} HP!` : `${attackingEnemy.name} usou ${bestMove.name}, mas ${defAbility} de ${p.name} absorveu e recuperou ${healAmt} HP!`);
         } else if (elecBoost || grassBoost) {
           const delta = /motor drive/i.test(defAbility) ? { spe: 1 } : /lightning rod/i.test(defAbility) ? { spa: 1 } : { atk: 1 };
           const ns = applyStageChange(playerStagesRef.current, delta);
           playerStagesRef.current = ns;
           setPlayerStages(ns);
           sound.playShiny();
-          pushLog(`${attackingEnemy.name} usou ${bestMove.name}, mas ${defAbility} de ${p.name} anulou o golpe e elevou seus atributos!`);
+          pushLog(uiLang === 'en' ? `${attackingEnemy.name} used ${bestMove.name}, but ${defAbility} of ${p.name} nullified the move and raised its stats!` : `${attackingEnemy.name} usou ${bestMove.name}, mas ${defAbility} de ${p.name} anulou o golpe e elevou seus atributos!`);
         } else if (primalNullified) {
-          pushLog(`${attackingEnemy.name} usou ${bestMove.name}, mas ${defAbility} de ${p.name} anulou o golpe!`);
+          pushLog(uiLang === 'en' ? `${attackingEnemy.name} used ${bestMove.name}, but ${defAbility} of ${p.name} nullified the move!` : `${attackingEnemy.name} usou ${bestMove.name}, mas ${defAbility} de ${p.name} anulou o golpe!`);
         } else {
-          pushLog(`${attackingEnemy.name} usou ${bestMove.name}, mas Flash Fire de ${p.name} absorveu o fogo!`);
+          pushLog(uiLang === 'en' ? `${attackingEnemy.name} used ${bestMove.name}, but Flash Fire of ${p.name} absorbed the fire!` : `${attackingEnemy.name} usou ${bestMove.name}, mas Flash Fire de ${p.name} absorveu o fogo!`);
         }
         onDone(true, 760);
         return;
@@ -3906,7 +3906,7 @@ export const BattleScreen: React.FC<Props> = ({
     let nextHeldItem = p.heldItem;
     if (consumedResistBerry && damage > 0) {
       const heldBerry = BERRY_MAP[consumedResistBerry];
-      heldConsumedNote = `${p.name} comeu ${heldBerry?.name || consumedResistBerry} e reduziu o dano!`;
+      heldConsumedNote = uiLang === 'en' ? `${p.name} ate ${heldBerry?.name || consumedResistBerry} and reduced the damage!` : `${p.name} comeu ${heldBerry?.name || consumedResistBerry} e reduziu o dano!`;
       playerLastBerryRef.current = heldItemKey(consumedResistBerry);
       nextHeldItem = undefined;
     }
@@ -3920,15 +3920,15 @@ export const BattleScreen: React.FC<Props> = ({
     const bandSavesPlayer = firstHitKos && !hasSturdy && !hasSash && hasFocusBand && multiHitCount <= 1 && Math.random() < 0.1;
     if (bandSavesPlayer) {
       damage = Math.max(0, p.stats.hp - 1);
-      focusSashNote = `🛡️ ${p.name} resistiu por 1 HP graças a Focus Band!`;
+      focusSashNote = uiLang === 'en' ? `🛡️ ${p.name} held on at 1 HP thanks to Focus Band!` : `🛡️ ${p.name} resistiu por 1 HP graças a Focus Band!`;
     } else if (firstHitKos && (hasSturdy || hasSash)) {
       if (multiHitCount <= 1) {
         damage = Math.max(0, p.stats.hp - 1);
         if (hasSash && !hasSturdy) nextHeldItem = undefined;
-        focusSashNote = `🛡️ ${p.name} resistiu por 1 HP graças a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
+        focusSashNote = uiLang === 'en' ? `🛡️ ${p.name} held on at 1 HP thanks to ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!` : `🛡️ ${p.name} resistiu por 1 HP graças a ${hasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
       } else {
         if (hasSash && !hasSturdy) nextHeldItem = undefined;
-        focusSashNote = `🛡️ ${hasSturdy ? 'Sturdy' : 'Focus Sash'} de ${p.name} ativou, mas os acertos seguintes finalizaram!`;
+        focusSashNote = uiLang === 'en' ? `🛡️ ${hasSturdy ? 'Sturdy' : 'Focus Sash'} of ${p.name} activated, but the following hits finished it!` : `🛡️ ${hasSturdy ? 'Sturdy' : 'Focus Sash'} de ${p.name} ativou, mas os acertos seguintes finalizaram!`;
       }
     }
 
@@ -3963,7 +3963,7 @@ export const BattleScreen: React.FC<Props> = ({
       else sound.playHit();
 
       if (subAbsorbedE) {
-        pushLog(playerSubHpRef.current > 0 ? `🎭 O Substitute de ${p.name} absorveu o ataque!` : `🎭 O Substitute de ${p.name} se despedaçou!`);
+        pushLog(playerSubHpRef.current > 0 ? uiLang === 'en' ? `🎭 The Substitute of ${p.name} absorbed the attack!` : `🎭 O Substitute de ${p.name} absorveu o ataque!` : uiLang === 'en' ? `🎭 The Substitute of ${p.name} shattered!` : `🎭 O Substitute de ${p.name} se despedaçou!`);
       }
 
       const updatedParty = partyRef.current.map((pk, idx) => {
@@ -3982,7 +3982,7 @@ export const BattleScreen: React.FC<Props> = ({
         if (resolvedMoveType === 'Fire' && nextStatus === 'freeze') nextStatus = 'none';
         if (bestMove.effect === 'confusion' && playerScreensRef.current.safeguard <= 0 && !confusionTurnsRef.current[p.uid] && !/own tempo/i.test(defAbility) && Math.random() < getConfusionChance(bestMove.id) * graceMult) {
           confusionTurnsRef.current[p.uid] = rollConfusionTurns(); tryCureConfusionBerry('me', p.uid);
-          pushLog(`${p.name} ficou confuso!`);
+          pushLog(uiLang === 'en' ? `${p.name} became confused!` : `${p.name} ficou confuso!`);
         }
 
         let nextMoves = pk.moves;
@@ -3996,19 +3996,19 @@ export const BattleScreen: React.FC<Props> = ({
             if (curesConfP) delete confusionTurnsRef.current[p.uid];
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
-            heldConsumedNote = `${pk.name} comeu sua ${bDef.name} e se recuperou!`;
+            heldConsumedNote = uiLang === 'en' ? `${pk.name} ate its ${bDef.name} and recovered!` : `${pk.name} comeu sua ${bDef.name} e se recuperou!`;
           } else if ((bKey === 'sitrusberry' || bKey === 'oranberry') && nextHp <= Math.floor(pk.stats.maxHp * 0.5)) {
             const healAmt = bKey === 'sitrusberry' ? Math.max(20, Math.floor(pk.stats.maxHp * 0.25)) : 20;
             nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
-            heldConsumedNote = `${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+            heldConsumedNote = uiLang === 'en' ? `${pk.name} ate its ${bDef?.name || 'Berry'} and recovered +${healAmt} HP!` : `${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
           } else if (['figyberry', 'iappaberry', 'aguavberry', 'wikiberry', 'magoberry'].includes(bKey) && nextHp <= Math.floor(pk.stats.maxHp * (/gluttony/i.test(defAbility) ? 0.5 : 0.25))) {
             const healAmt = Math.max(1, Math.floor(pk.stats.maxHp * 0.25));
             nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
-            heldConsumedNote = `🍒 ${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+            heldConsumedNote = uiLang === 'en' ? `🍒 ${pk.name} ate its ${bDef?.name || 'Berry'} and recovered +${healAmt} HP!` : `🍒 ${pk.name} comeu sua ${bDef?.name || 'Berry'} e recuperou +${healAmt} HP!`;
           } else if (['liechiberry', 'ganlonberry', 'salacberry', 'petayaberry', 'apicotberry'].includes(bKey) && nextHp <= Math.floor(pk.stats.maxHp * 0.25)) {
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
@@ -4016,38 +4016,38 @@ export const BattleScreen: React.FC<Props> = ({
             const nsPinch = applyStageChange(playerStagesRef.current, { [pinchStat]: 1 });
             playerStagesRef.current = nsPinch;
             setPlayerStages(nsPinch);
-            heldConsumedNote = `🌶️ ${pk.name} comeu ${bDef?.name || 'Berry'}! ${pinchStat.toUpperCase()} subiu (+1)!`;
+            heldConsumedNote = uiLang === 'en' ? `🌶️ ${pk.name} ate ${bDef?.name || 'Berry'}! ${pinchStat.toUpperCase()} rose (+1)!` : `🌶️ ${pk.name} comeu ${bDef?.name || 'Berry'}! ${pinchStat.toUpperCase()} subiu (+1)!`;
           } else if (bKey === 'keeberry' && bestMove.category === 'physical') {
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
             const nsKee = applyStageChange(playerStagesRef.current, { def: 1, spd: 1 });
             playerStagesRef.current = nsKee;
             setPlayerStages(nsKee);
-            heldConsumedNote = `🍒 ${pk.name} comeu Kee Berry! Defesa e Sp. Defesa subiram (+1)!`;
+            heldConsumedNote = uiLang === 'en' ? `🍒 ${pk.name} ate Kee Berry! Defense and Sp. Defense rose (+1)!` : `🍒 ${pk.name} comeu Kee Berry! Defesa e Sp. Defesa subiram (+1)!`;
           } else if (bKey === 'marangaberry' && bestMove.category === 'special') {
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
             const nsMar = applyStageChange(playerStagesRef.current, { def: 1, spd: 1 });
             playerStagesRef.current = nsMar;
             setPlayerStages(nsMar);
-            heldConsumedNote = `🍓 ${pk.name} comeu Maranga Berry! Defesa e Sp. Defesa subiram (+1)!`;
+            heldConsumedNote = uiLang === 'en' ? `🍓 ${pk.name} ate Maranga Berry! Defense and Sp. Defense rose (+1)!` : `🍓 ${pk.name} comeu Maranga Berry! Defesa e Sp. Defesa subiram (+1)!`;
           } else if (bKey === 'rowapberry' && bestMove.category === 'special') {
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
             rowapDmgToAttacker = Math.max(1, Math.floor(pk.stats.maxHp / 8));
-            heldConsumedNote = `🍇 ${pk.name} comeu Rowap Berry!`;
+            heldConsumedNote = uiLang === 'en' ? `🍇 ${pk.name} ate Rowap Berry!` : `🍇 ${pk.name} comeu Rowap Berry!`;
           } else if (bKey === 'absorbbulb' && resolvedMoveType === 'Water') {
             updatedHeld = undefined;
             const nsBulb = applyStageChange(playerStagesRef.current, { spa: 1 });
             playerStagesRef.current = nsBulb;
             setPlayerStages(nsBulb);
-            heldConsumedNote = `💡 Absorb Bulb de ${pk.name} elevou o Sp. Atk (+1)!`;
+            heldConsumedNote = uiLang === 'en' ? `💡 Absorb Bulb of ${pk.name} raised Sp. Atk (+1)!` : `💡 Absorb Bulb de ${pk.name} elevou o Sp. Atk (+1)!`;
           } else if (bKey === 'luminousmoss' && resolvedMoveType === 'Bug') {
             updatedHeld = undefined;
             const nsMoss = applyStageChange(playerStagesRef.current, { spd: 1 });
             playerStagesRef.current = nsMoss;
             setPlayerStages(nsMoss);
-            heldConsumedNote = `✨ Luminous Moss de ${pk.name} elevou a Sp. Defesa (+1)!`;
+            heldConsumedNote = uiLang === 'en' ? `✨ Luminous Moss of ${pk.name} raised Sp. Defense (+1)!` : `✨ Luminous Moss de ${pk.name} elevou a Sp. Defesa (+1)!`;
           } else if (bKey === 'starfberry' && nextHp <= Math.floor(pk.stats.maxHp * 0.25)) {
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
@@ -4056,22 +4056,22 @@ export const BattleScreen: React.FC<Props> = ({
             const nsStar = applyStageChange(playerStagesRef.current, { [pick]: 2 });
             playerStagesRef.current = nsStar;
             setPlayerStages(nsStar);
-            heldConsumedNote = `⭐ ${pk.name} comeu Starf Berry! ${pick.toUpperCase()} subiu muito (+2)!`;
+            heldConsumedNote = uiLang === 'en' ? `⭐ ${pk.name} ate Starf Berry! ${pick.toUpperCase()} rose sharply (+2)!` : `⭐ ${pk.name} comeu Starf Berry! ${pick.toUpperCase()} subiu muito (+2)!`;
           } else if (bKey === 'leppaberry' && pk.moves.some((m) => m.pp <= 0)) {
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
             nextMoves = pk.moves.map((m) => (m.pp <= 0 ? { ...m, pp: Math.min(m.maxPp, m.pp + 10) } : m));
-            heldConsumedNote = `🍒 ${pk.name} comeu Leppa Berry e restaurou PP!`;
+            heldConsumedNote = uiLang === 'en' ? `🍒 ${pk.name} ate Leppa Berry and restored PP!` : `🍒 ${pk.name} comeu Leppa Berry e restaurou PP!`;
           } else if (bKey === 'enigmaberry' && eff >= 2) {
             const healAmt = Math.max(1, Math.floor(pk.stats.maxHp * 0.25));
             nextHp = Math.min(pk.stats.maxHp, nextHp + healAmt);
             updatedHeld = undefined;
             playerLastBerryRef.current = bKey;
-            heldConsumedNote = `🍒 ${pk.name} comeu Enigma Berry e recuperou +${healAmt} HP!`;
+            heldConsumedNote = uiLang === 'en' ? `🍒 ${pk.name} ate Enigma Berry and recovered +${healAmt} HP!` : `🍒 ${pk.name} comeu Enigma Berry e recuperou +${healAmt} HP!`;
           }
           if (balloonPopPlayer) {
             updatedHeld = undefined;
-            heldConsumedNote = `🎈 O Air Balloon de ${pk.name} estourou!`;
+            heldConsumedNote = uiLang === 'en' ? `🎈 O Air Balloon of ${pk.name} popped!` : `🎈 O Air Balloon de ${pk.name} estourou!`;
           }
         }
         return { ...pk, stats: { ...pk.stats, hp: nextHp }, status: nextStatus, heldItem: updatedHeld, moves: nextMoves };
@@ -4087,7 +4087,7 @@ export const BattleScreen: React.FC<Props> = ({
         const noPolicy = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
         partyRef.current = noPolicy;
         onUpdateParty(noPolicy);
-        pushLog(`📜 ${updatedParty[pIdx].name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
+        pushLog(uiLang === 'en' ? `📜 ${updatedParty[pIdx].name} activated Weakness Policy! Attack and Sp. Atk rose sharply (+2)!` : `📜 ${updatedParty[pIdx].name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
       }
 
       // Rowap Berry: devolve 1/8 do HP do defensor ao atacante (pode desmaiá-lo)
@@ -4095,7 +4095,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextEnemiesRowap = enemiesRef.current.map((en) => (en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: Math.max(0, en.stats.hp - rowapDmgToAttacker) } } : en));
         enemiesRef.current = nextEnemiesRowap;
         setEnemies(nextEnemiesRowap);
-        pushLog(`🍇 Rowap Berry de ${p.name} feriu ${attackingEnemy.name} (-${rowapDmgToAttacker} HP)!`);
+        pushLog(uiLang === 'en' ? `🍇 Rowap Berry of ${p.name} hurt ${attackingEnemy.name} (-${rowapDmgToAttacker} HP)!` : `🍇 Rowap Berry de ${p.name} feriu ${attackingEnemy.name} (-${rowapDmgToAttacker} HP)!`);
         const rowapTarget = nextEnemiesRowap.find((en) => en.uid === attackingEnemy.uid);
         if (rowapTarget && rowapTarget.stats.hp <= 0 && atkIndex !== -1) {
           handleEnemyFaintTransition(nextEnemiesRowap, atkIndex, attackingEnemy.name);
@@ -4116,11 +4116,11 @@ export const BattleScreen: React.FC<Props> = ({
       // Secondary stat drops / stat-up chance (enemy attacker → player target)
       if (!subAbsorbedE && !sheerForceActive && !(!ignoresAbility && /shield dust/i.test(defAbility)) && actualDamage > 0 && updatedParty[pIdx].stats.hp > 0) {
         const statLabel: Record<string, string> = {
-          atk: 'Ataque',
-          def: 'Defesa',
-          spa: 'Sp. Ataque',
-          spd: 'Sp. Defesa',
-          spe: 'Velocidade',
+          atk: uiLang === 'en' ? 'Attack' : 'Ataque',
+          def: uiLang === 'en' ? 'Defense' : 'Defesa',
+          spa: uiLang === 'en' ? 'Sp. Attack' : 'Sp. Ataque',
+          spd: uiLang === 'en' ? 'Sp. Defense' : 'Sp. Defesa',
+          spe: uiLang === 'en' ? 'Speed' : 'Velocidade',
         };
         if (
           bestMove.effect &&
@@ -4132,7 +4132,7 @@ export const BattleScreen: React.FC<Props> = ({
           const ns = applyStageChange(playerStagesRef.current, { [statKey]: -1 });
           playerStagesRef.current = ns;
           setPlayerStages(ns);
-          pushLog(`${statLabel[statKey]} de ${p.name} caiu por ${bestMove.name}!`);
+          pushLog(uiLang === 'en' ? `${statLabel[statKey]} of ${p.name} fell from ${bestMove.name}!` : `${statLabel[statKey]} de ${p.name} caiu por ${bestMove.name}!`);
         }
         if (bestMove.effect === 'buff_atk_chance' && Math.random() < getAtkBuffChance(bestMove.id) * graceMult) {
           const ns = applyStageChange(playerStagesRef.current, { atk: 1 });
@@ -4185,7 +4185,7 @@ export const BattleScreen: React.FC<Props> = ({
         );
         enemiesRef.current = sbE;
         setEnemies(sbE);
-        pushLog(`🔔 ${attackingEnemy.name} recuperou ${sbHealE} HP com Shell Bell!`);
+        pushLog(uiLang === 'en' ? `🔔 ${attackingEnemy.name} recovered ${sbHealE} HP with Shell Bell!` : `🔔 ${attackingEnemy.name} recuperou ${sbHealE} HP com Shell Bell!`);
       }
 
       const effNote = eff >= 2 ? tr('battle.log.effSuper') : eff > 0 && eff < 1 ? tr('battle.log.effResist') : eff === 0 ? tr('battle.log.effNone') : '';
@@ -4203,47 +4203,47 @@ export const BattleScreen: React.FC<Props> = ({
         if (eHp > 0 && roughSkinHit) {
           const chip = Math.max(1, Math.floor(attackingEnemy.stats.maxHp / 8));
           eHp = Math.max(0, eHp - chip);
-          pushLog(`${attackingEnemy.name} sofreu ${chip} de dano por ${defAbility}!`);
+          pushLog(uiLang === 'en' ? `${attackingEnemy.name} took ${chip} damage from ${defAbility}!` : `${attackingEnemy.name} sofreu ${chip} de dano por ${defAbility}!`);
         }
         if (eHp > 0 && rockyHelmetHit) {
           const chip = Math.max(1, Math.floor(attackingEnemy.stats.maxHp / 6));
           eHp = Math.max(0, eHp - chip);
-          pushLog(`${attackingEnemy.name} sofreu ${chip} de dano pelo Rocky Helmet!`);
+          pushLog(uiLang === 'en' ? `${attackingEnemy.name} took ${chip} damage from Rocky Helmet!` : `${attackingEnemy.name} sofreu ${chip} de dano pelo Rocky Helmet!`);
         }
         if (eHp > 0 && eSt === 'none') {
           if (/static/i.test(defAbility) && !isStatusImmune('paralyze', attackingEnemy.types) && Math.random() < 0.3) {
             eSt = 'paralyze';
-            pushLog(`⚡ Static de ${p.name} paralisou ${attackingEnemy.name}!`);
+            pushLog(uiLang === 'en' ? `⚡ Static of ${p.name} paralyzed ${attackingEnemy.name}!` : `⚡ Static de ${p.name} paralisou ${attackingEnemy.name}!`);
           } else if (/flame body/i.test(defAbility) && !isStatusImmune('burn', attackingEnemy.types) && Math.random() < 0.3) {
             eSt = 'burn';
-            pushLog(`🔥 Flame Body de ${p.name} queimou ${attackingEnemy.name}!`);
+            pushLog(uiLang === 'en' ? `🔥 Flame Body of ${p.name} burned ${attackingEnemy.name}!` : `🔥 Flame Body de ${p.name} queimou ${attackingEnemy.name}!`);
           } else if (/effect spore/i.test(defAbility) && !attackingEnemy.types.includes('Grass') && !/overcoat/i.test(atkAbility) && Math.random() < 0.3) {
             const roll = Math.random();
             const chosen: StatusCondition = roll < 0.34 ? 'sleep' : roll < 0.67 ? 'paralyze' : 'poison';
             if (!isStatusImmune(chosen, attackingEnemy.types)) {
               eSt = chosen;
               if (chosen === 'sleep') sleepTurnsRef.current[attackingEnemy.uid] = 1 + Math.floor(Math.random() * 3);
-              pushLog(`🍄 Effect Spore aplicou ${chosen} em ${attackingEnemy.name}!`);
+              pushLog(uiLang === 'en' ? `🍄 Effect Spore applied ${chosen} on ${attackingEnemy.name}!` : `🍄 Effect Spore aplicou ${chosen} em ${attackingEnemy.name}!`);
             }
           } else if (/poison point/i.test(defAbility) && !isStatusImmune('poison', attackingEnemy.types) && Math.random() < 0.3) {
             eSt = 'poison';
-            pushLog(`☠️ Poison Point de ${p.name} envenenou ${attackingEnemy.name}!`);
+            pushLog(uiLang === 'en' ? `☠️ Poison Point of ${p.name} poisoned ${attackingEnemy.name}!` : `☠️ Poison Point de ${p.name} envenenou ${attackingEnemy.name}!`);
           }
         }
         if (eHp > 0 && /gooey/i.test(defAbility)) {
           const ns = applyStageChange(enemyStagesRef.current, { spe: -1 });
           enemyStagesRef.current = ns;
           setEnemyStages(ns);
-          pushLog(`💧 Gooey reduziu a Velocidade de ${attackingEnemy.name}!`);
+          pushLog(uiLang === 'en' ? `💧 Gooey lowered the Speed of ${attackingEnemy.name}!` : `💧 Gooey reduziu a Velocidade de ${attackingEnemy.name}!`);
         }
         if (eHp > 0 && /cursed body/i.test(defAbility) && Math.random() < 0.3) {
           enemyDisabledRef.current = { moveId: bestMove.id, turns: 4 };
-          pushLog(`👻 Cursed Body de ${p.name} desabilitou ${bestMove.name} de ${attackingEnemy.name} por 4 turnos!`);
+          pushLog(uiLang === 'en' ? `👻 Cursed Body of ${p.name} disabled ${bestMove.name} of ${attackingEnemy.name} for 4 turns!` : `👻 Cursed Body de ${p.name} desabilitou ${bestMove.name} de ${attackingEnemy.name} por 4 turnos!`);
         }
         if (/perish body/i.test(defAbility)) {
           if (perishPlayerRef.current === 0) perishPlayerRef.current = 3;
           if (perishEnemyRef.current === 0) perishEnemyRef.current = 3;
-          pushLog(`🎵 Perish Body amaldiçoou ${attackingEnemy.name} e ${p.name} (3 turnos)!`);
+          pushLog(uiLang === 'en' ? `🎵 Perish Body cursed ${attackingEnemy.name} e ${p.name} (3 turns)!` : `🎵 Perish Body amaldiçoou ${attackingEnemy.name} e ${p.name} (3 turnos)!`);
         }
         const contactUpdatedE = enemiesRef.current.map((en) =>
           en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: eHp }, status: eSt } : en
@@ -4260,7 +4260,7 @@ export const BattleScreen: React.FC<Props> = ({
       ) {
         const trapTurnsE = bestMove.id === 'thousandwaves' ? 3 : heldItemKey(attackingEnemy.heldItem) === 'gripclaw' ? 5 : 4 + Math.floor(Math.random() * 2);
         playerTrapRef.current = { turns: trapTurnsE, sourceItem: attackingEnemy.heldItem };
-        pushLog(`🌀 ${p.name} ficou preso por ${trapTurnsE} turnos!`);
+        pushLog(uiLang === 'en' ? `🌀 ${p.name} became trapped for ${trapTurnsE} turns!` : `🌀 ${p.name} ficou preso por ${trapTurnsE} turnos!`);
       }
 
       // Emergency Exit / Wimp Out do jogador (espelho PvP): abre troca forçada e encerra a ação do inimigo
@@ -4271,7 +4271,7 @@ export const BattleScreen: React.FC<Props> = ({
         /emergency exit|wimp out/i.test(defAbility) &&
         partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg)
       ) {
-        pushLog(`🚨 ${defAbility} de ${p.name} forçou a troca!`);
+        pushLog(uiLang === 'en' ? `🚨 ${defAbility} of ${p.name} forced a switch!` : `🚨 ${defAbility} de ${p.name} forçou a troca!`);
         setForcedSwitch(true);
         setShowSwitch(true);
         setBusy(false);
@@ -4291,7 +4291,7 @@ export const BattleScreen: React.FC<Props> = ({
             const neBB = enemiesRef.current.map((en) => (en.uid === attackingEnemy.uid ? transformedBBE : en));
             enemiesRef.current = neBB;
             setEnemies(neBB);
-            pushLog(`💧🔥 Battle Bond ativado! ${attackingEnemy.name} sincronizou e virou Ash-Greninja!`);
+            pushLog(uiLang === 'en' ? `💧🔥 Battle Bond activated! ${attackingEnemy.name} synced and became Ash-Greninja!` : `💧🔥 Battle Bond ativado! ${attackingEnemy.name} sincronizou e virou Ash-Greninja!`);
           }
         }
       }
@@ -4302,7 +4302,7 @@ export const BattleScreen: React.FC<Props> = ({
           const noEjectP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
           partyRef.current = noEjectP;
           onUpdateParty(noEjectP);
-          pushLog(`🔘 Eject Button de ${p.name} forçou a troca!`);
+          pushLog(uiLang === 'en' ? `🔘 Eject Button of ${p.name} forced a switch!` : `🔘 Eject Button de ${p.name} forçou a troca!`);
           setForcedSwitch(true);
           setShowSwitch(true);
           setBusy(false);
@@ -4313,7 +4313,7 @@ export const BattleScreen: React.FC<Props> = ({
           const noRedP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
           partyRef.current = noRedP;
           onUpdateParty(noRedP);
-          pushLog(`🟥 Red Card de ${p.name} expulsou ${attackingEnemy.name}!`);
+          pushLog(uiLang === 'en' ? `🟥 Red Card of ${p.name} forced out ${attackingEnemy.name}!` : `🟥 Red Card de ${p.name} expulsou ${attackingEnemy.name}!`);
           const piv = enemyPivotRetarget();
           if (piv === 'fainted') { onDone(false, 1200); return; }
         }
@@ -4355,8 +4355,8 @@ export const BattleScreen: React.FC<Props> = ({
           schedule(() => setEnemyHitFlash(false), 320);
           schedule(() => setPveVfx(null), 650);
           sound.playHit();
-          if (recoilDmg > 0) pushLog(`${attackingEnemy.name} sofreu ${recoilDmg} de dano de recuo!`);
-          if (orbDmg > 0) pushLog(`${attackingEnemy.name} perdeu ${orbDmg} HP pelo Life Orb!`);
+          if (recoilDmg > 0) pushLog(uiLang === 'en' ? `${attackingEnemy.name} took ${recoilDmg} recoil damage!` : `${attackingEnemy.name} sofreu ${recoilDmg} de dano de recuo!`);
+          if (orbDmg > 0) pushLog(uiLang === 'en' ? `${attackingEnemy.name} lost ${orbDmg} HP from Life Orb!` : `${attackingEnemy.name} perdeu ${orbDmg} HP pelo Life Orb!`);
           if (nextEHp <= 0 && atkIndex !== -1) {
             handleEnemyFaintTransition(nextEnemies, atkIndex, attackingEnemy.name);
             onDone(false, 1200);
@@ -4370,7 +4370,7 @@ export const BattleScreen: React.FC<Props> = ({
         const nextEko = enemiesRef.current.map((en) => (en.uid === attackingEnemy.uid ? { ...en, stats: { ...en.stats, hp: 0 } } : en));
         enemiesRef.current = nextEko;
         setEnemies(nextEko);
-        pushLog(`💥 ${attackingEnemy.name} se sacrificou com ${bestMove.name} e desmaiou!`);
+        pushLog(uiLang === 'en' ? `💥 ${attackingEnemy.name} sacrificed itself with ${bestMove.name} and fainted!` : `💥 ${attackingEnemy.name} se sacrificou com ${bestMove.name} e desmaiou!`);
         handleEnemyFaintTransition(nextEko, atkIndex, attackingEnemy.name);
         onDone(false, 1200);
         return;
@@ -4414,14 +4414,14 @@ export const BattleScreen: React.FC<Props> = ({
     }
 
     if (!opts?.dancerCopy && hasHeldItem(p.heldItem, 'assaultvest') && move.category === 'status') {
-      pushLog(`Assault Vest impede ${p.name} de usar golpes de Status!`);
+      pushLog(uiLang === 'en' ? `Assault Vest prevents ${p.name} from using Status moves!` : `Assault Vest impede ${p.name} de usar golpes de Status!`);
       onDone(true, 620);
       return;
     }
 
     // Infatuation (Attract): 50% de não conseguir atacar
     if (infatuatedRef.current[p.uid] && Math.random() < 0.5) {
-      pushLog(`💘 ${p.name} está apaixonado e não conseguiu atacar!`);
+      pushLog(uiLang === 'en' ? `💘 ${p.name} is infatuated and could not attack!` : `💘 ${p.name} está apaixonado e não conseguiu atacar!`);
       onDone(true, 650);
       return;
     }
@@ -4434,7 +4434,7 @@ export const BattleScreen: React.FC<Props> = ({
         onUpdateParty(noCustap);
         p = noCustap[pIdx];
         playerLastBerryRef.current = 'custapberry';
-        pushLog(`🍇 Custap Berry de ${p.name} ativou a prioridade!`);
+        pushLog(uiLang === 'en' ? `🍇 Custap Berry of ${p.name} activated priority!` : `🍇 Custap Berry de ${p.name} ativou a prioridade!`);
       }
     }
     const rageP = rampageRef.current[p.uid];
@@ -4447,7 +4447,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (!opts?.dancerCopy && forcedIdP && forcedIdP !== (baseMoveId || move.id) && ALL_MOVES[forcedIdP] && p.moves.some((m) => m.id === forcedIdP && m.pp > 0)) {
       move = ALL_MOVES[forcedIdP];
       baseMoveId = forcedIdP;
-      pushLog(`${rageP && rageP.turnsLeft > 0 ? `😵 ${p.name} está em fúria` : `🔒 ${p.name} está travado pelo item Choice`} e repete ${move.name}!`);
+      pushLog(uiLang === 'en' ? `${rageP && rageP.turnsLeft > 0 ? uiLang === 'en' ? `😵 ${p.name} is enraged` : `😵 ${p.name} está em fúria` : uiLang === 'en' ? `🔒 ${p.name} is locked by the Choice item` : `🔒 ${p.name} está travado pelo item Choice`} and repeats ${move.name}!` : `${rageP && rageP.turnsLeft > 0 ? `😵 ${p.name} está em fúria` : `🔒 ${p.name} está travado pelo item Choice`} e repete ${move.name}!`);
     }
     // Encore força a repetição; Taunt impede golpes de status
     if (!rageP && !opts?.dancerCopy) {
@@ -4457,12 +4457,12 @@ export const BattleScreen: React.FC<Props> = ({
         if (encMove && encMove.id !== move.id) {
           move = encMove;
           baseMoveId = encMove.id;
-          pushLog(`🎶 ${p.name} foi forçado a repetir ${move.name} (Encore)!`);
+          pushLog(uiLang === 'en' ? `🎶 ${p.name} was forced to repeat ${move.name} (Encore)!` : `🎶 ${p.name} foi forçado a repetir ${move.name} (Encore)!`);
         }
       }
     }
     if (!opts?.dancerCopy && tauntPlayerRef.current > 0 && move.category === 'status') {
-      pushLog(`😤 ${p.name} não pode usar ${move.name} por causa do Taunt!`);
+      pushLog(uiLang === 'en' ? `😤 ${p.name} cannot use ${move.name} because of Taunt!` : `😤 ${p.name} não pode usar ${move.name} por causa do Taunt!`);
       onDone(true, 620);
       return;
     }
@@ -4488,7 +4488,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (playerFlinchRef.current) {
       playerFlinchRef.current = false;
       if (isResolvingChargeTurn) setPlayerCharging(null);
-      pushLog(`${p.name} recuou e não conseguiu atacar!`);
+      pushLog(uiLang === 'en' ? `${p.name} withdrew and could not attack!` : `${p.name} recuou e não conseguiu atacar!`);
       onDone(true, 620);
       return;
     }
@@ -4502,7 +4502,7 @@ export const BattleScreen: React.FC<Props> = ({
         partyRef.current = woke;
         onUpdateParty(woke);
         p = woke[pIdx];
-        pushLog(`${p.name} acordou!`);
+        pushLog(uiLang === 'en' ? `${p.name} woke up!` : `${p.name} acordou!`);
       } else {
         sleepTurnsRef.current[p.uid] = turnsLeft;
         if (isResolvingChargeTurn) setPlayerCharging(null);
@@ -4513,7 +4513,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p1', targetSide: 'p1', statusAfter: 'sleep' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`${p.name} está dormindo!`);
+        pushLog(uiLang === 'en' ? `${p.name} is asleep!` : `${p.name} está dormindo!`);
         onDone(true, 720);
         return;
       }
@@ -4525,7 +4525,7 @@ export const BattleScreen: React.FC<Props> = ({
         partyRef.current = thawed;
         onUpdateParty(thawed);
         p = thawed[pIdx];
-        pushLog(`${p.name} descongelou!`);
+        pushLog(uiLang === 'en' ? `${p.name} has thawed out!` : `${p.name} descongelou!`);
       } else {
         if (isResolvingChargeTurn) setPlayerCharging(null);
         setPveVfx({
@@ -4535,7 +4535,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'status', side: 'p1', targetSide: 'p1', moveType: 'Ice', statusAfter: 'freeze' },
         });
         schedule(() => setPveVfx(null), 650);
-        pushLog(`${p.name} está congelado e não pode se mover!`);
+        pushLog(uiLang === 'en' ? `${p.name} is frozen and cannot move!` : `${p.name} está congelado e não pode se mover!`);
         onDone(true, 720);
         return;
       }
@@ -4545,7 +4545,7 @@ export const BattleScreen: React.FC<Props> = ({
       const confLeft = confusionTurnsRef.current[p.uid] - 1;
       if (confLeft <= 0) {
         delete confusionTurnsRef.current[p.uid];
-        pushLog(`${p.name} recuperou a sanidade!`);
+        pushLog(uiLang === 'en' ? `${p.name} regained its senses!` : `${p.name} recuperou a sanidade!`);
       } else {
         confusionTurnsRef.current[p.uid] = confLeft;
         if (isResolvingChargeTurn) setPlayerCharging(null);
@@ -4565,7 +4565,7 @@ export const BattleScreen: React.FC<Props> = ({
           schedule(() => setPlayerHitFlash(false), 320);
           schedule(() => setPveVfx(null), 650);
           sound.playHit();
-          pushLog(`😵 ${p.name} está confuso e se machucou! (-${confDmg} HP)`);
+          pushLog(uiLang === 'en' ? `😵 ${p.name} is confused and hurt itself! (-${confDmg} HP)` : `😵 ${p.name} está confuso e se machucou! (-${confDmg} HP)`);
           if (confHpAfter <= 0) {
             handlePlayerFaintTransition(confParty, p.name);
             onDone(false, 1200);
@@ -4574,7 +4574,7 @@ export const BattleScreen: React.FC<Props> = ({
           onDone(true, 720);
           return;
         }
-        pushLog(`${p.name} está confuso, mas conseguiu agir!`);
+        pushLog(uiLang === 'en' ? `${p.name} is confused, but managed to act!` : `${p.name} está confuso, mas conseguiu agir!`);
       }
     }
 
@@ -4587,7 +4587,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'status', side: 'p1', targetSide: 'p1', moveType: 'Electric', statusAfter: 'paralyze' },
       });
       schedule(() => setPveVfx(null), 650);
-      pushLog(`${p.name} está paralisado e falhou o golpe!`);
+      pushLog(uiLang === 'en' ? `${p.name} is paralyzed and failed the move!` : `${p.name} está paralisado e falhou o golpe!`);
       onDone(true, 720);
       return;
     }
@@ -4601,7 +4601,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.isZMove) {
       setZUsed(true);
       sound.playZMove();
-      pushLog(`⚡ ${p.name} despertou o Poder Z: ${move.name}!`);
+      pushLog(uiLang === 'en' ? `⚡ ${p.name} awakened Z-Power: ${move.name}!` : `⚡ ${p.name} despertou o Poder Z: ${move.name}!`);
       setPveVfx({
         id: ++pveVfxIdRef.current,
         attackerSide: 'me',
@@ -4664,13 +4664,13 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: twoTurnCfg.chargeBoost ? 'buff' : 'status', side: 'p1', targetSide: 'p1', moveId: move.id, moveName: move.name, moveType: move.type },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${p.name} ${twoTurnCfg.chargeMsg}`);
+        pushLog(`${p.name} ${(uiLang === 'en' ? twoTurnCfg.chargeMsgEn : twoTurnCfg.chargeMsg)}`);
         onDone(true, 780);
         return;
       } else if (hasPowerHerb && !weatherInstant) {
-        pushLog(`🌿 ${p.name} ativou ${move.name} em 1 turno com Power Herb!`);
+        pushLog(uiLang === 'en' ? `🌿 ${p.name} activated ${move.name} in 1 turn with Power Herb!` : `🌿 ${p.name} ativou ${move.name} em 1 turno com Power Herb!`);
       } else {
-        pushLog(`${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} liberou ${move.name} instantaneamente!`);
+        pushLog(uiLang === 'en' ? `${effWeather === 'sun' ? uiLang === 'en' ? '☀️ Intense Sun' : '☀️ O Sol Intenso' : uiLang === 'en' ? '🌧️ Intense Rain' : '🌧️ A Chuva Intensa'} unleashed ${move.name} instantly!` : `${effWeather === 'sun' ? '☀️ O Sol Intenso' : '🌧️ A Chuva Intensa'} liberou ${move.name} instantaneamente!`);
       }
     }
 
@@ -4678,7 +4678,7 @@ export const BattleScreen: React.FC<Props> = ({
       const protectOdds = Math.pow(1 / 3, playerProtectCountRef.current);
       if (Math.random() >= protectOdds) {
         playerProtectCountRef.current = 0;
-        pushLog(`${p.name} usou ${move.name}, mas falhou!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but failed!` : `${p.name} usou ${move.name}, mas falhou!`);
         onDone(true, 700);
         return;
       }
@@ -4692,7 +4692,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'protect', side: 'p1', targetSide: 'p1', moveId: move.id, moveName: move.name, moveType: move.type },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${p.name} ativou ${move.name}!`);
+      pushLog(uiLang === 'en' ? `${p.name} activated ${move.name}!` : `${p.name} ativou ${move.name}!`);
       onDone(true, 780);
       return;
     }
@@ -4711,12 +4711,12 @@ export const BattleScreen: React.FC<Props> = ({
       schedule(() => setPveVfx(null), 700);
       pushLog(
         nextW === 'sun'
-          ? `${p.name} usou ${move.name}! ☀️ O Sol ficou intenso!`
+          ? uiLang === 'en' ? `${p.name} used ${move.name}! ☀️ The sun grew intense!` : `${p.name} usou ${move.name}! ☀️ O Sol ficou intenso!`
           : nextW === 'rain'
-          ? `${p.name} usou ${move.name}! 🌧️ Começou a chover forte!`
+          ? uiLang === 'en' ? `${p.name} used ${move.name}! 🌧️ It started raining hard!` : `${p.name} usou ${move.name}! 🌧️ Começou a chover forte!`
           : nextW === 'hail'
-            ? `${p.name} usou ${move.name}! 🌨️ Começou a granizar!`
-            : `${p.name} usou ${move.name}! 🏜️ Uma tempestade de areia começou!`
+            ? uiLang === 'en' ? `${p.name} used ${move.name}! 🌨️ It started hailing!` : `${p.name} usou ${move.name}! 🌨️ Começou a granizar!`
+            : uiLang === 'en' ? `${p.name} used ${move.name}! 🏜️ A sandstorm started!` : `${p.name} usou ${move.name}! 🏜️ Uma tempestade de areia começou!`
       );
       onDone(true, 780);
       return;
@@ -4746,7 +4746,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'status', side: 'p1', targetSide: 'p1', moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status' },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${p.name} ativou ${move.name}!`);
+      pushLog(uiLang === 'en' ? `${p.name} activated ${move.name}!` : `${p.name} ativou ${move.name}!`);
       onDone(true, 780);
       return;
     }
@@ -4763,13 +4763,13 @@ export const BattleScreen: React.FC<Props> = ({
     };
     if (move.effect === 'aurora_veil') {
       if (getEffectiveWeather() !== 'hail') {
-        pushLog(`${move.name} falhou (sem granizo)!`);
+        pushLog(uiLang === 'en' ? `${move.name} failed (no hail)!` : `${move.name} falhou (sem granizo)!`);
       } else if (playerScreensRef.current.reflect > 0 && playerScreensRef.current.light > 0) {
-        pushLog(`${move.name} já está ativo!`);
+        pushLog(uiLang === 'en' ? `${move.name} is already active!` : `${move.name} já está ativo!`);
       } else {
         const veilTurns = hasHeldItem(p.heldItem, 'lightclay') ? 8 : 5;
         playerScreensRef.current = { ...playerScreensRef.current, reflect: veilTurns, light: veilTurns };
-        pushLog(`🌌 ${p.name} ergueu Aurora Veil!`);
+        pushLog(uiLang === 'en' ? `🌌 ${p.name} raised Aurora Veil!` : `🌌 ${p.name} ergueu Aurora Veil!`);
       }
       statusVfx('p1');
       onDone(true, 780);
@@ -4778,18 +4778,18 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.effect === 'reflect' || move.effect === 'light_screen' || move.effect === 'safeguard' || move.effect === 'mist') {
       const field = move.effect === 'reflect' ? 'reflect' : move.effect === 'light_screen' ? 'light' : move.effect === 'safeguard' ? 'safeguard' : 'mist';
       if (playerScreensRef.current[field] > 0) {
-        pushLog(`${move.name} já está ativo no seu lado!`);
+        pushLog(uiLang === 'en' ? `${move.name} is already active on your side!` : `${move.name} já está ativo no seu lado!`);
       } else {
         const turns = (field === 'reflect' || field === 'light') && hasHeldItem(p.heldItem, 'lightclay') ? 8 : 5;
         playerScreensRef.current = { ...playerScreensRef.current, [field]: turns };
         pushLog(
           field === 'reflect'
-            ? `🛡️ ${p.name} ergueu Reflect! O dano físico da equipe cai pela metade por ${turns} turnos!`
+            ? uiLang === 'en' ? `🛡️ ${p.name} raised Reflect! The team physical damage is halved for ${turns} turns!` : `🛡️ ${p.name} ergueu Reflect! O dano físico da equipe cai pela metade por ${turns} turnos!`
             : field === 'light'
-              ? `🔮 ${p.name} ergueu Light Screen! O dano especial da equipe cai pela metade por ${turns} turnos!`
+              ? uiLang === 'en' ? `🔮 ${p.name} raised Light Screen! The team special damage is halved for ${turns} turns!` : `🔮 ${p.name} ergueu Light Screen! O dano especial da equipe cai pela metade por ${turns} turnos!`
               : field === 'safeguard'
-                ? `🛡️ ${p.name} ergueu Safeguard! A equipe está imune a condições de status por ${turns} turnos!`
-                : `🌫️ ${p.name} envolveu a equipe em Mist!`
+                ? uiLang === 'en' ? `🛡️ ${p.name} raised Safeguard! The team is immune to status conditions for ${turns} turns!` : `🛡️ ${p.name} ergueu Safeguard! A equipe está imune a condições de status por ${turns} turnos!`
+                : uiLang === 'en' ? `🌫️ ${p.name} wrapped the team in Mist!` : `🌫️ ${p.name} envolveu a equipe em Mist!`
         );
       }
       statusVfx('p1');
@@ -4797,10 +4797,10 @@ export const BattleScreen: React.FC<Props> = ({
       return;
     }
     if (move.effect === 'tailwind') {
-      if (playerTailwindRef.current > 0) pushLog(`${move.name} já está ativo!`);
+      if (playerTailwindRef.current > 0) pushLog(uiLang === 'en' ? `${move.name} is already active!` : `${move.name} já está ativo!`);
       else {
         playerTailwindRef.current = 4;
-        pushLog(`🌪️ ${p.name} levantou Tailwind! A Velocidade dobra por 4 turnos!`);
+        pushLog(uiLang === 'en' ? `🌪️ ${p.name} raised Tailwind! Speed doubles for 4 turns!` : `🌪️ ${p.name} levantou Tailwind! A Velocidade dobra por 4 turnos!`);
       }
       statusVfx('p1');
       onDone(true, 780);
@@ -4809,15 +4809,15 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.effect === 'substitute') {
       const cost = Math.floor(p.stats.maxHp / 4);
       if (playerSubHpRef.current > 0) {
-        pushLog(`${move.name} já está ativo!`);
+        pushLog(uiLang === 'en' ? `${move.name} is already active!` : `${move.name} já está ativo!`);
       } else if (p.stats.hp <= cost) {
-        pushLog(`${p.name} não tem HP suficiente para ${move.name}!`);
+        pushLog(uiLang === 'en' ? `${p.name} does not have enough HP for ${move.name}!` : `${p.name} não tem HP suficiente para ${move.name}!`);
       } else {
         const nextPSub = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: pk.stats.hp - cost } } : pk));
         partyRef.current = nextPSub;
         onUpdateParty(nextPSub);
         playerSubHpRef.current = cost;
-        pushLog(`🎭 ${p.name} criou um Substitute!`);
+        pushLog(uiLang === 'en' ? `🎭 ${p.name} created a Substitute!` : `🎭 ${p.name} criou um Substitute!`);
       }
       statusVfx('p1');
       onDone(true, 780);
@@ -4826,14 +4826,14 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.effect === 'perish_song') {
       perishPlayerRef.current = 3;
       if (e.stats.hp > 0) perishEnemyRef.current = 3;
-      pushLog(`🎵 ${p.name} cantou Perish Song! Todos desmaiam em 3 turnos!`);
+      pushLog(uiLang === 'en' ? `🎵 ${p.name} sang Perish Song! Everyone faints in 3 turns!` : `🎵 ${p.name} cantou Perish Song! Todos desmaiam em 3 turnos!`);
       statusVfx('p2');
       onDone(true, 780);
       return;
     }
     if (move.effect === 'pain_split') {
       if (enemySubHpRef.current > 0) {
-        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${e.name} blocked ${move.name}!` : `🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
       } else {
         const avg = Math.floor((p.stats.hp + e.stats.hp) / 2);
         const nextPartyPs = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: Math.min(pk.stats.maxHp, avg) } } : pk));
@@ -4842,7 +4842,7 @@ export const BattleScreen: React.FC<Props> = ({
         onUpdateParty(nextPartyPs);
         enemiesRef.current = nextEnemiesPs;
         setEnemies(nextEnemiesPs);
-        pushLog(`💔 ${p.name} dividiu a dor com ${e.name}!`);
+        pushLog(uiLang === 'en' ? `💔 ${p.name} shared its pain with ${e.name}!` : `💔 ${p.name} dividiu a dor com ${e.name}!`);
       }
       statusVfx('p2');
       onDone(true, 780);
@@ -4850,7 +4850,7 @@ export const BattleScreen: React.FC<Props> = ({
     }
     if (move.effect === 'memento') {
       if (enemySubHpRef.current > 0) {
-        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${e.name} blocked ${move.name}!` : `🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
         statusVfx('p2');
         onDone(true, 780);
         return;
@@ -4861,14 +4861,14 @@ export const BattleScreen: React.FC<Props> = ({
       const nextPartyMem = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: 0 } } : pk));
       partyRef.current = nextPartyMem;
       onUpdateParty(nextPartyMem);
-      pushLog(`🖤 ${p.name} se sacrificou com ${move.name} e desmaiou!`);
+      pushLog(uiLang === 'en' ? `🖤 ${p.name} sacrificed itself with ${move.name} and fainted!` : `🖤 ${p.name} se sacrificou com ${move.name} e desmaiou!`);
       handlePlayerFaintTransition(nextPartyMem, p.name);
       return;
     }
     if (move.effect === 'healing_wish') {
       const hasBenchWish = partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg);
       if (!hasBenchWish) {
-        pushLog(`${move.name} falhou (não há Pokémon no banco)!`);
+        pushLog(uiLang === 'en' ? `${move.name} failed (no Pokémon in reserve)!` : `${move.name} falhou (não há Pokémon no banco)!`);
         statusVfx('p1');
         onDone(true, 780);
         return;
@@ -4877,20 +4877,20 @@ export const BattleScreen: React.FC<Props> = ({
       const nextPartyWish = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: 0 } } : pk));
       partyRef.current = nextPartyWish;
       onUpdateParty(nextPartyWish);
-      pushLog(`✨ ${p.name} usou ${move.name} e desmaiou para curar o substituto!`);
+      pushLog(uiLang === 'en' ? `✨ ${p.name} used ${move.name} and fainted to heal the substitute!` : `✨ ${p.name} usou ${move.name} e desmaiou para curar o substituto!`);
       handlePlayerFaintTransition(nextPartyWish, p.name);
       return;
     }
     if (move.effect === 'baton_pass') {
       const hasBenchBp = partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg);
       if (!hasBenchBp) {
-        pushLog(`${move.name} falhou (não há Pokémon no banco)!`);
+        pushLog(uiLang === 'en' ? `${move.name} failed (no Pokémon in reserve)!` : `${move.name} falhou (não há Pokémon no banco)!`);
         statusVfx('p1');
         onDone(true, 780);
         return;
       }
       pendingBatonPassPlayerRef.current = { stages: { ...playerStagesRef.current }, sub: playerSubHpRef.current, perish: perishPlayerRef.current };
-      pushLog(`🏃 ${p.name} passou o bastão!`);
+      pushLog(uiLang === 'en' ? `🏃 ${p.name} used Baton Pass!` : `🏃 ${p.name} passou o bastão!`);
       statusVfx('p1');
       onDone(true, 780);
       return;
@@ -4899,20 +4899,20 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.effect === 'encore') {
       const lastE = enemyLastMoveRef.current[e.uid];
       if (!lastE || lastE === 'encore') {
-        pushLog(`${move.name} falhou!`);
+        pushLog(uiLang === 'en' ? `${move.name} failed!` : `${move.name} falhou!`);
       } else {
         encoredRef.current[e.uid] = { moveId: lastE, turns: 3 };
-        pushLog(`🎶 ${e.name} foi forçado a repetir ${ALL_MOVES[lastE]?.name || lastE}!`);
+        pushLog(uiLang === 'en' ? `🎶 ${e.name} was forced to repeat ${ALL_MOVES[lastE]?.name || lastE}!` : `🎶 ${e.name} foi forçado a repetir ${ALL_MOVES[lastE]?.name || lastE}!`);
       }
       statusVfx('p2');
       onDone(true, 780);
       return;
     }
     if (move.effect === 'taunt') {
-      if (enemySubHpRef.current > 0) pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+      if (enemySubHpRef.current > 0) pushLog(uiLang === 'en' ? `🎭 The Substitute of ${e.name} blocked ${move.name}!` : `🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
       else {
         tauntEnemyRef.current = 3;
-        pushLog(`😤 ${p.name} provocou ${e.name} com Taunt!`);
+        pushLog(uiLang === 'en' ? `😤 ${p.name} taunted ${e.name} with Taunt!` : `😤 ${p.name} provocou ${e.name} com Taunt!`);
       }
       statusVfx('p2');
       onDone(true, 780);
@@ -4921,10 +4921,10 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.effect === 'disable') {
       const lastE = enemyLastMoveRef.current[e.uid];
       if (!lastE || lastE === 'disable') {
-        pushLog(`${move.name} falhou!`);
+        pushLog(uiLang === 'en' ? `${move.name} failed!` : `${move.name} falhou!`);
       } else {
         enemyDisabledRef.current = { moveId: lastE, turns: 4 };
-        pushLog(`🚫 ${move.name} desabilitou ${ALL_MOVES[lastE]?.name || lastE} de ${e.name} por 4 turnos!`);
+        pushLog(uiLang === 'en' ? `🚫 ${move.name} disabled ${ALL_MOVES[lastE]?.name || lastE} of ${e.name} for 4 turns!` : `🚫 ${move.name} desabilitou ${ALL_MOVES[lastE]?.name || lastE} de ${e.name} por 4 turnos!`);
       }
       statusVfx('p2');
       onDone(true, 780);
@@ -4932,15 +4932,15 @@ export const BattleScreen: React.FC<Props> = ({
     }
     if (move.effect === 'attract') {
       if (enemySubHpRef.current > 0) {
-        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${e.name} blocked ${move.name}!` : `🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
       } else if (infatuatedRef.current[e.uid] || !gendersDiffer(p, e)) {
-        pushLog(`${move.name} falhou!`);
+        pushLog(uiLang === 'en' ? `${move.name} failed!` : `${move.name} falhou!`);
       } else {
         infatuatedRef.current[e.uid] = true;
-        pushLog(`💘 ${e.name} ficou apaixonado por ${p.name}!`);
+        pushLog(uiLang === 'en' ? `💘 ${e.name} became infatuated with ${p.name}!` : `💘 ${e.name} ficou apaixonado por ${p.name}!`);
         if (hasHeldItem(e.heldItem, 'destinyknot')) {
           infatuatedRef.current[p.uid] = true;
-          pushLog(`💘 Destiny Knot de ${e.name} fez ${p.name} se apaixonar também!`);
+          pushLog(uiLang === 'en' ? `💘 Destiny Knot of ${e.name} maof ${p.name} fall in love too!` : `💘 Destiny Knot de ${e.name} fez ${p.name} se apaixonar também!`);
         }
       }
       statusVfx('p2');
@@ -4952,10 +4952,10 @@ export const BattleScreen: React.FC<Props> = ({
       const roomLabel = move.effect === 'trick_room' ? 'Trick Room' : move.effect === 'wonder_room' ? 'Wonder Room' : move.effect === 'magic_room' ? 'Magic Room' : 'Gravity';
       if (roomTurnsRef.current[roomField] > 0) {
         roomTurnsRef.current[roomField] = 0;
-        pushLog(`🌌 ${p.name} desligou ${roomLabel}!`);
+        pushLog(uiLang === 'en' ? `🌌 ${p.name} turned off ${roomLabel}!` : `🌌 ${p.name} desligou ${roomLabel}!`);
       } else {
         roomTurnsRef.current[roomField] = 5;
-        pushLog(`🌌 ${p.name} ativou ${roomLabel} por 5 turnos!`);
+        pushLog(uiLang === 'en' ? `🌌 ${p.name} activated ${roomLabel} for 5 turns!` : `🌌 ${p.name} ativou ${roomLabel} por 5 turnos!`);
         if (move.effect === 'trick_room') {
           // Room Service: consome e sobe +2 Spe (jogador e inimigo ativos)
           if (heldItemKey(p.heldItem) === 'roomservice') {
@@ -4965,7 +4965,7 @@ export const BattleScreen: React.FC<Props> = ({
             const npRoomSvc = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: undefined } : pk));
             partyRef.current = npRoomSvc;
             onUpdateParty(npRoomSvc);
-            pushLog(`🛎️ Room Service de ${p.name} elevou sua Velocidade!`);
+            pushLog(uiLang === 'en' ? `🛎️ Room Service of ${p.name} raised its Speed!` : `🛎️ Room Service de ${p.name} elevou sua Velocidade!`);
           }
           if (heldItemKey(e.heldItem) === 'roomservice') {
             const nsE = applyStageChange(enemyStagesRef.current, { spe: 2 });
@@ -4974,7 +4974,7 @@ export const BattleScreen: React.FC<Props> = ({
             const neRoomSvc = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
             enemiesRef.current = neRoomSvc;
             setEnemies(neRoomSvc);
-            pushLog(`🛎️ Room Service de ${e.name} elevou sua Velocidade!`);
+            pushLog(uiLang === 'en' ? `🛎️ Room Service of ${e.name} raised its Speed!` : `🛎️ Room Service de ${e.name} elevou sua Velocidade!`);
           }
         }
       }
@@ -4985,7 +4985,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.effect === 'trick') {
       const unswappableP = (it?: string) => Boolean(it && (isMegaStoneItem(it) || isZCrystalItem(it)));
       if (unswappableP(p.heldItem) || unswappableP(e.heldItem)) {
-        pushLog(`${move.name} falhou (item não pode ser trocado)!`);
+        pushLog(uiLang === 'en' ? `${move.name} failed (item cannot be switched)!` : `${move.name} falhou (item não pode ser trocado)!`);
       } else {
         const tmpItemP = p.heldItem;
         const nextPartyTrick = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, heldItem: e.heldItem } : pk));
@@ -4996,7 +4996,7 @@ export const BattleScreen: React.FC<Props> = ({
         setEnemies(nextEnemiesTrick);
         delete choiceLockRef.current[p.uid];
         delete choiceLockRef.current[e.uid];
-        pushLog(`🎩 ${p.name} trocou de item com ${e.name}!`);
+        pushLog(uiLang === 'en' ? `🎩 ${p.name} swapped items with ${e.name}!` : `🎩 ${p.name} trocou de item com ${e.name}!`);
       }
       statusVfx('p2');
       onDone(true, 780);
@@ -5005,9 +5005,9 @@ export const BattleScreen: React.FC<Props> = ({
     if (move.effect === 'roar' || move.id === 'whirlwind') {
       const benchAliveE = enemiesRef.current.some((en, i) => i !== eIdx && en.stats.hp > 0);
       if (!benchAliveE) {
-        pushLog(`${move.name} falhou (${e.name} não tem para onde trocar)!`);
+        pushLog(uiLang === 'en' ? `${move.name} failed (${e.name} has nowhere to switch)!` : `${move.name} falhou (${e.name} não tem para onde trocar)!`);
       } else {
-        pushLog(`🌪️ ${p.name} usou ${move.name} e expulsou ${e.name}!`);
+        pushLog(uiLang === 'en' ? `🌪️ ${p.name} used ${move.name} and forced out ${e.name}!` : `🌪️ ${p.name} usou ${move.name} e expulsou ${e.name}!`);
         enemyPivotRetarget();
       }
       statusVfx('p2');
@@ -5020,14 +5020,14 @@ export const BattleScreen: React.FC<Props> = ({
       setPlayerStages(zeroStH);
       enemyStagesRef.current = zeroStH;
       setEnemyStages(zeroStH);
-      pushLog(`🌫️ ${p.name} usou ${move.name}! Os atributos voltaram ao normal!`);
+      pushLog(uiLang === 'en' ? `🌫️ ${p.name} used ${move.name}! Stats returned to normal!` : `🌫️ ${p.name} usou ${move.name}! Os atributos voltaram ao normal!`);
       statusVfx('p2');
       onDone(true, 780);
       return;
     }
     if (move.effect === 'endure') {
       playerEndureRef.current = true;
-      pushLog(`🛡️ ${p.name} se prepara para aguentar tudo neste turno!`);
+      pushLog(uiLang === 'en' ? `🛡️ ${p.name} prepares to endure everything this turn!` : `🛡️ ${p.name} se prepara para aguentar tudo neste turno!`);
       statusVfx('p1');
       onDone(true, 780);
       return;
@@ -5050,50 +5050,50 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${e.name} blocked ${move.name} with protection!` : `${e.name} bloqueou ${move.name} com proteção!`);
         onDone(true, 780);
         return;
       }
       const hz = enemyHazardsRef.current;
       if (move.effect === 'stealth_rock') {
-        if (hz.rocks) pushLog('Já há Stealth Rock espalhadas pelo campo!');
+        if (hz.rocks) pushLog(uiLang === 'en' ? 'There are already Stealth Rocks scattered on the field!' : 'Já há Stealth Rock espalhadas pelo campo!');
         else {
           enemyHazardsRef.current = { ...hz, rocks: true };
-          pushLog(`🪨 ${p.name} espalhou pedras afiadas pelo campo do oponente!`);
+          pushLog(uiLang === 'en' ? `🪨 ${p.name} scattered sharp rocks on the opponent field!` : `🪨 ${p.name} espalhou pedras afiadas pelo campo do oponente!`);
         }
       } else if (move.effect === 'spikes') {
-        if (hz.spikes >= 3) pushLog('Já há o máximo de camadas de Spikes!');
+        if (hz.spikes >= 3) pushLog(uiLang === 'en' ? 'Spikes are already at max layers!' : 'Já há o máximo de camadas de Spikes!');
         else {
           enemyHazardsRef.current = { ...hz, spikes: hz.spikes + 1 };
-          pushLog(`⛰️ ${p.name} espalhou Spikes! (camada ${hz.spikes + 1}/3)`);
+          pushLog(uiLang === 'en' ? `⛰️ ${p.name} scattered Spikes! (layer ${hz.spikes + 1}/3)` : `⛰️ ${p.name} espalhou Spikes! (camada ${hz.spikes + 1}/3)`);
         }
       } else if (move.effect === 'toxic_spikes') {
-        if (hz.toxicSpikes >= 2) pushLog('Já há o máximo de Toxic Spikes!');
+        if (hz.toxicSpikes >= 2) pushLog(uiLang === 'en' ? 'Toxic Spikes are already at max!' : 'Já há o máximo de Toxic Spikes!');
         else {
           enemyHazardsRef.current = { ...hz, toxicSpikes: hz.toxicSpikes + 1 };
-          pushLog(`☠️ ${p.name} espalhou Toxic Spikes! (camada ${hz.toxicSpikes + 1}/2)`);
+          pushLog(uiLang === 'en' ? `☠️ ${p.name} scattered Toxic Spikes! (layer ${hz.toxicSpikes + 1}/2)` : `☠️ ${p.name} espalhou Toxic Spikes! (camada ${hz.toxicSpikes + 1}/2)`);
         }
       } else if (move.effect === 'sticky_web') {
-        if (hz.web) pushLog('Já há uma Sticky Web no campo!');
+        if (hz.web) pushLog(uiLang === 'en' ? 'A Sticky Web is already on the field!' : 'Já há uma Sticky Web no campo!');
         else {
           enemyHazardsRef.current = { ...hz, web: true };
-          pushLog(`🕸️ ${p.name} esticou uma Sticky Web no campo do oponente!`);
+          pushLog(uiLang === 'en' ? `🕸️ ${p.name} laid a Sticky Web on the opponent field!` : `🕸️ ${p.name} esticou uma Sticky Web no campo do oponente!`);
         }
       } else if (move.effect === 'defog') {
         playerHazardsRef.current = emptyHazards();
         enemyHazardsRef.current = emptyHazards();
         setTerrainState('none', 0);
-        pushLog(`💨 ${p.name} usou ${move.name}! Um vento forte levou todas as armadilhas!`);
+        pushLog(uiLang === 'en' ? `💨 ${p.name} used ${move.name}! A strong wind blew away all hazards!` : `💨 ${p.name} usou ${move.name}! Um vento forte levou todas as armadilhas!`);
       } else if (move.effect === 'leech_seed') {
         if (Math.random() * 100 > move.accuracy) {
           pushLog(tr('battle.log.usedMiss', { name: p.name, move: move.name }));
         } else if ((e.types || []).includes('Grass')) {
-          pushLog(`Não afetou ${e.name} (tipo Planta é imune a Leech Seed)!`);
+          pushLog(uiLang === 'en' ? `Did not affect ${e.name} (Grass type is immune to Leech Seed)!` : `Não afetou ${e.name} (tipo Planta é imune a Leech Seed)!`);
         } else if (leechSeedRef.current[e.uid]) {
-          pushLog(`${e.name} já está semeado por Leech Seed!`);
+          pushLog(uiLang === 'en' ? `${e.name} is already seeded by Leech Seed!` : `${e.name} já está semeado por Leech Seed!`);
         } else {
           leechSeedRef.current[e.uid] = 'me';
-          pushLog(`🌱 ${e.name} foi semeado por Leech Seed!`);
+          pushLog(uiLang === 'en' ? `🌱 ${e.name} was seeded by Leech Seed!` : `🌱 ${e.name} foi semeado por Leech Seed!`);
         }
       } else {
         const playerHadHazards =
@@ -5104,8 +5104,8 @@ export const BattleScreen: React.FC<Props> = ({
         playerHazardsRef.current = emptyHazards();
         pushLog(
           playerHadHazards
-            ? `🌀 ${p.name} girou e removeu as armadilhas do seu lado!`
-            : `🌀 ${p.name} usou ${move.name}, mas não havia armadilhas!`
+            ? uiLang === 'en' ? `🌀 ${p.name} spun and removed hazards from its side!` : `🌀 ${p.name} girou e removeu as armadilhas do seu lado!`
+            : uiLang === 'en' ? `🌀 ${p.name} used ${move.name}, but there were no hazards!` : `🌀 ${p.name} usou ${move.name}, mas não havia armadilhas!`
         );
       }
       sound.playShiny();
@@ -5135,7 +5135,7 @@ export const BattleScreen: React.FC<Props> = ({
         );
         partyRef.current = updated;
         onUpdateParty(updated);
-        pushLog(`${p.name} usou ${move.name} e recuperou ${healAmt} HP!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name} e recovered ${healAmt} HP!` : `${p.name} usou ${move.name} e recuperou ${healAmt} HP!`);
       }, 280);
       schedule(() => setPveVfx(null), 700);
       onDone(true, 820);
@@ -5144,18 +5144,18 @@ export const BattleScreen: React.FC<Props> = ({
 
     if (move.category === 'status' && move.effect?.startsWith('buff_')) {
       const boostMap: Record<string, { delta: Partial<{ atk: number; def: number; spa: number; spd: number; spe: number }>; msg: string }> = {
-        buff_atk: { delta: { atk: 2 }, msg: 'Ataque aumentou muito!' },
-        buff_def: { delta: { def: 1 }, msg: 'Defesa aumentou!' },
-        buff_spe: { delta: { spe: 2 }, msg: 'Velocidade aumentou muito!' },
-        buff_dd: { delta: { atk: 1, spe: 1 }, msg: 'Ataque e Velocidade aumentaram!' },
-        buff_cm: { delta: { spa: 1, spd: 1 }, msg: 'Sp. Atk e Sp. Def aumentaram!' },
-        buff_nasty: { delta: { spa: 2 }, msg: 'Sp. Atk aumentou muito!' },
-        buff_qd: { delta: { spa: 1, spd: 1, spe: 1 }, msg: 'Sp. Atk, Sp. Def e Velocidade aumentaram!' },
-        buff_geomancy: { delta: { spa: 2, spd: 2, spe: 2 }, msg: 'Sp. Atk, Sp. Def e Velocidade dispararam!' },
-        buff_bulk: { delta: { atk: 1, def: 1 }, msg: 'Ataque e Defesa aumentaram!' },
-        buff_smash: { delta: { atk: 2, spa: 2, spe: 2, def: -1, spd: -1 }, msg: 'Quebrou a casca: ofensiva e velocidade dispararam!' },
+        buff_atk: { delta: { atk: 2 }, msg: uiLang === 'en' ? 'Attack rose sharply!' : 'Ataque aumentou muito!' },
+        buff_def: { delta: { def: 1 }, msg: uiLang === 'en' ? 'Defense rose!' : 'Defesa aumentou!' },
+        buff_spe: { delta: { spe: 2 }, msg: uiLang === 'en' ? 'Speed rose sharply!' : 'Velocidade aumentou muito!' },
+        buff_dd: { delta: { atk: 1, spe: 1 }, msg: uiLang === 'en' ? 'Attack and Speed rose!' : 'Ataque e Velocidade aumentaram!' },
+        buff_cm: { delta: { spa: 1, spd: 1 }, msg: uiLang === 'en' ? 'Sp. Atk and Sp. Def rose!' : 'Sp. Atk e Sp. Def aumentaram!' },
+        buff_nasty: { delta: { spa: 2 }, msg: uiLang === 'en' ? 'Sp. Atk rose sharply!' : 'Sp. Atk aumentou muito!' },
+        buff_qd: { delta: { spa: 1, spd: 1, spe: 1 }, msg: uiLang === 'en' ? 'Sp. Atk, Sp. Def and Speed rose!' : 'Sp. Atk, Sp. Def e Velocidade aumentaram!' },
+        buff_geomancy: { delta: { spa: 2, spd: 2, spe: 2 }, msg: uiLang === 'en' ? 'Sp. Atk, Sp. Def and Speed soared!' : 'Sp. Atk, Sp. Def e Velocidade dispararam!' },
+        buff_bulk: { delta: { atk: 1, def: 1 }, msg: uiLang === 'en' ? 'Attack and Defense rose!' : 'Ataque e Defesa aumentaram!' },
+        buff_smash: { delta: { atk: 2, spa: 2, spe: 2, def: -1, spd: -1 }, msg: uiLang === 'en' ? 'Broke the shell: offense and speed soared!' : 'Quebrou a casca: ofensiva e velocidade dispararam!' },
       };
-      const cfg = boostMap[move.effect] || { delta: { atk: 1 }, msg: 'Atributos aumentaram!' };
+      const cfg = boostMap[move.effect] || { delta: { atk: 1 }, msg: uiLang === 'en' ? 'Stats rose!' : 'Atributos aumentaram!' };
       const nextSt = applyStageChange(playerStagesRef.current, cfg.delta);
       playerStagesRef.current = nextSt;
       setPlayerStages(nextSt);
@@ -5167,7 +5167,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'buff', side: 'p1', targetSide: 'p1', moveId: move.id, moveName: move.name, moveType: move.type, moveCategory: 'status' },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${p.name} usou ${move.name}! ${cfg.msg}`);
+      pushLog(uiLang === 'en' ? `${p.name} used ${move.name}! ${cfg.msg}` : `${p.name} usou ${move.name}! ${cfg.msg}`);
       onDone(true, 820);
       return;
     }
@@ -5181,7 +5181,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${e.name} blocked ${move.name} with protection!` : `${e.name} bloqueou ${move.name} com proteção!`);
         onDone(true, 780);
         return;
       }
@@ -5189,9 +5189,9 @@ export const BattleScreen: React.FC<Props> = ({
         const nextSt = applyStageChange(enemyStagesRef.current, { atk: -1, spa: -1 });
         enemyStagesRef.current = nextSt;
         setEnemyStages(nextSt);
-        pushLog(`🎤 ${p.name} usou ${move.name}! Ataque e Sp. Atk de ${e.name} caíram!`);
+        pushLog(uiLang === 'en' ? `🎤 ${p.name} used ${move.name}! Attack and Sp. Atk of ${e.name} fell!` : `🎤 ${p.name} usou ${move.name}! Ataque e Sp. Atk de ${e.name} caíram!`);
       } else {
-        pushLog(`${p.name} usou ${move.name}!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}!` : `${p.name} usou ${move.name}!`);
       }
       onDone(true, 780);
       return;
@@ -5212,7 +5212,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${e.name} blocked ${move.name} with protection!` : `${e.name} bloqueou ${move.name} com proteção!`);
         onDone(true, 780);
         return;
       }
@@ -5221,28 +5221,28 @@ export const BattleScreen: React.FC<Props> = ({
           ? enemyChargingRef.current.semiInvulnerable
           : null;
       if (!canHitSemiInvulnerable(move, targetConfInvuln, atkAbility, e.ability)) {
-        pushLog(`${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${e.name} avoided the move (out of reach)!` : `${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
         onDone(true, 760);
         return;
       }
       if (Math.random() * 100 > move.accuracy) {
-        pushLog(`${p.name} usou ${move.name}, mas o golpe falhou!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but the move failed!` : `${p.name} usou ${move.name}, mas o golpe falhou!`);
         onDone(true, 700);
         return;
       }
       const confImmune = /own tempo/i.test(e.ability);
       if (confusionTurnsRef.current[e.uid] || confImmune) {
-        pushLog(`${p.name} usou ${move.name}, mas ${e.name} ${confImmune ? 'não pode ficar confuso!' : 'já está confuso!'}`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${e.name} ${confImmune ? uiLang === 'en' ? 'cannot become confused!' : 'não pode ficar confuso!' : uiLang === 'en' ? 'is already confused!' : 'já está confuso!'}` : `${p.name} usou ${move.name}, mas ${e.name} ${confImmune ? 'não pode ficar confuso!' : 'já está confuso!'}`);
         onDone(true, 700);
         return;
       }
       if (enemyScreensRef.current.safeguard > 0) {
-        pushLog(`${e.name} está protegido por Safeguard!`);
+        pushLog(uiLang === 'en' ? `${e.name} is protected by Safeguard!` : `${e.name} está protegido por Safeguard!`);
         onDone(true, 700);
         return;
       }
       if (enemySubHpRef.current > 0 && !SOUND_SUB_BYPASS_PVE.has(move.id)) {
-        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${e.name} blocked ${move.name}!` : `🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
         onDone(true, 700);
         return;
       }
@@ -5251,7 +5251,7 @@ export const BattleScreen: React.FC<Props> = ({
         const ns = applyStageChange(enemyStagesRef.current, { [boostStat]: 2 });
         enemyStagesRef.current = ns;
         setEnemyStages(ns);
-        pushLog(`${boostStat === 'atk' ? 'Ataque' : 'Sp. Ataque'} de ${e.name} subiu muito!`);
+        pushLog(uiLang === 'en' ? `${boostStat === 'atk' ? 'Attack' : 'Sp. Attack'} of ${e.name} rose sharply!` : `${boostStat === 'atk' ? 'Ataque' : 'Sp. Ataque'} de ${e.name} subiu muito!`);
       }
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -5262,7 +5262,7 @@ export const BattleScreen: React.FC<Props> = ({
       schedule(() => {
         sound.playHit();
         confusionTurnsRef.current[e.uid] = rollConfusionTurns(); tryCureConfusionBerry('opp', e.uid);
-        pushLog(`${p.name} usou ${move.name}! ${e.name} ficou confuso!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}! ${e.name} became confused!` : `${p.name} usou ${move.name}! ${e.name} ficou confuso!`);
       }, 280);
       schedule(() => setPveVfx(null), 740);
       onDone(true, 820);
@@ -5278,7 +5278,7 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${e.name} blocked ${move.name} with protection!` : `${e.name} bloqueou ${move.name} com proteção!`);
         onDone(true, 780);
         return;
       }
@@ -5287,33 +5287,33 @@ export const BattleScreen: React.FC<Props> = ({
           ? enemyChargingRef.current.semiInvulnerable
           : null;
       if (!canHitSemiInvulnerable(move, targetInvuln, atkAbility, e.ability)) {
-        pushLog(`${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${e.name} avoided the move (out of reach)!` : `${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
         onDone(true, 760);
         return;
       }
       if (Math.random() * 100 > move.accuracy) {
-        pushLog(`${p.name} usou ${move.name}, mas o golpe falhou!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but the move failed!` : `${p.name} usou ${move.name}, mas o golpe falhou!`);
         onDone(true, 700);
         return;
       }
       const appliedStatus = move.effect as StatusCondition;
       if (e.status !== 'none') {
-        pushLog(`${p.name} usou ${move.name}, mas ${e.name} já está com status alterado!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${e.name} already has a status condition!` : `${p.name} usou ${move.name}, mas ${e.name} já está com status alterado!`);
         onDone(true, 700);
         return;
       }
       if (isStatusImmune(appliedStatus, e.types)) {
-        pushLog(`${p.name} usou ${move.name}, mas ${e.name} é imune!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${e.name} is immune!` : `${p.name} usou ${move.name}, mas ${e.name} é imune!`);
         onDone(true, 700);
         return;
       }
       if (enemySubHpRef.current > 0 && !SOUND_SUB_BYPASS_PVE.has(move.id)) {
-        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${e.name} blocked ${move.name}!` : `🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
         onDone(true, 700);
         return;
       }
       if (enemyScreensRef.current.safeguard > 0) {
-        pushLog(`${e.name} está protegido por Safeguard!`);
+        pushLog(uiLang === 'en' ? `${e.name} is protected by Safeguard!` : `${e.name} está protegido por Safeguard!`);
         onDone(true, 700);
         return;
       }
@@ -5340,7 +5340,7 @@ export const BattleScreen: React.FC<Props> = ({
           burn: tr('battle.log.statusBurn', { name: e.name }),
           freeze: tr('battle.log.statusFreeze', { name: e.name }),
         };
-        pushLog(`${p.name} usou ${move.name}! ${statusMsg[appliedStatus] || ''}`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}! ${statusMsg[appliedStatus] || ''}` : `${p.name} usou ${move.name}! ${statusMsg[appliedStatus] || ''}`);
       }, 280);
       schedule(() => setPveVfx(null), 740);
       onDone(true, 820);
@@ -5362,17 +5362,17 @@ export const BattleScreen: React.FC<Props> = ({
           event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
         });
         schedule(() => setPveVfx(null), 700);
-        pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+        pushLog(uiLang === 'en' ? `${e.name} blocked ${move.name} with protection!` : `${e.name} bloqueou ${move.name} com proteção!`);
         onDone(true, 780);
         return;
       }
       if (enemyScreensRef.current.mist > 0) {
-        pushLog(`🌫️ Mist de ${e.name} bloqueou ${move.name}!`);
+        pushLog(uiLang === 'en' ? `🌫️ Mist of ${e.name} blocked ${move.name}!` : `🌫️ Mist de ${e.name} bloqueou ${move.name}!`);
         onDone(true, 700);
         return;
       }
       if (enemySubHpRef.current > 0) {
-        pushLog(`🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
+        pushLog(uiLang === 'en' ? `🎭 The Substitute of ${e.name} blocked ${move.name}!` : `🎭 O Substitute de ${e.name} bloqueou ${move.name}!`);
         onDone(true, 700);
         return;
       }
@@ -5381,22 +5381,22 @@ export const BattleScreen: React.FC<Props> = ({
           ? enemyChargingRef.current.semiInvulnerable
           : null;
       if (!canHitSemiInvulnerable(move, targetInvuln, atkAbility, e.ability)) {
-        pushLog(`${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${e.name} avoided the move (out of reach)!` : `${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
         onDone(true, 760);
         return;
       }
       if (typeof move.accuracy === 'number' && Math.random() * 100 > move.accuracy) {
-        pushLog(`${p.name} usou ${move.name}, mas o golpe falhou!`);
+        pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but the move failed!` : `${p.name} usou ${move.name}, mas o golpe falhou!`);
         onDone(true, 700);
         return;
       }
       const delta = getStatusDropDelta(move.id);
       const statLabel: Record<string, string> = {
-        atk: 'Ataque',
-        def: 'Defesa',
-        spa: 'Sp. Ataque',
-        spd: 'Sp. Defesa',
-        spe: 'Velocidade',
+        atk: uiLang === 'en' ? 'Attack' : 'Ataque',
+        def: uiLang === 'en' ? 'Defense' : 'Defesa',
+        spa: uiLang === 'en' ? 'Sp. Attack' : 'Sp. Ataque',
+        spd: uiLang === 'en' ? 'Sp. Defense' : 'Sp. Defesa',
+        spe: uiLang === 'en' ? 'Speed' : 'Velocidade',
       };
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -5410,7 +5410,7 @@ export const BattleScreen: React.FC<Props> = ({
         enemyStagesRef.current = ns;
         setEnemyStages(ns);
         pushLog(
-          `${p.name} usou ${move.name}! ${statLabel[statKey]} de ${e.name} ${delta <= -2 ? 'caiu muito!' : 'caiu!'}`
+          uiLang === 'en' ? `${p.name} used ${move.name}! ${statLabel[statKey]} of ${e.name} ${delta <= -2 ? uiLang === 'en' ? 'fell sharply!' : 'caiu muito!' : uiLang === 'en' ? 'fell!' : 'caiu!'}` : `${p.name} usou ${move.name}! ${statLabel[statKey]} de ${e.name} ${delta <= -2 ? 'caiu muito!' : 'caiu!'}`
         );
       }, 240);
       schedule(() => setPveVfx(null), 700);
@@ -5505,7 +5505,7 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = updatedEnemies;
           setEnemies(updatedEnemies);
           pushLog(
-            `💥 ${p.name} usou ${move.name} em ÁREA! ${totalDmg} de dano total nos ${livingEnemiesCount} alvos!${knockedCount > 0 ? ` (${knockedCount} nocauteado${knockedCount > 1 ? 's' : ''}!)` : ''}`
+            uiLang === 'en' ? `💥 ${p.name} used ${move.name} in a SPREAD! ${totalDmg} total damage across ${livingEnemiesCount} targets!${knockedCount > 0 ? uiLang === 'en' ? ` (${knockedCount} knocked out${knockedCount > 1 ? 's' : ''}!)` : ` (${knockedCount} nocauteado${knockedCount > 1 ? 's' : ''}!)` : ''}` : `💥 ${p.name} usou ${move.name} em ÁREA! ${totalDmg} de dano total nos ${livingEnemiesCount} alvos!${knockedCount > 0 ? ` (${knockedCount} nocauteado${knockedCount > 1 ? 's' : ''}!)` : ''}`
           );
 
           // Spread secondaries: flinch / stat drop (stages are shared across the
@@ -5535,7 +5535,7 @@ export const BattleScreen: React.FC<Props> = ({
           if (allDefeated) {
             setEnemyCharging(null);
             sound.playBadge();
-            pushLog('Vitória! Toda a horda foi derrotada!');
+            pushLog(uiLang === 'en' ? 'Victory! The entire horof was defeated!' : 'Vitória! Toda a horda foi derrotada!');
             const defeatDelay = isQuickWildVictory ? 650 : 1150;
             schedule(() => {
               setPveVfx(null);
@@ -5550,7 +5550,7 @@ export const BattleScreen: React.FC<Props> = ({
                     `🎁 ${summary.droppedItems.map((d) => `${d.qty}× ${d.itemName}`).join(', ')}`
                   );
                 }
-                pushLog(`🏆 Vitória! ${rewardParts.join(' · ')}`);
+                pushLog(uiLang === 'en' ? `🏆 Victory! ${rewardParts.join(' · ')}` : `🏆 Vitória! ${rewardParts.join(' · ')}`);
                 summary.notifications.forEach((n) => pushLog(n));
                 setVictorySummary(summary);
                 scheduleVictoryAutoClose(isQuickWildVictory ? 1200 : 1800);
@@ -5580,7 +5580,7 @@ export const BattleScreen: React.FC<Props> = ({
         ? enemyChargingRef.current.semiInvulnerable
         : null;
     if (!canHitSemiInvulnerable(move, enemyInvuln, atkAbility, e.ability)) {
-      pushLog(`${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
+      pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${e.name} avoided the move (out of reach)!` : `${p.name} usou ${move.name}, mas ${e.name} evitou o golpe fora de alcance!`);
       setPlayerLunge(true);
       schedule(() => setPlayerLunge(false), 320);
       if (move.effect === 'crash') {
@@ -5591,7 +5591,7 @@ export const BattleScreen: React.FC<Props> = ({
           partyRef.current = nextP;
           onUpdateParty(nextP);
           sound.playHit();
-          pushLog(`${p.name} errou o golpe e sofreu ${crashDmg} de dano!`);
+          pushLog(uiLang === 'en' ? `${p.name} missed the move and took ${crashDmg} damage!` : `${p.name} errou o golpe e sofreu ${crashDmg} de dano!`);
           if (nextHp <= 0) handlePlayerFaintTransition(nextP, p.name);
         }, 400);
       }
@@ -5603,7 +5603,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (enemyProtectRef.current && !move.isZMove && (twoTurnCfg?.bypassProtect || move.id === 'hyperspacefury')) {
       enemyProtectRef.current = false;
       enemyKingsShieldRef.current = false;
-      pushLog(`👻 ${move.name} atravessou a proteção de ${e.name}!`);
+      pushLog(uiLang === 'en' ? `👻 ${move.name} broke through the protection of ${e.name}!` : `👻 ${move.name} atravessou a proteção de ${e.name}!`);
     } else if (enemyProtectRef.current) {
       setPveVfx({
         id: ++pveVfxIdRef.current,
@@ -5612,7 +5612,7 @@ export const BattleScreen: React.FC<Props> = ({
         event: { kind: 'protect', side: 'p2', targetSide: 'p2', moveType: 'Normal' },
       });
       schedule(() => setPveVfx(null), 700);
-      pushLog(`${e.name} bloqueou ${move.name} com proteção!`);
+      pushLog(uiLang === 'en' ? `${e.name} blocked ${move.name} with protection!` : `${e.name} bloqueou ${move.name} com proteção!`);
       if (
         enemyKingsShieldRef.current &&
         doesMoveMakeContact(move, atkAbility) &&
@@ -5621,7 +5621,7 @@ export const BattleScreen: React.FC<Props> = ({
         const dropped = applyStageChange(playerStagesRef.current, { atk: -2 });
         playerStagesRef.current = dropped;
         setPlayerStages(dropped);
-        pushLog(`O Ataque de ${p.name} caiu drasticamente por causa do King's Shield!`);
+        pushLog(uiLang === 'en' ? `The Attack of ${p.name} fell sharply because of King's Shield!` : `O Ataque de ${p.name} caiu drasticamente por causa do King's Shield!`);
       }
       if (move.effect === 'crash') {
         const crashDmg = Math.max(1, Math.floor(p.stats.maxHp * 0.5));
@@ -5631,7 +5631,7 @@ export const BattleScreen: React.FC<Props> = ({
           partyRef.current = nextP;
           onUpdateParty(nextP);
           sound.playHit();
-          pushLog(`${p.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
+          pushLog(uiLang === 'en' ? `${p.name} crashed and took ${crashDmg} damage!` : `${p.name} bateu com tudo e sofreu ${crashDmg} de dano!`);
           if (nextHp <= 0) handlePlayerFaintTransition(nextP, p.name);
         }, 360);
       }
@@ -5664,7 +5664,7 @@ export const BattleScreen: React.FC<Props> = ({
     );
 
     if (missed) {
-      pushLog(`${p.name} usou ${move.name}, mas o golpe errou!`);
+      pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but the move missed!` : `${p.name} usou ${move.name}, mas o golpe errou!`);
       setPlayerLunge(true);
       schedule(() => setPlayerLunge(false), 320);
       const missVfxId = ++pveVfxIdRef.current;
@@ -5703,7 +5703,7 @@ export const BattleScreen: React.FC<Props> = ({
           schedule(() => setPlayerHitFlash(false), 320);
           schedule(() => setPveVfx((prev) => (prev?.id === crashVfxId ? null : prev)), 650);
           sound.playHit();
-          pushLog(`${p.name} errou a joelhada e sofreu ${crashDmg} de dano!`);
+          pushLog(uiLang === 'en' ? `${p.name} missed with a knee strike and took ${crashDmg} damage!` : `${p.name} errou a joelhada e sofreu ${crashDmg} de dano!`);
           if (nextHp <= 0) handlePlayerFaintTransition(nextP, p.name);
         }, 480);
       }
@@ -5734,18 +5734,18 @@ export const BattleScreen: React.FC<Props> = ({
           enemiesRef.current = updatedE;
           setEnemies(updatedE);
           sound.playHeal();
-          pushLog(`${p.name} usou ${move.name}, mas ${defAbility} de ${e.name} absorveu e recuperou ${healAmt} HP!`);
+          pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${defAbility} of ${e.name} absorbed and recovered ${healAmt} HP!` : `${p.name} usou ${move.name}, mas ${defAbility} de ${e.name} absorveu e recuperou ${healAmt} HP!`);
         } else if (elecBoost || grassBoost) {
           const delta = /motor drive/i.test(defAbility) ? { spe: 1 } : /lightning rod/i.test(defAbility) ? { spa: 1 } : { atk: 1 };
           const ns = applyStageChange(enemyStagesRef.current, delta);
           enemyStagesRef.current = ns;
           setEnemyStages(ns);
           sound.playShiny();
-          pushLog(`${p.name} usou ${move.name}, mas ${defAbility} de ${e.name} anulou o golpe e elevou seus atributos!`);
+          pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${defAbility} of ${e.name} nullified the move and raised its stats!` : `${p.name} usou ${move.name}, mas ${defAbility} de ${e.name} anulou o golpe e elevou seus atributos!`);
         } else if (primalNullified) {
-          pushLog(`${p.name} usou ${move.name}, mas ${defAbility} de ${e.name} anulou o golpe!`);
+          pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but ${defAbility} of ${e.name} nullified the move!` : `${p.name} usou ${move.name}, mas ${defAbility} de ${e.name} anulou o golpe!`);
         } else {
-          pushLog(`${p.name} usou ${move.name}, mas Flash Fire de ${e.name} absorveu o fogo!`);
+          pushLog(uiLang === 'en' ? `${p.name} used ${move.name}, but Flash Fire of ${e.name} absorbed the fire!` : `${p.name} usou ${move.name}, mas Flash Fire de ${e.name} absorveu o fogo!`);
         }
         onDone(true, 760);
         return;
@@ -5765,17 +5765,17 @@ export const BattleScreen: React.FC<Props> = ({
     const eBandSaves = eFirstHitKos && !eHasSturdy && !eHasSash && eHasBand && multiHitCount <= 1 && Math.random() < 0.1;
     if (eBandSaves) {
       damage = Math.max(0, e.stats.hp - 1);
-      enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a Focus Band!`;
+      enemySashNote = uiLang === 'en' ? `🛡️ ${e.name} held on at 1 HP thanks to Focus Band!` : `🛡️ ${e.name} resistiu por 1 HP graças a Focus Band!`;
     } else if (eFirstHitKos && (eHasSturdy || eHasSash)) {
       if (eHasSturdy) revealEnemyAbility(e.uid);
       if (eHasSash) revealEnemyItem(e.uid);
       if (multiHitCount <= 1) {
         damage = Math.max(0, e.stats.hp - 1);
         if (eHasSash && !eHasSturdy) enemySashConsumed = true;
-        enemySashNote = `🛡️ ${e.name} resistiu por 1 HP graças a ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
+        enemySashNote = uiLang === 'en' ? `🛡️ ${e.name} held on at 1 HP thanks to ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!` : `🛡️ ${e.name} resistiu por 1 HP graças a ${eHasSturdy ? 'Sturdy' : 'Focus Sash'}!`;
       } else {
         if (eHasSash && !eHasSturdy) enemySashConsumed = true;
-        enemySashNote = `🛡️ ${eHasSturdy ? 'Sturdy' : 'Focus Sash'} de ${e.name} ativou, mas os acertos seguintes finalizaram!`;
+        enemySashNote = uiLang === 'en' ? `🛡️ ${eHasSturdy ? 'Sturdy' : 'Focus Sash'} of ${e.name} activated, but the following hits finished it!` : `🛡️ ${eHasSturdy ? 'Sturdy' : 'Focus Sash'} de ${e.name} ativou, mas os acertos seguintes finalizaram!`;
       }
     }
 
@@ -5839,12 +5839,12 @@ export const BattleScreen: React.FC<Props> = ({
           enemySubHpRef.current = Math.max(0, enemySubHpRef.current - actualDamage);
           nextEnemyHp = e.stats.hp;
           nextEnemyItem = e.heldItem;
-          pushLog(enemySubHpRef.current > 0 ? `🎭 O Substitute de ${e.name} absorveu o ataque!` : `🎭 O Substitute de ${e.name} se despedaçou!`);
+          pushLog(enemySubHpRef.current > 0 ? uiLang === 'en' ? `🎭 The Substitute of ${e.name} absorbed the attack!` : `🎭 O Substitute de ${e.name} absorveu o ataque!` : uiLang === 'en' ? `🎭 The Substitute of ${e.name} shattered!` : `🎭 O Substitute de ${e.name} se despedaçou!`);
         }
         if (!subAbsorbedP && consumedResistBerry) enemyLastBerryRef.current = heldItemKey(consumedResistBerry);
         if (!subAbsorbedP && enemyEndureRef.current && nextEnemyHp <= 0) {
           nextEnemyHp = 1;
-          pushLog(`🛡️ ${e.name} aguentou o golpe graças a Endure e ficou com 1 HP!`);
+          pushLog(uiLang === 'en' ? `🛡️ ${e.name} endured the hit thanks to Endure and held on with 1 HP!` : `🛡️ ${e.name} aguentou o golpe graças a Endure e ficou com 1 HP!`);
         }
         if (!subAbsorbedP && actualDamage > 0) {
           if (move.category === 'physical') enemyDmgPhysTurnRef.current += actualDamage;
@@ -5860,7 +5860,7 @@ export const BattleScreen: React.FC<Props> = ({
           if (resolvedMoveType === 'Fire' && nextEnemyStatus === 'freeze') nextEnemyStatus = 'none';
           if (move.effect === 'confusion' && enemyScreensRef.current.safeguard <= 0 && !confusionTurnsRef.current[e.uid] && !/own tempo/i.test(defAbility) && Math.random() < getConfusionChance(move.id) * graceMult) {
             confusionTurnsRef.current[e.uid] = rollConfusionTurns(); tryCureConfusionBerry('opp', e.uid);
-            pushLog(`${e.name} ficou confuso!`);
+            pushLog(uiLang === 'en' ? `${e.name} became confused!` : `${e.name} ficou confuso!`);
           }
           if (move.effect === 'knock_off' && isRemovableItem(nextEnemyItem)) nextEnemyItem = undefined;
           // Magician: golpe de contato rouba o item do alvo (se o usuário estiver sem item)
@@ -5876,7 +5876,7 @@ export const BattleScreen: React.FC<Props> = ({
             const nextPartyMag = partyRef.current.map((pk, i) => (i === activeIdxRef.current ? { ...pk, heldItem: stolenItem } : pk));
             partyRef.current = nextPartyMag;
             onUpdateParty(nextPartyMag);
-            pushLog(`🎩 Magician de ${p.name} roubou ${stolenItem} de ${e.name}!`);
+            pushLog(uiLang === 'en' ? `🎩 Magician of ${p.name} stole ${stolenItem} of ${e.name}!` : `🎩 Magician de ${p.name} roubou ${stolenItem} de ${e.name}!`);
           }
         }
 
@@ -5890,19 +5890,19 @@ export const BattleScreen: React.FC<Props> = ({
             if (curesConfE) delete confusionTurnsRef.current[e.uid];
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
-            enemyBerryNote = `🍒 ${e.name} comeu ${bDefE.name} e se recuperou!`;
+            enemyBerryNote = uiLang === 'en' ? `🍒 ${e.name} ate ${bDefE.name} and recovered!` : `🍒 ${e.name} comeu ${bDefE.name} e se recuperou!`;
           } else if ((eBKey === 'sitrusberry' || eBKey === 'oranberry') && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.5)) {
             const healAmt = eBKey === 'sitrusberry' ? Math.max(20, Math.floor(e.stats.maxHp * 0.25)) : 20;
             nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
-            enemyBerryNote = `🍒 ${e.name} comeu ${bDefE?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+            enemyBerryNote = uiLang === 'en' ? `🍒 ${e.name} ate ${bDefE?.name || 'Berry'} and recovered +${healAmt} HP!` : `🍒 ${e.name} comeu ${bDefE?.name || 'Berry'} e recuperou +${healAmt} HP!`;
           } else if (['figyberry', 'iappaberry', 'aguavberry', 'wikiberry', 'magoberry'].includes(eBKey) && nextEnemyHp <= Math.floor(e.stats.maxHp * (/gluttony/i.test(defAbility) ? 0.5 : 0.25))) {
             const healAmt = Math.max(1, Math.floor(e.stats.maxHp * 0.25));
             nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
-            enemyBerryNote = `🍒 ${e.name} comeu ${bDefE?.name || 'Berry'} e recuperou +${healAmt} HP!`;
+            enemyBerryNote = uiLang === 'en' ? `🍒 ${e.name} ate ${bDefE?.name || 'Berry'} and recovered +${healAmt} HP!` : `🍒 ${e.name} comeu ${bDefE?.name || 'Berry'} e recuperou +${healAmt} HP!`;
           } else if (['liechiberry', 'ganlonberry', 'salacberry', 'petayaberry', 'apicotberry'].includes(eBKey) && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.25)) {
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
@@ -5910,38 +5910,38 @@ export const BattleScreen: React.FC<Props> = ({
             const nsPinchE = applyStageChange(enemyStagesRef.current, { [pinchStatE]: 1 });
             enemyStagesRef.current = nsPinchE;
             setEnemyStages(nsPinchE);
-            enemyBerryNote = `🌶️ ${e.name} comeu ${bDefE?.name || 'Berry'}! ${pinchStatE.toUpperCase()} subiu (+1)!`;
+            enemyBerryNote = uiLang === 'en' ? `🌶️ ${e.name} ate ${bDefE?.name || 'Berry'}! ${pinchStatE.toUpperCase()} rose (+1)!` : `🌶️ ${e.name} comeu ${bDefE?.name || 'Berry'}! ${pinchStatE.toUpperCase()} subiu (+1)!`;
           } else if (eBKey === 'keeberry' && move.category === 'physical') {
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
             const nsKeeE = applyStageChange(enemyStagesRef.current, { def: 1, spd: 1 });
             enemyStagesRef.current = nsKeeE;
             setEnemyStages(nsKeeE);
-            enemyBerryNote = `🍒 ${e.name} comeu Kee Berry! Defesa e Sp. Defesa subiram (+1)!`;
+            enemyBerryNote = uiLang === 'en' ? `🍒 ${e.name} ate Kee Berry! Defense and Sp. Defense rose (+1)!` : `🍒 ${e.name} comeu Kee Berry! Defesa e Sp. Defesa subiram (+1)!`;
           } else if (eBKey === 'marangaberry' && move.category === 'special') {
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
             const nsMarE = applyStageChange(enemyStagesRef.current, { def: 1, spd: 1 });
             enemyStagesRef.current = nsMarE;
             setEnemyStages(nsMarE);
-            enemyBerryNote = `🍓 ${e.name} comeu Maranga Berry! Defesa e Sp. Defesa subiram (+1)!`;
+            enemyBerryNote = uiLang === 'en' ? `🍓 ${e.name} ate Maranga Berry! Defense and Sp. Defense rose (+1)!` : `🍓 ${e.name} comeu Maranga Berry! Defesa e Sp. Defesa subiram (+1)!`;
           } else if (eBKey === 'rowapberry' && move.category === 'special') {
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
             rowapDmgToPlayer = Math.max(1, Math.floor(e.stats.maxHp / 8));
-            enemyBerryNote = `🍇 ${e.name} comeu Rowap Berry!`;
+            enemyBerryNote = uiLang === 'en' ? `🍇 ${e.name} ate Rowap Berry!` : `🍇 ${e.name} comeu Rowap Berry!`;
           } else if (eBKey === 'absorbbulb' && resolvedMoveType === 'Water') {
             nextEnemyItem = undefined;
             const nsBulbE = applyStageChange(enemyStagesRef.current, { spa: 1 });
             enemyStagesRef.current = nsBulbE;
             setEnemyStages(nsBulbE);
-            enemyBerryNote = `💡 Absorb Bulb de ${e.name} elevou o Sp. Atk (+1)!`;
+            enemyBerryNote = uiLang === 'en' ? `💡 Absorb Bulb of ${e.name} raised Sp. Atk (+1)!` : `💡 Absorb Bulb de ${e.name} elevou o Sp. Atk (+1)!`;
           } else if (eBKey === 'luminousmoss' && resolvedMoveType === 'Bug') {
             nextEnemyItem = undefined;
             const nsMossE = applyStageChange(enemyStagesRef.current, { spd: 1 });
             enemyStagesRef.current = nsMossE;
             setEnemyStages(nsMossE);
-            enemyBerryNote = `✨ Luminous Moss de ${e.name} elevou a Sp. Defesa (+1)!`;
+            enemyBerryNote = uiLang === 'en' ? `✨ Luminous Moss of ${e.name} raised Sp. Defense (+1)!` : `✨ Luminous Moss de ${e.name} elevou a Sp. Defesa (+1)!`;
           } else if (eBKey === 'starfberry' && nextEnemyHp <= Math.floor(e.stats.maxHp * 0.25)) {
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
@@ -5950,18 +5950,18 @@ export const BattleScreen: React.FC<Props> = ({
             const nsStarE = applyStageChange(enemyStagesRef.current, { [pickE]: 2 });
             enemyStagesRef.current = nsStarE;
             setEnemyStages(nsStarE);
-            enemyBerryNote = `⭐ ${e.name} comeu Starf Berry! ${pickE.toUpperCase()} subiu muito (+2)!`;
+            enemyBerryNote = uiLang === 'en' ? `⭐ ${e.name} ate Starf Berry! ${pickE.toUpperCase()} rose sharply (+2)!` : `⭐ ${e.name} comeu Starf Berry! ${pickE.toUpperCase()} subiu muito (+2)!`;
           } else if (eBKey === 'leppaberry' && e.moves.some((m) => m.pp <= 0)) {
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
             nextEnemyMoves = e.moves.map((m) => (m.pp <= 0 ? { ...m, pp: Math.min(m.maxPp, m.pp + 10) } : m));
-            enemyBerryNote = `🍒 ${e.name} comeu Leppa Berry e restaurou PP!`;
+            enemyBerryNote = uiLang === 'en' ? `🍒 ${e.name} ate Leppa Berry and restored PP!` : `🍒 ${e.name} comeu Leppa Berry e restaurou PP!`;
           } else if (eBKey === 'enigmaberry' && eff >= 2) {
             const healAmt = Math.max(1, Math.floor(e.stats.maxHp * 0.25));
             nextEnemyHp = Math.min(e.stats.maxHp, nextEnemyHp + healAmt);
             nextEnemyItem = undefined;
             enemyLastBerryRef.current = eBKey;
-            enemyBerryNote = `🍒 ${e.name} comeu Enigma Berry e recuperou +${healAmt} HP!`;
+            enemyBerryNote = uiLang === 'en' ? `🍒 ${e.name} ate Enigma Berry and recovered +${healAmt} HP!` : `🍒 ${e.name} comeu Enigma Berry e recuperou +${healAmt} HP!`;
           }
         }
 
@@ -5972,7 +5972,7 @@ export const BattleScreen: React.FC<Props> = ({
         setEnemies(updatedEnemies);
 
         if (enemyBerryNote) pushLog(enemyBerryNote);
-        if (!subAbsorbedP && balloonPopEnemy) pushLog(`🎈 O Air Balloon de ${e.name} estourou!`);
+        if (!subAbsorbedP && balloonPopEnemy) pushLog(uiLang === 'en' ? `🎈 O Air Balloon of ${e.name} popped!` : `🎈 O Air Balloon de ${e.name} estourou!`);
         if (!subAbsorbedP && policyHitEnemy && nextEnemyHp > 0) {
           const nsPolE = applyStageChange(enemyStagesRef.current, { atk: 2, spa: 2 });
           enemyStagesRef.current = nsPolE;
@@ -5980,7 +5980,7 @@ export const BattleScreen: React.FC<Props> = ({
           const noPolicyE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
           enemiesRef.current = noPolicyE;
           setEnemies(noPolicyE);
-          pushLog(`📜 ${e.name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
+          pushLog(uiLang === 'en' ? `📜 ${e.name} activated Weakness Policy! Attack and Sp. Atk rose sharply (+2)!` : `📜 ${e.name} ativou a Weakness Policy! Ataque e Sp. Atk subiram muito (+2)!`);
         }
 
         // Battle Bond do jogador (espelho PvP, sem tocar no motor PvP): Ash-Greninja ao derrubar
@@ -5994,7 +5994,7 @@ export const BattleScreen: React.FC<Props> = ({
             const npBB = partyRef.current.map((pk, i) => (i === pIdx ? transformedBB : pk));
             partyRef.current = npBB;
             onUpdateParty(npBB);
-            pushLog(`💧🔥 Battle Bond ativado! ${p.name} sincronizou e virou Ash-Greninja!`);
+            pushLog(uiLang === 'en' ? `💧🔥 Battle Bond activated! ${p.name} synced and became Ash-Greninja!` : `💧🔥 Battle Bond ativado! ${p.name} sincronizou e virou Ash-Greninja!`);
           }
         }
 
@@ -6003,7 +6003,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextPartyRowap = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: Math.max(0, pk.stats.hp - rowapDmgToPlayer) } } : pk));
           partyRef.current = nextPartyRowap;
           onUpdateParty(nextPartyRowap);
-          pushLog(`🍇 Rowap Berry de ${e.name} feriu ${p.name} (-${rowapDmgToPlayer} HP)!`);
+          pushLog(uiLang === 'en' ? `🍇 Rowap Berry of ${e.name} hurt ${p.name} (-${rowapDmgToPlayer} HP)!` : `🍇 Rowap Berry de ${e.name} feriu ${p.name} (-${rowapDmgToPlayer} HP)!`);
           if (nextPartyRowap[pIdx].stats.hp <= 0) {
             handlePlayerFaintTransition(nextPartyRowap, p.name);
             onDone(false, 1200);
@@ -6017,14 +6017,14 @@ export const BattleScreen: React.FC<Props> = ({
             const noEjectE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
             enemiesRef.current = noEjectE;
             setEnemies(noEjectE);
-            pushLog(`🔘 Eject Button de ${e.name} forçou a troca!`);
+            pushLog(uiLang === 'en' ? `🔘 Eject Button of ${e.name} forced a switch!` : `🔘 Eject Button de ${e.name} forçou a troca!`);
             const piv = enemyPivotRetarget();
             if (piv === 'fainted') { onDone(false, 900); return; }
           } else if (hasHeldItem(nextEnemyItem, 'redcard') && partyRef.current.some((pk, i) => i !== pIdx && pk.stats.hp > 0 && !pk.isEgg)) {
             const noRedE = enemiesRef.current.map((en, i) => (i === eIdx ? { ...en, heldItem: undefined } : en));
             enemiesRef.current = noRedE;
             setEnemies(noRedE);
-            pushLog(`🟥 Red Card de ${e.name} expulsou ${p.name}!`);
+            pushLog(uiLang === 'en' ? `🟥 Red Card of ${e.name} forced out ${p.name}!` : `🟥 Red Card de ${e.name} expulsou ${p.name}!`);
             setForcedSwitch(true);
             setShowSwitch(true);
             setBusy(false);
@@ -6118,7 +6118,7 @@ export const BattleScreen: React.FC<Props> = ({
             );
             partyRef.current = sbParty;
             onUpdateParty(sbParty);
-            pushLog(`🔔 ${p.name} recuperou ${sbHeal} HP com Shell Bell!`);
+            pushLog(uiLang === 'en' ? `🔔 ${p.name} recovered ${sbHeal} HP with Shell Bell!` : `🔔 ${p.name} recuperou ${sbHeal} HP com Shell Bell!`);
           }
         }
 
@@ -6126,7 +6126,7 @@ export const BattleScreen: React.FC<Props> = ({
         if (eff === 0 && /levitate/i.test(defAbility) && !ignoresAbility) revealEnemyAbility(e.uid);
         if (eff === 0 && hasHeldItem(e.heldItem, 'airballoon')) revealEnemyItem(e.uid);
         pushLog(`${tr('battle.log.dealtDamage', { name: p.name, move: move.name, dmg: actualDamage })}${crit ? tr('battle.log.crit') : ''}${effNote}${multiHitCount > 1 ? tr('battle.log.multiHit', { n: multiHitCount }) : ''}`);
-        if (consumedResistBerry) pushLog(`🍒 ${e.name} comeu ${consumedResistBerry} e reduziu o dano!`);
+        if (consumedResistBerry) pushLog(uiLang === 'en' ? `🍒 ${e.name} ate ${consumedResistBerry} and reduced the damage!` : `🍒 ${e.name} comeu ${consumedResistBerry} e reduziu o dano!`);
         if (enemySashNote) pushLog(enemySashNote);
 
         // Apply contact effects against player (Rough Skin / Iron Barbs / Rocky Helmet / Static / Flame Body / Effect Spore / Gooey)
@@ -6137,23 +6137,23 @@ export const BattleScreen: React.FC<Props> = ({
             revealEnemyAbility(e.uid);
             const chip = Math.max(1, Math.floor(p.stats.maxHp / 8));
             pHp = Math.max(0, pHp - chip);
-            pushLog(`${p.name} sofreu ${chip} de dano por ${defAbility}!`);
+            pushLog(uiLang === 'en' ? `${p.name} took ${chip} damage from ${defAbility}!` : `${p.name} sofreu ${chip} de dano por ${defAbility}!`);
           }
           if (pHp > 0 && rockyHelmetHit) {
             revealEnemyItem(e.uid);
             const chip = Math.max(1, Math.floor(p.stats.maxHp / 6));
             pHp = Math.max(0, pHp - chip);
-            pushLog(`${p.name} sofreu ${chip} de dano pelo Rocky Helmet!`);
+            pushLog(uiLang === 'en' ? `${p.name} took ${chip} damage from Rocky Helmet!` : `${p.name} sofreu ${chip} de dano pelo Rocky Helmet!`);
           }
           if (pHp > 0 && pSt === 'none') {
             if (/static/i.test(defAbility) && !isStatusImmune('paralyze', atkTypes) && Math.random() < 0.3) {
               revealEnemyAbility(e.uid);
               pSt = 'paralyze';
-              pushLog(`⚡ Static de ${e.name} paralisou ${p.name}!`);
+              pushLog(uiLang === 'en' ? `⚡ Static of ${e.name} paralyzed ${p.name}!` : `⚡ Static de ${e.name} paralisou ${p.name}!`);
             } else if (/flame body/i.test(defAbility) && !isStatusImmune('burn', atkTypes) && Math.random() < 0.3) {
               revealEnemyAbility(e.uid);
               pSt = 'burn';
-              pushLog(`🔥 Flame Body de ${e.name} queimou ${p.name}!`);
+              pushLog(uiLang === 'en' ? `🔥 Flame Body of ${e.name} burned ${p.name}!` : `🔥 Flame Body de ${e.name} queimou ${p.name}!`);
             } else if (/effect spore/i.test(defAbility) && !atkTypes.includes('Grass') && !/overcoat/i.test(atkAbility) && Math.random() < 0.3) {
               const roll = Math.random();
               const chosen: StatusCondition = roll < 0.34 ? 'sleep' : roll < 0.67 ? 'paralyze' : 'poison';
@@ -6161,12 +6161,12 @@ export const BattleScreen: React.FC<Props> = ({
                 revealEnemyAbility(e.uid);
                 pSt = chosen;
                 if (chosen === 'sleep') sleepTurnsRef.current[p.uid] = 1 + Math.floor(Math.random() * 3);
-                pushLog(`🍄 Effect Spore aplicou ${chosen} em ${p.name}!`);
+                pushLog(uiLang === 'en' ? `🍄 Effect Spore applied ${chosen} on ${p.name}!` : `🍄 Effect Spore aplicou ${chosen} em ${p.name}!`);
               }
             } else if (/poison point/i.test(defAbility) && !isStatusImmune('poison', atkTypes) && Math.random() < 0.3) {
               revealEnemyAbility(e.uid);
               pSt = 'poison';
-              pushLog(`☠️ Poison Point de ${e.name} envenenou ${p.name}!`);
+              pushLog(uiLang === 'en' ? `☠️ Poison Point of ${e.name} poisoned ${p.name}!` : `☠️ Poison Point de ${e.name} envenenou ${p.name}!`);
             }
           }
           if (pHp > 0 && /gooey/i.test(defAbility)) {
@@ -6174,18 +6174,18 @@ export const BattleScreen: React.FC<Props> = ({
             const ns = applyStageChange(playerStagesRef.current, { spe: -1 });
             playerStagesRef.current = ns;
             setPlayerStages(ns);
-            pushLog(`💧 Gooey reduziu a Velocidade de ${p.name}!`);
+            pushLog(uiLang === 'en' ? `💧 Gooey lowered the Speed of ${p.name}!` : `💧 Gooey reduziu a Velocidade de ${p.name}!`);
           }
           if (pHp > 0 && /cursed body/i.test(defAbility) && Math.random() < 0.3) {
             revealEnemyAbility(e.uid);
             playerDisabledRef.current = { moveId: move.id, turns: 4 };
-            pushLog(`👻 Cursed Body de ${e.name} desabilitou ${move.name} de ${p.name} por 4 turnos!`);
+            pushLog(uiLang === 'en' ? `👻 Cursed Body of ${e.name} disabled ${move.name} of ${p.name} for 4 turns!` : `👻 Cursed Body de ${e.name} desabilitou ${move.name} de ${p.name} por 4 turnos!`);
           }
           if (/perish body/i.test(defAbility)) {
             revealEnemyAbility(e.uid);
             if (perishPlayerRef.current === 0) perishPlayerRef.current = 3;
             if (perishEnemyRef.current === 0) perishEnemyRef.current = 3;
-            pushLog(`🎵 Perish Body amaldiçoou ${p.name} e ${e.name} (3 turnos)!`);
+            pushLog(uiLang === 'en' ? `🎵 Perish Body cursed ${p.name} e ${e.name} (3 turns)!` : `🎵 Perish Body amaldiçoou ${p.name} e ${e.name} (3 turnos)!`);
           }
           if (pHp !== (partyRef.current[pIdx]?.stats.hp ?? pHp) || pSt !== (partyRef.current[pIdx]?.status ?? pSt)) {
             const contactP = partyRef.current.map((pk, idx) =>
@@ -6200,7 +6200,7 @@ export const BattleScreen: React.FC<Props> = ({
         if ((move.effect === 'trap' || TRAP_MOVE_IDS_PVE.has(move.id)) && nextEnemyHp > 0 && enemySubHpRef.current <= 0) {
           const trapTurnsP = move.id === 'thousandwaves' ? 3 : heldItemKey(p.heldItem) === 'gripclaw' ? 5 : 4 + Math.floor(Math.random() * 2);
           enemyTrapRef.current = { turns: trapTurnsP, sourceItem: p.heldItem };
-          pushLog(`🌀 ${e.name} ficou preso por ${trapTurnsP} turnos!`);
+          pushLog(uiLang === 'en' ? `🌀 ${e.name} became trapped for ${trapTurnsP} turns!` : `🌀 ${e.name} ficou preso por ${trapTurnsP} turnos!`);
         }
 
         // Emergency Exit / Wimp Out do inimigo (espelho PvP): troca forçada ao cruzar 50% HP
@@ -6211,7 +6211,7 @@ export const BattleScreen: React.FC<Props> = ({
           /emergency exit|wimp out/i.test(defAbility) &&
           enemiesRef.current.some((en, i) => i !== eIdx && en.stats.hp > 0)
         ) {
-          pushLog(`🚨 ${defAbility} de ${e.name} forçou a troca!`);
+          pushLog(uiLang === 'en' ? `🚨 ${defAbility} of ${e.name} forced a switch!` : `🚨 ${defAbility} de ${e.name} forçou a troca!`);
           enemyPivotRetarget();
         }
 
@@ -6221,7 +6221,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextP = partyRef.current.map((pk, i) => (i === pIdx ? { ...pk, stats: { ...pk.stats, hp: nextHp } } : pk));
           partyRef.current = nextP;
           onUpdateParty(nextP);
-          pushLog(`${p.name} bateu sem efeito e sofreu ${crashDmg} de dano!`);
+          pushLog(uiLang === 'en' ? `${p.name} crashed with no effect and took ${crashDmg} damage!` : `${p.name} bateu sem efeito e sofreu ${crashDmg} de dano!`);
           if (nextHp <= 0) {
             handlePlayerFaintTransition(nextP, p.name);
             return;
@@ -6268,8 +6268,8 @@ export const BattleScreen: React.FC<Props> = ({
               schedule(() => setPlayerHitFlash(false), 320);
               schedule(() => setPveVfx(null), 650);
               sound.playHit();
-              if (recoilDmg > 0) pushLog(`${p.name} sofreu ${recoilDmg} de dano de recuo!`);
-              if (orbDmg > 0) pushLog(`${p.name} perdeu ${orbDmg} HP pelo Life Orb!`);
+              if (recoilDmg > 0) pushLog(uiLang === 'en' ? `${p.name} took ${recoilDmg} recoil damage!` : `${p.name} sofreu ${recoilDmg} de dano de recuo!`);
+              if (orbDmg > 0) pushLog(uiLang === 'en' ? `${p.name} lost ${orbDmg} HP from Life Orb!` : `${p.name} perdeu ${orbDmg} HP pelo Life Orb!`);
               if (nextPHp <= 0) {
                 handlePlayerFaintTransition(nextP, p.name);
               }
@@ -6283,7 +6283,7 @@ export const BattleScreen: React.FC<Props> = ({
           const nextPko = partyRef.current.map((pk, idx) => (idx === pIdx ? { ...pk, stats: { ...pk.stats, hp: 0 } } : pk));
           partyRef.current = nextPko;
           onUpdateParty(nextPko);
-          pushLog(`💥 ${p.name} se sacrificou com ${move.name} e desmaiou!`);
+          pushLog(uiLang === 'en' ? `💥 ${p.name} sacrificed itself with ${move.name} and fainted!` : `💥 ${p.name} se sacrificou com ${move.name} e desmaiou!`);
           handlePlayerFaintTransition(nextPko, p.name);
           return;
         }
@@ -6304,11 +6304,11 @@ export const BattleScreen: React.FC<Props> = ({
     if (busy || victorySummary || enemy.stats.hp <= 0 || player.stats.hp <= 0) return;
     const isPlayerTurn2 = Boolean(playerChargingRef.current && playerChargingRef.current.uid === player.uid);
     if (isPlayerTurn2 && move.id !== playerChargingRef.current!.move.id) {
-      pushLog(`${player.name} precisa finalizar ${playerChargingRef.current!.move.name}!`);
+      pushLog(uiLang === 'en' ? `${player.name} must finish ${playerChargingRef.current!.move.name}!` : `${player.name} precisa finalizar ${playerChargingRef.current!.move.name}!`);
       return;
     }
     if (!isPlayerTurn2 && !move.isZMove && move.id !== 'struggle' && move.pp <= 0) {
-      pushLog(`${move.name} está sem PP!`);
+      pushLog(uiLang === 'en' ? `${move.name} is out of PP!` : `${move.name} está sem PP!`);
       return;
     }
     playerDmgPhysTurnRef.current = 0;
@@ -6316,11 +6316,11 @@ export const BattleScreen: React.FC<Props> = ({
     enemyDmgPhysTurnRef.current = 0;
     enemyDmgSpecTurnRef.current = 0;
     if (move.id === 'fakeout' && playerTurnsOnFieldRef.current > 0) {
-      pushLog(`${player.name} usou Fake Out, mas falhou!`);
+      pushLog(uiLang === 'en' ? `${player.name} used Fake Out, but failed!` : `${player.name} usou Fake Out, mas falhou!`);
       return;
     }
     if (!isPlayerTurn2 && !move.isZMove && move.id !== 'struggle' && playerDisabledRef.current?.moveId === move.id) {
-      pushLog(`🚫 ${move.name} está desabilitado para ${player.name}! Escolha outro golpe.`);
+      pushLog(uiLang === 'en' ? `🚫 ${move.name} is disabled for ${player.name}! Choose another move.` : `🚫 ${move.name} está desabilitado para ${player.name}! Escolha outro golpe.`);
       return;
     }
     setZArmed(false);
@@ -6405,7 +6405,7 @@ export const BattleScreen: React.FC<Props> = ({
 
     if (playerRechargeRef.current === player.uid) {
       playerRechargeRef.current = null;
-      pushLog(`😵 ${player.name} está recarregando!`);
+      pushLog(uiLang === 'en' ? `😵 ${player.name} is recharging!` : `😵 ${player.name} está recarregando!`);
       schedule(() => {
         executeEnemyAttack((playerAlive, delayNext = 0) => {
           if (!playerAlive) return;
@@ -6417,7 +6417,7 @@ export const BattleScreen: React.FC<Props> = ({
 
     // Truant (espelho PvP): vadio a cada dois turnos em campo
     if (!isPlayerTurn2 && /truant/i.test(pAb) && playerTurnsOnFieldRef.current % 2 === 1) {
-      pushLog(`🥱 ${player.name} está vadiando (Truant) e não atacou!`);
+      pushLog(uiLang === 'en' ? `🥱 ${player.name} is loafing (Truant) and did not attack!` : `🥱 ${player.name} está vadiando (Truant) e não atacou!`);
       schedule(() => {
         executeEnemyAttack((playerAlive, delayNext = 0) => {
           if (!playerAlive) return;
@@ -6432,7 +6432,7 @@ export const BattleScreen: React.FC<Props> = ({
     const tryPivotSwitch = (enemyAlreadyAttacked: boolean) => {
       const hasBench = partyRef.current.some((pk, i) => pk.stats.hp > 0 && !pk.isEgg && i !== activeIdxRef.current);
       if (!hasBench) return false;
-      pushLog(`${player.name} recuou para trocar de Pokémon!`);
+      pushLog(uiLang === 'en' ? `${player.name} withdrew to switch Pokémon!` : `${player.name} recuou para trocar de Pokémon!`);
       pivotPendingRef.current = enemyAlreadyAttacked ? 'after' : 'before';
       setForcedSwitch(true);
       setShowSwitch(true);
@@ -6447,7 +6447,7 @@ export const BattleScreen: React.FC<Props> = ({
           if (!enemyAlive) return;
           // Dancer do inimigo copia a dança do jogador antes do ataque dele (espelho PvP)
           if (DANCE_MOVE_IDS_PVE.has(move.id) && /dancer/i.test(eAb) && (enemiesRef.current[enemyIdxRef.current]?.stats.hp || 0) > 0) {
-            pushLog(`💃 Dancer de ${enemy.name} copiou ${move.name}!`);
+            pushLog(uiLang === 'en' ? `💃 Dancer of ${enemy.name} copied ${move.name}!` : `💃 Dancer de ${enemy.name} copiou ${move.name}!`);
             schedule(() => {
               executeEnemyAttack((copyPlayerAlive, copyDelay = 0) => {
                 if (!copyPlayerAlive) return;
@@ -6481,7 +6481,7 @@ export const BattleScreen: React.FC<Props> = ({
         if (!playerAlive) return;
         // Dancer do jogador copia a dança do inimigo antes do próprio golpe (espelho PvP)
         if (enemyBest && DANCE_MOVE_IDS_PVE.has(enemyBest.id) && /dancer/i.test(pAb)) {
-          pushLog(`💃 Dancer de ${player.name} copiou ${enemyBest.name}!`);
+          pushLog(uiLang === 'en' ? `💃 Dancer of ${player.name} copied ${enemyBest.name}!` : `💃 Dancer de ${player.name} copiou ${enemyBest.name}!`);
           schedule(() => {
             executePlayerAttack(ALL_MOVES[enemyBest.id], (copyEnemyAlive, copyDelay = 0) => {
               if (!copyEnemyAlive) return;
@@ -6538,11 +6538,11 @@ export const BattleScreen: React.FC<Props> = ({
         kind: 'mega',
         side: 'p1',
         targetSide: 'p1',
-        moveName: playerSpecies?.megaName || 'Mega Evolução',
+        moveName: playerSpecies?.megaName || (uiLang === 'en' ? 'Mega Evolution' : 'Mega Evolução'),
         moveType: activePlayerTypes[0] || 'Normal',
       },
     });
-    pushLog(`⚡ ${player.name} está Mega Evoluindo para ${playerSpecies?.megaName || 'Mega Forma'}!`);
+    pushLog(uiLang === 'en' ? `⚡ ${player.name} is Mega Evolving into ${playerSpecies?.megaName || uiLang === 'en' ? 'Mega Form' : 'Mega Forma'}!` : `⚡ ${player.name} está Mega Evoluindo para ${playerSpecies?.megaName || 'Mega Forma'}!`);
     schedule(() => {
       setIsMega(true);
       isMegaRef.current = true;
@@ -6611,7 +6611,7 @@ export const BattleScreen: React.FC<Props> = ({
         : Math.min(0.92, Math.max(0.015, (hpFactor * baseRate * mult * statusMult * charmMult) / 255));
 
     const ballName = inventory.find((i) => i.id === ballId)?.name || 'Poké Ball';
-    pushLog(`Você arremessou uma ${ballName}!`);
+    pushLog(uiLang === 'en' ? `You threw a ${ballName}!` : `Você arremessou uma ${ballName}!`);
     setCaptureStage('throwing');
 
     // Sync with 60fps TrainerThrowCanvas: 0-230ms windup, 230-330ms whip release, 330-780ms parabolic flight
@@ -6636,7 +6636,7 @@ export const BattleScreen: React.FC<Props> = ({
               if (success) {
                 setCaptureStage('success');
                 sound.playCatchSuccess();
-                pushLog(`Sucesso! ${enemy.name} foi capturado!`);
+                pushLog(uiLang === 'en' ? `Success! ${enemy.name} was caught!` : `Sucesso! ${enemy.name} foi capturado!`);
                 schedule(() => {
                   setPokeballThrown(null);
                   setCaptureStage('idle');
@@ -6679,24 +6679,24 @@ export const BattleScreen: React.FC<Props> = ({
     if (!pot || !activePk) return;
     // Guardas canônicas: sem efeito = não consome nem gasta o turno
     if (pot.revivePct) {
-      if (activePk.stats.hp > 0) { pushLog(`${itemName} não tem efeito: ${activePk.name} não está desmaiado.`); return; }
+      if (activePk.stats.hp > 0) { pushLog(uiLang === 'en' ? `${itemName} has no effect: ${activePk.name} is not fainted.` : `${itemName} não tem efeito: ${activePk.name} não está desmaiado.`); return; }
     } else if (activePk.stats.hp <= 0) {
-      pushLog(`${activePk.name} está desmaiado! Use um Revive ou troque de Pokémon.`);
+      pushLog(uiLang === 'en' ? `${activePk.name} is fainted! Use a Revive or switch Pokémon.` : `${activePk.name} está desmaiado! Use um Revive ou troque de Pokémon.`);
       return;
     } else if (pot.cure) {
       const matches = pot.cure === 'all' ? activePk.status !== 'none' : activePk.status === pot.cure || (pot.cure === 'poison' && activePk.status === 'toxic');
-      if (!matches) { pushLog(`${itemName} não tem efeito em ${activePk.name}.`); return; }
+      if (!matches) { pushLog(uiLang === 'en' ? `${itemName} has no effect on ${activePk.name}.` : `${itemName} não tem efeito em ${activePk.name}.`); return; }
     } else if (pot.ppOne || pot.ppUpStages) {
-      if (!activePk.moves.some((m) => movePpEligible(pot, m))) { pushLog(`Nenhum golpe de ${activePk.name} precisa de ${itemName}.`); return; }
+      if (!activePk.moves.some((m) => movePpEligible(pot, m))) { pushLog(uiLang === 'en' ? `No move of ${activePk.name} needs ${itemName}.` : `Nenhum golpe de ${activePk.name} precisa de ${itemName}.`); return; }
     } else if (pot.ppAll) {
-      if (!activePk.moves.some((m) => movePpEligible(pot, m))) { pushLog(`Os PP de ${activePk.name} já estão cheios.`); return; }
+      if (!activePk.moves.some((m) => movePpEligible(pot, m))) { pushLog(uiLang === 'en' ? `The PP of ${activePk.name} are already full.` : `Os PP de ${activePk.name} já estão cheios.`); return; }
     } else if (pot.full || pot.fullHpOnly) {
       if (activePk.stats.hp >= activePk.stats.maxHp && (pot.fullHpOnly || activePk.status === 'none')) {
-        pushLog(`${activePk.name} já está perfeito.`);
+        pushLog(uiLang === 'en' ? `${activePk.name} is already perfect.` : `${activePk.name} já está perfeito.`);
         return;
       }
     } else if (activePk.stats.hp >= activePk.stats.maxHp) {
-      pushLog(`${activePk.name} já está com o HP cheio.`);
+      pushLog(uiLang === 'en' ? `${activePk.name} already has full HP.` : `${activePk.name} já está com o HP cheio.`);
       return;
     }
     setShowBag(false);
@@ -6754,7 +6754,7 @@ export const BattleScreen: React.FC<Props> = ({
     });
     partyRef.current = updated;
     onUpdateParty(updated);
-    pushLog(`Você usou ${itemName} em ${player.name}!`);
+    pushLog(uiLang === 'en' ? `You used ${itemName} on ${player.name}!` : `Você usou ${itemName} em ${player.name}!`);
     schedule(() => {
       executeEnemyAttack((alive) => {
         if (!alive) return; finishItemTurn();
@@ -6767,7 +6767,7 @@ export const BattleScreen: React.FC<Props> = ({
     if (busy || !def) return;
     const activePkBerry = partyRef.current[activeIdxRef.current];
     if (!activePkBerry || activePkBerry.stats.hp <= 0) {
-      pushLog('Não há Pokémon ativo para usar a berry.');
+      pushLog(uiLang === 'en' ? 'There is no active Pokémon to use the berry on.' : 'Não há Pokémon ativo para usar a berry.');
       return;
     }
     const hpFracBerry = activePkBerry.stats.hp / Math.max(1, activePkBerry.stats.maxHp);
@@ -6776,7 +6776,7 @@ export const BattleScreen: React.FC<Props> = ({
     };
     if (berryId === 'persimberry') {
       if (!confusionTurnsRef.current[activePkBerry.uid]) {
-        pushLog(`${activePkBerry.name} não está confuso.`);
+        pushLog(uiLang === 'en' ? `${activePkBerry.name} is not confused.` : `${activePkBerry.name} não está confuso.`);
         return;
       }
       setShowBag(false);
@@ -6785,7 +6785,7 @@ export const BattleScreen: React.FC<Props> = ({
       onConsumeItem(berryId);
       sound.playHeal();
       delete confusionTurnsRef.current[activePkBerry.uid];
-      pushLog(`🍒 ${activePkBerry.name} comeu Persim Berry e curou a confusão!`);
+      pushLog(uiLang === 'en' ? `🍒 ${activePkBerry.name} ate Persim Berry and cured the confusion!` : `🍒 ${activePkBerry.name} comeu Persim Berry e curou a confusão!`);
       schedule(() => {
         executeEnemyAttack((alive) => {
           if (!alive) return; finishItemTurn();
@@ -6795,23 +6795,23 @@ export const BattleScreen: React.FC<Props> = ({
     }
     if (berryId in pinchStatByBerry) {
       if (hpFracBerry > 0.25) {
-        pushLog(`${def.name} só faz efeito com HP baixo (≤25%).`);
+        pushLog(uiLang === 'en' ? `${def.name} only works at low HP (≤25%).` : `${def.name} só faz efeito com HP baixo (≤25%).`);
         return;
       }
     } else if (berryId === 'keeberry' || berryId === 'marangaberry' || berryId === 'rowapberry') {
-      pushLog(`${def.name} só funciona segurada em batalha.`);
+      pushLog(uiLang === 'en' ? `${def.name} only works when held in battle.` : `${def.name} só funciona segurada em batalha.`);
       return;
     } else if ((def.healPct || def.healHp) && activePkBerry.stats.hp >= activePkBerry.stats.maxHp) {
-      pushLog(`${activePkBerry.name} já está com o HP cheio.`);
+      pushLog(uiLang === 'en' ? `${activePkBerry.name} already has full HP.` : `${activePkBerry.name} já está com o HP cheio.`);
       return;
     } else if (def.cureStatus && def.cureStatus !== 'confusion') {
       const cureMatches = def.cureStatus === 'all' ? activePkBerry.status !== 'none' : activePkBerry.status === def.cureStatus || (def.cureStatus === 'poison' && activePkBerry.status === 'toxic');
       if (!cureMatches) {
-        pushLog(`${def.name} não tem efeito em ${activePkBerry.name}.`);
+        pushLog(uiLang === 'en' ? `${def.name} has no effect on ${activePkBerry.name}.` : `${def.name} não tem efeito em ${activePkBerry.name}.`);
         return;
       }
     } else if (def.restorePp && !activePkBerry.moves.some((m) => m.pp < m.maxPp)) {
-      pushLog(`Os PP de ${activePkBerry.name} já estão cheios.`);
+      pushLog(uiLang === 'en' ? `The PP of ${activePkBerry.name} are already full.` : `Os PP de ${activePkBerry.name} já estão cheios.`);
       return;
     }
     setShowBag(false);
@@ -6820,7 +6820,7 @@ export const BattleScreen: React.FC<Props> = ({
     onConsumeItem(berryId);
     sound.playHeal();
 
-    let note = `${player.name} comeu ${def.name}!`;
+    let note = uiLang === 'en' ? `${player.name} ate ${def.name}!` : `${player.name} comeu ${def.name}!`;
     const updated = partyRef.current.map((pk, idx) => {
       if (idx !== activeIdxRef.current) return pk;
       let nextHp = pk.stats.hp;
@@ -6838,16 +6838,16 @@ export const BattleScreen: React.FC<Props> = ({
         nextStatus = 'none';
         delete toxicCountersRef.current[pk.uid];
         delete sleepTurnsRef.current[pk.uid];
-        note += ' Status curado!';
+        note += uiLang === 'en' ? ' Status cured!' : ' Status curado!';
       } else if (def.cureStatus && (pk.status === def.cureStatus || (def.cureStatus === 'poison' && pk.status === 'toxic'))) {
         nextStatus = 'none';
         delete toxicCountersRef.current[pk.uid];
         delete sleepTurnsRef.current[pk.uid];
-        note += ' Status curado!';
+        note += uiLang === 'en' ? ' Status cured!' : ' Status curado!';
       }
       if (def.restorePp) {
         nextMoves = pk.moves.map((m) => ({ ...m, pp: Math.min(m.maxPp, m.pp + def.restorePp!) }));
-        note += ` +${def.restorePp} PP nos golpes!`;
+        note += uiLang === 'en' ? ` +${def.restorePp} PP on its moves!` : ` +${def.restorePp} PP nos golpes!`;
       }
       return { ...pk, stats: { ...pk.stats, hp: nextHp }, status: nextStatus, moves: nextMoves };
     });
@@ -6856,7 +6856,7 @@ export const BattleScreen: React.FC<Props> = ({
       const nextSt = applyStageChange(playerStagesRef.current, { atk: 2 });
       playerStagesRef.current = nextSt;
       setPlayerStages(nextSt);
-      note += ' Ataque subiu drasticamente!';
+      note += uiLang === 'en' ? ' Ataque rose sharply!' : ' Ataque subiu drasticamente!';
     }
 
     const pinchStatManual = pinchStatByBerry[berryId];
@@ -6864,7 +6864,7 @@ export const BattleScreen: React.FC<Props> = ({
       const nsPinchManual = applyStageChange(playerStagesRef.current, { [pinchStatManual]: 1 });
       playerStagesRef.current = nsPinchManual;
       setPlayerStages(nsPinchManual);
-      note += ` ${pinchStatManual.toUpperCase()} subiu (+1)!`;
+      note += uiLang === 'en' ? ` ${pinchStatManual.toUpperCase()} rose (+1)!` : ` ${pinchStatManual.toUpperCase()} subiu (+1)!`;
     }
 
     partyRef.current = updated;
@@ -6917,7 +6917,7 @@ export const BattleScreen: React.FC<Props> = ({
         return false;
       });
       if (trapped) {
-        pushLog('Não consegue fugir — o inimigo capturou seu Pokémon!');
+        pushLog(uiLang === 'en' ? 'Cannot flee — the enemy captured your Pokémon!' : 'Não consegue fugir — o inimigo capturou seu Pokémon!');
         setBusy(true);
         schedule(() => {
           executeEnemyAttack((alive) => {
@@ -6940,7 +6940,7 @@ export const BattleScreen: React.FC<Props> = ({
       const success = rawChance >= 256 || Math.random() * 256 < rawChance;
       if (!success) {
         fleeAttemptsRef.current += 1;
-        pushLog('Não conseguiu fugir!');
+        pushLog(uiLang === 'en' ? 'Could not flee!' : 'Não conseguiu fugir!');
         setBusy(true);
         schedule(() => {
           executeEnemyAttack((alive) => {
@@ -6973,7 +6973,7 @@ export const BattleScreen: React.FC<Props> = ({
     // Trapping (espelho PvP): troca voluntária bloqueada (pivot/faint forçado escapam)
     if (!pivotPendingRef.current) {
       if (playerTrapRef.current && playerTrapRef.current.turns > 0) {
-        pushLog(`🌀 ${party[activeIdx]?.name || 'Seu Pokémon'} está preso e não pode trocar!`);
+        pushLog(uiLang === 'en' ? `🌀 ${party[activeIdx]?.name || uiLang === 'en' ? 'Your Pokémon' : 'Seu Pokémon'} is trapped and cannot switch!` : `🌀 ${party[activeIdx]?.name || 'Seu Pokémon'} está preso e não pode trocar!`);
         return;
       }
       const curMon = party[activeIdx];
@@ -6986,7 +6986,7 @@ export const BattleScreen: React.FC<Props> = ({
         return false;
       });
       if (trapper) {
-        pushLog(`🚫 ${trapper.ability} de ${trapper.name} impede a troca!`);
+        pushLog(uiLang === 'en' ? `🚫 ${trapper.ability} of ${trapper.name} prevents switching!` : `🚫 ${trapper.ability} de ${trapper.name} impede a troca!`);
         return;
       }
     }
@@ -7045,7 +7045,7 @@ export const BattleScreen: React.FC<Props> = ({
       entryMon = { ...entryHaz.mon, stats: { ...entryHaz.mon.stats, hp: entryHaz.mon.stats.maxHp }, status: 'none' as const };
       delete toxicCountersRef.current[pk.uid];
       delete sleepTurnsRef.current[pk.uid];
-      pushLog(`✨ Healing Wish curou ${pk.name} completamente!`);
+      pushLog(uiLang === 'en' ? `✨ Healing Wish healed ${pk.name} completely!` : `✨ Healing Wish curou ${pk.name} completamente!`);
     }
     if (entryMon.stats.hp !== pk.stats.hp || entryMon.status !== pk.status) {
       const hazParty = partyRef.current.map((it, i) => (i === idx ? entryMon : it));
@@ -7076,14 +7076,14 @@ export const BattleScreen: React.FC<Props> = ({
         enemiesRef.current = nextEnemiesPursuit;
         setEnemies(nextEnemiesPursuit);
         if (outgoingSubHpBefore > 0) {
-          pushLog(`🎭 O Substitute de ${outgoingMon.name} absorveu o Pursuit de ${enemyActiveForPursuit.name}!`);
+          pushLog(uiLang === 'en' ? `🎭 The Substitute of ${outgoingMon.name} absorbed o Pursuit of ${enemyActiveForPursuit.name}!` : `🎭 O Substitute de ${outgoingMon.name} absorveu o Pursuit de ${enemyActiveForPursuit.name}!`);
         } else {
           const nextPartyPursuit = partyRef.current.map((pk2, i) =>
             i === outgoingIdxPursuit ? { ...pk2, stats: { ...pk2.stats, hp: Math.max(0, pk2.stats.hp - pursuitCalc.damage) } } : pk2
           );
           partyRef.current = nextPartyPursuit;
           onUpdateParty(nextPartyPursuit);
-          pushLog(`🎯 ${enemyActiveForPursuit.name} usou Pursuit em ${outgoingMon.name} que saía! ${pursuitCalc.damage} de dano.`);
+          pushLog(uiLang === 'en' ? `🎯 ${enemyActiveForPursuit.name} used Pursuit on ${outgoingMon.name} switching out! ${pursuitCalc.damage} damage.` : `🎯 ${enemyActiveForPursuit.name} usou Pursuit em ${outgoingMon.name} que saía! ${pursuitCalc.damage} de dano.`);
         }
       }
     }
@@ -7217,7 +7217,7 @@ export const BattleScreen: React.FC<Props> = ({
         e.preventDefault();
         if (party.length < 2) {
           sound.playHit();
-          pushLog('Você só possui 1 Pokémon na equipe!');
+          pushLog(uiLang === 'en' ? 'You only have 1 Pokémon on your team!' : 'Você só possui 1 Pokémon na equipe!');
         } else {
           sound.playClick();
           setZArmed(false);
@@ -7235,7 +7235,7 @@ export const BattleScreen: React.FC<Props> = ({
           attemptFlee();
         } else {
           sound.playHit();
-          pushLog('Não é possível fugir desta batalha oficial!');
+          pushLog(uiLang === 'en' ? 'You cannot flee from this official battle!' : 'Não é possível fugir desta batalha oficial!');
         }
       } else if (matchesHotkey(e.key, hk.zMove) && canZMove) {
         e.preventDefault();
@@ -7267,7 +7267,7 @@ export const BattleScreen: React.FC<Props> = ({
       if (!mv || mv.pp <= 0) {
         if (mv) {
           sound.playHit();
-          pushLog(`${mv.name} está sem PP!`);
+          pushLog(uiLang === 'en' ? `${mv.name} is out of PP!` : `${mv.name} está sem PP!`);
         }
         return;
       }
@@ -7276,7 +7276,7 @@ export const BattleScreen: React.FC<Props> = ({
         const zCompat = isMoveCompatibleWithZCrystal(player.heldItem, mv, player.moves);
         if (!zCompat) {
           sound.playHit();
-          pushLog(`${mv.name} não é compatível com ${player.heldItem}!`);
+          pushLog(uiLang === 'en' ? `${mv.name} is not compatible with ${player.heldItem}!` : `${mv.name} não é compatível com ${player.heldItem}!`);
           return;
         }
         const zCardMove = resolveZMoveForMove(
@@ -7379,7 +7379,7 @@ export const BattleScreen: React.FC<Props> = ({
               </button>
             ) : (
               <span className="px-2.5 py-1 bg-rose-600/25 border border-rose-500/50 rounded-lg text-[11px] font-bold text-rose-300 flex items-center gap-1 shrink-0 whitespace-nowrap">
-                <Swords className="w-3.5 h-3.5" /> Oficial
+                <Swords className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Official' : 'Oficial'}
               </span>
             )}
             <div className="min-w-0">
@@ -7411,7 +7411,7 @@ export const BattleScreen: React.FC<Props> = ({
               </span>
             )}
             <div className="hidden sm:flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 px-2.5 py-1 rounded-lg text-[11px] font-mono text-slate-300 tabular-nums whitespace-nowrap">
-              <span>Oponentes:</span>
+              <span>{uiLang === 'en' ? 'Opponents:' : 'Oponentes:'}</span>
               <span className="font-bold text-white">
                 {enemies.filter((eItem) => eItem.stats.hp > 0).length}/{enemies.length}
               </span>
@@ -7422,11 +7422,11 @@ export const BattleScreen: React.FC<Props> = ({
                 sound.playClick();
                 setOptionsOpen(true);
               }}
-              title="Opções e Hotkeys"
+              title={uiLang === 'en' ? 'Options and Hotkeys' : 'Opções e Hotkeys'}
               className="min-h-11 min-w-11 px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
             >
               <Settings className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">Opções</span>
+              <span className="hidden sm:inline">{uiLang === 'en' ? 'Options' : 'Opções'}</span>
             </button>
             <AudioControlButton placement="down" align="right" />
           </div>
@@ -7457,13 +7457,13 @@ export const BattleScreen: React.FC<Props> = ({
                 )}
               </span>
               <span className="text-[10px] font-mono font-bold px-1.5 py-[1px] rounded bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 tabular-nums shrink-0">
-                Nv.{player.level}
+                {uiLang === 'en' ? 'Lv.' : 'Nv.'}{player.level}
               </span>
             </div>
 
             <div className="flex items-center gap-1.5 text-[10px] font-mono mb-1 flex-wrap">
-              <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title="Habilidade">✦ {getEffectiveAbility(player, isMega) || '—'}</span>
-              <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title="Item equipado">🎒 {player.heldItem || 'sem item'}</span>
+              <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title={uiLang === 'en' ? 'Ability' : 'Habilidade'}>✦ {getEffectiveAbility(player, isMega) || '—'}</span>
+              <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title={uiLang === 'en' ? 'Equipped item' : 'Item equipado'}>🎒 {player.heldItem || (uiLang === 'en' ? 'no item' : 'sem item')}</span>
             </div>
 
             {Object.values(playerStages).some((v) => v !== 0) && (
@@ -7488,7 +7488,7 @@ export const BattleScreen: React.FC<Props> = ({
               {player.status === 'freeze' && (
                 <Snowflake
                   className="w-3.5 h-3.5 text-cyan-300 shrink-0 drop-shadow-[0_0_6px_rgba(56,189,248,0.85)]"
-                  aria-label="Congelado"
+                  aria-label={uiLang === 'en' ? 'Frozen' : 'Congelado'}
                 />
               )}
               <div
@@ -7536,7 +7536,7 @@ export const BattleScreen: React.FC<Props> = ({
                   </span>
                   <span className="text-slate-300/90">
                     {player.level >= 100
-                      ? 'NÍVEL MÁX.'
+                      ? (uiLang === 'en' ? 'MAX LEVEL' : 'NÍVEL MÁX.')
                       : `${player.exp.toLocaleString()} / ${Math.max(1, player.expToNext).toLocaleString()} (${Math.min(
                           100,
                           Math.floor((player.exp / Math.max(1, player.expToNext)) * 100)
@@ -7601,14 +7601,14 @@ export const BattleScreen: React.FC<Props> = ({
                       >
                         <div className="flex items-center justify-between gap-1 mb-0.5">
                           <span className="font-display font-bold text-[10px] text-white truncate flex items-center">
-                            {isSelected && !isDead ? '🎯' : ''}{eItem.shiny ? <span className="text-amber-300 font-black mr-0.5">S</span> : ''}{eItem.natureSynced ? <span title="Synchronize: natureza sincronizada neste encontro" className="text-white font-black mr-0.5">S</span> : ''}{eItem.name}
+                            {isSelected && !isDead ? '🎯' : ''}{eItem.shiny ? <span className="text-amber-300 font-black mr-0.5">S</span> : ''}{eItem.natureSynced ? <span title={uiLang === 'en' ? 'Synchronize: nature synced in this encounter' : 'Synchronize: natureza sincronizada neste encontro'} className="text-white font-black mr-0.5">S</span> : ''}{eItem.name}
                           </span>
                           <span className="text-[8px] font-mono font-bold text-rose-200 shrink-0 tabular-nums">
-                            Nv.{eItem.level}
+                            {uiLang === 'en' ? 'Lv.' : 'Nv.'}{eItem.level}
                           </span>
                         </div>
-                        <div className="text-[8px] font-mono text-cyan-200/90 truncate" title={`${isEnemyAbilityKnown(eItem) ? eItem.ability || '' : '???'} · ${isEnemyItemKnown(eItem) ? eItem.heldItem || 'sem item' : '???'}`}>
-                          ✦ {isEnemyAbilityKnown(eItem) ? eItem.ability || '—' : '???'} · 🎒 {isEnemyItemKnown(eItem) ? eItem.heldItem || 'sem item' : '???'}
+                        <div className="text-[8px] font-mono text-cyan-200/90 truncate" title={`${isEnemyAbilityKnown(eItem) ? eItem.ability || '' : '???'} · ${isEnemyItemKnown(eItem) ? eItem.heldItem || (uiLang === 'en' ? 'no item' : 'sem item') : '???'}`}>
+                          ✦ {isEnemyAbilityKnown(eItem) ? eItem.ability || '—' : '???'} · 🎒 {isEnemyItemKnown(eItem) ? eItem.heldItem || (uiLang === 'en' ? 'no item' : 'sem item') : '???'}
                         </div>
                         <div className="flex items-center gap-1">
                           {eItem.status === 'freeze' && (
@@ -7630,7 +7630,7 @@ export const BattleScreen: React.FC<Props> = ({
                           </div>
                         </div>
                         <div className="flex items-center justify-between text-[8px] font-mono text-slate-300 mt-0.5 tabular-nums">
-                          <span className="truncate">{eStatusUi ? eStatusUi.code : isSelected && !isDead ? 'ALVO' : `#${i + 1}`}</span>
+                          <span className="truncate">{eStatusUi ? eStatusUi.code : isSelected && !isDead ? (uiLang === 'en' ? 'TARGET' : 'ALVO') : `#${i + 1}`}</span>
                           <span className={eItem.status === 'freeze' ? 'text-cyan-200 font-semibold' : 'text-rose-200 font-semibold'}>
                             {eHpPct}%
                           </span>
@@ -7643,7 +7643,7 @@ export const BattleScreen: React.FC<Props> = ({
                     <div key={eItem.uid} className="flex flex-col gap-1">
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="font-display font-bold text-xs text-white truncate flex items-center gap-1.5">
-                          <span className="truncate flex items-center">{eItem.shiny ? <span className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">S</span> : ''}{eItem.natureSynced ? <span title="Synchronize: natureza sincronizada neste encontro" className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-white bg-white/15 border border-white/50 rounded mr-1">S</span> : ''}{eItem.name}</span>
+                          <span className="truncate flex items-center">{eItem.shiny ? <span className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-amber-300 bg-amber-500/20 border border-amber-400/40 rounded mr-1">S</span> : ''}{eItem.natureSynced ? <span title={uiLang === 'en' ? 'Synchronize: nature synced in this encounter' : 'Synchronize: natureza sincronizada neste encontro'} className="inline-flex items-center justify-center px-1 py-0.2 text-[10px] font-black text-white bg-white/15 border border-white/50 rounded mr-1">S</span> : ''}{eItem.name}</span>
                           {eStatusUi && (
                             <span
                               title={eStatusUi.label}
@@ -7655,13 +7655,13 @@ export const BattleScreen: React.FC<Props> = ({
                           )}
                         </span>
                         <span className="text-[10px] font-mono font-bold px-1.5 py-[1px] rounded bg-rose-500/20 border border-rose-400/35 text-rose-200 tabular-nums shrink-0">
-                          Nv.{eItem.level}
+                          {uiLang === 'en' ? 'Lv.' : 'Nv.'}{eItem.level}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1.5 text-[10px] font-mono mb-0.5 flex-wrap">
-                        <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title={isEnemyAbilityKnown(eItem) ? 'Habilidade' : uiLang === 'en' ? 'Unknown ability' : 'Habilidade desconhecida'}>✦ {isEnemyAbilityKnown(eItem) ? eItem.ability || '—' : '???'}</span>
-                        <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title={isEnemyItemKnown(eItem) ? 'Item equipado' : uiLang === 'en' ? 'Unknown item' : 'Item desconhecido'}>🎒 {isEnemyItemKnown(eItem) ? eItem.heldItem || (uiLang === 'en' ? 'no item' : 'sem item') : '???'}</span>
+                        <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title={isEnemyAbilityKnown(eItem) ? (uiLang === 'en' ? 'Ability' : 'Habilidade') : uiLang === 'en' ? 'Unknown ability' : 'Habilidade desconhecida'}>✦ {isEnemyAbilityKnown(eItem) ? eItem.ability || '—' : '???'}</span>
+                        <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title={isEnemyItemKnown(eItem) ? (uiLang === 'en' ? 'Equipped item' : 'Item equipado') : uiLang === 'en' ? 'Unknown item' : 'Item desconhecido'}>🎒 {isEnemyItemKnown(eItem) ? eItem.heldItem || (uiLang === 'en' ? 'no item' : 'sem item') : '???'}</span>
                       </div>
 
                       {Object.values(enemyStages).some((v) => v !== 0) && (
@@ -7686,7 +7686,7 @@ export const BattleScreen: React.FC<Props> = ({
                         {eItem.status === 'freeze' && (
                           <Snowflake
                             className="w-3.5 h-3.5 text-cyan-300 shrink-0 drop-shadow-[0_0_6px_rgba(56,189,248,0.85)]"
-                            aria-label="Congelado"
+                            aria-label={uiLang === 'en' ? 'Frozen' : 'Congelado'}
                           />
                         )}
                         <div
@@ -7708,7 +7708,7 @@ export const BattleScreen: React.FC<Props> = ({
                       <div className="flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-0.5 tabular-nums gap-1">
                         <span className="truncate text-slate-300/80">
                           {eItem.types.join('/')}
-                          {rarityMeta ? ` · ${rarityMeta.label}` : ''}
+                          {rarityMeta ? ` · ${pokemonRarityLabel(eSp!.rarity, uiLang === 'en')}` : ''}
                         </span>
                         <span className={`font-semibold shrink-0 ${eItem.status === 'freeze' ? 'text-cyan-200' : 'text-rose-200'}`}>
                           {eItem.stats.hp}/{eItem.stats.maxHp} ({eHpPct}%)
@@ -7735,7 +7735,7 @@ export const BattleScreen: React.FC<Props> = ({
           {!arenaImgError && (
             <img
               src={arenaBgUrl}
-              alt="Cenário de batalha"
+              alt={uiLang === 'en' ? 'Battle scenery' : 'Cenário de batalha'}
               loading="eager"
               decoding="sync"
               fetchPriority="high"
@@ -7768,7 +7768,7 @@ export const BattleScreen: React.FC<Props> = ({
             <div className="absolute inset-0 z-30 bg-slate-950/90 flex flex-col items-center justify-center gap-2.5 pointer-events-none">
               <PokeballSvg className="w-10 h-10 animate-spin" />
               <span className="text-xs font-display font-bold tracking-wider uppercase text-slate-300">
-                Carregando cenário da batalha...
+                {uiLang === 'en' ? 'Loading battle scenery...' : 'Carregando cenário da batalha...'}
               </span>
             </div>
           )}
@@ -7794,7 +7794,7 @@ export const BattleScreen: React.FC<Props> = ({
                     <Wind className="w-3 h-3" />
                   )}
                   <span>
-                    {pveWeather === 'sun' ? 'SOL' : pveWeather === 'rain' ? 'CHUVA' : 'AREIA'} ({pveWeatherTurns}t)
+                    {pveWeather === 'sun' ? (uiLang === 'en' ? 'SUN' : 'SOL') : pveWeather === 'rain' ? (uiLang === 'en' ? 'RAIN' : 'CHUVA') : (uiLang === 'en' ? 'SAND' : 'AREIA')} ({pveWeatherTurns}t)
                   </span>
                 </span>
               )}
@@ -8032,7 +8032,7 @@ export const BattleScreen: React.FC<Props> = ({
             <div className="bg-slate-900/95 border border-emerald-400/50 rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
               <div className="flex flex-col gap-0.5 min-w-0 text-center sm:text-left">
                 <div className="font-display font-bold text-sm text-emerald-300 flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                  <span>Vitória!</span>
+                  <span>{uiLang === 'en' ? 'Victory!' : 'Vitória!'}</span>
                   <span className="px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-mono">
                     +{victorySummary.totalExp} EXP
                   </span>
@@ -8041,7 +8041,7 @@ export const BattleScreen: React.FC<Props> = ({
                   </span>
                   {victorySummary.rewardGems ? (
                     <span className="px-2 py-0.5 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 text-xs font-mono">
-                      +{victorySummary.rewardGems} Gemas
+                      +{victorySummary.rewardGems} {uiLang === 'en' ? 'Gems' : 'Gemas'}
                     </span>
                   ) : null}
                   {victorySummary.droppedItems && victorySummary.droppedItems.length > 0 && (
@@ -8065,7 +8065,7 @@ export const BattleScreen: React.FC<Props> = ({
                     {victorySummary.notifications.join(' · ')}
                   </div>
                 )}
-                <div className="text-[11px] text-emerald-300/80 font-mono">↻ Fechando automaticamente…</div>
+                <div className="text-[11px] text-emerald-300/80 font-mono">{uiLang === 'en' ? '↻ Closing automatically…' : '↻ Fechando automaticamente…'}</div>
               </div>
 
             </div>
@@ -8142,7 +8142,7 @@ export const BattleScreen: React.FC<Props> = ({
                 <button
                   type="button"
                   disabled={busy || !canFleeBattle}
-                  title={canFleeBattle ? 'Fugir da batalha selvagem' : 'Não é possível fugir de batalha oficial'}
+                  title={canFleeBattle ? (uiLang === 'en' ? 'Flee the wild battle' : 'Fugir da batalha selvagem') : (uiLang === 'en' ? 'Cannot flee official battles' : 'Não é possível fugir de batalha oficial')}
                   onClick={() => {
                     if (!canFleeBattle) return;
                     attemptFlee();
@@ -8195,7 +8195,7 @@ export const BattleScreen: React.FC<Props> = ({
                       className="px-3 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 border border-amber-300 text-[11px] font-bold text-slate-950 flex items-center gap-1.5 cursor-pointer hover:brightness-110 transition shadow"
                     >
                       <Flame className="w-3.5 h-3.5" />
-                      <span>Mega Evoluir</span>
+                      <span>{uiLang === 'en' ? 'Mega Evolve' : 'Mega Evoluir'}</span>
                       {settings.showHotkeyHints && (
                         <span className="px-1 rounded bg-slate-950/80 border border-amber-200/40 text-[10px] font-mono text-amber-200">
                           {formatKeyLabel(settings.battleHotkeys.mega)}
@@ -8212,7 +8212,7 @@ export const BattleScreen: React.FC<Props> = ({
                 <div className="px-3 py-1 rounded-xl bg-sky-500/15 border border-sky-400/60 text-xs font-semibold text-sky-200 flex items-center justify-between gap-2">
                   <span className="truncate flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                    Turno 2: clique em <strong className="text-amber-300">{playerChargingState.move.name}</strong> para disparar!
+                    {uiLang === 'en' ? 'Turn 2: click on' : 'Turno 2: clique em'} <strong className="text-amber-300">{playerChargingState.move.name}</strong> {uiLang === 'en' ? 'to fire!' : 'para disparar!'}
                   </span>
                 </div>
               )}
@@ -8220,7 +8220,7 @@ export const BattleScreen: React.FC<Props> = ({
                 <div className="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-400/50 text-xs font-semibold text-amber-200 flex items-center justify-between gap-2">
                   <span className="truncate flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                    Poder Z armado! Escolha qual golpe transformar em Z-Move:
+                    {uiLang === 'en' ? 'Z-Power charged! Choose which move to turn into a Z-Move:' : 'Poder Z armado! Escolha qual golpe transformar em Z-Move:'}
                   </span>
                   <button
                     type="button"
@@ -8230,7 +8230,7 @@ export const BattleScreen: React.FC<Props> = ({
                     }}
                     className="min-h-11 text-[10px] font-bold uppercase px-3 py-2 rounded bg-slate-900/90 hover:bg-slate-800 text-amber-200 border border-amber-400/40 shrink-0 cursor-pointer flex items-center gap-1"
                   >
-                    <span>Cancelar Z</span>
+                    <span>{uiLang === 'en' ? 'Cancel Z' : 'Cancelar Z'}</span>
                     {settings.showHotkeyHints && (
                       <span className="font-mono">[{formatKeyLabel(settings.battleHotkeys.back)}]</span>
                     )}
@@ -8251,13 +8251,13 @@ export const BattleScreen: React.FC<Props> = ({
                       className="col-span-2 px-3 py-2.5 border-2 border-rose-300/70 rounded-xl text-left transition flex items-center justify-between gap-2 shadow-md hover:brightness-110 disabled:opacity-45 cursor-pointer"
                     >
                       <div className="flex flex-col">
-                        <span className="font-display font-bold text-sm text-white">Struggle (Sem PP)</span>
+                        <span className="font-display font-bold text-sm text-white">{uiLang === 'en' ? 'Struggle (No PP)' : 'Struggle (Sem PP)'}</span>
                         <span className="text-[11px] font-mono text-white/85">
-                          Poder 50 · Causa 25% do HP máx. de recuo
+                          {uiLang === 'en' ? 'Power 50 · Deals 25% of max HP as recoil' : 'Poder 50 · Causa 25% do HP máx. de recuo'}
                         </span>
                       </div>
                       <span className="px-2 py-0.5 rounded bg-rose-600/80 border border-white/30 text-[10px] font-mono font-bold text-white">
-                        DISPARAR
+                        {uiLang === 'en' ? 'FIRE' : 'DISPARAR'}
                       </span>
                     </button>
                   ) : (
@@ -8295,9 +8295,9 @@ export const BattleScreen: React.FC<Props> = ({
                         : eff >= 2
                         ? `${eff}x SUPER`
                         : eff > 0 && eff < 1
-                        ? `${eff}x RESISTE`
+                        ? (uiLang === 'en' ? `${eff}x RESISTS` : `${eff}x RESISTE`)
                         : eff === 0
-                        ? '0x IMUNE'
+                        ? (uiLang === 'en' ? '0x IMMUNE' : '0x IMUNE')
                         : '';
                       const typeColor = TYPE_COLORS[shownMove.type] || '#64748b';
                       const isZIncompatible = isZMode && !zCompat;
@@ -8333,17 +8333,17 @@ export const BattleScreen: React.FC<Props> = ({
                           }
                           title={
                             isRageLocked
-                              ? `${player.name} está em fúria e precisa repetir ${ALL_MOVES[rageLockUI!.moveId]?.name ?? 'o golpe'}!`
+                              ? (uiLang === 'en' ? `${player.name} is enraged and must repeat ${ALL_MOVES[rageLockUI!.moveId]?.name ?? 'the move'}!` : `${player.name} está em fúria e precisa repetir ${ALL_MOVES[rageLockUI!.moveId]?.name ?? 'o golpe'}!`)
                               : isChoiceLockedMove
-                              ? `Item Choice trava o uso em ${ALL_MOVES[choiceLockRef.current[player.uid]]?.name ?? 'o golpe escolhido'}!`
+                              ? (uiLang === 'en' ? `Item Choice locks you into ${ALL_MOVES[choiceLockRef.current[player.uid]]?.name ?? 'the chosen move'}!` : `Item Choice trava o uso em ${ALL_MOVES[choiceLockRef.current[player.uid]]?.name ?? 'o golpe escolhido'}!`)
                               : isAvBlocked
-                              ? 'Assault Vest impede o uso de golpes de Status!'
+                              ? (uiLang === 'en' ? 'Assault Vest prevents using Status moves!' : 'Assault Vest impede o uso de golpes de Status!')
                               : isLockedOutByCharge
-                              ? `Carregando ${playerChargingState?.move.name} — selecione ele para concluir!`
+                              ? (uiLang === 'en' ? `Charging ${playerChargingState?.move.name} — select it to finish!` : `Carregando ${playerChargingState?.move.name} — selecione ele para concluir!`)
                               : isZIncompatible
-                              ? `Incompatível com ${player.heldItem}`
+                              ? (uiLang === 'en' ? `Incompatible with ${player.heldItem}` : `Incompatível com ${player.heldItem}`)
                               : isZMode
-                              ? `${zCardMove.name} (via ${move.name}) · Poder ${zCardMove.power}`
+                              ? (uiLang === 'en' ? `${zCardMove.name} (via ${move.name}) · Power ${zCardMove.power}` : `${zCardMove.name} (via ${move.name}) · Poder ${zCardMove.power}`)
                               : undefined
                           }
                           style={getMoveButtonStyle(shownMove.type)}
@@ -8370,12 +8370,12 @@ export const BattleScreen: React.FC<Props> = ({
                             <div className="flex items-center gap-1 shrink-0">
                               {isThisTurn2Move && (
                                 <span className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-400/90 text-slate-950">
-                                  TURNO 2
+                                  {uiLang === 'en' ? 'TURN 2' : 'TURNO 2'}
                                 </span>
                               )}
                               {isMultiOnField && !isZMode && move.isSpread && (
                                 <span className="text-[8px] font-mono font-bold px-1 py-0.5 rounded bg-emerald-500/35 border border-emerald-300/60 text-emerald-100">
-                                  ÁREA
+                                  {uiLang === 'en' ? 'SPREAD' : 'ÁREA'}
                                 </span>
                               )}
                               <span className="text-[9px] font-mono text-white/90 uppercase flex items-center gap-0.5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
@@ -8386,7 +8386,7 @@ export const BattleScreen: React.FC<Props> = ({
                                 ) : (
                                   <Shield className="w-2.5 h-2.5 text-emerald-300" />
                                 )}
-                                {shownMove.category === 'physical' ? 'FÍS' : shownMove.category === 'special' ? 'ESP' : 'EST'}
+                                {shownMove.category === 'physical' ? (uiLang === 'en' ? 'PHY' : 'FÍS') : shownMove.category === 'special' ? (uiLang === 'en' ? 'SPE' : 'ESP') : (uiLang === 'en' ? 'STS' : 'EST')}
                               </span>
                               <span
                                 className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded text-white border border-white/25 shadow"
@@ -8399,13 +8399,13 @@ export const BattleScreen: React.FC<Props> = ({
                           <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-mono text-white/90 tabular-nums drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
                             <span className="truncate">
                               {isThisTurn2Move
-                                ? 'Pronto para disparar no 2º turno!'
+                                ? (uiLang === 'en' ? 'Ready to fire on turn 2!' : 'Pronto para disparar no 2º turno!')
                                 : isZMode && zCompat
-                                ? `Poder ${shownMove.power} · via ${move.name}`
-                                : `Poder ${move.power || '—'} · PP ${move.pp}/${move.maxPp}`}
+                                ? (uiLang === 'en' ? `Power ${shownMove.power} · via ${move.name}` : `Poder ${shownMove.power} · via ${move.name}`)
+                                : (uiLang === 'en' ? `Power ${move.power || '—'} · PP ${move.pp}/${move.maxPp}` : `Poder ${move.power || '—'} · PP ${move.pp}/${move.maxPp}`)}
                             </span>
                             {isZIncompatible ? (
-                              <span className="font-bold text-rose-200 shrink-0">INCOMPATÍVEL</span>
+                              <span className="font-bold text-rose-200 shrink-0">{uiLang === 'en' ? 'INCOMPATIBLE' : 'INCOMPATÍVEL'}</span>
                             ) : (
                               effLabel && (
                                 <span
@@ -8435,7 +8435,7 @@ export const BattleScreen: React.FC<Props> = ({
                           setZArmed((v) => !v);
                         }}
                         disabled={busy || isChargingTurn2}
-                        title={`${zMove.name} — Clique ou pressione [${formatKeyLabel(settings.battleHotkeys.zMove)}] para armar Z-Move`}
+                        title={(uiLang === 'en' ? `${zMove.name} — Click or press [${formatKeyLabel(settings.battleHotkeys.zMove)}] to arm Z-Move` : `${zMove.name} — Clique ou pressione [${formatKeyLabel(settings.battleHotkeys.zMove)}] para armar Z-Move`)}
                         style={zArmed ? undefined : getMoveButtonStyle(zMove.type)}
                         className={`px-2.5 py-2 rounded-xl font-bold text-xs flex items-center justify-between gap-1.5 border-2 transition cursor-pointer shadow-lg min-w-0 disabled:opacity-40 ${
                           zArmed
@@ -8446,7 +8446,7 @@ export const BattleScreen: React.FC<Props> = ({
                         <span className="flex items-center gap-1.5 min-w-0">
                           <Zap className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">
-                            {zArmed ? 'Cancelar Z' : `Z: ${zMove.name.replace(/\s*\(Z\)$/i, '')}`}
+                            {zArmed ? (uiLang === 'en' ? 'Cancel Z' : 'Cancelar Z') : `Z: ${zMove.name.replace(/\s*\(Z\)$/i, '')}`}
                           </span>
                         </span>
                         {settings.showHotkeyHints && (
@@ -8461,12 +8461,12 @@ export const BattleScreen: React.FC<Props> = ({
                         type="button"
                         onClick={handleMega}
                         disabled={busy || isChargingTurn2}
-                        title={`Mega Evoluir — Atalho [${formatKeyLabel(settings.battleHotkeys.mega)}]`}
+                        title={(uiLang === 'en' ? `Mega Evolve — Shortcut [${formatKeyLabel(settings.battleHotkeys.mega)}]` : `Mega Evoluir — Atalho [${formatKeyLabel(settings.battleHotkeys.mega)}]`)}
                         className="px-2.5 py-2 rounded-xl font-bold text-xs flex items-center justify-between gap-1.5 border transition cursor-pointer bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 border-amber-300 hover:brightness-110 shadow-lg disabled:opacity-40"
                       >
                         <span className="flex items-center gap-1.5 truncate">
                           <Flame className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">Mega Evoluir</span>
+                          <span className="truncate">{uiLang === 'en' ? 'Mega Evolve' : 'Mega Evoluir'}</span>
                         </span>
                         {settings.showHotkeyHints && (
                           <span className="px-1.5 py-0.5 rounded bg-slate-950/80 border border-amber-200/40 text-[10px] font-mono font-black text-amber-200 shrink-0">
@@ -8493,7 +8493,7 @@ export const BattleScreen: React.FC<Props> = ({
                       >
                         <span className="flex items-center gap-1.5 truncate">
                           <ArrowLeft className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                          <span>Voltar</span>
+                          <span>{uiLang === 'en' ? 'Back' : 'Voltar'}</span>
                         </span>
                         {settings.showHotkeyHints && (
                           <span className="px-1.5 py-0.5 rounded bg-slate-950/85 border border-white/20 text-[10px] font-mono font-black text-amber-200 shrink-0">
@@ -8515,20 +8515,20 @@ export const BattleScreen: React.FC<Props> = ({
         <div className="fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl p-5 max-w-md w-full max-h-[85dvh] overflow-y-auto shadow-2xl flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-bold text-lg text-white">Mochila de Batalha</h3>
+              <h3 className="font-display font-bold text-lg text-white">{uiLang === 'en' ? 'Battle Bag' : 'Mochila de Batalha'}</h3>
               <span className="text-[10px] font-mono text-slate-400">
-                ↑↓ Enter · [{formatKeyLabel(settings.battleHotkeys.back)}] Voltar
+                ↑↓ Enter · [{formatKeyLabel(settings.battleHotkeys.back)}] {uiLang === 'en' ? 'Back' : 'Voltar'}
               </span>
             </div>
             {bagFlatEntries.length === 0 ? (
               <div className="text-xs text-slate-400 py-4 text-center">
-                Nenhum item utilizável em batalha disponível.
+                {uiLang === 'en' ? 'No usable battle item available.' : 'Nenhum item utilizável em batalha disponível.'}
               </div>
             ) : (
               <>
                 {bagBallItems.length > 0 && (
                   <div>
-                    <div className="text-xs font-semibold text-slate-400 mb-2">Poké Balls (Capturar)</div>
+                    <div className="text-xs font-semibold text-slate-400 mb-2">{uiLang === 'en' ? 'Poké Balls (Capture)' : 'Poké Balls (Capturar)'}</div>
                     <div className="grid grid-cols-2 gap-2">
                       {bagBallItems.map((b) => {
                         const flatIdx = bagFlatEntries.findIndex((e) => e.kind === 'ball' && e.item.id === b.id);
@@ -8556,7 +8556,7 @@ export const BattleScreen: React.FC<Props> = ({
                 )}
                 {bagPotionItems.length > 0 && (
                   <div>
-                    <div className="text-xs font-semibold text-slate-400 mb-2">Poções & Cura</div>
+                    <div className="text-xs font-semibold text-slate-400 mb-2">{uiLang === 'en' ? 'Potions & Healing' : 'Poções & Cura'}</div>
                     <div className="grid grid-cols-2 gap-2">
                       {bagPotionItems.map((p) => {
                         const flatIdx = bagFlatEntries.findIndex((e) => e.kind === 'potion' && e.item.id === p.id);
@@ -8584,7 +8584,7 @@ export const BattleScreen: React.FC<Props> = ({
                 )}
                 {bagBerryItems.length > 0 && (
                   <div>
-                    <div className="text-xs font-semibold text-emerald-400 mb-2">Berries de Combate</div>
+                    <div className="text-xs font-semibold text-emerald-400 mb-2">{uiLang === 'en' ? 'Battle Berries' : 'Berries de Combate'}</div>
                     <div className="grid grid-cols-2 gap-2">
                       {bagBerryItems.map((b) => {
                         const flatIdx = bagFlatEntries.findIndex((e) => e.kind === 'berry' && e.item.id === b.id);
@@ -8619,7 +8619,7 @@ export const BattleScreen: React.FC<Props> = ({
               }}
               className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
             >
-              <span>Voltar</span>
+              <span>{uiLang === 'en' ? 'Back' : 'Voltar'}</span>
               {settings.showHotkeyHints && (
                 <span className="px-1.5 py-0.5 rounded bg-slate-950/75 border border-white/20 text-[10px] font-mono text-amber-200">
                   {formatKeyLabel(settings.battleHotkeys.back)}
@@ -8635,9 +8635,9 @@ export const BattleScreen: React.FC<Props> = ({
         <div className="fixed inset-0 bg-slate-950/85 z-[90] flex items-center justify-center p-3 sm:p-4">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-6 max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl flex flex-col gap-3 sm:gap-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-bold text-lg text-white">Escolher Pokémon da Equipe</h3>
+              <h3 className="font-display font-bold text-lg text-white">{uiLang === 'en' ? 'Choose Team Pokémon' : 'Escolher Pokémon da Equipe'}</h3>
               <span className="text-[10px] font-mono text-slate-400">
-                ↑↓ Enter{!forcedSwitch ? ` · [${formatKeyLabel(settings.battleHotkeys.back)}] Voltar` : ''}
+                ↑↓ Enter{!forcedSwitch ? uiLang === 'en' ? ` · [${formatKeyLabel(settings.battleHotkeys.back)}] Back` : ` · [${formatKeyLabel(settings.battleHotkeys.back)}] Voltar` : ''}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -8661,7 +8661,7 @@ export const BattleScreen: React.FC<Props> = ({
                     <img src={pk.sprite} alt={pk.name} referrerPolicy="no-referrer" className="w-10 h-10 sm:w-12 sm:h-12 object-contain shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-white truncate">
-                        {pk.isEgg ? `🥚 ${pk.name} (chocando…)` : `${pk.name} (Nv.${pk.level})`} {idx === activeIdx ? '· Em campo' : ''}
+                        {pk.isEgg ? uiLang === 'en' ? `🥚 ${pk.name} (hatching…)` : `🥚 ${pk.name} (chocando…)` : uiLang === 'en' ? `${pk.name} (Lv.${pk.level})` : `${pk.name} (Nv.${pk.level})`} {idx === activeIdx ? (uiLang === 'en' ? '· In battle' : '· Em campo') : ''}
                       </div>
                       <div className="text-[11px] font-mono text-emerald-400 tabular-nums">
                         {pk.stats.hp}/{pk.stats.maxHp} HP
@@ -8692,7 +8692,7 @@ export const BattleScreen: React.FC<Props> = ({
                 }}
                 className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
               >
-                <span>Voltar</span>
+                <span>{uiLang === 'en' ? 'Back' : 'Voltar'}</span>
                 {settings.showHotkeyHints && (
                   <span className="px-1.5 py-0.5 rounded bg-slate-950/75 border border-white/20 text-[10px] font-mono text-amber-200">
                     {formatKeyLabel(settings.battleHotkeys.back)}

@@ -6,9 +6,11 @@ import { ALTERNATE_FORM_META, calculateStats, createPokemonInstance, TYPE_COLORS
 import { BERRY_MAP, applyBerryOutOfBattle } from '../utils/berries';
 import { getHpBarGradient, getStatusUi } from '../utils/battleUi';
 import { applyAlternateForm, evolvePokemonInstance, levelUpWithCandy, resolvePendingEvolution } from '../utils/progression';
-import { RARITY_STYLE, SOURCE_LABEL } from '../utils/rarity';
+import { RARITY_STYLE, SOURCE_LABEL, itemRarityLabel, itemSourceLabel } from '../utils/rarity';
 import { getPokemonFallbackUrl, getPokemonSpriteUrl } from '../utils/sprites';
 import { sound } from '../utils/audio';
+import { useUiLanguage, UiLanguage } from '../utils/i18n';
+import { itemDescription } from '../data/itemDescEn';
 import { ItemIcon } from './ItemIcon';
 import {
   ArrowLeftRight,
@@ -175,19 +177,19 @@ function getSellPrice(item: Item): number {
   return 60;
 }
 
-function getCategoryLabel(item: Item): string {
-  if (item.category === 'potion') return 'Cura';
+function getCategoryLabel(item: Item, uiLang: UiLanguage): string {
+  if (item.category === 'potion') return uiLang === 'en' ? 'Healing' : 'Cura';
   if (item.category === 'ball') return 'Poké Ball';
-  if (item.category === 'tm') return 'TM (Golpe)';
-  if (item.category === 'hm') return 'HM (Reutilizável)';
+  if (item.category === 'tm') return uiLang === 'en' ? 'TM (Move)' : 'TM (Golpe)';
+  if (item.category === 'hm') return uiLang === 'en' ? 'HM (Reusable)' : 'HM (Reutilizável)';
   if (item.category === 'berry') return 'Berry';
-  if (item.category === 'held') return 'Equipável';
-  if (item.category === 'stone') return 'Pedra Evolutiva';
-  if (item.category === 'vitamin') return 'Treino';
-  if (item.category === 'rare') return 'Relíquia';
-  if (item.category === 'material') return 'Minério / Forja';
-  if (item.category === 'charm') return 'Charm Ativo';
-  return 'Ferramenta';
+  if (item.category === 'held') return uiLang === 'en' ? 'Equippable' : 'Equipável';
+  if (item.category === 'stone') return uiLang === 'en' ? 'Evolution Stone' : 'Pedra Evolutiva';
+  if (item.category === 'vitamin') return uiLang === 'en' ? 'Training' : 'Treino';
+  if (item.category === 'rare') return uiLang === 'en' ? 'Relic' : 'Relíquia';
+  if (item.category === 'material') return uiLang === 'en' ? 'Ore / Forge' : 'Minério / Forja';
+  if (item.category === 'charm') return uiLang === 'en' ? 'Active Charm' : 'Charm Ativo';
+  return uiLang === 'en' ? 'Tool' : 'Ferramenta';
 }
 
 export const BagInventory: React.FC<Props> = ({
@@ -207,6 +209,7 @@ export const BagInventory: React.FC<Props> = ({
   onOpenCrafting,
   onClose,
 }) => {
+  const uiLang = useUiLanguage();
   const [tab, setTab] = useState<BagTab>('all');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string>('');
@@ -347,45 +350,45 @@ export const BagInventory: React.FC<Props> = ({
     mode: ActionMode
   ): { ok: boolean; hint: string } => {
     if (mode === 'equip') {
-      if (pk.heldItem === item.id) return { ok: false, hint: 'Já equipado' };
-      return { ok: true, hint: pk.heldItem ? 'Trocar' : 'Equipar' };
+      if (pk.heldItem === item.id) return { ok: false, hint: uiLang === 'en' ? 'Already equipped' : 'Já equipado' };
+      return { ok: true, hint: pk.heldItem ? uiLang === 'en' ? 'Swap' : 'Trocar' : uiLang === 'en' ? 'Equip' : 'Equipar' };
     }
 
     if (item.category === 'potion') {
       const pot = POTION_HEAL_MAP[item.id];
-      if (!pot) return { ok: false, hint: 'Indisponível' };
+      if (!pot) return { ok: false, hint: uiLang === 'en' ? 'Unavailable' : 'Indisponível' };
       if (pot.revivePct) {
-        return pk.stats.hp <= 0 ? { ok: true, hint: 'Reviver' } : { ok: false, hint: 'Não desmaiado' };
+        return pk.stats.hp <= 0 ? { ok: true, hint: uiLang === 'en' ? 'Revive' : 'Reviver' } : { ok: false, hint: uiLang === 'en' ? 'Not fainted' : 'Não desmaiado' };
       }
-      if (pk.stats.hp <= 0) return { ok: false, hint: 'Desmaiado' };
+      if (pk.stats.hp <= 0) return { ok: false, hint: uiLang === 'en' ? 'Fainted' : 'Desmaiado' };
       if (pot.cure) {
         const matches = pot.cure === 'all' ? pk.status !== 'none' : pk.status === pot.cure || (pot.cure === 'poison' && pk.status === 'toxic');
-        return matches ? { ok: true, hint: 'Curar' } : { ok: false, hint: 'Sem efeito' };
+        return matches ? { ok: true, hint: uiLang === 'en' ? 'Heal' : 'Curar' } : { ok: false, hint: uiLang === 'en' ? 'No effect' : 'Sem efeito' };
       }
       if (pot.ppOne || pot.ppUpStages) {
-        return pk.moves.some((m) => movePpEligible(pot, m)) ? { ok: true, hint: 'Escolher golpe' } : { ok: false, hint: 'PP cheio' };
+        return pk.moves.some((m) => movePpEligible(pot, m)) ? { ok: true, hint: uiLang === 'en' ? 'Choose move' : 'Escolher golpe' } : { ok: false, hint: uiLang === 'en' ? 'PP full' : 'PP cheio' };
       }
       if (pot.ppAll) {
-        return pk.moves.some((m) => movePpEligible(pot, m)) ? { ok: true, hint: 'Restaurar PP' } : { ok: false, hint: 'PP cheio' };
+        return pk.moves.some((m) => movePpEligible(pot, m)) ? { ok: true, hint: uiLang === 'en' ? 'Restore PP' : 'Restaurar PP' } : { ok: false, hint: uiLang === 'en' ? 'PP full' : 'PP cheio' };
       }
       if (pot.full || pot.fullHpOnly) {
         if (pk.stats.hp >= pk.stats.maxHp && (pot.fullHpOnly || pk.status === 'none')) {
-          return { ok: false, hint: 'Saudável' };
+          return { ok: false, hint: uiLang === 'en' ? 'Healthy' : 'Saudável' };
         }
-        return { ok: true, hint: 'Restaurar' };
+        return { ok: true, hint: uiLang === 'en' ? 'Restore' : 'Restaurar' };
       }
-      if (pk.stats.hp >= pk.stats.maxHp) return { ok: false, hint: 'HP cheio' };
+      if (pk.stats.hp >= pk.stats.maxHp) return { ok: false, hint: uiLang === 'en' ? 'HP full' : 'HP cheio' };
       return { ok: true, hint: `+${Math.min(pot.hp ?? 0, pk.stats.maxHp - pk.stats.hp)} HP` };
     }
 
     if (item.category === 'berry') {
       const preview = applyBerryOutOfBattle(pk, item.id);
-      if (!preview.changed) return { ok: false, hint: 'Sem efeito' };
-      return { ok: true, hint: 'Aplicar' };
+      if (!preview.changed) return { ok: false, hint: uiLang === 'en' ? 'No effect' : 'Sem efeito' };
+      return { ok: true, hint: uiLang === 'en' ? 'Apply' : 'Aplicar' };
     }
 
     if (item.id === 'rarecandy') {
-      return pk.level >= 100 ? { ok: false, hint: 'Nv.100' } : { ok: true, hint: '+1 Nível' };
+      return pk.level >= 100 ? { ok: false, hint: uiLang === 'en' ? 'Lv.100' : 'Nv.100' } : { ok: true, hint: uiLang === 'en' ? '+1 Level' : '+1 Nível' };
     }
 
     const vitaminStat = VITAMIN_EV_STAT[item.id];
@@ -393,18 +396,18 @@ export const BagInventory: React.FC<Props> = ({
       const statKey: keyof StatBlock = vitaminStat;
       const totalEvs = Object.values(pk.evs).reduce((a, b) => a + b, 0);
       if (pk.evs[statKey] >= 100) return { ok: false, hint: 'EV ≥100' };
-      if (totalEvs >= 510 || pk.evs[statKey] >= 252) return { ok: false, hint: 'EV máx.' };
+      if (totalEvs >= 510 || pk.evs[statKey] >= 252) return { ok: false, hint: uiLang === 'en' ? 'Max EV' : 'EV máx.' };
       return { ok: true, hint: `+${Math.min(10, 100 - pk.evs[statKey], 510 - totalEvs, 252 - pk.evs[statKey])} ${statKey.toUpperCase()}` };
     }
 
     if (item.id in FUSION_TARGETS) {
       const fusedId = FUSION_TARGETS[item.id][pk.speciesId];
       const fusedSp = fusedId ? POKEMON_SPECIES.find((s) => s.id === fusedId) : undefined;
-      return fusedSp ? { ok: true, hint: `-> ${fusedSp.name}` } : { ok: false, hint: 'Requer Necrozma' };
+      return fusedSp ? { ok: true, hint: `-> ${fusedSp.name}` } : { ok: false, hint: uiLang === 'en' ? 'Requires Necrozma' : 'Requer Necrozma' };
     }
 
     if (item.id === 'mysterybox') {
-      return party.length >= 6 ? { ok: false, hint: 'Equipe cheia' } : { ok: true, hint: 'Abrir' };
+      return party.length >= 6 ? { ok: false, hint: uiLang === 'en' ? 'Party full' : 'Equipe cheia' } : { ok: true, hint: uiLang === 'en' ? 'Open' : 'Abrir' };
     }
 
     if (item.id in FORM_ITEM_TARGETS) {
@@ -412,16 +415,16 @@ export const BagInventory: React.FC<Props> = ({
       if (!(pk.speciesId in formMap)) {
         const reqId = Object.keys(formMap)[0];
         const reqSp = POKEMON_SPECIES.find((s) => s.id === Number(reqId));
-        return { ok: false, hint: `Requer ${reqSp?.name ?? 'espécie'}` };
+        return { ok: false, hint: uiLang === 'en' ? `Requires ${reqSp?.name ?? 'species'}` : `Requer ${reqSp?.name ?? 'espécie'}` };
       }
       const targetFormId = formMap[pk.speciesId];
       const isRevert = targetFormId === null || pk.formId === targetFormId;
-      if (isRevert && !pk.formId) return { ok: false, hint: 'Forma base' };
-      return { ok: true, hint: isRevert ? 'Reverter' : 'Transformar' };
+      if (isRevert && !pk.formId) return { ok: false, hint: uiLang === 'en' ? 'Base form' : 'Forma base' };
+      return { ok: true, hint: isRevert ? uiLang === 'en' ? 'Revert' : 'Reverter' : uiLang === 'en' ? 'Transform' : 'Transformar' };
     }
 
     if (item.id === 'abilitypatch') {
-      return pk.isHiddenAbility ? { ok: false, hint: 'Já HA' } : { ok: true, hint: 'Hidden' };
+      return pk.isHiddenAbility ? { ok: false, hint: uiLang === 'en' ? 'Already HA' : 'Já HA' } : { ok: true, hint: 'Hidden' };
     }
 
     if (item.id === 'bottlecap') {
@@ -433,20 +436,20 @@ export const BagInventory: React.FC<Props> = ({
       if (pk.heldItem === 'everstone') return { ok: false, hint: 'Everstone' };
       const targetId = item.id === 'dawnstone' ? dawnStoneTarget(pk) : STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
       const evoSp = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
-      return evoSp ? { ok: true, hint: `-> ${evoSp.name}` } : { ok: false, hint: 'Incompatível' };
+      return evoSp ? { ok: true, hint: `-> ${evoSp.name}` } : { ok: false, hint: uiLang === 'en' ? 'Incompatible' : 'Incompatível' };
     }
 
     if (item.category === 'tm' || item.category === 'hm') {
       const entry = TM_HM_BY_ITEM_ID[item.id];
       const sp = POKEMON_SPECIES.find((s) => s.id === pk.speciesId);
-      if (!entry || !sp) return { ok: false, hint: 'Incompatível' };
+      if (!entry || !sp) return { ok: false, hint: uiLang === 'en' ? 'Incompatible' : 'Incompatível' };
       if (pk.moves.some((m) => m.id === entry.move.id)) {
-        return { ok: false, hint: 'Já conhece' };
+        return { ok: false, hint: uiLang === 'en' ? 'Already knows' : 'Já conhece' };
       }
       if (!canSpeciesLearnTmHm(sp, item.id)) {
-        return { ok: false, hint: 'Incompatível' };
+        return { ok: false, hint: uiLang === 'en' ? 'Incompatible' : 'Incompatível' };
       }
-      return { ok: true, hint: pk.moves.length >= 4 ? 'Substituir' : 'Ensinar' };
+      return { ok: true, hint: pk.moves.length >= 4 ? uiLang === 'en' ? 'Replace' : 'Substituir' : uiLang === 'en' ? 'Teach' : 'Ensinar' };
     }
 
     return { ok: false, hint: '—' };
@@ -459,7 +462,7 @@ export const BagInventory: React.FC<Props> = ({
 
     if (actionMode === 'equip') {
       if (pk.heldItem === item.id) {
-        pushFeedback(`${pk.name} já está segurando ${item.name}.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name} is already holding ${item.name}.` : `${pk.name} já está segurando ${item.name}.`, 'warn');
         return;
       }
       sound.playClick();
@@ -482,8 +485,8 @@ export const BagInventory: React.FC<Props> = ({
         : null;
       pushFeedback(
         prevName
-          ? `${item.name} equipado em ${pk.name} (${prevName} devolvido à mochila).`
-          : `${item.name} equipado em ${pk.name}!`
+          ? uiLang === 'en' ? `${item.name} equipped on ${pk.name} (${prevName} returned to your bag).` : `${item.name} equipado em ${pk.name} (${prevName} devolvido à mochila).`
+          : uiLang === 'en' ? `${item.name} equipped on ${pk.name}!` : `${item.name} equipado em ${pk.name}!`
       );
       return;
     }
@@ -493,35 +496,35 @@ export const BagInventory: React.FC<Props> = ({
       if (!pot) return;
       if (pot.revivePct) {
         if (pk.stats.hp > 0) {
-          pushFeedback(`${pk.name} não está desmaiado.`, 'warn');
+          pushFeedback(uiLang === 'en' ? `${pk.name} is not fainted.` : `${pk.name} não está desmaiado.`, 'warn');
           return;
         }
         sound.playHeal();
         onConsumeItem(item.id, 1);
         const revivedHp = Math.max(1, Math.floor(pk.stats.maxHp * (pot.revivePct / 100)));
         updatePartyPokemon({ ...pk, status: 'none', stats: { ...pk.stats, hp: revivedHp } });
-        pushFeedback(`${item.name} reviveu ${pk.name} com ${revivedHp} HP!`);
+        pushFeedback(uiLang === 'en' ? `${item.name} revived ${pk.name} with ${revivedHp} HP!` : `${item.name} reviveu ${pk.name} com ${revivedHp} HP!`);
         return;
       }
       if (pk.stats.hp <= 0) {
-        pushFeedback(`${pk.name} está desmaiado! Use um Revive ou o Centro Pokémon.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name} has fainted! Use a Revive or the Pokémon Center.` : `${pk.name} está desmaiado! Use um Revive ou o Centro Pokémon.`, 'warn');
         return;
       }
       if (pot.cure) {
         const matches = pot.cure === 'all' ? pk.status !== 'none' : pk.status === pot.cure || (pot.cure === 'poison' && pk.status === 'toxic');
         if (!matches) {
-          pushFeedback(`${item.name} não tem efeito em ${pk.name}.`, 'warn');
+          pushFeedback(uiLang === 'en' ? `${item.name} has no effect on ${pk.name}.` : `${item.name} não tem efeito em ${pk.name}.`, 'warn');
           return;
         }
         sound.playHeal();
         onConsumeItem(item.id, 1);
         updatePartyPokemon({ ...pk, status: 'none' });
-        pushFeedback(`${item.name} curou o status de ${pk.name}!`);
+        pushFeedback(uiLang === 'en' ? `${item.name} cured ${pk.name}'s status!` : `${item.name} curou o status de ${pk.name}!`);
         return;
       }
       if (pot.ppOne || pot.ppUpStages) {
         if (!pk.moves.some((m) => movePpEligible(pot, m))) {
-          pushFeedback(`Nenhum golpe de ${pk.name} precisa de ${item.name}.`, 'warn');
+          pushFeedback(uiLang === 'en' ? `No move of ${pk.name} needs ${item.name}.` : `Nenhum golpe de ${pk.name} precisa de ${item.name}.`, 'warn');
           return;
         }
         sound.playClick();
@@ -532,7 +535,7 @@ export const BagInventory: React.FC<Props> = ({
       }
       if (pot.ppAll) {
         if (!pk.moves.some((m) => movePpEligible(pot, m))) {
-          pushFeedback(`Os PP de ${pk.name} já estão cheios.`, 'warn');
+          pushFeedback(uiLang === 'en' ? `${pk.name}'s PP are already full.` : `Os PP de ${pk.name} já estão cheios.`, 'warn');
           return;
         }
         sound.playHeal();
@@ -541,12 +544,12 @@ export const BagInventory: React.FC<Props> = ({
           ...pk,
           moves: pk.moves.map((m) => ({ ...m, pp: pot.ppAll === 'full' ? m.maxPp : Math.min(m.maxPp, m.pp + (pot.ppAll as number)) })),
         });
-        pushFeedback(`${item.name} restaurou os PP de ${pk.name}!`);
+        pushFeedback(uiLang === 'en' ? `${item.name} restored ${pk.name}'s PP!` : `${item.name} restaurou os PP de ${pk.name}!`);
         return;
       }
       if (pot.full || pot.fullHpOnly) {
         if (pk.stats.hp >= pk.stats.maxHp && (pot.fullHpOnly || pk.status === 'none')) {
-          pushFeedback(`${pk.name} já está perfeito.`, 'warn');
+          pushFeedback(uiLang === 'en' ? `${pk.name} is already perfect.` : `${pk.name} já está perfeito.`, 'warn');
           return;
         }
         sound.playHeal();
@@ -556,12 +559,12 @@ export const BagInventory: React.FC<Props> = ({
           status: pot.full ? 'none' : pk.status,
           stats: { ...pk.stats, hp: pk.stats.maxHp },
         });
-        pushFeedback(`${item.name} restaurou ${pk.name} completamente!`);
+        pushFeedback(uiLang === 'en' ? `${item.name} fully restored ${pk.name}!` : `${item.name} restaurou ${pk.name} completamente!`);
         return;
       }
 
       if (pk.stats.hp >= pk.stats.maxHp) {
-        pushFeedback(`${pk.name} já está com o HP cheio.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name}'s HP is already full.` : `${pk.name} já está com o HP cheio.`, 'warn');
         return;
       }
       const nextHp = Math.min(pk.stats.maxHp, pk.stats.hp + (pot.hp ?? 0));
@@ -572,7 +575,7 @@ export const BagInventory: React.FC<Props> = ({
         ...pk,
         stats: { ...pk.stats, hp: nextHp },
       });
-      pushFeedback(`${pk.name} recuperou +${healed} HP com ${item.name}!`);
+      pushFeedback(uiLang === 'en' ? `${pk.name} recovered +${healed} HP with ${item.name}!` : `${pk.name} recuperou +${healed} HP com ${item.name}!`);
       return;
     }
 
@@ -594,7 +597,7 @@ export const BagInventory: React.FC<Props> = ({
 
     if (item.id === 'rarecandy') {
       if (pk.level >= 100) {
-        pushFeedback(`${pk.name} já está no Nível 100.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name} is already at Level 100.` : `${pk.name} já está no Nível 100.`, 'warn');
         return;
       }
       sound.playBadge();
@@ -604,14 +607,14 @@ export const BagInventory: React.FC<Props> = ({
       if (res.pendingEvolutions && res.pendingEvolutions.length > 0) {
         const evo = res.pendingEvolutions[0];
         mon = resolvePendingEvolution(mon, evo.toSpeciesId);
-        res.notifications.push(`Parabéns! ${pk.name} evoluiu para ${evo.toName}!`);
+        res.notifications.push(uiLang === 'en' ? `Congratulations! ${pk.name} evolved into ${evo.toName}!` : `Parabéns! ${pk.name} evoluiu para ${evo.toName}!`);
         res.evolvedIds = [...(res.evolvedIds || []), evo.toSpeciesId];
       }
       updatePartyPokemon(mon);
       if (res.evolvedIds.length > 0) {
         onRegisterCaughtSpecies?.(res.evolvedIds);
       }
-      pushFeedback(res.notifications[res.notifications.length - 1] || `${pk.name} subiu para Nv.${mon.level}!`);
+      pushFeedback(res.notifications[res.notifications.length - 1] || (uiLang === 'en' ? `${pk.name} reached Lv.${mon.level}!` : `${pk.name} subiu para Nv.${mon.level}!`));
       return;
     }
 
@@ -622,18 +625,18 @@ export const BagInventory: React.FC<Props> = ({
       const totalEvs = Object.values(pk.evs).reduce((a, b) => a + b, 0);
       if (pk.evs[statKey] >= 100) {
         pushFeedback(
-          `⚠️ Vitaminas só funcionam até 100 EVs — ${pk.name} já tem ${pk.evs[statKey]} EVs em ${statKey.toUpperCase()}. Treine contra Pokémon que dão esse EV!`,
+          uiLang === 'en' ? `⚠️ Vitamins only work up to 100 EVs — ${pk.name} already has ${pk.evs[statKey]} EVs in ${statKey.toUpperCase()}. Train against Pokémon that give that EV!` : `⚠️ Vitaminas só funcionam até 100 EVs — ${pk.name} já tem ${pk.evs[statKey]} EVs em ${statKey.toUpperCase()}. Treine contra Pokémon que dão esse EV!`,
           'warn'
         );
         return;
       }
       if (totalEvs >= 510 || pk.evs[statKey] >= 252) {
-        pushFeedback(`Limite de EVs atingido para ${pk.name}.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `EV limit reached for ${pk.name}.` : `Limite de EVs atingido para ${pk.name}.`, 'warn');
         return;
       }
       const vitAllowed = Math.min(10, 100 - pk.evs[statKey], 510 - totalEvs, 252 - pk.evs[statKey]);
       if (vitAllowed <= 0) {
-        pushFeedback(`Limite de EVs atingido para ${pk.name}.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `EV limit reached for ${pk.name}.` : `Limite de EVs atingido para ${pk.name}.`, 'warn');
         return;
       }
       sound.playClick();
@@ -645,7 +648,7 @@ export const BagInventory: React.FC<Props> = ({
         evs: nextEvs,
         stats: { ...nextStats, hp: Math.min(nextStats.maxHp, pk.stats.hp) },
       });
-      pushFeedback(`+${vitAllowed} EV em ${statKey.toUpperCase()} aplicado em ${pk.name}!`);
+      pushFeedback(uiLang === 'en' ? `+${vitAllowed} EV in ${statKey.toUpperCase()} applied to ${pk.name}!` : `+${vitAllowed} EV em ${statKey.toUpperCase()} aplicado em ${pk.name}!`);
       return;
     }
 
@@ -653,7 +656,7 @@ export const BagInventory: React.FC<Props> = ({
       const fusedId = FUSION_TARGETS[item.id][pk.speciesId];
       const fusedSp = fusedId ? POKEMON_SPECIES.find((s) => s.id === fusedId) : undefined;
       if (!fusedSp) {
-        pushFeedback(`${item.name} só funciona num Necrozma (ou forma fundida).`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${item.name} only works on a Necrozma (or fused form).` : `${item.name} só funciona num Necrozma (ou forma fundida).`, 'warn');
         return;
       }
       sound.playBadge();
@@ -661,13 +664,13 @@ export const BagInventory: React.FC<Props> = ({
       const fused = evolvePokemonInstance(pk, fusedSp);
       updatePartyPokemon(fused);
       onRegisterCaughtSpecies?.([fusedSp.id]);
-      pushFeedback(`${item.name} fundiu ${pk.name} em ${fusedSp.name}!`);
+      pushFeedback(uiLang === 'en' ? `${item.name} fused ${pk.name} into ${fusedSp.name}!` : `${item.name} fundiu ${pk.name} em ${fusedSp.name}!`);
       return;
     }
 
     if (item.id === 'mysterybox') {
       if (party.length >= 6) {
-        pushFeedback('Sua equipe está cheia! Libere um espaço para abrir a Mystery Box.', 'warn');
+        pushFeedback(uiLang === 'en' ? 'Your party is full! Free up a spot to open the Mystery Box.' : 'Sua equipe está cheia! Libere um espaço para abrir a Mystery Box.', 'warn');
         return;
       }
       const meltanSp = POKEMON_SPECIES.find((s) => s.id === 808);
@@ -677,47 +680,47 @@ export const BagInventory: React.FC<Props> = ({
       const meltan = createPokemonInstance(meltanSp, 30);
       onSetParty([...party, meltan]);
       onRegisterCaughtSpecies?.([808]);
-      pushFeedback('📦 A Mystery Box atraiu um Meltan selvagem!');
+      pushFeedback(uiLang === 'en' ? '📦 The Mystery Box attracted a wild Meltan!' : '📦 A Mystery Box atraiu um Meltan selvagem!');
       return;
     }
 
     if (item.id in FORM_ITEM_TARGETS) {
       const formMap = FORM_ITEM_TARGETS[item.id];
       if (!(pk.speciesId in formMap)) {
-        pushFeedback(`${item.name} não tem efeito em ${pk.name}.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${item.name} has no effect on ${pk.name}.` : `${item.name} não tem efeito em ${pk.name}.`, 'warn');
         return;
       }
       const targetFormId = formMap[pk.speciesId];
       const reverting = targetFormId === null || pk.formId === targetFormId;
       const meta = reverting ? null : ALTERNATE_FORM_META[targetFormId as number] ?? null;
       if (!reverting && !meta) {
-        pushFeedback(`${item.name} não tem efeito em ${pk.name}.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${item.name} has no effect on ${pk.name}.` : `${item.name} não tem efeito em ${pk.name}.`, 'warn');
         return;
       }
       sound.playBadge();
       if (FORM_ITEM_CONSUMABLE.has(item.id)) onConsumeItem(item.id, 1);
       updatePartyPokemon(applyAlternateForm(pk, meta));
-      pushFeedback(reverting ? `${pk.name} voltou à forma base!` : `${pk.name} transformou-se!`);
+      pushFeedback(reverting ? (uiLang === 'en' ? `${pk.name} reverted to its base form!` : `${pk.name} voltou à forma base!`) : (uiLang === 'en' ? `${pk.name} transformed!` : `${pk.name} transformou-se!`));
       return;
     }
 
     if (item.id === 'abilitypatch') {
       if (!sp) return;
       if (pk.isHiddenAbility) {
-        pushFeedback(`${pk.name} já possui Hidden Ability (${pk.ability}).`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name} already has a Hidden Ability (${pk.ability}).` : `${pk.name} já possui Hidden Ability (${pk.ability}).`, 'warn');
         return;
       }
       sound.playShiny();
       onConsumeItem(item.id, 1);
       updatePartyPokemon({ ...pk, ability: sp.hiddenAbility, isHiddenAbility: true });
-      pushFeedback(`${pk.name} recebeu a Hidden Ability: ${sp.hiddenAbility}!`);
+      pushFeedback(uiLang === 'en' ? `${pk.name} received the Hidden Ability: ${sp.hiddenAbility}!` : `${pk.name} recebeu a Hidden Ability: ${sp.hiddenAbility}!`);
       return;
     }
 
     if (item.id === 'bottlecap') {
       if (!sp) return;
       if (Object.values(pk.ivs).every((v) => v >= 31)) {
-        pushFeedback(`${pk.name} já tem todos os IVs em 31/31.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name} already has all IVs at 31/31.` : `${pk.name} já tem todos os IVs em 31/31.`, 'warn');
         return;
       }
       sound.playShiny();
@@ -735,19 +738,19 @@ export const BagInventory: React.FC<Props> = ({
               : 0,
         },
       });
-      pushFeedback(`IVs de ${pk.name} maximizados para 31/31!`);
+      pushFeedback(uiLang === 'en' ? `${pk.name}'s IVs maximized to 31/31!` : `IVs de ${pk.name} maximizados para 31/31!`);
       return;
     }
 
     if (item.category === 'stone') {
       if (pk.heldItem === 'everstone') {
-        pushFeedback(`${pk.name} segura uma Everstone e não vai evoluir!`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name} is holding an Everstone and won't evolve!` : `${pk.name} segura uma Everstone e não vai evoluir!`, 'warn');
         return;
       }
       const targetId = item.id === 'dawnstone' ? dawnStoneTarget(pk) : STONE_EVOLUTION_MAP[item.id]?.[pk.speciesId];
       const evoTarget = targetId ? POKEMON_SPECIES.find((s) => s.id === targetId) : undefined;
       if (!evoTarget) {
-        pushFeedback(`${item.name} não é compatível com ${pk.name}.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${item.name} is not compatible with ${pk.name}.` : `${item.name} não é compatível com ${pk.name}.`, 'warn');
         return;
       }
       sound.playBadge();
@@ -755,7 +758,7 @@ export const BagInventory: React.FC<Props> = ({
       const evolved = evolvePokemonInstance(pk, evoTarget);
       updatePartyPokemon(evolved);
       onRegisterCaughtSpecies?.([evoTarget.id]);
-      pushFeedback(`${pk.name} evoluiu para ${evoTarget.name}!`);
+      pushFeedback(uiLang === 'en' ? `${pk.name} evolved into ${evoTarget.name}!` : `${pk.name} evoluiu para ${evoTarget.name}!`);
       return;
     }
 
@@ -763,11 +766,11 @@ export const BagInventory: React.FC<Props> = ({
       const entry = TM_HM_BY_ITEM_ID[item.id];
       if (!entry || !sp) return;
       if (pk.moves.some((m) => m.id === entry.move.id)) {
-        pushFeedback(`${pk.name} já conhece ${entry.move.name}!`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name} already knows ${entry.move.name}!` : `${pk.name} já conhece ${entry.move.name}!`, 'warn');
         return;
       }
       if (!canSpeciesLearnTmHm(sp, item.id)) {
-        pushFeedback(`${pk.name} não é compatível com ${entry.code} · ${entry.move.name}.`, 'warn');
+        pushFeedback(uiLang === 'en' ? `${pk.name} is not compatible with ${entry.code} · ${entry.move.name}.` : `${pk.name} não é compatível com ${entry.code} · ${entry.move.name}.`, 'warn');
         return;
       }
       if (pk.moves.length < 4) {
@@ -777,7 +780,7 @@ export const BagInventory: React.FC<Props> = ({
         if (!entry.isHm) onConsumeItem(item.id, 1);
         setPendingTmTarget(null);
         pushFeedback(
-          `${pk.name} aprendeu ${entry.move.name} (${entry.code})${entry.isHm ? ' · HM preservada!' : '!'}`
+          uiLang === 'en' ? `${pk.name} learned ${entry.move.name} (${entry.code})${entry.isHm ? ' · HM kept!' : '!'}` : `${pk.name} aprendeu ${entry.move.name} (${entry.code})${entry.isHm ? ' · HM preservada!' : '!'}`
         );
         return;
       }
@@ -796,7 +799,7 @@ export const BagInventory: React.FC<Props> = ({
     if (!pot) return;
     const target = pk.moves[moveIdx];
     if (!target || !movePpEligible(pot, target)) {
-      pushFeedback(`Este golpe não precisa de ${selectedItem.name}.`, 'warn');
+      pushFeedback(uiLang === 'en' ? `This move doesn't need ${selectedItem.name}.` : `Este golpe não precisa de ${selectedItem.name}.`, 'warn');
       return;
     }
     const nextMoves = pk.moves.map((mv, idx) => {
@@ -813,7 +816,7 @@ export const BagInventory: React.FC<Props> = ({
     onConsumeItem(selectedItem.id, 1);
     updatePartyPokemon({ ...pk, moves: nextMoves });
     setPendingPpTarget(null);
-    pushFeedback(`${selectedItem.name} aplicado em ${target.name} de ${pk.name}!`);
+    pushFeedback(uiLang === 'en' ? `${selectedItem.name} applied to ${pk.name}'s ${target.name}!` : `${selectedItem.name} aplicado em ${target.name} de ${pk.name}!`);
   };
 
   const handleReplaceTmMove = (pk: PokemonInstance, slotIdx: number) => {
@@ -828,7 +831,7 @@ export const BagInventory: React.FC<Props> = ({
     if (!selectedTmEntry.isHm) onConsumeItem(selectedItem.id, 1);
     setPendingTmTarget(null);
     pushFeedback(
-      `${pk.name} esqueceu ${oldMove.name} e aprendeu ${selectedTmEntry.move.name} (${selectedTmEntry.code})!`
+      uiLang === 'en' ? `${pk.name} forgot ${oldMove.name} and learned ${selectedTmEntry.move.name} (${selectedTmEntry.code})!` : `${pk.name} esqueceu ${oldMove.name} e aprendeu ${selectedTmEntry.move.name} (${selectedTmEntry.code})!`
     );
   };
 
@@ -847,7 +850,7 @@ export const BagInventory: React.FC<Props> = ({
       cleanedMon = { ...cleanedMon, types: ['Normal'] };
     }
     updatePartyPokemon(cleanedMon);
-    pushFeedback(`${oldName} removido de ${pk.name} e guardado na mochila.`);
+    pushFeedback(uiLang === 'en' ? `${oldName} removed from ${pk.name} and stored in your bag.` : `${oldName} removido de ${pk.name} e guardado na mochila.`);
   };
 
   const totalOwnedCount = backpackItems.reduce((sum, i) => sum + i.count, 0);
@@ -869,18 +872,18 @@ export const BagInventory: React.FC<Props> = ({
             </div>
             <div className="min-w-0">
               <h2 className="font-display font-bold text-base text-white leading-tight truncate">
-                Mochila
+                {uiLang === 'en' ? 'Bag' : 'Mochila'}
               </h2>
               <div className="text-[11px] text-slate-400 flex items-center gap-1.5 tabular-nums">
-                <span>{backpackItems.length} tipos</span>
+                <span>{uiLang === 'en' ? `${backpackItems.length} types` : `${backpackItems.length} tipos`}</span>
                 <span aria-hidden="true">·</span>
-                <span>{totalOwnedCount} unid.</span>
+                <span>{uiLang === 'en' ? `${totalOwnedCount} units` : `${totalOwnedCount} unid.`}</span>
                 <span aria-hidden="true">·</span>
                 <span className="text-amber-300 font-mono font-semibold">
                   ${pokedollars.toLocaleString()}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="text-cyan-300 font-mono font-semibold">{gems} Gemas</span>
+                <span className="text-cyan-300 font-mono font-semibold">{gems} {uiLang === 'en' ? 'Gems' : 'Gemas'}</span>
               </div>
             </div>
           </div>
@@ -896,7 +899,7 @@ export const BagInventory: React.FC<Props> = ({
                 className="min-w-11 min-h-11 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-[11px] font-semibold text-amber-200 flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition"
               >
                 <Hammer className="w-3.5 h-3.5 text-amber-400" />
-                <span>Forja</span>
+                <span>{uiLang === 'en' ? 'Forge' : 'Forja'}</span>
               </button>
             )}
             {onOpenTeam && (
@@ -909,7 +912,7 @@ export const BagInventory: React.FC<Props> = ({
                 className="min-w-11 min-h-11 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition"
               >
                 <Users className="w-3.5 h-3.5 text-amber-400" />
-                <span>Equipe</span>
+                <span>{uiLang === 'en' ? 'Team' : 'Equipe'}</span>
               </button>
             )}
             <button
@@ -918,7 +921,7 @@ export const BagInventory: React.FC<Props> = ({
                 sound.playClick();
                 onClose();
               }}
-              aria-label="Fechar mochila"
+              aria-label={uiLang === 'en' ? 'Close bag' : 'Fechar mochila'}
               className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer transition"
             >
               <X className="w-4 h-4" />
@@ -931,12 +934,12 @@ export const BagInventory: React.FC<Props> = ({
           <div className="flex items-center gap-1 shrink-0">
             {(
               [
-                { id: 'all', label: 'Tudo', icon: Backpack },
-                { id: 'heal', label: 'Cura', icon: Heart },
+                { id: 'all', label: uiLang === 'en' ? 'All' : 'Tudo', icon: Backpack },
+                { id: 'heal', label: uiLang === 'en' ? 'Healing' : 'Cura', icon: Heart },
                 { id: 'balls', label: 'Poké Balls', icon: CircleDot },
                 { id: 'tms', label: 'TMs & HMs', icon: Disc3 },
-                { id: 'gear', label: 'Equipar', icon: ArrowLeftRight },
-                { id: 'keys', label: 'Chaves', icon: KeyRound },
+                { id: 'gear', label: uiLang === 'en' ? 'Equip' : 'Equipar', icon: ArrowLeftRight },
+                { id: 'keys', label: uiLang === 'en' ? 'Keys' : 'Chaves', icon: KeyRound },
               ] as const
             ).map((t) => {
               const Icon = t.icon;
@@ -970,7 +973,7 @@ export const BagInventory: React.FC<Props> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar item..."
+              placeholder={uiLang === 'en' ? 'Search item...' : 'Buscar item...'}
               className="w-full h-11 bg-slate-900 border border-slate-700/80 rounded-lg pl-8 pr-2.5 py-2 text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
             />
           </div>
@@ -982,9 +985,9 @@ export const BagInventory: React.FC<Props> = ({
           <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-800 overflow-y-auto p-2.5 flex flex-col gap-1.5 max-h-[38dvh] md:max-h-none bg-slate-950/35">
             {filteredItems.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center px-4 py-8 text-xs text-slate-400">
-                <span>Nenhum item nesta categoria.</span>
+                <span>{uiLang === 'en' ? 'No items in this category.' : 'Nenhum item nesta categoria.'}</span>
                 <span className="text-[11px] text-slate-500 mt-1">
-                  Compre no PokéMart ou colha Berries pelo mapa.
+                  {uiLang === 'en' ? 'Buy at the PokéMart or pick Berries around the map.' : 'Compre no PokéMart ou colha Berries pelo mapa.'}
                 </span>
               </div>
             ) : (
@@ -1016,7 +1019,7 @@ export const BagInventory: React.FC<Props> = ({
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-white truncate">{item.name}</div>
                         <div className="text-[10px] text-slate-400 truncate">
-                          {getCategoryLabel(item)} · {rStyle.label}
+                          {getCategoryLabel(item, uiLang)} · {rStyle.label}
                         </div>
                       </div>
                     </div>
@@ -1032,8 +1035,8 @@ export const BagInventory: React.FC<Props> = ({
                     >
                       {isKeyOrCharm
                         ? isBikeOn
-                          ? 'Em uso'
-                          : 'Ativo'
+                          ? (uiLang === 'en' ? 'In use' : 'Em uso')
+                          : (uiLang === 'en' ? 'Active' : 'Ativo')
                         : item.category === 'hm'
                         ? 'HM ∞'
                         : `x${item.count}`}
@@ -1048,7 +1051,7 @@ export const BagInventory: React.FC<Props> = ({
           <div className="md:col-span-7 overflow-y-auto p-3.5 flex flex-col gap-3">
             {!selectedItem ? (
               <div className="flex-1 flex items-center justify-center text-xs text-slate-500 py-8">
-                Selecione um item na lista para ver as ações.
+                {uiLang === 'en' ? 'Select an item from the list to see actions.' : 'Selecione um item na lista para ver as ações.'}
               </div>
             ) : (
               <>
@@ -1077,20 +1080,20 @@ export const BagInventory: React.FC<Props> = ({
                         )}
                       </div>
                       <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        <span>{RARITY_STYLE[selectedItem.rarity].label}</span>
+                        <span>{itemRarityLabel(selectedItem.rarity, uiLang === 'en')}</span>
                         <span aria-hidden="true">·</span>
-                        <span>{SOURCE_LABEL[selectedItem.source]}</span>
+                        <span>{itemSourceLabel(selectedItem.source, uiLang === 'en')}</span>
                         {isMarketSellable && (
                           <>
                             <span aria-hidden="true">·</span>
                             <span className="text-emerald-300 font-mono tabular-nums">
-                              Valor base: ${getSellPrice(selectedItem).toLocaleString()}
+                              {uiLang === 'en' ? 'Base value:' : 'Valor base:'} ${getSellPrice(selectedItem).toLocaleString()}
                             </span>
                           </>
                         )}
                       </div>
                       <p className="text-xs text-slate-300 mt-1.5 leading-snug">
-                        {selectedItem.description}
+                        {itemDescription(selectedItem, uiLang === 'en')}
                       </p>
                       {selectedTmEntry && (
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
@@ -1102,13 +1105,13 @@ export const BagInventory: React.FC<Props> = ({
                           </span>
                           <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">
                             {selectedTmEntry.move.category === 'physical'
-                              ? 'Físico'
+                              ? (uiLang === 'en' ? 'Physical' : 'Físico')
                               : selectedTmEntry.move.category === 'special'
-                              ? 'Especial'
+                              ? (uiLang === 'en' ? 'Special' : 'Especial')
                               : 'Status'}
                           </span>
                           <span className="px-2 py-0.5 rounded bg-slate-900 text-amber-300 border border-slate-800 font-mono">
-                            Poder {selectedTmEntry.move.power > 0 ? selectedTmEntry.move.power : '—'} · Prec. {selectedTmEntry.move.accuracy}% · PP {selectedTmEntry.move.maxPp}
+                            {uiLang === 'en' ? 'Power' : 'Poder'} {selectedTmEntry.move.power > 0 ? selectedTmEntry.move.power : '—'} · {uiLang === 'en' ? 'Acc.' : 'Prec.'} {selectedTmEntry.move.accuracy}% · PP {selectedTmEntry.move.maxPp}
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded border ${
@@ -1117,7 +1120,7 @@ export const BagInventory: React.FC<Props> = ({
                                 : 'bg-sky-500/15 text-sky-300 border-sky-500/35'
                             }`}
                           >
-                            {selectedTmEntry.isHm ? 'HM Reutilizável ∞' : 'TM de uso único'}
+                            {selectedTmEntry.isHm ? (uiLang === 'en' ? 'Reusable HM ∞' : 'HM Reutilizável ∞') : (uiLang === 'en' ? 'Single-use TM' : 'TM de uso único')}
                           </span>
                         </div>
                       )}
@@ -1141,7 +1144,7 @@ export const BagInventory: React.FC<Props> = ({
                             : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                         }`}
                       >
-                        <Heart className="w-3.5 h-3.5" /> Usar
+                        <Heart className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Use' : 'Usar'}
                       </button>
                     )}
                     {canEquipHeld && (
@@ -1157,7 +1160,7 @@ export const BagInventory: React.FC<Props> = ({
                             : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                         }`}
                       >
-                        <ArrowLeftRight className="w-3.5 h-3.5" /> Equipar / Trocar
+                        <ArrowLeftRight className="w-3.5 h-3.5" /> {uiLang === 'en' ? 'Equip / Swap' : 'Equipar / Trocar'}
                       </button>
                     )}
                   </div>
@@ -1206,15 +1209,15 @@ export const BagInventory: React.FC<Props> = ({
                       >
                         {selectedItem.id === 'bicycle'
                           ? mountMode === 'bike'
-                            ? 'Desmontar da Bicicleta [B]'
-                            : 'Montar na Bicicleta [B]'
+                            ? (uiLang === 'en' ? 'Dismount Bike [B]' : 'Desmontar da Bicicleta [B]')
+                            : (uiLang === 'en' ? 'Mount Bike [B]' : 'Montar na Bicicleta [B]')
                           : selectedItem.id.endsWith('rod')
-                          ? `Usar ${selectedItem.name} [F]`
-                          : `Usar ${selectedItem.name} [E]`}
+                          ? (uiLang === 'en' ? `Use ${selectedItem.name} [F]` : `Usar ${selectedItem.name} [F]`)
+                          : (uiLang === 'en' ? `Use ${selectedItem.name} [E]` : `Usar ${selectedItem.name} [E]`)}
                       </button>
                     ) : (
                       <div className="text-xs text-slate-400">
-                        Artefato passivo ativo automaticamente quando o requisito é atendido.
+                        {uiLang === 'en' ? 'Passive artifact auto-activated when the requirement is met.' : 'Artefato passivo ativo automaticamente quando o requisito é atendido.'}
                       </div>
                     )}
                   </div>
@@ -1223,14 +1226,14 @@ export const BagInventory: React.FC<Props> = ({
                 {/* Charm Info */}
                 {selectedItem.category === 'charm' && (
                   <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs text-emerald-300">
-                    Bônus permanente ativo na sua conta de treinador.
+                    {uiLang === 'en' ? 'Permanent bonus active on your trainer account.' : 'Bônus permanente ativo na sua conta de treinador.'}
                   </div>
                 )}
 
                 {/* Poké Ball Note */}
                 {selectedItem.category === 'ball' && (
                   <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                    Use durante batalhas contra Pokémon selvagens para capturar.
+                    {uiLang === 'en' ? 'Use in battles against wild Pokémon to catch them.' : 'Use durante batalhas contra Pokémon selvagens para capturar.'}
                   </div>
                 )}
 
@@ -1241,15 +1244,15 @@ export const BagInventory: React.FC<Props> = ({
                     <div className="flex items-center justify-between text-[11px] text-slate-400">
                       <span>
                         {actionMode === 'equip'
-                          ? 'Clique em um Pokémon para equipar ou trocar o item:'
-                          : 'Clique no Pokémon para aplicar:'}
+                          ? (uiLang === 'en' ? 'Click a Pokémon to equip or swap the item:' : 'Clique em um Pokémon para equipar ou trocar o item:')
+                          : (uiLang === 'en' ? 'Click the Pokémon to apply:' : 'Clique no Pokémon para aplicar:')}
                       </span>
                       <span className="tabular-nums">{party.length}/6</span>
                     </div>
 
                     {party.length === 0 ? (
                       <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-center text-xs text-slate-400">
-                        Você ainda não possui Pokémon na equipe.
+                        {uiLang === 'en' ? "You don't have any Pokémon on your team yet." : 'Você ainda não possui Pokémon na equipe.'}
                       </div>
                     ) : (
                       <div className="flex flex-col gap-1.5">
@@ -1322,7 +1325,7 @@ export const BagInventory: React.FC<Props> = ({
                                           {pk.name}
                                         </span>
                                         <span className="text-[10px] font-mono text-slate-400 tabular-nums shrink-0">
-                                          Nv.{pk.level}
+                                          {uiLang === 'en' ? 'Lv.' : 'Nv.'}{pk.level}
                                         </span>
                                         {statusUi && (
                                           <span className="text-[10px] font-mono font-bold text-amber-300 shrink-0">
@@ -1351,7 +1354,7 @@ export const BagInventory: React.FC<Props> = ({
                                         {heldObj ? (
                                           <>
                                             <ItemIcon itemId={heldObj.id} className="w-3.5 h-3.5 shrink-0" />
-                                            <span className="truncate">Segurando: {heldObj.name}</span>
+                                            <span className="truncate">{uiLang === 'en' ? 'Holding:' : 'Segurando:'} {heldObj.name}</span>
                                           </>
                                         ) : (
                                           pk.types.filter(Boolean).map((t) => (
@@ -1377,10 +1380,10 @@ export const BagInventory: React.FC<Props> = ({
                                         e.stopPropagation();
                                         handleUnequip(pk);
                                       }}
-                                      title={`Remover ${heldObj.name}`}
+                                      title={uiLang === 'en' ? `Remove ${heldObj.name}` : `Remover ${heldObj.name}`}
                                       className="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-slate-300 cursor-pointer"
                                     >
-                                      Tirar
+                                      {uiLang === 'en' ? 'Remove' : 'Tirar'}
                                     </button>
                                   )}
                                   <span
@@ -1401,14 +1404,14 @@ export const BagInventory: React.FC<Props> = ({
                                 <div className="bg-slate-900/95 border border-amber-500/40 rounded-xl p-2.5 flex flex-col gap-2">
                                   <div className="flex items-center justify-between gap-2 text-[11px]">
                                     <span className="font-bold text-amber-200">
-                                      Escolha qual golpe substituir por {selectedTmEntry.move.name}:
+                                      {uiLang === 'en' ? `Choose which move to replace with ${selectedTmEntry.move.name}:` : `Escolha qual golpe substituir por ${selectedTmEntry.move.name}:`}
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => setPendingTmTarget(null)}
                                       className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 cursor-pointer"
                                     >
-                                      Cancelar
+                                      {uiLang === 'en' ? 'Cancel' : 'Cancelar'}
                                     </button>
                                   </div>
                                   <div className="grid grid-cols-2 gap-1.5">
@@ -1431,7 +1434,7 @@ export const BagInventory: React.FC<Props> = ({
                                           </span>
                                         </div>
                                         <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                                          {mv.power > 0 ? `Poder ${mv.power}` : 'Status'} · PP {mv.maxPp}
+                                          {mv.power > 0 ? (uiLang === 'en' ? `Power ${mv.power}` : `Poder ${mv.power}`) : 'Status'} · PP {mv.maxPp}
                                         </div>
                                       </button>
                                     ))}
@@ -1443,14 +1446,14 @@ export const BagInventory: React.FC<Props> = ({
                                 <div className="bg-slate-900/95 border border-emerald-500/40 rounded-xl p-2.5 flex flex-col gap-2">
                                   <div className="flex items-center justify-between gap-2 text-[11px]">
                                     <span className="font-bold text-emerald-200">
-                                      Escolha o golpe para aplicar {selectedItem.name}:
+                                      {uiLang === 'en' ? `Choose the move to apply ${selectedItem.name} to:` : `Escolha o golpe para aplicar ${selectedItem.name}:`}
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => setPendingPpTarget(null)}
                                       className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 cursor-pointer"
                                     >
-                                      Cancelar
+                                      {uiLang === 'en' ? 'Cancel' : 'Cancelar'}
                                     </button>
                                   </div>
                                   <div className="grid grid-cols-2 gap-1.5">
@@ -1494,7 +1497,7 @@ export const BagInventory: React.FC<Props> = ({
                   <div className="bg-slate-950/60 border border-slate-800/90 rounded-xl px-3 py-2.5 flex items-center gap-2 text-[11px] text-slate-400">
                     <Store className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span>
-                      Para comprar ou vender itens no comércio global, visite um PokéMart / Marketplace nas cidades.
+                      {uiLang === 'en' ? 'To buy or sell items in the global market, visit a PokéMart / Marketplace in cities.' : 'Para comprar ou vender itens no comércio global, visite um PokéMart / Marketplace nas cidades.'}
                     </span>
                   </div>
                 )}

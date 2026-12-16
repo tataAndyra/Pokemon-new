@@ -9,6 +9,7 @@ import {
 import { ItemIcon } from './ItemIcon';
 import { sound } from '../utils/audio';
 import { CheckCircle2, Fish, Hammer, Lock, Pickaxe, Sparkles, X } from 'lucide-react';
+import { useUiLanguage } from '../utils/i18n';
 
 interface Props {
   inventory: Item[];
@@ -33,6 +34,7 @@ export const CraftingModal: React.FC<Props> = ({
   onCraftRecipe,
   onClose,
 }) => {
+  const uiLang = useUiLanguage();
   const [tab, setTab] = useState<'rods' | 'pickaxes' | 'materials'>('rods');
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -59,16 +61,16 @@ export const CraftingModal: React.FC<Props> = ({
     const missingReqs: string[] = [];
 
     if (recipe.minMiningLevel && miningLevel < recipe.minMiningLevel) {
-      missingReqs.push(`Mineração Nv.${recipe.minMiningLevel}`);
+      missingReqs.push(uiLang === 'en' ? `Mining Lv.${recipe.minMiningLevel}` : `Mineração Nv.${recipe.minMiningLevel}`);
     }
     if (recipe.minFishingLevel && fishingLevel < recipe.minFishingLevel) {
-      missingReqs.push(`Pesca Nv.${recipe.minFishingLevel}`);
+      missingReqs.push(uiLang === 'en' ? `Fishing Lv.${recipe.minFishingLevel}` : `Pesca Nv.${recipe.minFishingLevel}`);
     }
     if (recipe.requiresLv100 && !hasLv100) {
-      missingReqs.push('Pokémon ou Treinador Nv.100');
+      missingReqs.push(uiLang === 'en' ? 'Lv.100 Pokémon or Trainer' : 'Pokémon ou Treinador Nv.100');
     }
     if (recipe.requiresBadges && badgesCount < recipe.requiresBadges) {
-      missingReqs.push(`${recipe.requiresBadges} Insígnias`);
+      missingReqs.push(uiLang === 'en' ? `${recipe.requiresBadges} Badges` : `${recipe.requiresBadges} Insígnias`);
     }
 
     const cost = recipe.pokedollarsCost ?? 0;
@@ -104,10 +106,10 @@ export const CraftingModal: React.FC<Props> = ({
             </div>
             <div>
               <h2 className="font-display font-bold text-lg text-white">
-                Forja & Oficina do Treinador
+                {uiLang === 'en' ? 'Trainer Forge & Workshop' : 'Forja & Oficina do Treinador'}
               </h2>
               <p className="text-xs text-slate-400">
-                Aprimore Varas, Picaretas e forje Metal Coat & relíquias com minérios extraídos
+                {uiLang === 'en' ? 'Upgrade Rods, Pickaxes and forge Metal Coat & relics with mined ores' : 'Aprimore Varas, Picaretas e forje Metal Coat & relíquias com minérios extraídos'}
               </p>
             </div>
           </div>
@@ -130,10 +132,10 @@ export const CraftingModal: React.FC<Props> = ({
               🪙 ${pokedollars.toLocaleString()}
             </span>
             <span className="text-sky-300 font-semibold">
-              🎣 Pesca Nv.{fishingLevel} · Equipada: <strong className="text-white">{bestRod.name}</strong>
+              {uiLang === 'en' ? '🎣 Fishing Lv.' : '🎣 Pesca Nv.'}{fishingLevel}{uiLang === 'en' ? ' · Equipped: ' : ' · Equipada: '}<strong className="text-white">{bestRod.name}</strong>
             </span>
             <span className="text-emerald-300 font-semibold">
-              ⛏️ Mineração Nv.{miningLevel} · Equipada: <strong className="text-white">{bestPickaxe.name}</strong>
+              {uiLang === 'en' ? '⛏️ Mining Lv.' : '⛏️ Mineração Nv.'}{miningLevel}{uiLang === 'en' ? ' · Equipped: ' : ' · Equipada: '}<strong className="text-white">{bestPickaxe.name}</strong>
             </span>
           </div>
           <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${
@@ -141,7 +143,7 @@ export const CraftingModal: React.FC<Props> = ({
               ? 'bg-purple-500/15 border-purple-400/50 text-purple-200'
               : 'bg-slate-900 border-slate-700 text-slate-400'
           }`}>
-            {hasLv100 ? '👑 Maestria Nv.100 Liberada' : `Maior Pokémon: Nv.${maxPokemonLevel}/100`}
+            {hasLv100 ? (uiLang === 'en' ? '👑 Lv.100 Mastery Unlocked' : '👑 Maestria Nv.100 Liberada') : uiLang === 'en' ? `Strongest Pokémon: Lv.${maxPokemonLevel}/100` : `Maior Pokémon: Nv.${maxPokemonLevel}/100`}
           </span>
         </div>
 
@@ -161,7 +163,7 @@ export const CraftingModal: React.FC<Props> = ({
                   : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
               }`}
             >
-              <Fish className="w-4 h-4" /> Varas de Pesca
+              <Fish className="w-4 h-4" /> {uiLang === 'en' ? 'Fishing Rods' : 'Varas de Pesca'}
             </button>
             <button
               type="button"
@@ -176,7 +178,7 @@ export const CraftingModal: React.FC<Props> = ({
                   : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
               }`}
             >
-              <Pickaxe className="w-4 h-4" /> Picaretas
+              <Pickaxe className="w-4 h-4" /> {uiLang === 'en' ? 'Pickaxes' : 'Picaretas'}
             </button>
             <button
               type="button"
@@ -191,7 +193,7 @@ export const CraftingModal: React.FC<Props> = ({
                   : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
               }`}
             >
-              <Sparkles className="w-4 h-4" /> Metal Coat & Relíquias
+              <Sparkles className="w-4 h-4" /> {uiLang === 'en' ? 'Metal Coat & Relics' : 'Metal Coat & Relíquias'}
             </button>
           </div>
           {feedback && (
@@ -227,7 +229,7 @@ export const CraftingModal: React.FC<Props> = ({
                       </h3>
                       {ownedCount > 0 && (
                         <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">
-                          Possui: {ownedCount}
+                          {uiLang === 'en' ? 'Owns: ' : 'Possui: '}{ownedCount}
                         </span>
                       )}
                     </div>
@@ -245,7 +247,7 @@ export const CraftingModal: React.FC<Props> = ({
                   {st.missingReqs.length > 0 && (
                     <div className="flex items-center gap-1.5 text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1">
                       <Lock className="w-3.5 h-3.5 shrink-0" />
-                      <span>Requer: {st.missingReqs.join(' · ')}</span>
+                      <span>{uiLang === 'en' ? 'Requires: ' : 'Requer: '}{st.missingReqs.join(' · ')}</span>
                     </div>
                   )}
 
@@ -286,7 +288,7 @@ export const CraftingModal: React.FC<Props> = ({
 
                 {st.alreadyOwnedUnique ? (
                   <div className="w-full py-2 px-3 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4" /> Já Forjada & Equipada Automaticamente
+                    <CheckCircle2 className="w-4 h-4" /> {uiLang === 'en' ? 'Already Forged & Equipped Automatically' : 'Já Forjada & Equipada Automaticamente'}
                   </div>
                 ) : (
                   <button
@@ -294,7 +296,7 @@ export const CraftingModal: React.FC<Props> = ({
                     disabled={!st.canCraft}
                     onClick={() => {
                       onCraftRecipe(recipe);
-                      setFeedback(`⚒️ Forjou ${recipe.resultName}!`);
+                      setFeedback(uiLang === 'en' ? `⚒️ Forged ${recipe.resultName}!` : `⚒️ Forjou ${recipe.resultName}!`);
                     }}
                     className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${
                       st.canCraft
@@ -303,7 +305,7 @@ export const CraftingModal: React.FC<Props> = ({
                     }`}
                   >
                     <Hammer className="w-4 h-4" />
-                    {st.canCraft ? `Forjar ${recipe.resultName}` : 'Materiais ou Nível Insuficiente'}
+                    {st.canCraft ? (uiLang === 'en' ? `Forge ${recipe.resultName}` : `Forjar ${recipe.resultName}`) : uiLang === 'en' ? 'Not enough Materials or Level' : 'Materiais ou Nível Insuficiente'}
                   </button>
                 )}
               </div>

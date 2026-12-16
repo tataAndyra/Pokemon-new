@@ -21,6 +21,18 @@ export const MUSIC_SCENE_LABELS: Record<MusicScene, string> = {
   boss: 'Duelo de Campeão',
 };
 
+export const MUSIC_SCENE_LABELS_EN: Record<MusicScene, string> = {
+  title: 'Heroic Overture',
+  pallet: 'Hometown',
+  city: 'Metropolis',
+  nature: 'Adventure Route',
+  forest: 'Mystic Forest',
+  ocean: 'Tropical Coast',
+  mystic: 'Cave & Mountain',
+  battle: 'Wild Battle',
+  boss: 'Champion Duel',
+};
+
 type LeadTimbre = 'hero_brass' | 'flute' | 'synth_lead' | 'marimba' | 'steel_pan' | 'crystal' | 'battle_lead';
 type DrumStyle = 'none' | 'light' | 'march' | 'groove' | 'tropical' | 'rock';
 
