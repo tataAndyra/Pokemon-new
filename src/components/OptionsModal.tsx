@@ -17,7 +17,6 @@ import {
   Music,
   RotateCcw,
   Settings,
-  Sparkles,
   Swords,
   Volume2,
   VolumeX,
@@ -34,28 +33,11 @@ type RebindTarget =
   | { group: 'battle'; key: keyof BattleHotkeys; label: string }
   | { group: 'overworld'; key: keyof OverworldHotkeys; label: string };
 
-const BATTLE_HOTKEY_ROWS: { key: keyof BattleHotkeys; label: string; hint: string }[] = [
-  { key: 'slot1', label: 'Opção 1 / Golpe 1', hint: 'Menu: Lutar · Golpes: Slot 1' },
-  { key: 'slot2', label: 'Opção 2 / Golpe 2', hint: 'Menu: Pokémon · Golpes: Slot 2' },
-  { key: 'slot3', label: 'Opção 3 / Golpe 3', hint: 'Menu: Mochila · Golpes: Slot 3' },
-  { key: 'slot4', label: 'Opção 4 / Golpe 4', hint: 'Menu: Fugir · Golpes: Slot 4' },
-  { key: 'back', label: 'Voltar / Cancelar', hint: 'Retorna do submenu para o menu principal' },
-  { key: 'zMove', label: 'Ativar Z-Move', hint: 'Arma ou cancela o Poder Z em batalha' },
-  { key: 'mega', label: 'Mega Evolução', hint: 'Dispara/arma Mega Evolução' },
-];
-
-const OVERWORLD_HOTKEY_ROWS: { key: keyof OverworldHotkeys; label: string; hint: string }[] = [
-  { key: 'interact', label: 'Interagir / Ação', hint: 'Falar com NPCs, entrar e colher berries' },
-  { key: 'bike', label: 'Bicicleta', hint: 'Montar/desmontar da Bicicleta' },
-  { key: 'fish', label: 'Vara de Pescar', hint: 'Lançar vara na água à frente' },
-  { key: 'map', label: 'Mapa Regional (Fly)', hint: 'Abrir mapa e viagem rápida' },
-  { key: 'bag', label: 'Mochila / Inventário', hint: 'Abrir inventário e itens' },
-  { key: 'pc', label: 'PC / Box', hint: 'Abrir armazenamento Pokémon' },
-];
-
 export const OptionsModal: React.FC<Props> = ({ onClose }) => {
   const settings = useGameSettings();
   const tr = useTranslate();
+  const en = settings.uiLanguage === 'en';
+  const t = (pt: string, enText: string) => (en ? enText : pt);
   const [tab, setTab] = useState<OptionsTab>('controls');
   const [rebinding, setRebinding] = useState<RebindTarget | null>(null);
   const [rebindNote, setRebindNote] = useState<string | null>(null);
@@ -82,13 +64,13 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
 
         if (e.key === 'Escape') {
           setRebinding(null);
-          setRebindNote('Alteração de tecla cancelada.');
+          setRebindNote(t('Alteração de tecla cancelada.', 'Key change canceled.'));
           return;
         }
 
         const norm = normalizeHotkey(e.key);
         if (['shift', 'control', 'alt', 'meta', 'capslock'].includes(norm)) {
-          setRebindNote('Escolha uma tecla principal (números, letras ou setas).');
+          setRebindNote(t('Escolha uma tecla principal (números, letras ou setas).', 'Choose a main key (numbers, letters or arrows).'));
           return;
         }
 
@@ -108,8 +90,8 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
           sound.playClick();
           setRebindNote(
             conflictEntry
-              ? `Tecla [${formatKeyLabel(norm)}] atribuída a "${rebinding.label}" (trocada com o atalho anterior).`
-              : `Atalho "${rebinding.label}" atualizado para [${formatKeyLabel(norm)}].`
+              ? t(`Tecla [${formatKeyLabel(norm)}] atribuída a "${rebinding.label}" (trocada com o atalho anterior).`, `Key [${formatKeyLabel(norm)}] assigned to "${rebinding.label}" (swapped with the previous shortcut).`)
+              : t(`Atalho "${rebinding.label}" atualizado para [${formatKeyLabel(norm)}].`, `Shortcut "${rebinding.label}" updated to [${formatKeyLabel(norm)}].`)
           );
           setRebinding(null);
           return;
@@ -129,8 +111,8 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
           sound.playClick();
           setRebindNote(
             conflictEntry
-              ? `Tecla [${formatKeyLabel(norm)}] atribuída a "${rebinding.label}" (trocada com o atalho anterior).`
-              : `Atalho "${rebinding.label}" atualizado para [${formatKeyLabel(norm)}].`
+              ? t(`Tecla [${formatKeyLabel(norm)}] atribuída a "${rebinding.label}" (trocada com o atalho anterior).`, `Key [${formatKeyLabel(norm)}] assigned to "${rebinding.label}" (swapped with the previous shortcut).`)
+              : t(`Atalho "${rebinding.label}" atualizado para [${formatKeyLabel(norm)}].`, `Shortcut "${rebinding.label}" updated to [${formatKeyLabel(norm)}].`)
           );
           setRebinding(null);
           return;
@@ -152,6 +134,25 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
   const musicPct = musicOn ? Math.round(musicVol * 100) : 0;
   const sfxPct = sfxOn ? Math.round(sfxVol * 100) : 0;
 
+  const BATTLE_HOTKEY_ROWS: { key: keyof BattleHotkeys; label: string; hint: string }[] = [
+    { key: 'slot1', label: t('Opção 1 / Golpe 1', 'Option 1 / Move 1'), hint: t('Menu: Lutar · Golpes: Slot 1', 'Menu: Fight · Moves: Slot 1') },
+    { key: 'slot2', label: t('Opção 2 / Golpe 2', 'Option 2 / Move 2'), hint: t('Menu: Pokémon · Golpes: Slot 2', 'Menu: Pokémon · Moves: Slot 2') },
+    { key: 'slot3', label: t('Opção 3 / Golpe 3', 'Option 3 / Move 3'), hint: t('Menu: Mochila · Golpes: Slot 3', 'Menu: Bag · Moves: Slot 3') },
+    { key: 'slot4', label: t('Opção 4 / Golpe 4', 'Option 4 / Move 4'), hint: t('Menu: Fugir · Golpes: Slot 4', 'Menu: Run · Moves: Slot 4') },
+    { key: 'back', label: t('Voltar / Cancelar', 'Back / Cancel'), hint: t('Retorna do submenu para o menu principal', 'Returns from submenu to main menu') },
+    { key: 'zMove', label: t('Ativar Z-Move', 'Activate Z-Move'), hint: t('Arma ou cancela o Poder Z em batalha', 'Arms or cancels the Z-Power in battle') },
+    { key: 'mega', label: t('Mega Evolução', 'Mega Evolution'), hint: t('Dispara/arma Mega Evolução', 'Triggers/arms Mega Evolution') },
+  ];
+
+  const OVERWORLD_HOTKEY_ROWS: { key: keyof OverworldHotkeys; label: string; hint: string }[] = [
+    { key: 'interact', label: t('Interagir / Ação', 'Interact / Action'), hint: t('Falar com NPCs, entrar e colher berries', 'Talk to NPCs, enter and harvest berries') },
+    { key: 'bike', label: t('Bicicleta', 'Bicycle'), hint: t('Montar/desmontar da Bicicleta', 'Mount/dismount the Bicycle') },
+    { key: 'fish', label: t('Vara de Pescar', 'Fishing Rod'), hint: t('Lançar vara na água à frente', 'Cast the rod into the water ahead') },
+    { key: 'map', label: t('Mapa Regional (Fly)', 'Regional Map (Fly)'), hint: t('Abrir mapa e viagem rápida', 'Open map and fast travel') },
+    { key: 'bag', label: t('Mochila / Inventário', 'Bag / Inventory'), hint: t('Abrir inventário e itens', 'Open inventory and items') },
+    { key: 'pc', label: t('PC / Box', 'PC / Box'), hint: t('Abrir armazenamento Pokémon', 'Open Pokémon storage') },
+  ];
+
   return (
     <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-700/90 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
@@ -162,9 +163,9 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               <Settings className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display font-bold text-lg text-white leading-tight">Opções do Jogo</h2>
+              <h2 className="font-display font-bold text-lg text-white leading-tight">{t('Opções do Jogo', 'Game Options')}</h2>
               <p className="text-xs text-slate-400">
-                Personalize hotkeys de batalha, controles de exploração, áudio e exibição
+                {t('Personalize hotkeys de batalha, controles de exploração, áudio e exibição', 'Customize battle hotkeys, overworld controls, audio and display')}
               </p>
             </div>
           </div>
@@ -175,7 +176,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               onClose();
             }}
             className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer transition"
-            aria-label="Fechar Opções"
+            aria-label={t('Fechar Opções', 'Close Options')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -196,7 +197,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Keyboard className="w-4 h-4" /> Controles & Hotkeys
+            <Keyboard className="w-4 h-4" /> {t('Controles & Hotkeys', 'Controls & Hotkeys')}
           </button>
           <button
             type="button"
@@ -211,7 +212,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Volume2 className="w-4 h-4" /> Áudio & Música
+            <Volume2 className="w-4 h-4" /> {t('Áudio & Música', 'Audio & Music')}
           </button>
           <button
             type="button"
@@ -226,7 +227,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Swords className="w-4 h-4" /> Batalha & Visual
+            <Swords className="w-4 h-4" /> {t('Batalha & Visual', 'Battle & Visual')}
           </button>
         </div>
 
@@ -237,14 +238,14 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               {rebinding ? (
                 <div className="px-4 py-3 rounded-xl bg-amber-500/15 border border-amber-400 text-amber-200 text-xs font-semibold flex items-center justify-between gap-2">
                   <span>
-                    Pressione a nova tecla para <strong>{rebinding.label}</strong>...
+                    {t('Pressione a nova tecla para', 'Press the new key for')} <strong>{rebinding.label}</strong>...
                   </span>
                   <button
                     type="button"
                     onClick={() => setRebinding(null)}
                     className="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-400/40 text-[11px] font-bold cursor-pointer"
                   >
-                    Cancelar [ESC]
+                    {t('Cancelar [ESC]', 'Cancel [ESC]')}
                   </button>
                 </div>
               ) : rebindNote ? (
@@ -256,9 +257,9 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <div>
-                    <h3 className="font-display font-bold text-sm text-white">Hotkeys de Batalha</h3>
+                    <h3 className="font-display font-bold text-sm text-white">{t('Hotkeys de Batalha', 'Battle Hotkeys')}</h3>
                     <p className="text-[11px] text-slate-400">
-                      Clique em uma tecla para alterar. No PvE, 1–4 alternam entre menu principal e golpes.
+                      {t('Clique em uma tecla para alterar. No PvE, 1–4 alternam entre menu principal e golpes.', 'Click a key to change it. In PvE, 1–4 switch between the main menu and moves.')}
                     </p>
                   </div>
                 </div>
@@ -298,9 +299,9 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               </div>
 
               <div>
-                <h3 className="font-display font-bold text-sm text-white mb-0.5">Hotkeys de Exploração</h3>
+                <h3 className="font-display font-bold text-sm text-white mb-0.5">{t('Hotkeys de Exploração', 'Overworld Hotkeys')}</h3>
                 <p className="text-[11px] text-slate-400 mb-2.5">
-                  Movimento continua usando WASD ou Setas direcionais.
+                  {t('Movimento continua usando WASD ou Setas direcionais.', 'Movement still uses WASD or arrow keys.')}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {OVERWORLD_HOTKEY_ROWS.map((row) => {
@@ -346,8 +347,8 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                   <div className="flex items-center gap-2.5">
                     <Music className={`w-5 h-5 ${musicOn && musicVol > 0 ? 'text-sky-400' : 'text-slate-500'}`} />
                     <div>
-                      <div className="text-sm font-bold text-white">Música de Fundo</div>
-                      <div className="text-[11px] text-slate-400">Trilha sonora dinâmica de cidades, rotas e batalhas</div>
+                      <div className="text-sm font-bold text-white">{t('Música de Fundo', 'Background Music')}</div>
+                      <div className="text-[11px] text-slate-400">{t('Trilha sonora dinâmica de cidades, rotas e batalhas', 'Dynamic soundtrack for cities, routes and battles')}</div>
                     </div>
                   </div>
                   <button
@@ -362,7 +363,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                         : 'bg-slate-800 border-slate-700 text-slate-400'
                     }`}
                   >
-                    {musicOn ? 'Ligada' : 'Mutada'}
+                    {musicOn ? t('Ligada', 'On') : t('Mutada', 'Muted')}
                   </button>
                 </div>
                 <div className="flex items-center gap-3">
@@ -382,7 +383,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                         sound.setMusicVolume(pct / 100);
                       }
                     }}
-                    aria-label="Volume da música"
+                    aria-label={t('Volume da música', 'Music volume')}
                     className="flex-1 h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-400"
                   />
                   <span className="w-11 text-right font-mono text-xs font-bold text-sky-300 tabular-nums">
@@ -400,8 +401,8 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                       <VolumeX className="w-5 h-5 text-slate-500" />
                     )}
                     <div>
-                      <div className="text-sm font-bold text-white">Efeitos Sonoros (SFX)</div>
-                      <div className="text-[11px] text-slate-400">Impactos de golpes, Poké Ball, captura, cura e cliques</div>
+                      <div className="text-sm font-bold text-white">{t('Efeitos Sonoros (SFX)', 'Sound Effects (SFX)')}</div>
+                      <div className="text-[11px] text-slate-400">{t('Impactos de golpes, Poké Ball, captura, cura e cliques', 'Move impacts, Poké Ball, capture, healing and clicks')}</div>
                     </div>
                   </div>
                   <button
@@ -416,7 +417,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                         : 'bg-slate-800 border-slate-700 text-slate-400'
                     }`}
                   >
-                    {sfxOn ? 'Ligados' : 'Mutados'}
+                    {sfxOn ? t('Ligados', 'On') : t('Mutados', 'Muted')}
                   </button>
                 </div>
                 <div className="flex items-center gap-3">
@@ -436,7 +437,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                         sound.setSfxVolume(pct / 100);
                       }
                     }}
-                    aria-label="Volume dos efeitos sonoros"
+                    aria-label={t('Volume dos efeitos sonoros', 'SFX volume')}
                     className="flex-1 h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-400"
                   />
                   <span className="w-11 text-right font-mono text-xs font-bold text-emerald-300 tabular-nums">
@@ -452,8 +453,8 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               {/* Battle Speed */}
               <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-bold text-white">Velocidade das Animações de Batalha (PvE)</div>
-                  <div className="text-[11px] text-slate-400">Acelera turnos, golpes e transições contra selvagens e treinadores</div>
+                  <div className="text-xs font-bold text-white">{t('Velocidade das Animações de Batalha (PvE)', 'Battle Animation Speed (PvE)')}</div>
+                  <div className="text-[11px] text-slate-400">{t('Acelera turnos, golpes e transições contra selvagens e treinadores', 'Speeds up turns, moves and transitions against wild Pokémon and trainers')}</div>
                 </div>
                 <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-700 shrink-0">
                   <button
@@ -468,7 +469,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Normal
+                    {t('Normal', 'Normal')}
                   </button>
                   <button
                     type="button"
@@ -482,48 +483,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Rápida (2x)
-                  </button>
-                </div>
-              </div>
-
-              {/* Sprite Mode */}
-              <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                  <div>
-                    <div className="text-xs font-bold text-white">Estilo Visual dos Pokémon</div>
-                    <div className="text-[11px] text-slate-400">Alterne entre sprites 3D animados ou pixel-art 2D clássico</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-700 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.playClick();
-                      updateGameSettings((p) => ({ ...p, spriteMode: '3d_showdown' }));
-                    }}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition ${
-                      settings.spriteMode === '3d_showdown'
-                        ? 'bg-sky-500 text-slate-950'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    3D Animado
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.playClick();
-                      updateGameSettings((p) => ({ ...p, spriteMode: '2d' }));
-                    }}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer transition ${
-                      settings.spriteMode === '2d'
-                        ? 'bg-sky-500 text-slate-950'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    2D Clássico
+                    {t('Rápida (2x)', 'Fast (2x)')}
                   </button>
                 </div>
               </div>
@@ -555,9 +515,9 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>
-                    <div className="text-xs font-bold text-white">Idioma do Tradutor Automático no Chat</div>
+                    <div className="text-xs font-bold text-white">{t('Idioma do Tradutor Automático no Chat', 'Automatic Chat Translator Language')}</div>
                     <div className="text-[11px] text-slate-400">
-                      Traduz mensagens de outros idiomas no Chat Global, Trocas, Ajuda e PvP automaticamente
+                      {t('Traduz mensagens de outros idiomas no Chat Global, Trocas, Ajuda e PvP automaticamente', 'Automatically translates messages from other languages in Global Chat, Trades, Help and PvP')}
                     </div>
                   </div>
                   <select
@@ -584,28 +544,28 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               {[
                 {
                   key: 'chatAutoTranslate' as const,
-                  title: 'Tradutor Automático nos Chats',
-                  desc: 'Converte mensagens estrangeiras em tempo real (com opção Ver Original)',
+                  title: t('Tradutor Automático nos Chats', 'Automatic Translator in Chats'),
+                  desc: t('Converte mensagens estrangeiras em tempo real (com opção Ver Original)', 'Converts foreign messages in real time (with a View Original option)'),
                 },
                 {
                   key: 'showHotkeyHints' as const,
-                  title: 'Mostrar Badges de Hotkey nos Botões',
-                  desc: 'Exibe [1], [2], [3], [4], [5], [6], [7] nos comandos de batalha',
+                  title: t('Mostrar Badges de Hotkey nos Botões', 'Show Hotkey Badges on Buttons'),
+                  desc: t('Exibe [1], [2], [3], [4], [5], [6], [7] nos comandos de batalha', 'Shows [1], [2], [3], [4], [5], [6], [7] on battle commands'),
                 },
                 {
                   key: 'showTypeEffectiveness' as const,
-                  title: 'Indicador de Efetividade nos Golpes',
-                  desc: 'Mostra tags SUPER, RESISTE ou IMUNE contra o alvo atual',
+                  title: t('Indicador de Efetividade nos Golpes', 'Effectiveness Indicator on Moves'),
+                  desc: t('Mostra tags SUPER, RESISTE ou IMUNE contra o alvo atual', 'Shows SUPER, RESIST or IMMUNE tags against the current target'),
                 },
                 {
                   key: 'showExpBar' as const,
-                  title: 'Barra de EXP Detalhada no PvE',
-                  desc: 'Exibe barra de experiência numérica, porcentagem e ganho de EXP em batalha',
+                  title: t('Barra de EXP Detalhada no PvE', 'Detailed EXP Bar in PvE'),
+                  desc: t('Exibe barra de experiência numérica, porcentagem e ganho de EXP em batalha', 'Shows numeric experience bar, percentage and EXP gain in battle'),
                 },
                 {
                   key: 'autoConfirmVictory' as const,
-                  title: 'Avançar Vitória Automaticamente',
-                  desc: 'Fecha a tela após mostrar a barra de EXP subir (ou aguarda clique/tecla se desligado)',
+                  title: t('Avançar Vitória Automaticamente', 'Auto-Advance Victory'),
+                  desc: t('Fecha a tela após mostrar a barra de EXP subir (ou aguarda clique/tecla se desligado)', 'Closes the screen after showing the EXP bar rise (or waits for click/key if off)'),
                 },
               ].map((item) => {
                 const active = settings[item.key];
@@ -630,7 +590,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
                           : 'bg-slate-800 border-slate-700 text-slate-400'
                       }`}
                     >
-                      {active ? 'Ativo' : 'Desligado'}
+                      {active ? t('Ativo', 'Active') : t('Desligado', 'Off')}
                     </span>
                   </button>
                 );
@@ -647,11 +607,11 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
               sound.playClick();
               resetGameSettings();
               setRebinding(null);
-              setRebindNote('Todas as configurações e hotkeys foram restauradas para o padrão.');
+              setRebindNote(t('Todas as configurações e hotkeys foram restauradas para o padrão.', 'All settings and hotkeys have been restored to defaults.'));
             }}
             className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer transition"
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Restaurar Padrões
+            <RotateCcw className="w-3.5 h-3.5" /> {t('Restaurar Padrões', 'Restore Defaults')}
           </button>
           <button
             type="button"
@@ -661,7 +621,7 @@ export const OptionsModal: React.FC<Props> = ({ onClose }) => {
             }}
             className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer transition shadow-lg"
           >
-            Salvar e Fechar
+            {t('Salvar e Fechar', 'Save and Close')}
           </button>
         </div>
       </div>

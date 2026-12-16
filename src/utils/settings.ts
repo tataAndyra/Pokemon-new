@@ -146,7 +146,8 @@ function sanitizeSettings(raw: Partial<GameSettings> | null | undefined): GameSe
     showTypeEffectiveness: typeof raw.showTypeEffectiveness === 'boolean' ? raw.showTypeEffectiveness : base.showTypeEffectiveness,
     showExpBar: typeof raw.showExpBar === 'boolean' ? raw.showExpBar : base.showExpBar,
     autoConfirmVictory: typeof raw.autoConfirmVictory === 'boolean' ? raw.autoConfirmVictory : base.autoConfirmVictory,
-    spriteMode: raw.spriteMode === '2d' ? '2d' : '3d_showdown',
+    // Modo fixo 3D: a opção 2D/3D foi removida do jogo (roda como sempre rodou).
+    spriteMode: '3d_showdown',
     chatLanguage:
       typeof raw.chatLanguage === 'string' && CHAT_LANG_SET.has(raw.chatLanguage)
         ? (raw.chatLanguage as ChatLanguageCode)
