@@ -38,7 +38,7 @@ import {
 import { OptionsModal } from './OptionsModal';
 import { GameGuideModal } from './GameGuideModal';
 import { SupportModal } from './SupportModal';
-import { formatKeyLabel, useGameSettings } from '../utils/settings';
+import { formatKeyLabel, updateGameSettings, useGameSettings } from '../utils/settings';
 import { getActiveSeasonalEvent, seasonalEventDaysRemaining } from '../data/seasonalEvents';
 import { useTranslate, useUiLanguage, optionLabel, seasonalEventName } from '../utils/i18n';
 
@@ -134,6 +134,7 @@ const DECOR_OPTIONS: { value: TrainerHairDecor; label: string }[] = [
 
 interface LookPreset {
   label: string;
+  labelEn: string;
   hairStyle: TrainerHairStyle;
   hairColor: string;
   hatStyle: TrainerHatStyle;
@@ -148,6 +149,7 @@ interface LookPreset {
 const LOOK_PRESETS: LookPreset[] = [
   {
     label: 'Kanto Herói',
+    labelEn: 'Kanto Hero',
     hairStyle: 'spiky',
     hairColor: '#1e293b',
     hatStyle: 'classic',
@@ -160,6 +162,7 @@ const LOOK_PRESETS: LookPreset[] = [
   },
   {
     label: 'Kalos Moda',
+    labelEn: 'Kalos Fashion',
     hairStyle: 'bob',
     hairColor: '#d97706',
     hatStyle: 'beret',
@@ -172,6 +175,7 @@ const LOOK_PRESETS: LookPreset[] = [
   },
   {
     label: 'Alola Verão',
+    labelEn: 'Alola Summer',
     hairStyle: 'twin_tails',
     hairColor: '#0ea5e9',
     hatStyle: 'straw_hat',
@@ -184,6 +188,7 @@ const LOOK_PRESETS: LookPreset[] = [
   },
   {
     label: 'Ninja Johto',
+    labelEn: 'Johto Ninja',
     hairStyle: 'ponytail',
     hairColor: '#6d28d9',
     hatStyle: 'bandana',
@@ -196,6 +201,7 @@ const LOOK_PRESETS: LookPreset[] = [
   },
   {
     label: 'Campeão Real',
+    labelEn: 'Royal Champion',
     hairStyle: 'long',
     hairColor: '#cbd5e1',
     hatStyle: 'crown',
@@ -210,27 +216,34 @@ const LOOK_PRESETS: LookPreset[] = [
 
 const PREVIEW_DIRS: Direction[] = ['down', 'right', 'up', 'left'];
 
-function formatAuthError(err: unknown): string {
+function formatAuthError(err: unknown, lang: 'pt' | 'en' = 'pt'): string {
+  const en = lang === 'en';
   const code = (err as { code?: string })?.code || '';
   if (code.includes('auth/operation-not-allowed')) {
-    return 'Login por E-mail/Senha ainda não está ativado no servidor. Use "Entrar com Google" para jogar online agora!';
+    return en
+      ? 'Email/password login is not enabled on the server yet. Use "Sign in with Google" to play online now!'
+      : 'Login por E-mail/Senha ainda não está ativado no servidor. Use "Entrar com Google" para jogar online agora!';
   }
   if (code.includes('auth/invalid-credential') || code.includes('auth/wrong-password') || code.includes('auth/user-not-found')) {
-    return 'E-mail ou senha incorretos. Confira seus dados ou crie uma nova conta.';
+    return en
+      ? 'Incorrect email or password. Check your details or create a new account.'
+      : 'E-mail ou senha incorretos. Confira seus dados ou crie uma nova conta.';
   }
   if (code.includes('auth/email-already-in-use')) {
-    return 'Este e-mail já está cadastrado. Mude para a aba "Entrar".';
+    return en
+      ? 'This email is already registered. Switch to the "Log in" tab.'
+      : 'Este e-mail já está cadastrado. Mude para a aba "Entrar".';
   }
   if (code.includes('auth/weak-password')) {
-    return 'A senha precisa ter pelo menos 6 caracteres.';
+    return en ? 'Your password needs at least 6 characters.' : 'A senha precisa ter pelo menos 6 caracteres.';
   }
   if (code.includes('auth/invalid-email')) {
-    return 'Digite um endereço de e-mail válido.';
+    return en ? 'Enter a valid email address.' : 'Digite um endereço de e-mail válido.';
   }
   if (code.includes('auth/popup-closed-by-user')) {
-    return 'Login com Google cancelado.';
+    return en ? 'Google sign-in was cancelled.' : 'Login com Google cancelado.';
   }
-  return err instanceof Error ? err.message : 'Falha na autenticação. Tente novamente.';
+  return err instanceof Error ? err.message : en ? 'Authentication failed. Please try again.' : 'Falha na autenticação. Tente novamente.';
 }
 
 const ColorSwatchRow: React.FC<{
@@ -492,7 +505,7 @@ export const TitleScreen: React.FC<Props> = ({
     const cleanEmail = email.trim();
     const cleanName = trainerName.trim() || 'Treinador';
     if (!cleanEmail || !password) {
-      setAuthError('Preencha e-mail e senha.');
+      setAuthError(uiLang === 'en' ? 'Please enter your email and password.' : 'Preencha e-mail e senha.');
       return;
     }
 
@@ -501,14 +514,18 @@ export const TitleScreen: React.FC<Props> = ({
       if (authTab === 'register') {
         await registerWithEmailPassword(cleanEmail, password, cleanName);
         sound.playBadge();
-        setAuthNotice('Conta criada com sucesso! Seu progresso será salvo automaticamente na nuvem.');
+        setAuthNotice(
+          uiLang === 'en'
+            ? 'Account created successfully! Your progress will be saved automatically to the cloud.'
+            : 'Conta criada com sucesso! Seu progresso será salvo automaticamente na nuvem.',
+        );
       } else {
         await loginWithEmailPassword(cleanEmail, password);
         sound.playBadge();
       }
     } catch (err) {
       sound.playHit();
-      setAuthError(formatAuthError(err));
+      setAuthError(formatAuthError(err, uiLang));
     } finally {
       setAuthBusy(false);
     }
@@ -523,7 +540,7 @@ export const TitleScreen: React.FC<Props> = ({
       sound.playBadge();
     } catch (err) {
       sound.playHit();
-      setAuthError(formatAuthError(err));
+      setAuthError(formatAuthError(err, uiLang));
     } finally {
       setAuthBusy(false);
     }
@@ -587,6 +604,40 @@ export const TitleScreen: React.FC<Props> = ({
       )}
 
       <div className="fixed top-3.5 right-3.5 z-30 flex items-center gap-2">
+        <div
+          className="flex items-center gap-1 rounded-xl bg-slate-900/90 border border-slate-700/80 p-1 shadow-lg backdrop-blur-md"
+          role="group"
+          aria-label={uiLang === 'en' ? 'Interface language' : 'Idioma da interface'}
+        >
+          <button
+            type="button"
+            aria-pressed={uiLang === 'pt'}
+            title="Português (BR)"
+            onClick={() => {
+              sound.playClick();
+              updateGameSettings((p) => ({ ...p, uiLanguage: 'pt' }));
+            }}
+            className={`min-h-[36px] px-2.5 rounded-lg text-[11px] font-black cursor-pointer transition ${
+              uiLang === 'pt' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            🇧🇷 PT-BR
+          </button>
+          <button
+            type="button"
+            aria-pressed={uiLang === 'en'}
+            title="Full English"
+            onClick={() => {
+              sound.playClick();
+              updateGameSettings((p) => ({ ...p, uiLanguage: 'en' }));
+            }}
+            className={`min-h-[36px] px-2.5 rounded-lg text-[11px] font-black cursor-pointer transition ${
+              uiLang === 'en' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            🇺🇸 ENGLISH
+          </button>
+        </div>
         <button
           type="button"
           onClick={() => {
@@ -648,7 +699,8 @@ export const TitleScreen: React.FC<Props> = ({
           </p>
 
           <p className="text-xs font-mono text-slate-300/90 tracking-tight">
-            WASD/Setas {tr('title.controls.move')} · Espaço/{formatKeyLabel(settings.overworldHotkeys.interact)}{' '}
+            WASD/{tr('title.controls.arrows')} {tr('title.controls.move')} · {tr('title.controls.space')}/
+            {formatKeyLabel(settings.overworldHotkeys.interact)}{' '}
             {tr('title.controls.interact')} · {formatKeyLabel(settings.overworldHotkeys.bike)} {tr('title.controls.bike')} ·{' '}
             {formatKeyLabel(settings.overworldHotkeys.fish)} {tr('title.controls.fish')} · Esc {tr('title.controls.menu')}
           </p>
@@ -807,7 +859,7 @@ export const TitleScreen: React.FC<Props> = ({
                         setEmail(e.target.value);
                         setAuthError('');
                       }}
-                      placeholder="treinador@email.com"
+                      placeholder={uiLang === 'en' ? 'trainer@email.com' : 'treinador@email.com'}
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
                       required
                     />
@@ -898,7 +950,7 @@ export const TitleScreen: React.FC<Props> = ({
                     onClick={() => applyPreset(preset)}
                     className="px-2 py-1 rounded-md bg-slate-950 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-semibold text-slate-200 cursor-pointer transition"
                   >
-                    {preset.label}
+                    {uiLang === 'en' ? preset.labelEn : preset.label}
                   </button>
                 ))}
                 <button
@@ -1203,7 +1255,7 @@ export const TitleScreen: React.FC<Props> = ({
                   onClick={() => saveCookieConsent(false, false)}
                   className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer"
                 >
-                  Somente essenciais
+                  {tr('title.cookieOnlyEssential')}
                 </button>
                 <button
                   type="button"
