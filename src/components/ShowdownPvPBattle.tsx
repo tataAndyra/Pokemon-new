@@ -1370,7 +1370,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
         screenShake ? 'animate-shake' : ''
       }`}
     >
-      <div className="max-w-7xl w-full mx-auto flex flex-col gap-2 flex-1 min-h-0">
+      <div className="max-w-7xl w-full mx-auto flex flex-col gap-2 lg:flex-1 lg:min-h-0">
         {/* Top Match Header Bar */}
         <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border border-slate-700/80 rounded-xl shrink-0 shadow-lg">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1709,13 +1709,13 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
         </div>
 
         {/* Main Split Layout: Arena + Command Deck (Left 8 cols) & Turn Log/Intel/Chat (Right 4 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 flex-1 min-h-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:flex-1 lg:min-h-0">
           {/* LEFT COLUMN: 2.5D Battle Stage + Controls */}
-          <div className="lg:col-span-8 flex flex-col gap-2 min-h-0">
+          <div className="lg:col-span-8 flex flex-col gap-2 lg:min-h-0">
             {/* 2.5D Stadium Stage */}
             <div
               ref={stageRef}
-              className="relative flex-1 min-h-[220px] rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950"
+              className="relative aspect-[16/10] sm:aspect-auto sm:flex-1 sm:min-h-[220px] rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950"
             >
               {!arenaImgError && (
                 <img
