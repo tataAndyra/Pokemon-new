@@ -133,7 +133,7 @@ export const FactoryTeamsModal: React.FC<Props> = ({ onSelectTeam, onClose }) =>
                       <div
                         key={p.uid}
                         className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 flex items-center gap-1.5"
-                        title={`${p.name} (${p.ability}) @ ${p.heldItem || uiLang === 'en' ? 'No item' : 'Sem item'} · ${p.moves.map((m) => m.name).join(', ')}`}
+                        title={`${p.name} (${p.ability}) @ ${p.heldItem || (uiLang === 'en' ? 'No item' : 'Sem item')} · ${p.moves.map((m) => m.name).join(', ')}`}
                       >
                         <img
                           src={p.sprite}

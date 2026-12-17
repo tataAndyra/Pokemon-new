@@ -294,7 +294,7 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
                         <div className="w-10 h-10 rounded-lg bg-slate-700/70 flex items-center justify-center text-slate-400 font-black text-sm shrink-0">{i + 1}</div>
                       )}
                       <span className="min-w-0">
-                        <span className="block text-xs font-bold text-white truncate max-w-[130px] md:max-w-none">{s.speciesName || uiLang === 'en' ? `Empty Slot ${i + 1}` : `Slot ${i + 1} vazio`}</span>
+                        <span className="block text-xs font-bold text-white truncate max-w-[130px] md:max-w-none">{s.speciesName || (uiLang === 'en' ? `Empty Slot ${i + 1}` : `Slot ${i + 1} vazio`)}</span>
                         <span className="block text-[10px] text-slate-400 truncate max-w-[130px] md:max-w-none">
                           {s.speciesName ? [s.item || (uiLang === 'en' ? 'no item' : 'sem item'), s.nature].filter(Boolean).join(' · ') : uiLang === 'en' ? 'tap to build' : 'toque para montar'}
                         </span>
@@ -495,7 +495,7 @@ export const TeamBuilderModal: React.FC<Props> = ({ currentTeam, onImportTeam, o
                             className={`w-full min-h-11 px-3 py-2 rounded-xl border text-left text-sm cursor-pointer flex items-center justify-between gap-2 ${isEditing ? 'bg-violet-600/25 border-violet-400/60' : 'bg-slate-800 border-slate-600 hover:bg-slate-750'}`}
                           >
                             <span className="min-w-0">
-                              <span className="block font-semibold text-white truncate">{mv || uiLang === 'en' ? `Move ${mi + 1} — empty` : `Golpe ${mi + 1} — vazio`}</span>
+                              <span className="block font-semibold text-white truncate">{mv || (uiLang === 'en' ? `Move ${mi + 1} — empty` : `Golpe ${mi + 1} — vazio`)}</span>
                               {found && <span className="block text-[10px] text-slate-400">{found.type} · {found.category} · {uiLang === 'en' ? 'Power ' : 'Poder '}{found.power || '—'} · Acc {found.accuracy}%</span>}
                             </span>
                             {mv && (

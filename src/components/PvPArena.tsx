@@ -603,7 +603,7 @@ export const PvPArena: React.FC<Props> = ({
                 {pvpTeam.map((p) => (
                   <div
                     key={p.uid}
-                    title={`${p.name} @ ${p.heldItem || uiLang === 'en' ? 'No item' : 'Sem item'} (${p.nature}) · ${p.moves.map((m) => m.name).join(', ')}`}
+                    title={`${p.name} @ ${p.heldItem || (uiLang === 'en' ? 'No item' : 'Sem item')} (${p.nature}) · ${p.moves.map((m) => m.name).join(', ')}`}
                     className="bg-slate-900 border border-slate-800 rounded-lg p-2 flex flex-col items-center text-center"
                   >
                     <img
@@ -614,7 +614,7 @@ export const PvPArena: React.FC<Props> = ({
                     />
                     <span className="text-[10px] font-bold text-white truncate w-full">{p.name}</span>
                     <span className="text-[9px] font-mono text-amber-300 truncate w-full">
-                      {p.heldItem || uiLang === 'en' ? 'No Item' : 'Sem Item'}
+                      {p.heldItem || (uiLang === 'en' ? 'No Item' : 'Sem Item')}
                     </span>
                     <span className="text-[9px] text-slate-400 truncate w-full">{p.ability}</span>
                   </div>

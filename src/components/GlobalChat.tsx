@@ -442,7 +442,7 @@ export const GlobalChat: React.FC<Props> = ({
           {(sendError || translating) && (
             <div className="px-3 py-1 text-[10px] bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2 shrink-0">
               <span className={sendError ? 'text-red-400' : 'text-sky-300'}>
-                {sendError || uiLang === 'en' ? `Translating messages into ${currentLangMeta.label}...` : `Traduzindo mensagens para ${currentLangMeta.label}...`}
+                {sendError || (uiLang === 'en' ? `Translating messages into ${currentLangMeta.label}...` : `Traduzindo mensagens para ${currentLangMeta.label}...`)}
               </span>
             </div>
           )}

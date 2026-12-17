@@ -2242,7 +2242,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 {isPlayingEvents ? (
                   <div className="py-3 px-3 rounded-xl bg-slate-950/90 border border-amber-500/35 flex items-center justify-between text-xs">
                     <span className="text-amber-200 font-semibold truncate">
-                      {activeBanner || uiLang === 'en' ? 'Resolving turn in progress...' : 'Resolvendo turno em andamento...'}
+                      {(activeBanner || (uiLang === 'en' ? 'Resolving turn in progress...' : 'Resolvendo turno em andamento...'))}
                     </span>
                     <span className="font-mono font-bold text-amber-300 tabular-nums shrink-0 ml-2">
                       {uiLang === 'en' ? 'Turn' : 'Turno'} {displayRoom.turn}

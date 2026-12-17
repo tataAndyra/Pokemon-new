@@ -6542,7 +6542,7 @@ export const BattleScreen: React.FC<Props> = ({
         moveType: activePlayerTypes[0] || 'Normal',
       },
     });
-    pushLog(uiLang === 'en' ? `⚡ ${player.name} is Mega Evolving into ${playerSpecies?.megaName || uiLang === 'en' ? 'Mega Form' : 'Mega Forma'}!` : `⚡ ${player.name} está Mega Evoluindo para ${playerSpecies?.megaName || 'Mega Forma'}!`);
+    pushLog(uiLang === 'en' ? `⚡ ${player.name} is Mega Evolving into ${playerSpecies?.megaName || 'Mega Form'}!` : `⚡ ${player.name} está Mega Evoluindo para ${playerSpecies?.megaName || 'Mega Forma'}!`);
     schedule(() => {
       setIsMega(true);
       isMegaRef.current = true;
@@ -6973,7 +6973,7 @@ export const BattleScreen: React.FC<Props> = ({
     // Trapping (espelho PvP): troca voluntária bloqueada (pivot/faint forçado escapam)
     if (!pivotPendingRef.current) {
       if (playerTrapRef.current && playerTrapRef.current.turns > 0) {
-        pushLog(uiLang === 'en' ? `🌀 ${party[activeIdx]?.name || uiLang === 'en' ? 'Your Pokémon' : 'Seu Pokémon'} is trapped and cannot switch!` : `🌀 ${party[activeIdx]?.name || 'Seu Pokémon'} está preso e não pode trocar!`);
+        pushLog(uiLang === 'en' ? `🌀 ${party[activeIdx]?.name || 'Your Pokémon'} is trapped and cannot switch!` : `🌀 ${party[activeIdx]?.name || 'Seu Pokémon'} está preso e não pode trocar!`);
         return;
       }
       const curMon = party[activeIdx];

@@ -2597,7 +2597,7 @@ export default function App() {
       const goal = leg.dexGoal ?? ev.dexGoal;
       const progress = countEventSpecies(caughtSpeciesIds, huntIds);
       const huntName =
-        (leg.zoneId && WORLD_ZONES[leg.zoneId]?.name) || (ev.huntZoneId && WORLD_ZONES[ev.huntZoneId]?.name) || uiLang === 'en' ? 'event region' : 'região do evento';
+        (leg.zoneId && WORLD_ZONES[leg.zoneId]?.name) || (ev.huntZoneId && WORLD_ZONES[ev.huntZoneId]?.name) || (uiLang === 'en' ? 'event region' : 'região do evento');
       const requiresName = leg.requiresSpeciesId
         ? POKEMON_SPECIES.find((s) => s.id === leg.requiresSpeciesId)?.name
         : undefined;
@@ -4094,7 +4094,7 @@ export default function App() {
               if (firebaseUser) {
                 try {
                   await createGlobalMarketListing({
-                    sellerName: publicTrainerName || uiLang === 'en' ? 'Trainer' : 'Treinador',
+                    sellerName: publicTrainerName || (uiLang === 'en' ? 'Trainer' : 'Treinador'),
                     type: 'pokemon',
                     pokemon,
                     price,
@@ -4110,7 +4110,7 @@ export default function App() {
                 setListings((prev) => [
                   {
                     id: `mkt-${Date.now()}`,
-                    sellerName: publicTrainerName || uiLang === 'en' ? 'You' : 'Você',
+                    sellerName: publicTrainerName || (uiLang === 'en' ? 'You' : 'Você'),
                     type: 'pokemon',
                     pokemon,
                     price,
@@ -4136,7 +4136,7 @@ export default function App() {
               if (firebaseUser) {
                 try {
                   await createGlobalMarketListing({
-                    sellerName: publicTrainerName || uiLang === 'en' ? 'Trainer' : 'Treinador',
+                    sellerName: publicTrainerName || (uiLang === 'en' ? 'Trainer' : 'Treinador'),
                     type: 'item',
                     item: listingItem,
                     price,
@@ -4152,7 +4152,7 @@ export default function App() {
                 setListings((prev) => [
                   {
                     id: `mkt-${Date.now()}`,
-                    sellerName: publicTrainerName || uiLang === 'en' ? 'You' : 'Você',
+                    sellerName: publicTrainerName || (uiLang === 'en' ? 'You' : 'Você'),
                     type: 'item',
                     item: listingItem,
                     price,
@@ -4185,7 +4185,7 @@ export default function App() {
                 return false;
               }
               try {
-                await purchaseGlobalMarketListing(listing.id, publicTrainerName || uiLang === 'en' ? 'Trainer' : 'Treinador');
+                await purchaseGlobalMarketListing(listing.id, publicTrainerName || (uiLang === 'en' ? 'Trainer' : 'Treinador'));
               } catch (err) {
                 addNotification(
                   err instanceof Error ? err.message : uiLang === 'en' ? 'Could not complete the purchase.' : 'Não foi possível concluir a compra.'
