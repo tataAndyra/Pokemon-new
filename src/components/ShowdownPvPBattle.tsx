@@ -2056,8 +2056,8 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
 
               {/* TEAM PREVIEW OVERLAY */}
               {displayRoom.phase === 'team_preview' && (
-                <div className="absolute inset-0 z-30 bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-3">
-                  <div className="bg-slate-900/95 border border-slate-700 rounded-2xl p-4 max-w-2xl w-full shadow-2xl flex flex-col gap-3">
+                <div className="absolute inset-0 z-30 bg-slate-950/82 backdrop-blur-md flex items-start sm:items-center justify-center p-2 sm:p-3 overflow-y-auto">
+                  <div className="bg-slate-900/95 border border-slate-700 rounded-2xl p-3 sm:p-4 max-w-2xl w-full shadow-2xl flex flex-col gap-2 sm:gap-3 my-auto">
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="font-display font-bold text-sm sm:text-base text-white">
@@ -2072,7 +2072,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                       </span>
                     </div>
 
-                    <div className="bg-slate-950/80 border border-rose-500/30 rounded-xl p-2.5">
+                    <div className="hidden sm:block bg-slate-950/80 border border-rose-500/30 rounded-xl p-2.5">
                       <div className="text-[10px] font-mono uppercase text-rose-300 mb-1.5">
                         {uiLang === 'en' ? 'Team of' : 'Equipe de'} {opp.name}
                       </div>
@@ -2603,7 +2603,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
           </div>
 
           {/* RIGHT COLUMN: Turn Log + Opponent Intel + Multiplayer Chat */}
-          <aside className="lg:col-span-4 bg-slate-900/95 border border-slate-700/80 rounded-2xl flex flex-col h-[300px] lg:h-auto lg:min-h-[190px] lg:max-h-none overflow-hidden shadow-xl order-last">
+          <aside className="lg:col-span-4 bg-slate-900/95 border border-slate-700/80 rounded-2xl flex flex-col h-[250px] lg:h-auto lg:min-h-[190px] lg:max-h-none overflow-hidden shadow-xl order-last">
             <div className="grid grid-cols-3 border-b border-slate-800 shrink-0">
               <button
                 onClick={() => setRightTab('log')}
