@@ -1366,7 +1366,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
 
   return (
     <div
-      className={`h-dvh w-screen bg-slate-950 text-slate-100 flex flex-col p-2 sm:p-3 overflow-y-auto ${
+      className={`min-h-dvh w-screen bg-slate-950 text-slate-100 flex flex-col p-2 sm:p-3 lg:h-dvh lg:overflow-hidden ${
         screenShake ? 'animate-shake' : ''
       }`}
     >
