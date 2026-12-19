@@ -207,7 +207,15 @@ export const GlobalChat: React.FC<Props> = ({
   if (inBattle) return null;
 
   return (
-    <div className={`fixed z-50 flex flex-col items-end ${coarsePointer && !isOpen ? 'bottom-2 right-2' : 'bottom-4 right-4'}`}>
+    <div
+      className={`fixed z-50 flex flex-col items-end ${
+        isOpen
+          ? 'bottom-4 right-2 sm:right-4'
+          : coarsePointer
+            ? 'bottom-[calc(max(12px,env(safe-area-inset-bottom))+104px)] right-2'
+            : 'bottom-4 right-4'
+      }`}
+    >
       {!isOpen && !inBattle &&
         (coarsePointer ? (
           <button

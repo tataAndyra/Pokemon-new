@@ -4717,13 +4717,13 @@ export default function App() {
       <button
         type="button"
         onClick={() => setShowDevPanel((s) => !s)}
-        className="fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+96px)] right-4 z-[80] min-h-11 min-w-11 rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
+        className="fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+164px)] sm:bottom-[calc(max(12px,env(safe-area-inset-bottom))+96px)] right-2 sm:right-4 z-[80] min-h-11 min-w-11 rounded-full bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-black px-4 py-2.5 shadow-lg shadow-black/50 border border-fuchsia-300/50 cursor-pointer"
         title={uiLang === 'en' ? 'DEV Mode: badges, teleport and resources' : "Modo DEV: insígnias, teleporte e recursos"}
       >
         🛠️ DEV
       </button>
       {showDevPanel && (
-        <div className="fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+64px)] right-4 z-[80] w-[320px] max-w-[92vw] max-h-[calc(100dvh-180px)] overflow-y-auto rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
+        <div className="fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+132px)] sm:bottom-[calc(max(12px,env(safe-area-inset-bottom))+64px)] right-2 sm:right-4 z-[80] w-[320px] max-w-[92vw] max-h-[calc(100dvh-180px)] overflow-y-auto rounded-2xl bg-slate-950/95 border border-fuchsia-400/40 shadow-2xl shadow-black/70 p-4 text-white">
           <div className="flex items-center justify-between mb-1">
             <div className="font-black text-sm">{uiLang === 'en' ? '🛠️ DEV MODE' : '🛠️ MODO DEV'}</div>
             <button type="button" onClick={() => setShowDevPanel(false)} className="text-slate-400 hover:text-white text-lg leading-none cursor-pointer">×</button>
