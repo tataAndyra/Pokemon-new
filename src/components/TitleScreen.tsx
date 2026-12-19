@@ -603,9 +603,9 @@ export const TitleScreen: React.FC<Props> = ({
         </>
       )}
 
-      <div className="fixed top-3.5 right-3.5 z-30 flex items-center gap-2">
+      <div className="fixed top-3.5 right-3.5 z-30 flex flex-wrap justify-end items-center gap-2 max-w-[calc(100vw-1.75rem)]">
         <div
-          className="flex items-center gap-1 rounded-xl bg-slate-900/90 border border-slate-700/80 p-1 shadow-lg backdrop-blur-md"
+          className="flex items-center gap-1 rounded-xl bg-slate-900/90 border border-slate-700/80 p-1 shadow-lg backdrop-blur-md shrink-0"
           role="group"
           aria-label={uiLang === 'en' ? 'Interface language' : 'Idioma da interface'}
         >
@@ -617,11 +617,11 @@ export const TitleScreen: React.FC<Props> = ({
               sound.playClick();
               updateGameSettings((p) => ({ ...p, uiLanguage: 'pt' }));
             }}
-            className={`min-h-[36px] px-2.5 rounded-lg text-[11px] font-black cursor-pointer transition ${
+            className={`min-h-[36px] px-2 rounded-lg text-[11px] font-black cursor-pointer transition whitespace-nowrap ${
               uiLang === 'pt' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
             }`}
           >
-            🇧🇷 PT-BR
+            🇧🇷 <span className="hidden min-[420px]:inline">PT-BR</span><span className="min-[420px]:hidden">PT</span>
           </button>
           <button
             type="button"
@@ -631,11 +631,11 @@ export const TitleScreen: React.FC<Props> = ({
               sound.playClick();
               updateGameSettings((p) => ({ ...p, uiLanguage: 'en' }));
             }}
-            className={`min-h-[36px] px-2.5 rounded-lg text-[11px] font-black cursor-pointer transition ${
+            className={`min-h-[36px] px-2 rounded-lg text-[11px] font-black cursor-pointer transition whitespace-nowrap ${
               uiLang === 'en' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
             }`}
           >
-            🇺🇸 ENGLISH
+            🇺🇸 <span className="hidden min-[420px]:inline">ENGLISH</span><span className="min-[420px]:hidden">EN</span>
           </button>
         </div>
         <button
