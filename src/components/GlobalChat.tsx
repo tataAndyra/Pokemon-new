@@ -202,12 +202,12 @@ export const GlobalChat: React.FC<Props> = ({
   const activeChannelMeta = CHAT_CHANNELS.find((c) => c.id === activeChannel) || CHAT_CHANNELS[0];
   const currentLangMeta = CHAT_LANGUAGES.find((l) => l.code === settings.chatLanguage) || CHAT_LANGUAGES[0];
 
+  // Mobile: durante batalha o flutuante some inteiro (painel inclusive) —
+  // antes, chat aberto sobre o mapa continuava por cima dos botões.
+  if (inBattle) return null;
+
   return (
-    <div
-      className={`fixed z-50 flex flex-col items-end ${
-        (inBattle || coarsePointer) && !isOpen ? 'bottom-2 right-2' : 'bottom-4 right-4'
-      }`}
-    >
+    <div className={`fixed z-50 flex flex-col items-end ${coarsePointer && !isOpen ? 'bottom-2 right-2' : 'bottom-4 right-4'}`}>
       {!isOpen && !inBattle &&
         (coarsePointer ? (
           <button

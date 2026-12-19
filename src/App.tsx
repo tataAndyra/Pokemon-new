@@ -4712,7 +4712,7 @@ export default function App() {
       />
 
       {/* DEV MODE: acesso total p/ teste — só dono/localhost, botão acima do chat */}
-      {isDevOwner && !activeBattle && !activeModal && (
+      {isDevOwner && !activeBattle && !pvpSocket.room && !activeModal && (
         <>
       <button
         type="button"
