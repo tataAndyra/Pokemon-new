@@ -1472,7 +1472,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
         </header>
 
         {/* Dedicated PvP Status Header Bar (Player & Opponent HP cards 100% outside arena stage, zero sprite collision) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0 z-20">
+        <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 shrink-0 z-20">
           {/* Player HP Card */}
           {myActive && myOnField ? (() => {
             const myStatusUi = getStatusUi(myActive.status);
@@ -1480,11 +1480,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
               myActive.formName || (myIsMega ? myActive.megaName || `Mega ${myActive.name}` : myActive.name);
             return (
               <div
-                className={`bg-slate-900/92 backdrop-blur-sm border rounded-xl px-3 py-2 shadow-md transition-colors ${
+                className={`bg-slate-900/92 backdrop-blur-sm border rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 shadow-md transition-colors ${
                   myStatusUi?.cardAccentClass || 'border-emerald-400/40'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5 mb-1">
+                <div className="hidden sm:flex items-center justify-between gap-1.5 mb-1">
                   <span className="text-[10px] font-mono text-emerald-300/90 truncate flex items-center gap-1 flex-wrap">
                     <span>
                       {me.name} {me.readyAction && displayRoom.phase === 'battle' ? '· ✓' : ''}
@@ -1542,7 +1542,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     />
                   )}
                   <div
-                    className={`flex-1 h-2 rounded-full overflow-hidden border ${
+                    className={`flex-1 h-1.5 sm:h-2 rounded-full overflow-hidden border ${
                       myStatusUi?.hpTrackClass || 'bg-slate-950/80 border-white/10'
                     }`}
                   >
@@ -1557,7 +1557,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-1 tabular-nums gap-1">
+                <div className="hidden sm:flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-1 tabular-nums gap-1">
                   <div className="flex items-center gap-1 min-w-0 flex-wrap">
                     <span className="text-slate-300/80 truncate">{myActiveTypes.join('/')}</span>
                     {myStageBadges.map((b) => (
@@ -1597,11 +1597,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
               oppActive.formName || (oppIsMega ? oppActive.megaName || `Mega ${oppActive.name}` : oppActive.name);
             return (
               <div
-                className={`bg-slate-900/92 backdrop-blur-sm border rounded-xl px-3 py-2 shadow-md transition-colors ${
+                className={`bg-slate-900/92 backdrop-blur-sm border rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 shadow-md transition-colors ${
                   oppStatusUi?.cardAccentClass || 'border-rose-400/40'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5 mb-1">
+                <div className="hidden sm:flex items-center justify-between gap-1.5 mb-1">
                   <TeamPips team={opp.team} activeIdx={opp.activeIdx} alignRight />
                   <span className="text-[10px] font-mono text-rose-300/90 truncate flex items-center gap-1 flex-wrap justify-end">
                     {opp.stealthRock && (
@@ -1659,7 +1659,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                     />
                   )}
                   <div
-                    className={`flex-1 h-2 rounded-full overflow-hidden border ${
+                    className={`flex-1 h-1.5 sm:h-2 rounded-full overflow-hidden border ${
                       oppStatusUi?.hpTrackClass || 'bg-slate-950/80 border-white/10'
                     }`}
                   >
@@ -1674,7 +1674,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-1 tabular-nums gap-1">
+                <div className="hidden sm:flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-1 tabular-nums gap-1">
                   <div className="flex items-center gap-1 min-w-0 flex-wrap">
                     <span className="text-slate-300/80 truncate">{oppActiveTypes.join('/')}</span>
                     {oppStageBadges.map((b) => (
