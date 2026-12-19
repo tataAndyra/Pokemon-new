@@ -1397,7 +1397,9 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <AudioControlButton placement="down" align="right" />
+            <span className="hidden sm:contents">
+              <AudioControlButton placement="down" align="right" />
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -1405,7 +1407,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
                 setOptionsOpen(true);
               }}
               title={uiLang === 'en' ? 'Options & Hotkeys' : 'Opções & Hotkeys'}
-              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-lg text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition"
+              className="hidden sm:flex px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-lg text-[11px] font-bold items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition"
             >
               <Settings className="w-3.5 h-3.5 text-amber-300" />
               <span className="hidden sm:inline">{uiLang === 'en' ? 'Options' : 'Opções'}</span>

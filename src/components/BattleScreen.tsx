@@ -7373,7 +7373,7 @@ export const BattleScreen: React.FC<Props> = ({
               <button
                 onClick={() => { sound.playClick(); onFlee(); }}
                 disabled={busy}
-                className="min-h-11 px-3 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-600/80 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer transition whitespace-nowrap"
+                className="hidden sm:flex min-h-11 px-3 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-600/80 rounded-lg text-xs font-bold items-center gap-1 shrink-0 cursor-pointer transition whitespace-nowrap"
               >
                 <ChevronLeft className="w-3.5 h-3.5" /> {tr('battle.flee')}
               </button>
@@ -7389,7 +7389,7 @@ export const BattleScreen: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
             {isMega && (
               <span className="px-2 py-0.5 bg-amber-500/20 border border-amber-400 rounded-md text-[11px] font-mono font-bold text-amber-300 whitespace-nowrap">
                 MEGA
@@ -7423,20 +7423,22 @@ export const BattleScreen: React.FC<Props> = ({
                 setOptionsOpen(true);
               }}
               title={uiLang === 'en' ? 'Options and Hotkeys' : 'Opções e Hotkeys'}
-              className="min-h-11 min-w-11 px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
+              className="hidden sm:flex min-h-11 min-w-11 px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-xs font-bold text-slate-200 items-center justify-center gap-1.5 cursor-pointer transition shrink-0"
             >
               <Settings className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">{uiLang === 'en' ? 'Options' : 'Opções'}</span>
+              <span>{uiLang === 'en' ? 'Options' : 'Opções'}</span>
             </button>
-            <AudioControlButton placement="down" align="right" />
+            <span className="hidden sm:contents">
+              <AudioControlButton placement="down" align="right" />
+            </span>
           </div>
         </div>
 
         {/* Dedicated Battle Status Header Bar (Player & Enemy HP cards 100% outside arena stage, zero sprite collision) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0 z-20">
+        <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 shrink-0 z-20">
           {/* Player HP Card */}
           <div
-            className={`bg-slate-900/92 backdrop-blur-sm border rounded-xl px-3 py-2 shadow-md transition-colors ${
+            className={`bg-slate-900/92 backdrop-blur-sm border rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 shadow-md transition-colors ${
               playerStatusUi?.cardAccentClass || 'border-emerald-400/40'
             }`}
           >
@@ -7461,7 +7463,7 @@ export const BattleScreen: React.FC<Props> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-[10px] font-mono mb-1 flex-wrap">
+            <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-mono mb-1 flex-wrap">
               <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title={uiLang === 'en' ? 'Ability' : 'Habilidade'}>✦ {getEffectiveAbility(player, isMega) || '—'}</span>
               <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title={uiLang === 'en' ? 'Equipped item' : 'Item equipado'}>🎒 {player.heldItem || (uiLang === 'en' ? 'no item' : 'sem item')}</span>
             </div>
@@ -7492,7 +7494,7 @@ export const BattleScreen: React.FC<Props> = ({
                 />
               )}
               <div
-                className={`flex-1 h-2 rounded-full overflow-hidden border ${
+                className={`flex-1 h-1.5 sm:h-2 rounded-full overflow-hidden border ${
                   playerStatusUi?.hpTrackClass || 'bg-slate-950/80 border-white/10'
                 }`}
               >
@@ -7507,7 +7509,7 @@ export const BattleScreen: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-1 tabular-nums gap-1">
+            <div className="hidden sm:flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-1 tabular-nums gap-1">
               <span className="text-slate-300/80 truncate">{activePlayerTypes.join('/')}</span>
               <span
                 className={`font-semibold shrink-0 ${
@@ -7519,7 +7521,7 @@ export const BattleScreen: React.FC<Props> = ({
             </div>
 
             {settings.showExpBar && (
-              <div className="mt-1.5 flex flex-col gap-0.5">
+              <div className="mt-1.5 hidden sm:flex flex-col gap-0.5">
                 <div className="flex items-center justify-between text-[9px] font-mono tabular-nums">
                   <span className="text-sky-300 font-bold tracking-wider flex items-center gap-1.5">
                     <span>EXP</span>
@@ -7659,7 +7661,7 @@ export const BattleScreen: React.FC<Props> = ({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-[10px] font-mono mb-0.5 flex-wrap">
+                      <div className="hidden sm:flex items-center gap-1.5 text-[10px] font-mono mb-0.5 flex-wrap">
                         <span className="px-1.5 py-[1px] rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 truncate" title={isEnemyAbilityKnown(eItem) ? (uiLang === 'en' ? 'Ability' : 'Habilidade') : uiLang === 'en' ? 'Unknown ability' : 'Habilidade desconhecida'}>✦ {isEnemyAbilityKnown(eItem) ? eItem.ability || '—' : '???'}</span>
                         <span className="px-1.5 py-[1px] rounded bg-amber-500/15 border border-amber-400/30 text-amber-200 truncate" title={isEnemyItemKnown(eItem) ? (uiLang === 'en' ? 'Equipped item' : 'Item equipado') : uiLang === 'en' ? 'Unknown item' : 'Item desconhecido'}>🎒 {isEnemyItemKnown(eItem) ? eItem.heldItem || (uiLang === 'en' ? 'no item' : 'sem item') : '???'}</span>
                       </div>
@@ -7690,7 +7692,7 @@ export const BattleScreen: React.FC<Props> = ({
                           />
                         )}
                         <div
-                          className={`flex-1 h-2 rounded-full overflow-hidden border ${
+                          className={`flex-1 h-1.5 sm:h-2 rounded-full overflow-hidden border ${
                             eStatusUi?.hpTrackClass || 'bg-slate-950/80 border-white/10'
                           }`}
                         >
@@ -7705,7 +7707,7 @@ export const BattleScreen: React.FC<Props> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-0.5 tabular-nums gap-1">
+                      <div className="hidden sm:flex items-center justify-between text-[10px] font-mono text-slate-200/90 mt-0.5 tabular-nums gap-1">
                         <span className="truncate text-slate-300/80">
                           {eItem.types.join('/')}
                           {rarityMeta ? ` · ${pokemonRarityLabel(eSp!.rarity, uiLang === 'en')}` : ''}
