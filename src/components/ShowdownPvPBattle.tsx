@@ -1715,7 +1715,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
             {/* 2.5D Stadium Stage */}
             <div
               ref={stageRef}
-              className="relative aspect-[16/10] sm:aspect-auto sm:flex-1 sm:min-h-[220px] rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950"
+              className="relative aspect-[16/9] sm:aspect-auto sm:flex-1 sm:min-h-[220px] rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950"
             >
               {!arenaImgError && (
                 <img
@@ -2601,7 +2601,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
           </div>
 
           {/* RIGHT COLUMN: Turn Log + Opponent Intel + Multiplayer Chat */}
-          <aside className="lg:col-span-4 bg-slate-900/95 border border-slate-700/80 rounded-2xl flex flex-col min-h-[190px] max-h-[260px] lg:max-h-none overflow-hidden shadow-xl">
+          <aside className="lg:col-span-4 bg-slate-900/95 border border-slate-700/80 rounded-2xl flex flex-col h-[300px] lg:h-auto lg:min-h-[190px] lg:max-h-none overflow-hidden shadow-xl order-last">
             <div className="grid grid-cols-3 border-b border-slate-800 shrink-0">
               <button
                 onClick={() => setRightTab('log')}
