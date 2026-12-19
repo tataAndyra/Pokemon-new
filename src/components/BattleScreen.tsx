@@ -7364,7 +7364,7 @@ export const BattleScreen: React.FC<Props> = ({
   const playerFallbackSrc = getPokemonFallbackUrl(player.speciesId, player.shiny, playerFormOpts);
 
   return (
-    <div className={`h-dvh w-screen bg-slate-950 text-slate-100 flex flex-col p-2.5 sm:p-4 overflow-y-auto ${screenShake ? 'animate-shake' : ''}`}>
+    <div className={`h-dvh w-screen bg-slate-950 text-slate-100 flex flex-col p-2.5 sm:p-4 overflow-hidden ${screenShake ? 'animate-shake' : ''}`}>
       <div className="max-w-5xl w-full mx-auto flex flex-col gap-2 sm:gap-3 flex-1 min-h-0">
         {/* Compact Top Battle Header */}
         <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/90 border border-slate-700/80 rounded-xl shrink-0 shadow-lg">

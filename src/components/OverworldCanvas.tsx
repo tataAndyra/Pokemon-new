@@ -6642,7 +6642,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   };
 
   return (
-    <div ref={containerRef} className="relative h-dvh w-screen overflow-hidden bg-slate-950 touch-none">
+    <div ref={containerRef} className="relative h-[100dvh] w-screen overflow-hidden bg-slate-950 touch-none lg:h-full">
       <canvas
         ref={canvasRef}
         className="block w-full h-full"

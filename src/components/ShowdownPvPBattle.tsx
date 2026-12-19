@@ -1366,11 +1366,11 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
 
   return (
     <div
-      className={`min-h-dvh w-screen bg-slate-950 text-slate-100 flex flex-col p-2 sm:p-3 lg:h-dvh lg:overflow-hidden ${
+      className={`h-dvh w-screen bg-slate-950 text-slate-100 flex flex-col p-2 sm:p-3 overflow-hidden ${
         screenShake ? 'animate-shake' : ''
       }`}
     >
-      <div className="max-w-7xl w-full mx-auto flex flex-col gap-2 lg:flex-1 lg:min-h-0">
+      <div className="max-w-7xl w-full mx-auto flex flex-col gap-2 flex-1 min-h-0">
         {/* Top Match Header Bar */}
         <header className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border border-slate-700/80 rounded-xl shrink-0 shadow-lg">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -1711,13 +1711,13 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
         </div>
 
         {/* Main Split Layout: Arena + Command Deck (Left 8 cols) & Turn Log/Intel/Chat (Right 4 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:flex-1 lg:min-h-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 flex-1 min-h-0">
           {/* LEFT COLUMN: 2.5D Battle Stage + Controls */}
-          <div className="lg:col-span-8 flex flex-col gap-2 lg:min-h-0">
+          <div className="lg:col-span-8 flex flex-col gap-2 min-h-0">
             {/* 2.5D Stadium Stage */}
             <div
               ref={stageRef}
-              className="relative aspect-[16/9] sm:aspect-auto sm:flex-1 sm:min-h-[220px] rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950"
+              className="relative flex-1 min-h-[180px] rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950"
             >
               {!arenaImgError && (
                 <img
@@ -2603,7 +2603,7 @@ export const ShowdownPvPBattle: React.FC<Props> = ({
           </div>
 
           {/* RIGHT COLUMN: Turn Log + Opponent Intel + Multiplayer Chat */}
-          <aside className="lg:col-span-4 bg-slate-900/95 border border-slate-700/80 rounded-2xl flex flex-col h-[250px] lg:h-auto lg:min-h-[190px] lg:max-h-none overflow-hidden shadow-xl order-last">
+          <aside className="lg:col-span-4 bg-slate-900/95 border border-slate-700/80 rounded-2xl flex flex-col h-[250px] lg:h-auto lg:min-h-[190px] lg:max-h-none overflow-hidden shadow-xl order-last shrink-0">
             <div className="grid grid-cols-3 border-b border-slate-800 shrink-0">
               <button
                 onClick={() => setRightTab('log')}
