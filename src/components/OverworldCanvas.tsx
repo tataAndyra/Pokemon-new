@@ -15,6 +15,7 @@ import {
 } from '../types/game';
 import { sound } from '../utils/audio';
 import { getOverworldFieldEffects } from '../utils/fieldAbilities';
+import { getRealtimePresences } from '../utils/realtime';
 import { getPokemonFallbackUrl, getPokemonSpriteUrl } from '../utils/sprites';
 import {
   drawCharacter,
@@ -69,6 +70,8 @@ interface Props {
   leadPokemon?: PokemonInstance;
   badges: string[];
   onlinePlayers?: { uid: string; username: string; x: number; y: number; style?: Record<string, string> }[];
+  useLiveRealtimePresences?: boolean;
+  selfUid?: string;
   onPlayerClick?: (op: { uid: string; username: string; x: number; y: number }) => void;
   onOpenSocialPanel?: () => void;
   defeatedNpcs: string[];
@@ -381,6 +384,8 @@ export const OverworldCanvas: React.FC<Props> = ({
   leadPokemon,
   badges,
   onlinePlayers = [],
+  useLiveRealtimePresences = false,
+  selfUid,
   onPlayerClick,
   onOpenSocialPanel,
   defeatedNpcs,
@@ -513,6 +518,8 @@ export const OverworldCanvas: React.FC<Props> = ({
     { uid: string; username: string; x: number; y: number; style?: Record<string, string> }[]
   >([]);
   onlinePlayersRef.current = onlinePlayers;
+  const liveRealtimeRef = useRef({ enabled: useLiveRealtimePresences, selfUid, zoneId: zone.id });
+  liveRealtimeRef.current = { enabled: useLiveRealtimePresences, selfUid, zoneId: zone.id };
   const [followerUseFallback, setFollowerUseFallback] = useState(false);
   const [followerSide, setFollowerSide] = useState<'front' | 'back'>('front');
   const followerSideRef = useRef<'front' | 'back'>('front');
@@ -5871,7 +5878,12 @@ export const OverworldCanvas: React.FC<Props> = ({
         const smoothMap = onlineSmoothRef.current;
         const seenOnline = new Set<string>();
         const jacketPalette = ['#dc2626', '#2563eb', '#059669', '#d97706', '#7c3aed', '#ec4899', '#0ea5e9'];
-        for (const op of onlinePlayersRef.current) {
+        const livePlayers = liveRealtimeRef.current.enabled
+          ? getRealtimePresences().filter(
+              (p) => p.zoneId === liveRealtimeRef.current.zoneId && p.uid !== liveRealtimeRef.current.selfUid
+            )
+          : onlinePlayersRef.current;
+        for (const op of livePlayers) {
           seenOnline.add(op.uid);
           const nowMs = performance.now();
           let sp = smoothMap.get(op.uid);
@@ -6658,7 +6670,12 @@ export const OverworldCanvas: React.FC<Props> = ({
           const wy = simRef.current.camY + ((e.clientY - rect.top) / rect.height) * viewH;
           const tx = Math.floor(wx / TILE_SIZE);
           const ty = Math.floor(wy / TILE_SIZE);
-          const op = onlinePlayers.find((p) => Math.round(p.x) === tx && Math.round(p.y) === ty);
+          const list = liveRealtimeRef.current.enabled
+            ? getRealtimePresences().filter(
+                (p) => p.zoneId === liveRealtimeRef.current.zoneId && p.uid !== liveRealtimeRef.current.selfUid
+              )
+            : onlinePlayers;
+          const op = list.find((p) => Math.round(p.x) === tx && Math.round(p.y) === ty);
           if (op) onPlayerClick(op);
         }}
         onPointerDown={onCanvasPointerDown}

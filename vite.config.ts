@@ -1,6 +1,5 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
@@ -9,29 +8,27 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
+    },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom)[\\/]/ },
+              { name: 'vendor-firebase', test: /[\\/]node_modules[\\/](firebase|@firebase)[\\/]/ },
+              { name: 'vendor-ui', test: /[\\/]node_modules[\\/](lucide-react|motion|framer-motion)[\\/]/ },
+              { name: 'game-world-data', test: /[\\/]src[\\/]data[\\/](worldMaps|interiors|dialogueEn)[\\/]/ },
+              { name: 'game-dex-data', test: /[\\/]src[\\/]data[\\/](pokemonData|canonLearnsets|moves|baseStatsOverride|abilitiesOverride|pokedexDirectory)[\\/]/ },
+            ],
+          },
+        },
+      },
+      chunkSizeWarningLimit: 1200,
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
@@ -50,6 +47,7 @@ export default defineConfig(() => {
                 '**/release-win/**',
                 '**/android/**',
                 '**/dist/**',
+                '**/assets-backup/**',
                 '**/test-out.txt',
                 '**/*.apk',
               ],

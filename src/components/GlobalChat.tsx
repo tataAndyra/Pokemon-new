@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { MessageSquare, Send, X, Languages, Lock, Megaphone, RefreshCw } from 'lucide-react';
-import { sendRealtimeChat, useRealtime } from '../utils/realtime';
+import { sendRealtimeChat, useRealtimeChat } from '../utils/realtime';
 import type { PvpGlobalAnnouncement } from '../types/pvp';
 import { sound } from '../utils/audio';
 import {
@@ -78,7 +78,7 @@ export const GlobalChat: React.FC<Props> = ({
   // Chat em tempo real via servidor próprio (/ws/realtime): SEM Firestore,
   // SEM cota. O histórico vem no `chat:history` e mensagens novas chegam por
   // broadcast enquanto a conexão está viva.
-  const realtime = useRealtime();
+  const realtime = useRealtimeChat();
   const chatMessages = isAuthenticated ? realtime.chat : [];
   const chatCount = chatMessages.length;
   useEffect(() => {

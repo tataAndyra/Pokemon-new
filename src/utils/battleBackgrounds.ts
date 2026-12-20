@@ -1,9 +1,9 @@
-import arenaBgUrl from '../assets/images/battle_bg_arena_1796184806291.jpg';
-import bossBgUrl from '../assets/images/battle_bg_boss_sanctum_1796267562389.jpg';
-import hordeBgUrl from '../assets/images/battle_bg_horde_clearing_1796267561202.jpg';
-import meadowBgUrl from '../assets/images/battle_bg_meadow_1796184804403.jpg';
-import waterBgUrl from '../assets/images/battle_bg_water_1796184805635.jpg';
-import titleBackdropUrl from '../assets/images/title_world_backdrop_1796181187068.jpg';
+import arenaBgUrl from '../assets/images/battle_bg_arena_1796184806291.webp';
+import bossBgUrl from '../assets/images/battle_bg_boss_sanctum_1796267562389.webp';
+import hordeBgUrl from '../assets/images/battle_bg_horde_clearing_1796267561202.webp';
+import meadowBgUrl from '../assets/images/battle_bg_meadow_1796184804403.webp';
+import waterBgUrl from '../assets/images/battle_bg_water_1796184805635.webp';
+import titleBackdropUrl from '../assets/images/title_world_backdrop_1796181187068.webp';
 
 export type BattleBiome = 'meadow' | 'water' | 'arena' | 'boss' | 'horde';
 

@@ -668,9 +668,10 @@ export const TitleScreen: React.FC<Props> = ({
           {/* LOGO GRANDE — PNG transparente do usuário, sem borda, sem filtro, sem máscara */}
           <div className="relative">
             <img
-              src="/logoeevee.png"
+              src="/logoeevee.webp"
               alt="PokeEevee"
               className="h-[min(58vh,42rem)] w-auto max-w-full object-contain drop-shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
+              decoding="async"
               referrerPolicy="no-referrer"
             />
           </div>

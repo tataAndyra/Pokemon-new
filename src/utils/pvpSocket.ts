@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import type { PokemonInstance } from '../types/game';
 import { auth } from '../services/firebase';
+import { getWebSocketUrl } from './serverUrl';
 import type {
   PvpBattleAction,
   PvpClientMessage,
@@ -58,8 +59,7 @@ export function usePvpSocket(
 
     const connect = () => {
       if (disposed) return;
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${proto}//${window.location.host}/ws/pvp`;
+      const url = getWebSocketUrl('/ws/pvp');
       const ws = new WebSocket(url);
       wsRef.current = ws;
 

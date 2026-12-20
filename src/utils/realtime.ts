@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { auth } from '../services/firebase';
+import { getWebSocketUrl } from './serverUrl';
 import type {
   RealtimeChatMessage,
   RealtimeClientMessage,
@@ -59,6 +60,14 @@ const initialState: RealtimeState = {
 
 let state: RealtimeState = initialState;
 const listeners = new Set<() => void>();
+const chatListeners = new Set<() => void>();
+const presenceListeners = new Set<() => void>();
+let chatSnapshot: Omit<RealtimeState, 'presences'> = {
+  connected: initialState.connected,
+  authed: initialState.authed,
+  chat: initialState.chat,
+  lastError: initialState.lastError,
+};
 
 let ws: WebSocket | null = null;
 let active = false;
@@ -89,7 +98,26 @@ let unauthorizedTimeout: number | null = null;
 const MAX_UNAUTHORIZED_RETRIES = 4;
 
 function setState(patch: Partial<RealtimeState>): void {
+  const prev = state;
   state = { ...state, ...patch };
+  const chatChanged =
+    prev.connected !== state.connected ||
+    prev.authed !== state.authed ||
+    prev.chat !== state.chat ||
+    prev.lastError !== state.lastError;
+  const presenceChanged = prev.presences !== state.presences;
+  if (chatChanged) {
+    chatSnapshot = {
+      connected: state.connected,
+      authed: state.authed,
+      chat: state.chat,
+      lastError: state.lastError,
+    };
+    for (const listener of chatListeners) listener();
+  }
+  if (presenceChanged) {
+    for (const listener of presenceListeners) listener();
+  }
   for (const listener of listeners) listener();
 }
 
@@ -166,8 +194,7 @@ async function connect(): Promise<void> {
   if (!active || ws) return;
   let url: string;
   try {
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    url = `${proto}//${window.location.host}/ws/realtime`;
+    url = getWebSocketUrl('/ws/realtime');
   } catch {
     scheduleReconnect();
     return;
@@ -392,11 +419,110 @@ export function subscribeRealtime(listener: () => void): () => void {
   };
 }
 
+export function subscribeRealtimeChat(listener: () => void): () => void {
+  chatListeners.add(listener);
+  return () => {
+    chatListeners.delete(listener);
+  };
+}
+
+export function subscribeRealtimePresences(listener: () => void): () => void {
+  presenceListeners.add(listener);
+  return () => {
+    presenceListeners.delete(listener);
+  };
+}
+
 export function getRealtimeState(): RealtimeState {
   return state;
 }
 
-/** Hook React: estado do tempo real (presenças, chat, conexão). */
+export function getRealtimeChatSnapshot(): Omit<RealtimeState, 'presences'> {
+  return chatSnapshot;
+}
+
+export function getRealtimePresences(): RealtimePresence[] {
+  return state.presences;
+}
+
+const EMPTY_PRESENCES: RealtimePresence[] = [];
+const noopSubscribe = () => () => {};
+const getEmptyPresences = () => EMPTY_PRESENCES;
+
+/** Hook React: estado completo do tempo real (use com moderação; prefira os hooks seletivos). */
 export function useRealtime(): RealtimeState {
   return useSyncExternalStore(subscribeRealtime, getRealtimeState, getRealtimeState);
+}
+
+/** Hook React: apenas conexão e chat (NÃO re-renderiza quando jogadores se movem no mapa). */
+export function useRealtimeChat(): Omit<RealtimeState, 'presences'> {
+  return useSyncExternalStore(
+    subscribeRealtimeChat,
+    getRealtimeChatSnapshot,
+    getRealtimeChatSnapshot
+  );
+}
+
+/** Hook React: snapshot de presenças, assinando somente quando `enabled` é true. */
+export function useRealtimePresences(enabled = true): RealtimePresence[] {
+  return useSyncExternalStore(
+    enabled ? subscribeRealtimePresences : noopSubscribe,
+    enabled ? getRealtimePresences : getEmptyPresences,
+    getEmptyPresences
+  );
+}
+
+const zoneMemberCache = new Map<string, { sig: string; list: RealtimePresence[] }>();
+
+/**
+ * Hook React: lista de outros jogadores na zona atual.
+ * Só re-renderiza quando alguém entra, sai ou muda de nome na zona —
+ * ignora atualizações de posição (x/y), mantendo o jogo liso mesmo com
+ * muitos jogadores online.
+ */
+export function useRealtimeZoneMembers(zoneId: string, selfUid?: string): RealtimePresence[] {
+  const cacheKey = `${zoneId}\u0000${selfUid || ''}`;
+  const getSnapshot = () => {
+    const filtered = state.presences.filter((p) => p.zoneId === zoneId && p.uid !== selfUid);
+    if (filtered.length === 0) {
+      zoneMemberCache.delete(cacheKey);
+      return EMPTY_PRESENCES;
+    }
+    const sig = filtered
+      .map((p) => `${p.uid}:${p.username}:${p.zoneId}`)
+      .sort()
+      .join('|');
+    const cached = zoneMemberCache.get(cacheKey);
+    if (cached && cached.sig === sig) {
+      return cached.list;
+    }
+    zoneMemberCache.set(cacheKey, { sig, list: filtered });
+    return filtered;
+  };
+  return useSyncExternalStore(subscribeRealtimePresences, getSnapshot, getEmptyPresences);
+}
+
+const otherPresenceCache = new Map<string, { sig: string; value: RealtimePresence | undefined }>();
+
+/**
+ * Hook React: acompanha presença de um único jogador (ex.: parceiro de troca).
+ * Só re-renderiza quando ele entra/sai ou troca de zona.
+ */
+export function useRealtimeOtherPresence(
+  otherUid: string | null | undefined
+): RealtimePresence | undefined {
+  const getSnapshot = () => {
+    if (!otherUid) return undefined;
+    const found = state.presences.find((p) => p.uid === otherUid);
+    const sig = found ? `${found.uid}:${found.zoneId}:${found.username}` : '';
+    const cached = otherPresenceCache.get(otherUid);
+    if (cached && cached.sig === sig) return cached.value;
+    otherPresenceCache.set(otherUid, { sig, value: found });
+    return found;
+  };
+  return useSyncExternalStore(
+    otherUid ? subscribeRealtimePresences : noopSubscribe,
+    getSnapshot,
+    () => undefined
+  );
 }

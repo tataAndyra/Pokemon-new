@@ -12,7 +12,7 @@ import {
   getHuntingCatchExp,
   getHuntingEncounterExp,
   grantSkillExp,
-} from './skills';
+} from './skills.ts';
 import { DIAMOND_ORE_TIER, GOLDEN_ORE_TIER, getOreTierForNode } from '../data/craftingRecipes';
 import { POKEMON_SPECIES } from '../data/pokemonData';
 import { createPokemonInstance } from '../data/typeChart';

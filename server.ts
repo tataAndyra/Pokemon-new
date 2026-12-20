@@ -24,6 +24,7 @@ function resolveFirebaseProjectId(): string {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '32kb' }));
 
   const projectId = resolveFirebaseProjectId();
@@ -93,7 +94,7 @@ async function startServer() {
       const rawMsg = err instanceof Error ? err.message : '';
       const userMsg =
         safeStatus === 503
-          ? 'Serviço de tradução indisponível (chave Gemini não configurada no servidor).'
+          ? 'Serviço de tradução temporariamente indisponível.'
           : safeStatus === 429
           ? 'Cota temporária de tradução atingida. Exibindo mensagens originais.'
           : rawMsg.includes('API_KEY') || safeStatus === 403

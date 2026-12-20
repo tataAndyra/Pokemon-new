@@ -95,9 +95,80 @@ import {
 } from './utils/fieldAbilities';
 import { TitleScreen } from './components/TitleScreen';
 import { OverworldCanvas } from './components/OverworldCanvas';
-import { PlayerTradeModal } from './components/PlayerTradeModal';
-import { BattleScreen, BattleVictorySummary, BattleSnapshot } from './components/BattleScreen';
+import type { BattleVictorySummary, BattleSnapshot } from './components/BattleScreen';
 import { MapEditor, applyMapOverrides } from './components/MapEditor';
+
+const loadBattleScreen = () =>
+  import('./components/BattleScreen').then((m) => ({ default: m.BattleScreen }));
+const BattleScreen = React.lazy(loadBattleScreen);
+const PlayerTradeModal = React.lazy(() =>
+  import('./components/PlayerTradeModal').then((m) => ({ default: m.PlayerTradeModal }))
+);
+const TeamPC = React.lazy(() =>
+  import('./components/TeamPC').then((m) => ({ default: m.TeamPC }))
+);
+const BagInventory = React.lazy(() =>
+  import('./components/BagInventory').then((m) => ({ default: m.BagInventory }))
+);
+const Pokedex = React.lazy(() =>
+  import('./components/Pokedex').then((m) => ({ default: m.Pokedex }))
+);
+const PvPArena = React.lazy(() =>
+  import('./components/PvPArena').then((m) => ({ default: m.PvPArena }))
+);
+const PokepasteModal = React.lazy(() =>
+  import('./components/PokepasteModal').then((m) => ({ default: m.PokepasteModal }))
+);
+const TeamBuilderModal = React.lazy(() =>
+  import('./components/TeamBuilderModal').then((m) => ({ default: m.TeamBuilderModal }))
+);
+const FactoryTeamsModal = React.lazy(() =>
+  import('./components/FactoryTeamsModal').then((m) => ({ default: m.FactoryTeamsModal }))
+);
+const VermilionTournamentsModal = React.lazy(() =>
+  import('./components/VermilionTournamentsModal').then((m) => ({ default: m.VermilionTournamentsModal }))
+);
+const ShowdownPvPBattle = React.lazy(() =>
+  import('./components/ShowdownPvPBattle').then((m) => ({ default: m.ShowdownPvPBattle }))
+);
+const Marketplace = React.lazy(() =>
+  import('./components/Marketplace').then((m) => ({ default: m.Marketplace }))
+);
+const Casino = React.lazy(() =>
+  import('./components/Casino').then((m) => ({ default: m.Casino }))
+);
+const EventsModal = React.lazy(() =>
+  import('./components/EventsModal').then((m) => ({ default: m.EventsModal }))
+);
+const TrainerProfile = React.lazy(() =>
+  import('./components/TrainerProfile').then((m) => ({ default: m.TrainerProfile }))
+);
+const FlyMapModal = React.lazy(() =>
+  import('./components/FlyMapModal').then((m) => ({ default: m.FlyMapModal }))
+);
+const HordeRadarModal = React.lazy(() =>
+  import('./components/HordeRadarModal').then((m) => ({ default: m.HordeRadarModal }))
+);
+const StoryCutsceneModal = React.lazy(() =>
+  import('./components/StoryModals').then((m) => ({ default: m.StoryCutsceneModal }))
+);
+const RegionalStarterModal = React.lazy(() =>
+  import('./components/StoryModals').then((m) => ({ default: m.RegionalStarterModal }))
+);
+import { OptionsModal } from './components/OptionsModal';
+const TrainerCustomizer = React.lazy(() => import('./components/TrainerCustomizer'));
+const CraftingModal = React.lazy(() =>
+  import('./components/CraftingModal').then((m) => ({ default: m.CraftingModal }))
+);
+const MoveServicesModal = React.lazy(() =>
+  import('./components/MoveServicesModal').then((m) => ({ default: m.MoveServicesModal }))
+);
+const TravelModal = React.lazy(() =>
+  import('./components/TravelModal').then((m) => ({ default: m.TravelModal }))
+);
+const DaycareFossilRelicModal = React.lazy(() =>
+  import('./components/DaycareFossilRelicModal').then((m) => ({ default: m.DaycareFossilRelicModal }))
+);
 
 // Snapshot de batalha (PvE): sobrevive a refresh/queda — volta pra batalha onde parou.
 const BATTLE_SNAP_KEY = 'pkm_battle_snapshot_v1';
@@ -127,31 +198,10 @@ function clearBattleSnapshot() {
     /* ignora */
   }
 }
-import { TeamPC } from './components/TeamPC';
-import { BagInventory } from './components/BagInventory';
-import { Pokedex } from './components/Pokedex';
-import { PvPArena } from './components/PvPArena';
-import { PokepasteModal } from './components/PokepasteModal';
-import { TeamBuilderModal } from './components/TeamBuilderModal';
-import { FactoryTeamsModal } from './components/FactoryTeamsModal';
-import { VermilionTournamentsModal } from './components/VermilionTournamentsModal';
-import { ShowdownPvPBattle } from './components/ShowdownPvPBattle';
 import { usePvpSocket } from './utils/pvpSocket';
-import { Marketplace } from './components/Marketplace';
-import { Casino } from './components/Casino';
-import { EventsModal } from './components/EventsModal';
-import { TrainerProfile } from './components/TrainerProfile';
-import { FlyMapModal } from './components/FlyMapModal';
-import { HordeRadarModal } from './components/HordeRadarModal';
 import { GlobalChat } from './components/GlobalChat';
-import { sendRealtimePresence, startRealtime, stopRealtime, useRealtime } from './utils/realtime';
-import { StoryCutsceneModal, RegionalStarterModal } from './components/StoryModals';
-import { OptionsModal } from './components/OptionsModal';
-import TrainerCustomizer from './components/TrainerCustomizer';
-import { CraftingModal } from './components/CraftingModal';
-import { MoveServicesModal } from './components/MoveServicesModal';
-import { TravelModal } from './components/TravelModal';
-import { DaycareFossilRelicModal } from './components/DaycareFossilRelicModal';
+import { getRealtimePresences, sendRealtimePresence, startRealtime, stopRealtime, useRealtimeOtherPresence } from './utils/realtime';
+import { ZoneOnlineChips, SocialPanelModal } from './components/OnlinePresenceUi';
 import type { TransportStop } from './data/travelRoutes';
 import {
   CraftingRecipe,
@@ -1083,19 +1133,9 @@ export default function App() {
   // Presença online no mapa: publica posição e vê outros jogadores na mesma
   // zona — via servidor próprio /ws/realtime (SEM cota do Firestore; antes o
   // heartbeat queimava a cota diária e derrubava chat/save/troca junto).
-  const realtime = useRealtime();
   const [showSocialPanel, setShowSocialPanel] = useState(false);
   const effectiveZoneId = activeInteriorZone?.id || currentZoneId;
   const effectiveRegion = (activeInteriorZone || WORLD_ZONES[currentZoneId])?.region || 'kanto';
-  // Lista dos OUTROS (o snapshot do servidor inclui a minha presença).
-  const allPresences = useMemo(
-    () => realtime.presences.filter((p) => p.uid !== firebaseUser?.uid),
-    [realtime.presences, firebaseUser?.uid]
-  );
-  const zonePresences = useMemo(
-    () => allPresences.filter((p) => p.zoneId === effectiveZoneId),
-    [allPresences, effectiveZoneId]
-  );
 
   // Conexão: ligada enquanto logado e jogando; derrubada no logout (aí o
   // servidor remove minha presença sozinho — sem escrita manual).
@@ -1106,6 +1146,25 @@ export default function App() {
     }
     startRealtime(publicTrainerName);
   }, [firebaseUser, offlineGuest, gameStarted, publicTrainerName]);
+
+  // Preload silencioso da tela de batalha em tempo ocioso após iniciar o jogo:
+  // carregamento inicial fica leve e a entrada em batalha continua instantânea.
+  useEffect(() => {
+    if (!gameStarted) return;
+    const preload = () => {
+      void loadBattleScreen();
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(preload, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(preload, 1200);
+    return () => window.clearTimeout(timer);
+  }, [gameStarted]);
 
   // Visual do treinador que viaja na presença: o outro canvas desenha o
   // sprite IGUAL ao seu personagem (sem isso todo mundo vira o mesmo NPC).
@@ -1288,6 +1347,10 @@ export default function App() {
     }
     closeTradeSession();
   };
+  const tradeOtherUid = tradeSession && firebaseUser
+    ? (tradeSession.fromUid === firebaseUser.uid ? tradeSession.toUid : tradeSession.fromUid)
+    : null;
+  const tradeOtherPresence = useRealtimeOtherPresence(tradeOtherUid);
   useEffect(() => {
     if (!tradeSession || !firebaseUser) return;
     if (tradeSession.status === 'declined') {
@@ -1303,7 +1366,7 @@ export default function App() {
     if (processingTradesRef.current.has(tradeSession.id)) return;
     const isFrom = tradeSession.fromUid === firebaseUser.uid;
     const otherUid = isFrom ? tradeSession.toUid : tradeSession.fromUid;
-    const otherPresence = allPresences.find((p) => p.uid === otherUid);
+    const otherPresence = getRealtimePresences().find((p) => p.uid === otherUid);
     if (
       !isPokecenterZoneId(effectiveZoneId) ||
       !otherPresence ||
@@ -1367,12 +1430,7 @@ export default function App() {
         processingTradesRef.current.delete(tradeSession.id);
       }
     })();
-  }, [tradeSession, firebaseUser, allPresences, effectiveZoneId, pokedollars]);
-  const tradeOtherPresence = tradeSession
-    ? allPresences.find(
-        (p) => p.uid === (tradeSession.fromUid === firebaseUser?.uid ? tradeSession.toUid : tradeSession.fromUid)
-      )
-    : undefined;
+  }, [tradeSession, firebaseUser, tradeOtherPresence, effectiveZoneId, pokedollars]);
   const tradeCanComplete =
     !!tradeSession &&
     isPokecenterZoneId(effectiveZoneId) &&
@@ -1608,8 +1666,8 @@ export default function App() {
       //    direto: cobre quem ainda NUNCA salvou na nuvem (sem save/card em
       //    Firestore, a busca por nick não acha nada — e é o caso comum de
       //    quem só acaba de logar). O envio cria o save dela se não existir.
-      const online = allPresences.find(
-        (p) => p.uid === nick || p.username.toLowerCase() === nick.toLowerCase()
+      const online = getRealtimePresences().find(
+        (p) => p.uid !== firebaseUser?.uid && (p.uid === nick || p.username.toLowerCase() === nick.toLowerCase())
       );
       const target = online
         ? { uid: online.uid, trainerName: online.username }
@@ -3515,95 +3573,27 @@ export default function App() {
       )}
 
       {/* Jogadores online nesta zona: chip com botão Trading (os dois no PokéCenter) */}
-      {gameStarted && zonePresences.length > 0 && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 flex flex-wrap justify-center gap-1.5 max-w-[92vw]">
-          {zonePresences.map((op) => {
-            const canTrade = isPokecenterZoneId(effectiveZoneId) && op.zoneId === effectiveZoneId;
-            return (
-              <span
-                key={op.uid}
-                className="flex items-center gap-1.5 rounded-full bg-slate-950/85 border border-slate-700/80 px-2.5 py-1 text-[11px] shadow-lg backdrop-blur-md"
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                <span className="font-bold text-slate-100 max-w-[120px] truncate">{op.username}</span>
-                <button
-                  type="button"
-                  disabled={!canTrade}
-                  title={canTrade ? uiLang === 'en' ? 'Trade with this player' : 'Trocar com este jogador' : uiLang === 'en' ? 'Trade only at the same PokéCenter (both players together)' : 'Troca só no mesmo PokéCenter (os dois juntos)'}
-                  onClick={() => void startTradeWith(op)}
-                  className="px-2 py-0.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 disabled:cursor-not-allowed text-slate-950 text-[10px] font-black cursor-pointer"
-                >
-                  Trading
-                </button>
-              </span>
-            );
-          })}
-        </div>
+      {gameStarted && (
+        <ZoneOnlineChips
+          effectiveZoneId={effectiveZoneId}
+          selfUid={firebaseUser?.uid}
+          uiLang={uiLang}
+          isPokecenterZoneId={isPokecenterZoneId}
+          onStartTrade={(op) => void startTradeWith(op)}
+        />
       )}
 
       {/* Painel Social: todos os jogadores online (qualquer região) */}
       {showSocialPanel && (
-        <div className="fixed inset-0 z-[85] flex items-center justify-center p-3 bg-slate-950/70 backdrop-blur-sm" onClick={() => setShowSocialPanel(false)}>
-          <div
-            className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl text-slate-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 sticky top-0 bg-slate-900">
-              <h3 className="font-display font-bold text-sm">{uiLang === 'en' ? '🌐 Social — Online Players (' : '🌐 Social — Jogadores Online ('}{allPresences.length})</h3>
-              <button
-                type="button"
-                onClick={() => setShowSocialPanel(false)}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold cursor-pointer"
-              >
-                {uiLang === 'en' ? 'Close' : 'Fechar'}
-              </button>
-            </div>
-            <p className="px-4 pt-2 text-[11px] text-slate-400">
-              {uiLang === 'en' ? 'Trading: both players must be at the same PokéCenter. Green = here with you.' : 'Trading: os dois no mesmo PokéCenter. Verde = aqui com você.'}
-            </p>
-            <div className="p-3 flex flex-col gap-1.5">
-              {allPresences.length === 0 && (
-                <p className="text-xs text-slate-500 px-1 py-3">{uiLang === 'en' ? 'No one else is online right now. Invite a friend to play together!' : 'Ninguém online agora além de você. Convide um amigo pra jogar junto!'}</p>
-              )}
-              {[...allPresences]
-                .sort((a, b) => {
-                  const aHere = a.zoneId === effectiveZoneId ? 0 : 1;
-                  const bHere = b.zoneId === effectiveZoneId ? 0 : 1;
-                  return aHere - bHere || a.username.localeCompare(b.username);
-                })
-                .map((op) => {
-                  const here = op.zoneId === effectiveZoneId;
-                  const canTrade = isPokecenterZoneId(effectiveZoneId) && op.zoneId === effectiveZoneId;
-                  return (
-                    <div
-                      key={op.uid}
-                      className="flex items-center gap-2 rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2"
-                    >
-                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${here ? 'bg-emerald-400' : 'bg-sky-400'}`} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-bold truncate">
-                          {op.username} {here && <span className="text-emerald-400 font-semibold">{uiLang === 'en' ? '· here' : '· aqui'}</span>}
-                        </span>
-                        <span className="block text-[10px] text-slate-500 truncate">{presenceLocLabel(op.zoneId)}</span>
-                      </span>
-                      <button
-                        type="button"
-                        disabled={!canTrade}
-                        title={canTrade ? uiLang === 'en' ? 'Open trade with this player' : 'Abrir troca com este jogador' : uiLang === 'en' ? 'Trade only with both players inside a PokéCenter' : 'Troca só com os dois dentro de um PokéCenter'}
-                        onClick={() => {
-                          setShowSocialPanel(false);
-                          void startTradeWith(op);
-                        }}
-                        className="px-2.5 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 disabled:cursor-not-allowed text-slate-950 text-[10px] font-black cursor-pointer shrink-0"
-                      >
-                        Trading
-                      </button>
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-        </div>
+        <SocialPanelModal
+          effectiveZoneId={effectiveZoneId}
+          selfUid={firebaseUser?.uid}
+          uiLang={uiLang}
+          isPokecenterZoneId={isPokecenterZoneId}
+          presenceLocLabel={presenceLocLabel}
+          onClose={() => setShowSocialPanel(false)}
+          onStartTrade={(op) => void startTradeWith(op)}
+        />
       )}
 
       {/* Convite de troca recebido */}
@@ -3646,6 +3636,7 @@ export default function App() {
 
       {/* Caixinha de troca entre jogadores */}
       {tradeSession && firebaseUser && (
+        <React.Suspense fallback={null}>
         <PlayerTradeModal
           trade={tradeSession}
           myUid={firebaseUser.uid}
@@ -3659,9 +3650,17 @@ export default function App() {
           onAccept={() => void handleTradeAccept()}
           onCancel={() => void handleTradeCancel()}
         />
+        </React.Suspense>
       )}
 
       {pvpSocket.room ? (
+        <React.Suspense
+          fallback={
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 text-amber-200 text-sm font-bold">
+              Carregando arena PvP...
+            </div>
+          }
+        >
         <ShowdownPvPBattle
           room={pvpSocket.room}
           spriteMode={spriteMode}
@@ -3674,7 +3673,15 @@ export default function App() {
             setActiveModal('pvp');
           }}
         />
+        </React.Suspense>
       ) : activeBattle ? (
+        <React.Suspense
+          fallback={
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950 text-amber-200 text-sm font-bold">
+              Carregando batalha...
+            </div>
+          }
+        >
         <BattleScreen
           battle={activeBattle}
           party={party}
@@ -3700,6 +3707,7 @@ export default function App() {
           restoreState={restoreSnap}
           onBattleSnapshot={writeBattleSnapshot}
         />
+        </React.Suspense>
       ) : (
         <OverworldCanvas
           zone={currentZone}
@@ -3709,9 +3717,10 @@ export default function App() {
           party={party}
           leadPokemon={party.find((p) => !p.isEgg) || party[0]}
           badges={badges}
-          onlinePlayers={zonePresences}
+          useLiveRealtimePresences
+          selfUid={firebaseUser?.uid}
           onPlayerClick={(op) => {
-            const full = zonePresences.find((p) => p.uid === op.uid);
+            const full = getRealtimePresences().find((p) => p.uid === op.uid);
             if (full) void startTradeWith(full);
           }}
           onOpenSocialPanel={() => setShowSocialPanel(true)}
@@ -3861,6 +3870,13 @@ export default function App() {
       )}
 
       {/* Modal Drawers */}
+      <React.Suspense
+        fallback={
+          <div className="fixed bottom-4 right-4 z-[120] px-3 py-1.5 rounded-full bg-slate-900/90 border border-amber-400/40 text-amber-200 text-[11px] font-bold shadow-lg pointer-events-none">
+            Carregando...
+          </div>
+        }
+      >
       {(activeModal === 'team' || activeModal === 'pc') && (
         <TeamPC
           mode={activeModal === 'pc' ? 'pc' : 'team'}
@@ -4704,6 +4720,8 @@ export default function App() {
         );
       })()}
 
+      </React.Suspense>
+
       <GlobalChat
         uid={firebaseUser?.uid || 'offline'}
         isAuthenticated={Boolean(firebaseUser) && !offlineGuest}
@@ -4943,6 +4961,7 @@ export default function App() {
       )}
 
       {showDevCustomizer && (
+        <React.Suspense fallback={null}>
         <TrainerCustomizer
           initial={customization}
           onSave={(c) => {
@@ -4953,6 +4972,7 @@ export default function App() {
           }}
           onClose={() => setShowDevCustomizer(false)}
         />
+        </React.Suspense>
       )}
         </>
       )}

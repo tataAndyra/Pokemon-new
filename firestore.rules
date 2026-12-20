@@ -19,6 +19,8 @@ service cloud.firestore {
     function isDev() {
       return isSignedIn()
         && 'email' in request.auth.token
+        && 'email_verified' in request.auth.token
+        && request.auth.token.email_verified == true
         && request.auth.token.email == 'frostreficul@gmail.com';
     }
 
@@ -368,7 +370,9 @@ service cloud.firestore {
     }
 
     match /parties/{partyId} {
-      allow read: if isSignedIn() && isValidId(partyId);
+      allow read: if isSignedIn() && isValidId(partyId)
+        && (existing().leaderUid == request.auth.uid
+            || ('memberUids' in existing() && request.auth.uid in existing().memberUids));
       allow create: if isSignedIn()
         && isValidId(partyId)
         && incoming().partyId == partyId
@@ -382,7 +386,9 @@ service cloud.firestore {
     }
 
     match /messages/{messageId} {
-      allow read: if isSignedIn() && isValidId(messageId);
+      allow read: if isSignedIn() && isValidId(messageId)
+        && (existing().senderUid == request.auth.uid
+            || ('recipientUid' in existing() && existing().recipientUid == request.auth.uid));
       allow create: if isSignedIn()
         && isValidId(messageId)
         && incoming().messageId == messageId

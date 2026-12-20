@@ -4,7 +4,7 @@ import {
   encodeChannelMessage,
   isTrivialChatText,
   parseChannelMessage,
-} from './chatTranslation';
+} from './chatTranslation.ts';
 import {
   detectBuiltInLanguage,
   translateBatchWithBuiltInEngine,

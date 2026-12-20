@@ -2,6 +2,12 @@ node_modules/
 build/
 dist/
 coverage/
+release/
+release-win/
+assets-backup/
+ai-studio-export/
+*.apk
+*.exe
 .DS_Store
 *.log
 .env*
