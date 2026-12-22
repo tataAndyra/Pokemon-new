@@ -1781,20 +1781,58 @@ export function drawBuilding(
 
   ctx.save();
 
-  // Sombra de contato suave sob a base (sem invadir o tile de interação ao sul)
-  if (b.kind !== 'ship') {
-    ctx.fillStyle = 'rgba(0,0,0,0.20)';
-    ctx.beginPath();
-    ctx.ellipse(bx + bw / 2, by + bh + 1, bw * 0.54, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   // Largura real da zona de entrada aceita pelo motor (tiles centrais da última linha)
   const entryDoorW = Math.max(26, Math.min(bw - 24, ((Math.floor(b.w / 2) - Math.floor((b.w - 1) / 2) + 1) * tileSize) - 8));
 
   const roofH = Math.floor(bh * 0.48);
   const wallY = by + roofH;
   const wallH = bh - roofH;
+
+  // Profundidade 2.5D (Fase 1): faces laterais dentro do footprint, topo do
+  // telhado como faixa plana no alto e sombra diagonal de contato. Desenhado
+  // ANTES da fachada de cada kind (a fachada cobre o centro; as laterais
+  // ficam visíveis só nas bordas, sem furar tile vizinho).
+  if (b.kind !== 'ship') {
+    const depth = Math.min(14, Math.max(6, tileSize * 0.3));
+    // esquerda (mais escura) e direita (mais clara)
+    ctx.fillStyle = 'rgba(15,23,42,0.34)';
+    ctx.beginPath();
+    ctx.moveTo(bx + 4, wallY - 4);
+    ctx.lineTo(bx + 4 + depth, wallY - 4 - depth);
+    ctx.lineTo(bx + bw - 4 - depth, wallY - 4 - depth);
+    ctx.lineTo(bx + bw - 4, by + bh - 4);
+    ctx.lineTo(bx + 4, by + bh - 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.13)';
+    ctx.beginPath();
+    ctx.moveTo(bx + bw - 4 - depth, wallY - 4 - depth);
+    ctx.lineTo(bx + bw - 4, wallY - 4 - depth + depth);
+    ctx.lineTo(bx + bw - 4, by + bh - 4);
+    ctx.closePath();
+    ctx.fill();
+    // topo do telhado (plano superior visível)
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.beginPath();
+    ctx.moveTo(bx + 4 + depth, wallY - 4 - depth);
+    ctx.lineTo(bx + bw - 4 - depth, wallY - 4 - depth);
+    ctx.lineTo(bx + bw - 4, wallY - 4);
+    ctx.lineTo(bx + 4, wallY - 4);
+    ctx.closePath();
+    ctx.fill();
+    // sombra diagonal de contato (SE, dentro da base)
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath();
+    ctx.moveTo(bx + bw * 0.45, by + bh - 2);
+    ctx.lineTo(bx + bw + 2, by + bh - 2);
+    ctx.lineTo(bx + bw + 4, by + bh + 2);
+    ctx.lineTo(bx + bw * 0.62, by + bh + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(15,23,42,0.20)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(bx + 4, wallY - 4, bw - 8, wallH + 2);
+  }
 
   if (b.kind === 'pokecenter') {
     // Pearl-white stone base com gradiente + juntas de painel
@@ -2088,12 +2126,18 @@ export function drawBuilding(
       ctx.stroke();
     }
 
-    // Store door com moldura
+    // Store door com moldura (largura = zona de entrada real)
     ctx.fillStyle = '#075985';
-    ctx.fillRect(bx + bw / 2 - 17, wallY + 11, 34, wallH - 13);
+    ctx.fillRect(bx + bw / 2 - entryDoorW / 2 - 3, wallY + 11, entryDoorW + 6, wallH - 13);
     ctx.fillStyle = '#0284c7';
-    ctx.fillRect(bx + bw / 2 - 14, wallY + 14, 28, wallH - 16);
-    ctx.strokeRect(bx + bw / 2 - 14, wallY + 14, 28, wallH - 16);
+    ctx.fillRect(bx + bw / 2 - entryDoorW / 2, wallY + 14, entryDoorW, wallH - 16);
+    ctx.strokeRect(bx + bw / 2 - entryDoorW / 2, wallY + 14, entryDoorW, wallH - 16);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(bx + bw / 2, wallY + 16);
+    ctx.lineTo(bx + bw / 2, by + bh - 4);
+    ctx.stroke();
 
     // Electric Blue Roof
     const mRoofGrad = ctx.createLinearGradient(0, by + 6, 0, by + roofH);
@@ -4878,10 +4922,10 @@ export function drawBuilding(
         drawHouseWindow(bx + bw - 74, wallY + 12);
       }
 
-      // Porta de tábuas: moldura, janelinha, dobradiças, maçaneta, degrau, lanterna
-      const doorX = bx + bw / 2 - 13;
+      // Porta de tábuas: moldura, janelinha, dobradiças, maçaneta, degrau, lanterna (largura = zona de entrada real)
+      const doorW = entryDoorW;
+      const doorX = bx + bw / 2 - doorW / 2;
       const doorY = wallY + 14;
-      const doorW = 26;
       const doorH = wallH - 16;
       ctx.fillStyle = '#451a03';
       ctx.fillRect(doorX - 3, doorY - 3, doorW + 6, doorH + 3);
