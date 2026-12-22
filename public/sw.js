@@ -1,6 +1,6 @@
 /* PokeEevee service worker: network-first, sem cache de jogo (nunca fica velho). */
-const CACHE = 'pokeeevee-pwa-v1';
-const PRECACHE = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'pokeeevee-pwa-v2-eevee-icon';
+const PRECACHE = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png', '/favicon-32.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
