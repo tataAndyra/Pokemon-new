@@ -603,7 +603,7 @@ export const TitleScreen: React.FC<Props> = ({
         </>
       )}
 
-      <div className="fixed top-3.5 right-3.5 z-30 flex flex-wrap justify-end items-center gap-2 max-w-[calc(100vw-1.75rem)]">
+      <div className="absolute top-3.5 right-3.5 z-30 flex flex-wrap justify-end items-center gap-2 max-w-[calc(100vw-1.75rem)]">
         <div
           className="flex items-center gap-1 rounded-xl bg-slate-900/90 border border-slate-700/80 p-1 shadow-lg backdrop-blur-md shrink-0"
           role="group"
@@ -662,7 +662,7 @@ export const TitleScreen: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 sm:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
+      <div className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-16 sm:pt-[4.5rem] pb-28 sm:pb-20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
         {/* Left: Game Pitch & Visual Mode */}
         <div className="lg:col-span-6 flex flex-col gap-3 items-center lg:items-start text-center lg:text-left">
           {/* LOGO GRANDE — PNG transparente do usuário, sem borda, sem filtro, sem máscara */}
