@@ -109,6 +109,8 @@ interface Props {
   onClearTile?: (x: number, y: number) => void;
   onPushBoulder?: (fromX: number, fromY: number, toX: number, toY: number) => void;
   activeHordeOutbreaks: ActiveHordeOutbreak[];
+  /** Objetivo atual da questline (story) — exibido no canto superior esquerdo. */
+  questObjective?: string | null;
   pendingToolUse: 'rod' | 'pickaxe' | null;
   onClearPendingToolUse: () => void;
   onToolFeedback?: (msg: string) => void;
@@ -423,6 +425,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   onClearTile,
   onPushBoulder,
   activeHordeOutbreaks,
+  questObjective,
   pendingToolUse,
   onClearPendingToolUse,
   onToolFeedback,
@@ -6754,19 +6757,29 @@ export const OverworldCanvas: React.FC<Props> = ({
         )}
       </div>
 
+      {/* Objetivo da história (questline) — abaixo do strip do time */}
+      {questObjective && (
+        <div className="pointer-events-none absolute top-[64px] sm:top-[76px] left-2 sm:left-3 z-20 max-w-[62vw] sm:max-w-[320px]">
+          <div className="bg-slate-950/80 backdrop-blur-sm border border-amber-400/50 rounded-lg px-2.5 py-1.5 shadow-lg">
+            <div className="text-[9px] font-bold uppercase tracking-widest text-amber-300">🎯 {uiLang === 'en' ? 'Objective' : 'Objetivo'}</div>
+            <div className="text-[11px] sm:text-xs font-semibold text-white leading-snug">{questObjective}</div>
+          </div>
+        </div>
+      )}
+
       {/* Top-Left: Compact Live Party Health Strip only */}
       {party.length > 0 && (
-        <div className="pointer-events-none absolute top-3 left-3 z-20">
+        <div className="pointer-events-none absolute top-2 left-2 sm:top-3 sm:left-3 z-20">
           <button
             onClick={() => { sound.playClick(); onOpenModal('team'); }}
             title={uiLang === 'en' ? 'Open Team & PC' : 'Abrir Equipe & PC'}
-            className="pointer-events-auto bg-slate-950/88 hover:bg-slate-900 border border-slate-700/80 rounded-xl min-w-11 min-h-11 px-3 shadow-lg flex items-center gap-2 cursor-pointer transition"
+            className="pointer-events-auto bg-slate-950/88 hover:bg-slate-900 border border-slate-700/80 rounded-lg sm:rounded-xl min-h-9 sm:min-w-11 sm:min-h-11 px-2 sm:px-3 shadow-lg flex items-center gap-1 sm:gap-2 cursor-pointer transition"
           >
             {party.map((pk) => {
               const hpPct = Math.max(0, Math.min(100, (pk.stats.hp / Math.max(1, pk.stats.maxHp)) * 100));
               const expPct = pk.level >= 100 ? 100 : Math.max(0, Math.min(100, (pk.exp / Math.max(1, pk.expToNext)) * 100));
               return (
-                <div key={pk.uid} className="flex flex-col items-center gap-0.5 w-8">
+                <div key={pk.uid} className="flex flex-col items-center gap-0.5 w-6 sm:w-8">
                   <img
                     src={getPokemonSpriteUrl(pk.speciesId, { mode: spriteMode, shiny: pk.shiny, side: 'front' })}
                     alt={pk.name}
@@ -6776,7 +6789,7 @@ export const OverworldCanvas: React.FC<Props> = ({
                       const fb = getPokemonFallbackUrl(pk.speciesId, pk.shiny);
                       if (img.src !== fb) img.src = fb;
                     }}
-                    className={`w-7 h-7 object-contain ${
+                    className={`w-5 h-5 sm:w-7 sm:h-7 object-contain ${
                       pk.stats.hp <= 0 ? 'grayscale opacity-40' : ''
                     } ${
                       pk.shiny
@@ -6784,14 +6797,14 @@ export const OverworldCanvas: React.FC<Props> = ({
                         : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]'
                     }`}
                   />
-                  <div className="w-7 h-1 bg-slate-800 rounded-full overflow-hidden">
+                  <div className="w-5 sm:w-7 h-1 bg-slate-800 rounded-full overflow-hidden">
                     <div
                       className={`h-full ${hpPct > 50 ? 'bg-emerald-400' : hpPct > 22 ? 'bg-amber-400' : 'bg-rose-500'}`}
                       style={{ width: `${hpPct}%` }}
                     />
                   </div>
                   {settings.showExpBar && (
-                    <div className="w-7 h-[2px] bg-slate-900 rounded-full overflow-hidden" title={`EXP: ${pk.exp}/${pk.expToNext}`}>
+                    <div className="hidden sm:block w-7 h-[2px] bg-slate-900 rounded-full overflow-hidden" title={`EXP: ${pk.exp}/${pk.expToNext}`}>
                       <div
                         className="h-full bg-cyan-400 transition-all duration-300"
                         style={{ width: `${expPct}%` }}
@@ -6806,12 +6819,12 @@ export const OverworldCanvas: React.FC<Props> = ({
       )}
 
       {/* Top-Right: Gold Rush active chip + 3h Horde Outbreak Radar Chip */}
-      <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-wrap justify-end items-center gap-2 max-w-[58vw]">
+      <div className="pointer-events-none absolute top-2 right-2 sm:top-3 sm:right-3 z-20 flex flex-wrap justify-end items-center gap-1 sm:gap-2 max-w-[58vw]">
         {goldRushEndsAt > hudNowMs && (
           <button
             onClick={() => { sound.playClick(); onOpenModal('profile'); }}
             title={uiLang === 'en' ? 'Active Gold Rush: 1/100 chance of a Golden Rock or Diamond!' : 'Gold Rush ativo: 1/100 chance de Pedra Dourada ou Diamante!'}
-            className="pointer-events-auto rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 border border-amber-300/70 bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 shadow-lg backdrop-blur-md cursor-pointer"
+            className="pointer-events-auto rounded-lg sm:rounded-xl px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs font-bold flex items-center gap-1 sm:gap-1.5 border border-amber-300/70 bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 shadow-lg backdrop-blur-md cursor-pointer"
           >
             <span>🪙</span>
             <span className="whitespace-nowrap font-mono tabular-nums">
@@ -6824,7 +6837,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           <button
             onClick={() => { sound.playClick(); onOpenModal('horde_radar'); }}
             title={tr('dock.hordeTitle')}
-            className={`pointer-events-auto rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 border shadow-lg transition cursor-pointer backdrop-blur-md ${
+            className={`pointer-events-auto rounded-lg sm:rounded-xl px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs font-bold flex items-center gap-1 sm:gap-1.5 border shadow-lg transition cursor-pointer backdrop-blur-md ${
               activeHordeOutbreaks.some((o) => o.zoneId === zone.id)
                 ? 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-400/60 text-amber-200'
                 : 'bg-slate-950/85 hover:bg-slate-900 border-slate-700/80 text-emerald-300'
@@ -6842,7 +6855,7 @@ export const OverworldCanvas: React.FC<Props> = ({
           <button
             onClick={() => { sound.playClick(); onOpenModal('events'); }}
             title={`${seasonalEventName(seasonalActive.id, seasonalActive.name, uiLang)} (${uiLang === 'en' && seasonalActive.windowLabelEn ? seasonalActive.windowLabelEn : seasonalActive.windowLabel})`}
-            className="pointer-events-auto rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 border shadow-lg transition cursor-pointer backdrop-blur-md bg-rose-950/85 hover:bg-rose-900 border-rose-700/70 text-rose-200"
+            className="pointer-events-auto rounded-lg sm:rounded-xl px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs font-bold flex items-center gap-1 sm:gap-1.5 border shadow-lg transition cursor-pointer backdrop-blur-md bg-rose-950/85 hover:bg-rose-900 border-rose-700/70 text-rose-200"
           >
             <span>{seasonalActive.icon}</span>
             <span className="whitespace-nowrap">

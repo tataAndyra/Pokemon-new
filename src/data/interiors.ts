@@ -2565,19 +2565,21 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
   if (b.kind === 'pokemart') {
     const w = 18;
     const h = 13;
+    // Prateleiras (TTT) encostadas nas paredes + balcão (C) com caixa:
+    // corredor central livre do balcão até a porta.
     const tiles = parseIntTiles([
       '##################',
-      '##################',
-      '#.............TT.#',
-      '#..CCCC..........#',
-      '#...........TTT..#',
-      '#......====......#',
-      '#..TTT.====.TTT..#',
-      '#......====......#',
-      '#..TTT.====.TTT..#',
-      '#......====......#',
-      '#......====......#',
-      '#......====......#',
+      '#TTT..........TTT#',
+      '#TTT...CCCC...TTT#',
+      '#..T...CCCC...T..#',
+      '#.......==.......#',
+      '#..TTT...==...TTT#',
+      '#..TTT...==...TTT#',
+      '#.......==.......#',
+      '#..TTT...==...TTT#',
+      '#..TTT...==...TTT#',
+      '#.......==.......#',
+      '#.......==.......#',
       '########RR########',
     ], w);
     return {
@@ -2591,26 +2593,26 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
         tiles,
         buildings: [],
         signs: [
-          { x: 16, y: 2, title: 'Catálogo da Loja', text: 'Ofertas do dia: Great Balls, Ultra Balls, Poções, Pedras Evolutivas e Marketplace Global P2P com jogadores!' },
+          { x: 10, y: 4, title: 'Catálogo da Loja', text: 'Ofertas do dia: Great Balls, Ultra Balls, Poções, Pedras Evolutivas e Marketplace Global P2P com jogadores!' },
         ],
         npcs: [
           {
-            id: `${key}:clerk`, name: 'Atendente PokéMart', role: 'mart', x: 3, y: 2, dir: 'down',
+            id: `${key}:clerk`, name: 'Atendente PokéMart', role: 'mart', x: 7, y: 2, dir: 'down',
             jacketColor: '#2563eb', hairColor: '#0f172a',
             dialogue: ['Bem-vindo ao PokéMart, Forja de Relíquias e Marketplace P2P!'],
           },
           {
-            id: `${key}:broker`, name: 'Corretor P2P', role: 'market', x: 5, y: 2, dir: 'down',
+            id: `${key}:broker`, name: 'Corretor P2P', role: 'market', x: 10, y: 2, dir: 'down',
             jacketColor: '#10b981', hairColor: '#1e293b',
             dialogue: ['Negocie Pokémon raros e itens no Marketplace Global!'],
           },
           {
-            id: `${key}:shopper1`, name: 'Colecionador Bruno', role: 'guide', x: 11, y: 5, dir: 'right',
+            id: `${key}:shopper1`, name: 'Colecionador Bruno', role: 'guide', x: 12, y: 5, dir: 'right',
             jacketColor: '#0ea5e9', hairColor: '#78350f',
             dialogue: ['As prateleiras estão cheias hoje! Estocar Ultra Balls aqui salvou minha captura de Pokémon raros na última rota.'],
           },
           {
-            id: `${key}:shopper2`, name: 'Caçadora Sofia', role: 'guide', x: 5, y: 7, dir: 'left',
+            id: `${key}:shopper2`, name: 'Caçadora Sofia', role: 'guide', x: 5, y: 6, dir: 'left',
             jacketColor: '#ec4899', hairColor: '#1e293b', hairStyle: 'ponytail',
             dialogue: ['Fale com o Corretor P2P no balcão azul para conferir leilões e itens de outros treinadores online!'],
           },
@@ -2703,16 +2705,18 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
   if (b.kind === 'house') {
     const w = 16;
     const h = 12;
+    // Cantos com função: cama (TT) e cômoda à esquerda, cozinha (TTT) à
+    // direita, tapete (==) no meio da sala. Corredor sul livre até a porta.
     const tiles = parseIntTiles([
       '################',
-      '################',
-      '#..TT........T.#',
+      '#TT..........TTT',
+      '#TT..........TTT',
       '#..............#',
       '#..==========..#',
       '#..==..TT..==..#',
       '#..==..TT..==..#',
       '#..==========..#',
-      '#...........T..#',
+      '#..........T...#',
       '#......==......#',
       '#......==......#',
       '#######RR#######',
@@ -2739,7 +2743,7 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
         tiles,
         buildings: [],
         signs: [
-          { x: 13, y: 2, title: 'Diário de Aventuras', text: 'Anotações na estante: Cada região guarda 3 ou 4 iniciais especiais oferecidos pelo Professor local assim que você chega!' },
+          { x: 12, y: 3, title: 'Diário de Aventuras', text: 'Anotações na estante: Cada região guarda 3 ou 4 iniciais especiais oferecidos pelo Professor local assim que você chega!' },
         ],
         npcs: customNpcs.length > 0 ? customNpcs : defaultHouseNpcs,
         portals: [
@@ -2835,18 +2839,19 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
   if (b.kind === 'lab') {
     const w = 18;
     const h = 12;
+    // Bancadas (TT) dos dois lados + corredor central livre até o fundo.
     const tiles = parseIntTiles([
       '##################',
-      '##################',
-      '#..TT........TT..#',
-      '#......====......#',
-      '#..TT..====..TT..#',
-      '#......====......#',
-      '#......====......#',
-      '#..TT..====..TT..#',
-      '#......====......#',
-      '#......====......#',
-      '#......====......#',
+      '#TTT..........TTT#',
+      '#TTT..CCCCCC..TTT#',
+      '#..T....==....T..#',
+      '#.......==.......#',
+      '#..TT...==...TT..#',
+      '#.......==.......#',
+      '#..TT...==...TT..#',
+      '#.......==.......#',
+      '#..TT...==...TT..#',
+      '#.......==.......#',
       '########RR########',
     ], w);
     const labAssistants: MapNpc[] = [
@@ -2872,7 +2877,7 @@ export function createBuildingInterior(outdoorZone: WorldMapZone, b: MapBuilding
         tiles,
         buildings: [],
         signs: [
-          { x: 13, y: 2, title: 'Mesa de Pesquisa', text: 'Anotações sobre Mega Evolução e Z-Moves: requerem Bracelete Mega & Z-Ring + Mega Stone ou Z-Crystal equipado no Pokémon!' },
+          { x: 13, y: 3, title: 'Mesa de Pesquisa', text: 'Anotações sobre Mega Evolução e Z-Moves: requerem Bracelete Mega & Z-Ring + Mega Stone ou Z-Crystal equipado no Pokémon!' },
         ],
         npcs: [...customNpcs, ...labAssistants],
         portals: [

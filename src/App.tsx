@@ -80,6 +80,7 @@ import {
   RegionStoryChapter,
   RegionalStarterOffer,
 } from './data/storyData';
+import { getStoryObjective } from './data/storyQuest';
 import { POKEMON_RARITY_META } from './utils/rarity';
 import { applyExpAndEvsToParty, resolvePendingEvolution, applyTradeEvolution, normalizeInstanceAbility } from './utils/progression';
 import type { PendingEvolution, PendingMoveLearn } from './utils/progression';
@@ -482,6 +483,17 @@ export default function App() {
   const [storyIntroSeen, setStoryIntroSeen] = useState(false);
   const [visitedStoryRegions, setVisitedStoryRegions] = useState<RegionId[]>(['kanto']);
   const [activeStoryChapter, setActiveStoryChapter] = useState<RegionStoryChapter | null>(null);
+  // Questline (Fase 5): próximo passo derivado do save, sem campo novo.
+  const storyObjective = useMemo(
+    () =>
+      getStoryObjective({
+        claimedRegionStarters,
+        badges,
+        defeatedNpcs,
+        visitedStoryRegions,
+      }),
+    [claimedRegionStarters, badges, defeatedNpcs, visitedStoryRegions],
+  );
   const [activeStarterOffer, setActiveStarterOffer] = useState<RegionalStarterOffer | null>(null);
 
   const [pokedollars, setPokedollars] = useState(5000);
@@ -2883,9 +2895,11 @@ export default function App() {
     }
 
     if (alreadyDefeated && npc.role === 'gym_leader') {
+      const nextPt = storyObjective?.step === 'badge' ? ` Próximo: ${storyObjective.textPt}` : '';
+      const nextEn = storyObjective?.step === 'badge' ? ` Next: ${storyObjective.textEn}` : '';
       setDialogue({
         speaker: npc.name,
-        lines: [uiLang === 'en' ? 'You already earned my Badge! Head to this region Elite Four or move on to your next destination!' : 'Você já conquistou minha Insígnia! Siga para a Elite Four desta região ou avance para o próximo destino!'],
+        lines: [uiLang === 'en' ? `You already earned my Badge! Head to this region Elite Four or move on to your next destination!${nextEn}` : `Você já conquistou minha Insígnia! Siga para a Elite Four desta região ou avance para o próximo destino!${nextPt}`],
         index: 0,
       });
       return;
@@ -3724,6 +3738,7 @@ export default function App() {
             if (full) void startTradeWith(full);
           }}
           onOpenSocialPanel={() => setShowSocialPanel(true)}
+          questObjective={storyObjective ? (uiLang === 'en' ? storyObjective.textEn : storyObjective.textPt) : null}
           defeatedNpcs={defeatedNpcs}
           mountMode={mountMode}
           setMountMode={setMountMode}
