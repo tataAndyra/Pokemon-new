@@ -3296,6 +3296,35 @@ export const OverworldCanvas: React.FC<Props> = ({
           }
         }
 
+        // 4.4 Variação de tom da grama por tile (hash determinístico) +
+        // tufos esparsos: quebra o verde chapado sem mudar a paleta.
+        for (let y = 0; y < z.height; y++) {
+          for (let x = 0; x < z.width; x++) {
+            if (getSafeTile(z, x, y) !== 'grass') continue;
+            const px = x * TILE_SIZE;
+            const py = y * TILE_SIZE;
+            const hv = tileHash(x, y, 4101);
+            if (hv > 0.62) {
+              g.fillStyle = shadeHex(z.palette.grass, hv > 0.85 ? 12 : -12);
+              g.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            }
+            if (hv > 0.78) {
+              const tx = px + 8 + tileHash(x, y, 4102) * 26;
+              const ty = py + 14 + tileHash(x, y, 4103) * 22;
+              g.strokeStyle = shadeHex(z.palette.grass, -26);
+              g.lineWidth = 1.4;
+              g.beginPath();
+              g.moveTo(tx - 3, ty + 4);
+              g.lineTo(tx - 4, ty - 3);
+              g.moveTo(tx, ty + 4);
+              g.lineTo(tx, ty - 5);
+              g.moveTo(tx + 3, ty + 4);
+              g.lineTo(tx + 4, ty - 3);
+              g.stroke();
+            }
+          }
+        }
+
         // 4.5 Borda orgânica grama→terra (autotile do exemplo): fileira contínua
         // de semicírculos sobrepostos na divisa, sem pontinhos separados.
         for (let y = 0; y < z.height; y++) {
@@ -3361,9 +3390,12 @@ export const OverworldCanvas: React.FC<Props> = ({
             if (!isWaterTile(z, x, y)) continue;
             const px = x * TILE_SIZE;
             const py = y * TILE_SIZE;
-            // Sombra suave da margem (união quadrada, encontra nos cantos)
-            g.fillStyle = 'rgba(146, 110, 68, 0.25)';
-            g.fillRect(px - 2, py - 2, TILE_SIZE + 4, TILE_SIZE + 4);
+            // Face de margem (profundidade): faixa sul mais escura embaixo
+            // da água + brilho claro na borda norte, como penhasco baixo.
+            g.fillStyle = 'rgba(84, 62, 32, 0.30)';
+            g.fillRect(px - 1, py + TILE_SIZE - 3, TILE_SIZE + 2, 4);
+            g.fillStyle = 'rgba(255, 255, 255, 0.18)';
+            g.fillRect(px - 1, py - 1, TILE_SIZE + 2, 2);
           }
         }
         for (let y = 0; y < z.height; y++) {
