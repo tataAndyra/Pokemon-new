@@ -12,6 +12,8 @@ interface Props {
   badges: string[];
   defeatedNpcs: string[];
   ownedItemIds: string[];
+  /** Zona de destino da questline (destacada no mapa). */
+  objectiveZoneId?: string | null;
   onFlyToZone: (zoneId: string) => void;
   onClose: () => void;
 }
@@ -304,14 +306,16 @@ export const FlyMapModal: React.FC<Props> = ({
   badges,
   defeatedNpcs,
   ownedItemIds,
+  objectiveZoneId,
   onFlyToZone,
   onClose,
 }) => {
   const uiLang = useUiLanguage();
   const REGION_MAPS = getRegionMaps(uiLang);
   const initialZone = WORLD_ZONES[currentZoneId] || WORLD_ZONES.kanto_pallet;
-  const [activeRegion, setActiveRegion] = useState<RegionId>(initialZone.region);
-  const [selectedZoneId, setSelectedZoneId] = useState<string>(initialZone.id);
+  const objectiveZone = objectiveZoneId ? WORLD_ZONES[objectiveZoneId] : undefined;
+  const [activeRegion, setActiveRegion] = useState<RegionId>(objectiveZone?.region ?? initialZone.region);
+  const [selectedZoneId, setSelectedZoneId] = useState<string>(objectiveZone?.id ?? initialZone.id);
   const [hoveredZoneId, setHoveredZoneId] = useState<string | null>(null);
 
   const geo = REGION_MAPS[activeRegion];
@@ -710,6 +714,13 @@ export const FlyMapModal: React.FC<Props> = ({
                 </div>
               )}
 
+              {objectiveZoneId === selectedZone.id && (
+                <div className="text-xs px-3 py-2 rounded-xl border bg-amber-500/15 border-amber-400/60 text-amber-200 flex items-center gap-2">
+                  <span aria-hidden="true">🎯</span>
+                  <span>{uiLang === 'en' ? 'Your current objective is here!' : 'Seu objetivo atual é aqui!'}</span>
+                </div>
+              )}
+
               {/* Wild Pokemon Preview */}
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
@@ -761,7 +772,9 @@ export const FlyMapModal: React.FC<Props> = ({
               }`}
             >
               <Navigation className="w-4 h-4" />
-              {isCurrent
+              {objectiveZoneId === selectedZone.id && unlocked && !isCurrent
+                ? uiLang === 'en' ? `🎯 Fly to objective: ${selectedZone.name.split('&')[0].trim()}` : `🎯 Voar para o objetivo: ${selectedZone.name.split('&')[0].trim()}`
+                : isCurrent
                 ? uiLang === 'en' ? 'You Are Already Here' : 'Você Já Está Aqui'
                 : unlocked
                 ? uiLang === 'en' ? `Fly to ${selectedZone.name.split('&')[0].trim()}` : `Voar para ${selectedZone.name.split('&')[0].trim()}`

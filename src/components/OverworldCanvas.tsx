@@ -111,6 +111,8 @@ interface Props {
   activeHordeOutbreaks: ActiveHordeOutbreak[];
   /** Objetivo atual da questline (story) — exibido no canto superior esquerdo. */
   questObjective?: string | null;
+  /** Zona de destino do objetivo (para o botão "Ver no mapa"). */
+  questTargetZoneId?: string | null;
   pendingToolUse: 'rod' | 'pickaxe' | null;
   onClearPendingToolUse: () => void;
   onToolFeedback?: (msg: string) => void;
@@ -426,6 +428,7 @@ export const OverworldCanvas: React.FC<Props> = ({
   onPushBoulder,
   activeHordeOutbreaks,
   questObjective,
+  questTargetZoneId,
   pendingToolUse,
   onClearPendingToolUse,
   onToolFeedback,
@@ -6759,11 +6762,20 @@ export const OverworldCanvas: React.FC<Props> = ({
 
       {/* Objetivo da história (questline) — abaixo do strip do time */}
       {questObjective && (
-        <div className="pointer-events-none absolute top-[64px] sm:top-[76px] left-2 sm:left-3 z-20 max-w-[62vw] sm:max-w-[320px]">
-          <div className="bg-slate-950/80 backdrop-blur-sm border border-amber-400/50 rounded-lg px-2.5 py-1.5 shadow-lg">
+        <div className="absolute top-[64px] sm:top-[76px] left-2 sm:left-3 z-20 max-w-[62vw] sm:max-w-[320px]">
+          <div className="bg-slate-950/80 backdrop-blur-sm border border-amber-400/50 rounded-lg px-2.5 py-1.5 shadow-lg pointer-events-none">
             <div className="text-[9px] font-bold uppercase tracking-widest text-amber-300">🎯 {uiLang === 'en' ? 'Objective' : 'Objetivo'}</div>
             <div className="text-[11px] sm:text-xs font-semibold text-white leading-snug">{questObjective}</div>
           </div>
+          {questTargetZoneId && (
+            <button
+              type="button"
+              onClick={() => { sound.playClick(); onOpenModal('fly_map'); }}
+              className="pointer-events-auto mt-1 min-h-9 px-2.5 py-1 rounded-lg bg-sky-600/85 hover:bg-sky-500 border border-sky-300/60 text-[11px] font-bold text-white shadow-lg cursor-pointer"
+            >
+              🧭 {uiLang === 'en' ? 'Show on map' : 'Ver no mapa'}
+            </button>
+          )}
         </div>
       )}
 

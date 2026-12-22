@@ -67,7 +67,7 @@ import {
   claimSeasonalEventGift,
   type SeasonalEventDef,
 } from './data/seasonalEvents';
-import { createBuildingInterior } from './data/interiors';
+import { createBuildingInterior, getZoneHighlights } from './data/interiors';
 import { ALL_MOVES } from './data/moves';
 import type { Move, StatBlock } from './types/game';
 import { ALTERNATE_FORM_META, createPokemonInstance, createEggInstance, calculateStats, NATURE_LIST } from './data/typeChart';
@@ -484,6 +484,19 @@ export default function App() {
   const [visitedStoryRegions, setVisitedStoryRegions] = useState<RegionId[]>(['kanto']);
   const [activeStoryChapter, setActiveStoryChapter] = useState<RegionStoryChapter | null>(null);
   // Questline (Fase 5): próximo passo derivado do save, sem campo novo.
+  // Resolver de zona-alvo: procura a zona (WORLD_ZONES) cujo ginásio dá a
+  // insígnia faltante, via highlights dos interiores.
+  const resolveObjectiveZone = useCallback(
+    (input: { badgeId?: string; region: RegionId }) => {
+      if (!input.badgeId) return undefined;
+      for (const zid of Object.keys(WORLD_ZONES)) {
+        if (WORLD_ZONES[zid].region !== input.region) continue;
+        if (getZoneHighlights(zid).badgeId === input.badgeId) return zid;
+      }
+      return undefined;
+    },
+    [],
+  );
   const storyObjective = useMemo(
     () =>
       getStoryObjective({
@@ -491,8 +504,9 @@ export default function App() {
         badges,
         defeatedNpcs,
         visitedStoryRegions,
+        resolveTargetZone: resolveObjectiveZone,
       }),
-    [claimedRegionStarters, badges, defeatedNpcs, visitedStoryRegions],
+    [claimedRegionStarters, badges, defeatedNpcs, visitedStoryRegions, resolveObjectiveZone],
   );
   const [activeStarterOffer, setActiveStarterOffer] = useState<RegionalStarterOffer | null>(null);
 
@@ -3739,6 +3753,7 @@ export default function App() {
           }}
           onOpenSocialPanel={() => setShowSocialPanel(true)}
           questObjective={storyObjective ? (uiLang === 'en' ? storyObjective.textEn : storyObjective.textPt) : null}
+          questTargetZoneId={storyObjective?.targetZoneId ?? null}
           defeatedNpcs={defeatedNpcs}
           mountMode={mountMode}
           setMountMode={setMountMode}
@@ -4376,6 +4391,7 @@ export default function App() {
           badges={badges}
           defeatedNpcs={defeatedNpcs}
           ownedItemIds={inventory.filter((i) => i.count > 0).map((i) => i.id)}
+          objectiveZoneId={storyObjective?.targetZoneId ?? null}
           onFlyToZone={(zoneId) => {
             setActiveInteriorZone(null);
             setMountMode('walk');

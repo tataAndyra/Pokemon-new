@@ -19,6 +19,8 @@ export interface StoryObjective {
   /** Nome do lugar/destino (para o ponteiro em diálogo). */
   placeName: string;
   badgeId?: string;
+  /** Zona de destino no mapa (Fly/destino final do passo). */
+  targetZoneId?: string;
   /** NPC do professor/líder a procurar (para o '!' em diálogo). */
   npcHint: string;
 }
@@ -48,11 +50,38 @@ function badgesOfRegion(region: RegionId): typeof BADGES {
   return BADGES.filter((b) => b.region === region);
 }
 
+/** Zona inicial de cada região (onde o professor espera). */
+const REGION_START_ZONE: Record<RegionId, string> = {
+  kanto: 'kanto_pallet',
+  johto: 'johto_route29',
+  hoenn: 'hoenn_route101',
+  sinnoh: 'sinnoh_route209',
+  unova: 'unova_route4',
+  kalos: 'kalos_route5',
+  alola: 'alola_melemele',
+};
+
+/** Zona da Liga de cada região (onde ficam Elite Four + Campeão). */
+const REGION_LEAGUE_ZONE: Partial<Record<RegionId, string>> = {
+  kanto: 'kanto_indigo',
+  johto: 'johto_silver',
+  hoenn: 'hoenn_evergrande',
+  sinnoh: 'sinnoh_league',
+  unova: 'unova_league',
+  kalos: 'kalos_league',
+  alola: 'alola_lanakila',
+};
+
 export function getStoryObjective(input: {
   claimedRegionStarters: RegionId[];
   badges: string[];
   defeatedNpcs: string[];
   visitedStoryRegions: RegionId[];
+  /**
+   * Resolver opcional: zona cujo highlight (badge/campeão) é o objetivo.
+   * Injetado pelo chamador para não importar worldMaps aqui (evita ciclo).
+   */
+  resolveTargetZone?: (input: { badgeId?: string; region: RegionId; step: StoryObjective['step'] }) => string | undefined;
 }): StoryObjective | null {
   const { badges, defeatedNpcs } = input;
 
@@ -67,6 +96,7 @@ export function getStoryObjective(input: {
           textPt: `Fale com ${offer.professorName} (${offer.title.split('·')[0]?.trim() || 'professor local'}) e escolha seu inicial!`,
           textEn: `Talk to ${offer.professorName} and choose your starter!`,
           placeName: offer.title,
+          targetZoneId: REGION_START_ZONE[region],
           npcHint: offer.professorId,
         };
       }
@@ -85,6 +115,7 @@ export function getStoryObjective(input: {
           textPt: `${missing.name} — ${missing.description}`,
           textEn: `${missing.name} — ${missing.description}`,
           placeName: missing.description,
+          targetZoneId: input.resolveTargetZone?.({ badgeId: missing.id, region, step: 'badge' }),
           npcHint: missing.leader,
         };
       }
@@ -96,6 +127,7 @@ export function getStoryObjective(input: {
           textPt: 'Desafie a Liga Alola: Elite Four e o Campeão Prof. Kukui no Monte Lanakila!',
           textEn: 'Challenge the Alola League: Elite Four and Champion Professor Kukui at Mount Lanakila!',
           placeName: 'Monte Lanakila',
+          targetZoneId: REGION_LEAGUE_ZONE.alola,
           npcHint: 'champion',
         };
       }
@@ -117,6 +149,7 @@ export function getStoryObjective(input: {
         textPt: `${missing.name} — ${missing.description}`,
         textEn: `${missing.name} — ${missing.description}`,
         placeName: missing.description,
+        targetZoneId: input.resolveTargetZone?.({ badgeId: missing.id, region, step: 'badge' }),
         npcHint: missing.leader,
       };
     }
@@ -134,6 +167,7 @@ export function getStoryObjective(input: {
         textPt: `Todas as insígnias de ${region.toUpperCase()}! Desafie a ${LEAGUE_GYM_LABEL[region] || 'Liga'} (Elite Four + Campeão)!`,
         textEn: `All ${region.toUpperCase()} badges earned! Challenge the ${LEAGUE_GYM_LABEL[region] || 'League'} (Elite Four + Champion)!`,
         placeName: LEAGUE_GYM_LABEL[region] || 'Liga',
+        targetZoneId: REGION_LEAGUE_ZONE[region],
         npcHint: 'champion',
       };
     }
@@ -146,6 +180,7 @@ export function getStoryObjective(input: {
         textPt: `Viaje para ${next.toUpperCase()} e fale com ${REGIONAL_STARTER_OFFERS[next].professorName} para pegar o inicial da região!`,
         textEn: `Travel to ${next.toUpperCase()} and talk to ${REGIONAL_STARTER_OFFERS[next].professorName} to get that region's starter!`,
         placeName: next.toUpperCase(),
+        targetZoneId: REGION_START_ZONE[next],
         npcHint: REGIONAL_STARTER_OFFERS[next].professorId,
       };
     }
